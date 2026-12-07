@@ -20,7 +20,7 @@
 | `lib/scaffolder.js` | Copia de templates al directorio destino **respetando lo que ya existe** (`CLI_OWNED` = harness sobrescribible; el resto se preserva; `PROJECT_OWNED_FILES` = dos archivos de `docs/` que el CLI siembra y después no pisa). Patching de tsconfig, angular.json, index.html, app.config.ts y `.mcp.json` (`{{ANGULAR_MAJOR}}`). Los tres primeros son **requeridos**: si faltan, para (`patch()`). Merge de blueprint.json. Sin npm. | `copyTemplates(templatesDir, targetDir, projectName, stack)` (incluye los adapters; con `stack.antigravity`, `installAntigravityAdapter(adaptersDir, targetDir)` arma `.agents/` copiando el `.claude/` ya instalado), `injectBoilerplate(templatesDir, targetDir, stack)`, `writeBlueprintJson(targetDir, isFull, stack)` | fs, path, chalk, lib/config.js |
 | `lib/generator.js` | Generador de artefactos para proyectos KoA existentes. Subcomando `generate feature [nombre] [--type list\|detail\|form] [--singular Nombre]`. Valida blueprint.json, resuelve variables de nomenclatura, escribe 5-7 archivos sin sobreescribir. | `runGenerate(args)` | fs, path, chalk, inquirer, lib/feature-templates.js |
 | `lib/feature-templates.js` | Plantillas de código para el generador de features. Sin lógica, solo strings con `{{domain}}`, `{{Domain}}`, `{{Domains}}`. | `FEATURE_TEMPLATES` (11 entradas: repository, facade, facade-detail, smart-page, smart-page-detail, smart-page-form, dumb-card, dumb-skeleton, repository-spec, facade-spec, facade-detail-spec) | — |
-| `lib/prompts.js` | De dónde salen las respuestas: prompts de inquirer y los dos modos de `TEST_MODE`. Sin FS ni spawn — qué se hace con las respuestas es de `bin/index.js`. | `askWhatToBuild()`, `esFullScaffold(action)`, `applyAiTools(stack, aiTools)` | inquirer, path, lib/config.js |
+| `lib/prompts.js` | De dónde salen las respuestas: prompts de inquirer y los dos modos de `TEST_MODE`. Sin FS ni spawn — qué se hace con las respuestas es de `bin/index.js`. | `askWhatToBuild()`, `esFullScaffold(action)`, `applyAiTools(stack, aiTools)`, `applyPresets(stack, answers)` | inquirer, path, lib/config.js |
 | `lib/ui.js` | Salida visual: banner ASCII y mensaje de éxito con próximos pasos. Sin FS ni spawn. | `printBanner()`, `printSuccess(projectName, isFull, targetDir)` | chalk, lib/config.js |
 
 ## Subcomandos
@@ -54,6 +54,7 @@ payload, que corren en el layout de un proyecto generado (ver `TEMPLATES-REGISTR
 
 | Archivo | Qué fija |
 |---|---|
+| `test/presets.test.mjs` | El preset `b2b-app` llega de `--preset` o del prompt a `blueprint.json` → `presets`, que es donde lo lee ARCH-47. Inject Only lo puede activar, nunca apagar en silencio |
 | `test/harness-catalogs.test.mjs` | El payload nace en verde para ARCH-36/45/46: sin credenciales escritas, `docs/PATTERNS.md` cita rutas que existen, y `docs/HARNESS-SCOPE.md` clasifica cada regla, antipatrón y skill |
 | `test/antigravity-bridge.test.mjs` | Puente de Antigravity contra los hooks reales, y el scaffold con `.agents/` en verde para ARCH-35 (AC6) |
 | `test/scaffolder.test.mjs` | Precedencia de copia: el CLI corrido dentro de una carpeta con trabajo del usuario no lo pisa (`CLI_OWNED` vs. lo que se preserva) |

@@ -63,6 +63,7 @@ existe para convertir *guidelines* en *guardrails*.
 | `--with-ngrx-signals` | `@ngrx/signals` + boilerplate `core/state/` | off |
 | `--with-e2e` | `@playwright/test` + `e2e/` + `playwright.config.ts` | off |
 | `--with-cursor` / `--with-windsurf` | Adapters de reglas para esos editores | off |
+| `--preset b2b-app` | App de gestión: toda página de `features/` llena la ventana (ARCH-47). También se pregunta en el prompt; se guarda en `blueprint.json` → `presets` | off |
 | `--with-antigravity` | `.agents/`: los mismos hooks de `.claude/settings.json` vía puente, más espejo de rules/skills (ARCH-35) | off |
 
 > Los flags se combinan con `koa-config.json` del cwd (`resolveStack()`).
@@ -416,7 +417,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 | `contracts-doc.js` | Genera `docs/CONTRATOS.md` desde `hooks/lib/contracts.js`. Con `--check` falla si quedó viejo | `npm run contracts:doc` |
 
 > **El namespace de códigos está repartido en dos superficies.** Medido: el linter emite
-> **43** códigos sobre el AST (`ARCH-01…11`, `15…19`, `21…26`, `32`…`46`, más `A11Y-03`, `ICON-01`,
+> **44** códigos sobre el AST (`ARCH-01…11`, `15…19`, `21…26`, `32`…`47`, más `A11Y-03`, `ICON-01`,
 > `NAV-01` y `SEC-RLS-01/02/03`); `pre-write-guard.js` emite **20** por regex en cada
 > escritura (`ARCH-12`, `ARCH-13`, `ARCH-27`, `ARCH-28`, `A11Y-01/02`, `LLM-01/02`,
 > `SEC-ENV-01`, `SQL-01`, y los que comparte con el linter). `lib/guard-rules.js` es el
@@ -429,7 +430,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 > `provocar-reglas.mjs` y `smoke-scripts.mjs` son la respuesta a
 > `docs/CHEQUEOS-QUE-NO-CHEQUEAN.md`: el problema de los chequeos verdes que nunca
 > podrían haber salido rojos. `ARCH-24` y `ARCH-26` estuvieron muertas hasta que esto existió.
-> Hoy la provocación cubre **43 de 43** reglas y el baseline quedó vacío.
+> Hoy la provocación cubre **44 de 44** reglas y el baseline quedó vacío.
 
 ### Las cuatro suites, y por qué son cuatro
 

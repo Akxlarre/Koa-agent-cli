@@ -8,7 +8,7 @@ import { randomBytes } from 'crypto';
 import { fileURLToPath } from 'url';
 
 import { resolveStack, validateProjectName, BLUEPRINT_VERSION } from '../lib/config.js';
-import { askWhatToBuild, esFullScaffold, applyAiTools } from '../lib/prompts.js';
+import { askWhatToBuild, esFullScaffold, applyAiTools, applyPresets } from '../lib/prompts.js';
 import { preflight } from '../lib/preflight.js';
 import { printBanner, printSuccess } from '../lib/ui.js';
 import { copyTemplates, injectBoilerplate, writeBlueprintJson } from '../lib/scaffolder.js';
@@ -46,6 +46,7 @@ async function main() {
 
     const answers = await askWhatToBuild();
     applyAiTools(stack, answers.aiTools);
+    applyPresets(stack, answers);
 
     const isFull = esFullScaffold(answers.action);
     let targetDir = process.cwd();

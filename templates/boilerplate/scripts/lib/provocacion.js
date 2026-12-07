@@ -484,6 +484,17 @@ export class FixtureComponent {
     ],
   },
 
+  'ARCH-47': {
+    // Con el preset b2b-app, una página con grilla bento que no llena la ventana.
+    archivos: [
+      { ruta: 'blueprint.json', contenido: `{ "presets": ["b2b-app"] }\n` },
+      {
+        ruta: 'src/app/features/fixture/fixture.component.html',
+        contenido: `<section class="bento-grid">\n  <div class="bento-wide">x</div>\n</section>\n`,
+      },
+    ],
+  },
+
   'NAV-01': {
     // El menú apunta a una ruta que no existe: el usuario hace clic y cae en el
     // not-found. Ningún build lo delata porque son dos archivos que no se citan.

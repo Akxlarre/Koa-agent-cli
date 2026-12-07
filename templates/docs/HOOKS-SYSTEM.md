@@ -374,7 +374,7 @@ aplicarla: informa el comando exacto y espera. `supabase start`, `migration new`
 
 ## Linter Arquitectónico Completo (`architect.js` v2.0)
 
-El linter AST se ejecuta con `npm run lint:arch` y valida **43 reglas**.
+El linter AST se ejecuta con `npm run lint:arch` y valida **44 reglas**.
 
 Analiza los `.ts`, los `.scss` y **los templates `template:` inline**, no solo los
 `.html`: el boilerplate no tiene un solo archivo `.html`, así que sin eso las reglas
@@ -441,7 +441,7 @@ tolerancia cero.
 **Fuera de `src/app` y en los catálogos (QA):**
 
 <a id="arch-36"></a><a id="arch-37"></a><a id="arch-38"></a><a id="arch-39"></a><a id="arch-40"></a><a id="arch-41"></a>
-<a id="arch-42"></a><a id="arch-43"></a><a id="arch-44"></a><a id="arch-45"></a><a id="arch-46"></a>
+<a id="arch-42"></a><a id="arch-43"></a><a id="arch-44"></a><a id="arch-45"></a><a id="arch-46"></a><a id="arch-47"></a>
 
 | Regla | Qué detecta | Cómo se controla |
 |---|---|---|
@@ -455,6 +455,7 @@ tolerancia cero.
 | ARCH-43 | Facade con `initialize()` propio sin `_initialized` ni `refreshSilently()`: cada re-visita vuelve al skeleton. Los que extienden `BaseFacade` ya los heredan | Excepción en `facades.withoutSwr` |
 | ARCH-44 | Componente de `shared/` que inyecta un Facade de dominio sin estar declarado como organismo, u organismo que inyecta uno transversal (`AuthFacade`). `LayoutDrawerFacadeService` es plomería de UI y no cuenta | `scripts/lib/shared-organisms.allowlist.json`, que también lee el guard de escritura |
 | ARCH-45 | `docs/PATTERNS.md` cita un archivo que no existe | Siempre |
+| ARCH-47 | **Solo con el preset `b2b-app`** (`blueprint.json` → `presets`). Página de `features/` con una `.bento-grid` sin `--fill-screen*`: en una app de gestión, app-like es el default de toda pantalla. Sin el preset no mira nada, porque una app editorial o de consumo quiere scroll normal | Excepción con motivo en `appLike.exceptions` (el dashboard vitrina del boilerplate ya viene declarado); una excepción vencida también falla |
 | ARCH-46 | `docs/HARNESS-SCOPE.md` no clasifica una regla, antipatrón o skill, clasifica uno que ya no existe, o usa un alcance inventado | Siempre que el archivo exista |
 
 Las excepciones viven en `scripts/lib/qa-guardrails.allowlist.json`, cada una con su motivo.

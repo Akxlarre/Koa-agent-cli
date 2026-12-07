@@ -183,6 +183,12 @@ queda alrededor y se rompe sin que el build se entere:
   arquetipo; `docs/HARNESS-SCOPE.md` clasifica cada regla, antipatrón y skill como `blueprint`,
   `mixto` o `proyecto`. Los dos son del proyecto: el CLI los siembra y Inject Only no los pisa.
 
+**Preset `b2b-app`** (ARCH-47). En una app de gestión, toda página de `features/` llena la
+ventana y scrollea por dentro de su celda principal. Es opcional: `--preset b2b-app` o la pregunta
+del prompt, guardado en `blueprint.json` → `presets`. Sin él no cambia nada, para no forzar el
+patrón en apps editoriales o de consumo. Inject Only puede activarlo, nunca apagarlo en silencio.
+El dashboard del boilerplate es una vitrina del bento y viene declarado como excepción.
+
 Las excepciones van con su motivo en `scripts/lib/qa-guardrails.allowlist.json`; una excepción
 que deja de ser verdad también falla. Los trinquetes no traen línea base: tolerancia cero hasta
 `npm run lint:arch -- --update-qa-baseline`.
@@ -280,6 +286,10 @@ que deja de ser verdad también falla. Los trinquetes no traen línea base: tole
     Si la primera corrida encuentra deuda que vas a pagar después, regístrala con
     `npm run lint:arch -- --update-qa-baseline`; si un componente de `shared/` es un organismo,
     declaralo con su motivo.
+16. Para el preset de app de gestión, agregá `"presets": ["b2b-app"]` a `blueprint.json` (o
+    corré Inject Only y respondé que sí) y copiá el bloque `appLike` de
+    `qa-guardrails.allowlist.json`. La primera corrida va a marcar cada página que todavía no es
+    de pantalla completa: convertila, o declarala en `appLike.exceptions` con su motivo.
 
 ---
 

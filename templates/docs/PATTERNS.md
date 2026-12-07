@@ -19,7 +19,8 @@
 
 | Arquetipo | Cuándo | Referencia | Regla | Guard |
 |---|---|---|---|---|
-| Dashboard app-like con KPIs | Página enrutable con hero, fila de KPIs y contenido que scrollea por dentro. Es el default | `src/app/features/dashboard/dashboard.component.ts` | `visual-patterns.md`, `layout-blueprints.md` | ARCH-23 (filas de una grilla fill-screen) |
+| Pantalla app-like con KPIs | Página enrutable con hero, fila de KPIs y una celda que crece y scrollea por dentro. Es el default de una app de gestión | Sin pantalla de referencia en el boilerplate: el esqueleto está en `.claude/rules/visual-patterns.md` §Patrón App-like. Reemplaza esta celda por tu primera pantalla real | `visual-patterns.md`, `screen-contract.md` | ARCH-23; ARCH-47 con el preset `b2b-app` |
+| Vitrina bento | Un panel de bienvenida o de muestra, con celdas de tamaños distintos y scroll de página | `src/app/features/dashboard/dashboard.component.ts` | `visual-system.md` | Ninguno (con el preset `b2b-app` va declarado en `appLike.exceptions`) |
 | Estado de error de carga | Toda pantalla que lee datos: se retira lo visible y se ofrece reintentar, o se mantiene con aviso | `src/app/shared/components/error-state/error-state.component.ts` | `swr-pattern.md` | Ninguno |
 | Estado de carga | Skeleton dentro del mismo componente, con la forma del contenido final | `src/app/shared/components/skeleton-block/skeleton-block.component.ts` | `visual-system.md` | ARCH-07 (sin `@keyframes` de componente) |
 | Formulario de pantalla completa | Autenticación o un alta que no cabe en un drawer | `src/app/features/auth/login/login.component.ts` | Skill `form-ux` | ARCH-24 (clusters de input ad-hoc) |

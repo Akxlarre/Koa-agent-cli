@@ -61,7 +61,7 @@ import {
     findUnguardedFunctions, findStaleGuardExemptions, findUntestedPermissionMigrations,
     findDuplicateMigrationVersions, findDestructiveMigrations,
 } from './lib/test-discipline.js';
-import { scopeSignalsWithoutGuard, swrGaps } from './lib/pattern-guards.js';
+import { scopeSignalsWithoutGuard, swrGaps, hasGridWithoutFillScreen } from './lib/pattern-guards.js';
 import { findSharedRoleViolations, findStaleOrganisms, loadOrganismAllowlist } from './lib/shared-roles.js';
 import { findMissingReferences, parseScopeTable, findScopeGaps, SCOPES } from './lib/harness-scope.js';
 import {
@@ -242,6 +242,11 @@ const RULES = {
         name: 'Harness piece without a declared scope',
         doc: 'docs/HOOKS-SYSTEM.md',
         fix: `Clasifica la pieza en docs/HARNESS-SCOPE.md con uno de: ${SCOPES.join(', ')}. Quita las filas de piezas que ya no existen.`,
+    },
+    'ARCH-47': {
+        name: 'Page without the fill-screen layout (b2b-app preset)',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Aplica bento-grid--fill-screen (o -2 / -kpi) con su celda que crece (.claude/rules/visual-patterns.md §Patrón App-like). Si es una excepción justificada (una grilla interna, un listado editorial), decláralo con su motivo en appLike.exceptions de scripts/lib/qa-guardrails.allowlist.json.',
     },
     'NAV-01': {
         name: 'Menu entry without a declared route',
@@ -1312,6 +1317,25 @@ if (iconsUsed.size > 0) {
         for (const id of gaps.missing) reportError('ARCH-46', abs('docs/HARNESS-SCOPE.md'), `\`${id}\` existe y la tabla de alcance no la clasifica.`);
         for (const id of gaps.stale) reportError('ARCH-46', abs('docs/HARNESS-SCOPE.md'), `La tabla clasifica \`${id}\`, que ya no existe.`);
         for (const { id, scope } of gaps.invalid) reportError('ARCH-46', abs('docs/HARNESS-SCOPE.md'), `\`${id}\` tiene el alcance "${scope}", que no es uno de: ${SCOPES.join(', ')}.`);
+    }
+
+    // ── ARCH-47: preset b2b-app — toda página de features/ llena la ventana ──
+    // Solo con el preset declarado en blueprint.json: una app editorial o de consumo
+    // quiere scroll normal, y ahí esta regla estorbaría en cada pantalla.
+    const presets = readJson('blueprint.json', {}).presets ?? [];
+    if (Array.isArray(presets) && presets.includes('b2b-app')) {
+        const exceptions = allow.appLike?.exceptions ?? {};
+        for (const file of walkRel('src/app/features', (f) => /\.component\.(?:ts|html)$/.test(f))) {
+            if (file in exceptions || !hasGridWithoutFillScreen(readRel(file) ?? '')) continue;
+            reportError('ARCH-47', abs(file),
+                'Declara una .bento-grid sin modificador de pantalla completa. Con el preset b2b-app, app-like es el default de toda página.');
+        }
+        for (const file of Object.keys(exceptions)) {
+            if (!fs.existsSync(abs(file)) || !hasGridWithoutFillScreen(readRel(file) ?? '')) {
+                reportError('ARCH-47', abs(QA_ALLOW_PATH),
+                    `${file} figura en appLike.exceptions, pero ya no existe o ya es de pantalla completa. Quita la entrada.`);
+            }
+        }
     }
 
     if (UPDATE_QA) {

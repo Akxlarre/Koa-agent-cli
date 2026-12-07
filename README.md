@@ -346,7 +346,7 @@ Two commands ask the question no CI asks — not *do the checks pass*, but *can 
 
 ```bash
 npm run lint:arch:provocar   # builds a sandbox per rule containing the minimal file
-                             # that violates it, and demands the linter name it. 43/43.
+                             # that violates it, and demands the linter name it. 44/44.
 npm run smoke:scripts        # injects a real defect and demands each package.json
                              # script notice. Restores it in a `finally`, always.
 ```
@@ -462,6 +462,11 @@ Claude Code gets the full harness. For other tools the CLI generates adapters th
 same rules as prose — `AGENTS.md` and `.github/copilot-instructions.md` always, plus
 `.cursor/rules/` and `.windsurf/rules/` on request.
 
+**App type.** `--preset b2b-app` (or the prompt) is for back-office and B2B panels: every page in
+`features/` must fill the window, scrolling inside its main cell, and `npm run lint:arch` enforces
+it (ARCH-47). Without it the app-like layout stays available but optional, so a content or
+consumer app keeps normal page scroll.
+
 **Antigravity is the exception: it gets the hooks.** `--with-antigravity` (or the prompt) installs
 `.agents/`, whose bridge translates Antigravity's tool calls and runs the hooks that
 `.claude/settings.json` declares — the same list, not a copy, so a hook you add there reaches
@@ -524,7 +529,7 @@ npm test                  # runs all four
 npm run test:cli          # the generator
 npm run test:hooks        # the harness hooks
 npm run test:guardrails   # the linter's own logic
-npm run test:provocacion  # do the 43 rules fire against their violations?
+npm run test:provocacion  # do the 44 rules fire against their violations?
 npm run test:integracion  # runs `ng new` for real and lints the output
 ```
 

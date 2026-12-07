@@ -1,13 +1,15 @@
 /**
- * pattern-guards.js — ARCH-42 y ARCH-43: dos patrones de los Facades que vivían solo en la prosa
- * de .claude/rules.
+ * pattern-guards.js — ARCH-42, ARCH-43 y ARCH-47: tres patrones de src/app que vivían solo en la
+ * prosa de .claude/rules.
  *
  *   ARCH-42  Facade que lee una señal de alcance sin guard de orden de respuestas  (facades.md)
  *   ARCH-43  Facade con initialize() propio sin las dos piezas de SWR              (swr-pattern.md)
+ *   ARCH-47  Página de features/ con .bento-grid sin modificador de pantalla completa
+ *            (solo con el preset b2b-app)                                       (screen-contract.md)
  *
  * Funciones puras: reciben texto y devuelven datos. El disco lo lee scripts/architect.js.
  *
- * Las dos detectan por PRESENCIA de un identificador, no por uso correcto: es la mitad barata del
+ * Las tres detectan por PRESENCIA de un identificador, no por uso correcto: es la mitad barata del
  * chequeo. Un Facade que crea el guard y nunca llama a isCurrent() pasa.
  */
 
@@ -53,4 +55,17 @@ export function swrGaps(source) {
   const code = stripComments(source);
   if (!INITIALIZE_RE.test(code)) return [];
   return SWR_PIECES.filter((piece) => !new RegExp(`\\b${piece}\\b`).test(code));
+}
+
+// ── ARCH-47 ─────────────────────────────────────────────────────────────────────────────────
+
+const GRID_CLASS_RE = /class="[^"]*\bbento-grid(?![-\w])[^"]*"/g;
+
+/**
+ * El archivo declara una grilla bento y ninguna lleva un modificador de pantalla completa
+ * (`--fill-screen`, `--fill-screen-2`, `--fill-screen-kpi`).
+ */
+export function hasGridWithoutFillScreen(source) {
+  const grids = stripComments(source).match(GRID_CLASS_RE) ?? [];
+  return grids.length > 0 && !grids.some((cls) => /\bbento-grid--fill-screen/.test(cls));
 }

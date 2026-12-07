@@ -38,6 +38,17 @@
 | `app-sort-control` | `options:{label,value}[]` (req) `sort?:TableSort` `llmSubject?` → `fieldChange:string\|null` `directionToggle` | "Ordenar por" + sentido, para vistas de tarjetas sin cabecera | `shared/components/sort-control/sort-control.component.ts` | ✅ Estable |
 | `app-clear-filters-button` | `active:boolean` (req) `llmSubject?` → `clear` | "Limpiar filtros": solo aparece con algún filtro activo; `display: contents` para no dejar hueco | `shared/components/clear-filters-button/clear-filters-button.component.ts` | ✅ Estable |
 
+## Moléculas — Campos de formulario
+
+*Todos usan las clases `.field-*` de `_form-fields.scss` y muestran el feedback recién al salir del campo (o con `forceDirty`).*
+
+| Componente | API (inputs / outputs) | Descripción | Ubicación | Estado |
+|------------|------------------------|-------------|-----------|--------|
+| `app-date-input` | `value:string` (req, `YYYY-MM-DD`) `label?` `id?` `required?` `disabled?` `inline?` `readonlyInput?` `min?` `max?` `placeholder?` → `valueChange:string` | `p-datepicker` con máscara dd/mm/aaaa; entra y sale como fecha de calendario ISO vía `app-time.utils` | `shared/components/date-input/date-input.component.ts` | ✅ Estable |
+| `app-email-input` | `value:string` (req) `id?` `label?` `required?` `placeholder?` `forceDirty?` → `valueChange:string` | Correo con validación de formato; al salir emite el valor normalizado | `shared/components/email-input/email-input.component.ts` | ✅ Estable |
+| `app-phone-input` | `value?:string` (E.164) `id?` `label?` `required?` `defaultDialCode?` `forceDirty?` → `valueChange:string` | Teléfono con selector de prefijo (`DIAL_CODES`); emite E.164 o vacío | `shared/components/phone-input/phone-input.component.ts` | ✅ Estable |
+| `app-password-requirements` | `requirements:PasswordRequirement[]` (req) `strength:PasswordStrength` (req) | Checklist y barra de fortaleza a partir de `evaluatePassword()`; el estado se dice en texto, no solo en color | `shared/components/password-requirements/password-requirements.component.ts` | ✅ Estable |
+
 ## Moléculas — Contenedores
 
 | Componente | API (inputs / outputs) | Descripción | Ubicación | Estado |

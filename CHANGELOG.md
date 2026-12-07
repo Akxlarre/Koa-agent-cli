@@ -133,6 +133,15 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
   `animateFormError()` se suma a GSAP. `appStableWidth` ya no revienta sin
   `ResizeObserver` (SSR, jsdom).
 
+- **Campos de formulario listos.** `app-date-input` (fecha de calendario ISO con máscara
+  dd/mm/aaaa), `app-email-input`, `app-phone-input` (prefijo de país, emite E.164) y
+  `app-password-requirements` con `password-policy.utils.ts`. Todos usan las clases
+  `.field-*` y esperan al blur para marcar error.
+- **Contraseñas: mínimo 10, con letras y dígitos.** `supabase/config.toml` pasa de
+  `minimum_password_length = 6` sin requisitos a `10` + `letters_digits`, para coincidir con
+  `PASSWORD_MIN_LENGTH`. Es local: en el proyecto hospedado se fija en el dashboard.
+  Un usuario existente con una clave más corta sigue entrando; el requisito aplica al fijarla.
+
 ### Correcciones que cambian comportamiento
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
@@ -209,6 +218,9 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
     (`async-btn`, `sort-header`, `sort-control`, `clear-filters-button`, `drawer-form`),
     `core/utils/{table-sort,focus-trap}.utils.ts`, `core/directives/modal-focus.directive.ts`
     y registrá `LoaderCircle` y `ArrowUpDown` en `app.config.ts`.
+13. Los campos (`date-input`, `email-input`, `phone-input`, `password-requirements`) y
+    `core/utils/password-policy.utils.ts` también son nuevos. Si los adoptás, alineá la
+    política de contraseñas de Supabase (local y hospedado) con `PASSWORD_MIN_LENGTH`.
 
 ---
 

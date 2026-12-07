@@ -29,11 +29,21 @@
 | `app-empty-state` | `message:string` (req) `subtitle?:string` `icon?:string` `actionLabel?:string` `actionIcon?:string` → `action:OutputEmitterRef<void>` | Estado vacío con acción opcional | `shared/components/empty-state/empty-state.component.ts` | ✅ Estable |
 | `app-alert-card` | `title:string` (req) `severity?:('error'\|'warning'\|'info'\|'success')` `actionLabel?:string` `dismissible?:boolean` → `action:OutputEmitterRef<void>` `dismissed:OutputEmitterRef<void>` | Alerta contextual con acción y dismiss | `shared/components/alert-card/alert-card.component.ts` | ✅ Estable |
 
+## Moléculas — Acciones y listas
+
+| Componente | API (inputs / outputs) | Descripción | Ubicación | Estado |
+|------------|------------------------|-------------|-----------|--------|
+| `app-async-btn` | `label:string` (req) `icon?` `loading?` `success?` `error?` `disabled?` `small?` `loadingLabel?` `successLabel?` `errorLabel?` `llmAction?` | Botón con estados loading → success/error que vuelven solos a idle (btn-primary / btn-success-soft / btn-danger-solid, ancho estable, `aria-busy` y anuncio `aria-live`) | `shared/components/async-btn/async-btn.component.ts` | ✅ Estable |
+| `app-sort-header` | `label:string` (req) `field:string` (req) `sort?:TableSort` `llmSubject?` → `sortClick` | Título de columna ordenable; el `aria-sort` del `<th>` lo pone la lista con `ariaSortOf()` | `shared/components/sort-header/sort-header.component.ts` | ✅ Estable |
+| `app-sort-control` | `options:{label,value}[]` (req) `sort?:TableSort` `llmSubject?` → `fieldChange:string\|null` `directionToggle` | "Ordenar por" + sentido, para vistas de tarjetas sin cabecera | `shared/components/sort-control/sort-control.component.ts` | ✅ Estable |
+| `app-clear-filters-button` | `active:boolean` (req) `llmSubject?` → `clear` | "Limpiar filtros": solo aparece con algún filtro activo; `display: contents` para no dejar hueco | `shared/components/clear-filters-button/clear-filters-button.component.ts` | ✅ Estable |
+
 ## Moléculas — Contenedores
 
 | Componente | API (inputs / outputs) | Descripción | Ubicación | Estado |
 |------------|------------------------|-------------|-----------|--------|
 | `app-drawer` | `isOpen:boolean` (req) `title:string` (req) `icon?:string` `hasFooter?:boolean` → `closed:OutputEmitterRef<void>`. Body via `ng-content`, footer via `[drawer-footer]` | Panel lateral deslizante con proyección de contenido | `shared/components/drawer/drawer.component.ts` | ✅ Estable |
+| `app-drawer-form` | `hasFooter?:boolean` `maxWidthRem?:number` | Cuerpo canónico de un formulario dentro del drawer del layout: superficie, scroll propio y footer fijo vía `ngProjectAs="[drawer-form-footer]"` | `shared/components/drawer-form/drawer-form.component.ts` | ✅ Estable |
 
 ## Organismos (Organisms)
 *Para tablas, formularios y modals usa PrimeNG — ver regla component-selection.md.*

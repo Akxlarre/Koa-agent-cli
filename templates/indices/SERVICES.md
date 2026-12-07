@@ -39,6 +39,8 @@ Funciones puras sin estado ni dependencias Angular. Importar desde `@core/utils`
 | `db-error.utils` | `assertReadOk()`, `assertWriteOk({ requireRows })`, `toSafeDbMessage()`, `DbError`, `NoRowsAffectedError` — supabase-js no lanza: envolver toda query | `core/utils/db-error.utils.ts` | ✅ Estable |
 | `paged-fetch.utils` | `fetchAllPages()` — PostgREST trunca en 1.000 filas sin avisar | `core/utils/paged-fetch.utils.ts` | ✅ Estable |
 | `layout-drawer-size.utils` | `isLayoutDrawerMobile()`, `layoutDrawerDesktopWidth(viewport, override?)` — 45 % con piso de 400 px, pantalla completa bajo 768 | `core/utils/layout-drawer-size.utils.ts` | ✅ Estable |
+| `table-sort.utils` | `sortRows()`, `nextSort()` (asc → desc → por defecto), `toggleSortDirection()`, `ariaSortOf()`, `sortIconOf()`, `textSortKey()`, `dateSortKey()` — sin dato al final, empates estables, collator de `APP_LOCALE` | `core/utils/table-sort.utils.ts` | ✅ Estable |
+| `focus-trap.utils` | `focusableWithin()`, `initialFocusTarget()`, `trapTabTarget()` — los usa `[appModalFocus]` | `core/utils/focus-trap.utils.ts` | ✅ Estable |
 | `date.utils` | `capitalize()` | `core/utils/date.utils.ts` | ✅ Estable |
 | `validation.utils` | `validateEmail()` | `core/utils/validation.utils.ts` | ✅ Estable |
 | Barrel | `export *` de todos los utils | `core/utils/index.ts` | ✅ Estable |

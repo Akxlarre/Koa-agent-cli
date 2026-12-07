@@ -124,6 +124,15 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
   `addCardHover` lo usa y cae a `--card-shadow-hover` si un proyecto no lo define. Es un
   `rgba` del tono de marca: si cambiás `--ds-brand`, cambiá también este.
 
+- **Primitivos de UI para acciones y listas.** `app-async-btn` (loading → éxito/error que
+  vuelven solos a idle, con las clases `.btn-*` y anuncio para lectores de pantalla),
+  `app-sort-header` y `app-sort-control` sobre `table-sort.utils.ts` (un solo ciclo de orden
+  para toda lista, filas sin dato al final), `app-clear-filters-button`, `app-drawer-form`
+  (el cuerpo canónico de un formulario en el drawer) y `[appModalFocus]` con
+  `focus-trap.utils.ts` (el foco entra al modal, no sale con Tab y vuelve a quien lo abrió).
+  `animateFormError()` se suma a GSAP. `appStableWidth` ya no revienta sin
+  `ResizeObserver` (SSR, jsdom).
+
 ### Correcciones que cambian comportamiento
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
@@ -196,6 +205,10 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
     sumale el campo de motivo (`config().reason`, `setReason()`, `reasonValid()`).
 11. Copiá `animateScrollReveal` de `gsap-animations.service.ts` y agregá
     `--card-shadow-hover-glow` a `:root` y `[data-mode="dark"]` con el tono de tu marca.
+12. Los primitivos son archivos nuevos: copiá las carpetas de `shared/components/`
+    (`async-btn`, `sort-header`, `sort-control`, `clear-filters-button`, `drawer-form`),
+    `core/utils/{table-sort,focus-trap}.utils.ts`, `core/directives/modal-focus.directive.ts`
+    y registrá `LoaderCircle` y `ArrowUpDown` en `app.config.ts`.
 
 ---
 

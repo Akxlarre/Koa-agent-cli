@@ -1474,6 +1474,23 @@ export class GsapAnimationsService {
         clearProps: 'transform',
       });
   }
+  /**
+   * Feedback de error en un formulario o un botón — shake horizontal corto.
+   * Lo usa `app-async-btn` cuando `error` pasa a true.
+   *
+   * @param el - Contenedor del formulario, sección o botón con error
+   */
+  animateFormError(el: HTMLElement): void {
+    if (!this.shouldAnimate()) return;
+
+    const tl = gsap.timeline();
+    tl.to(el, { x: 6, duration: 0.06, ease: 'power2.out' })
+      .to(el, { x: -5, duration: 0.1, ease: 'power2.out' })
+      .to(el, { x: 5, duration: 0.1, ease: 'power2.out' })
+      .to(el, { x: -3, duration: 0.08, ease: 'power2.out' })
+      .to(el, { x: 0, duration: 0.07, ease: 'power2.out', clearProps: 'transform' });
+  }
+
 
   /**
    * Check if animations should run based on user preferences

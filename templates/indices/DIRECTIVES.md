@@ -32,6 +32,7 @@
 | Directiva | Selector | Propósito | Inputs | Estado |
 |-----------|----------|-----------|--------|--------|
 | `ModalOverlayDirective` | `[appModalOverlay]` | Teleporta el modal al overlay container (z-index > topbar) | `appModalOverlay: boolean` | ✅ Estable |
+| `ModalFocusDirective` | `[appModalFocus]` | Foco del teclado en un modal: lo lleva adentro al abrir (`data-modal-autofocus` o el primero), Tab no sale, lo devuelve al cerrar. Va en el `role="dialog"` dentro del `@if` | — | ✅ Estable |
 
 ## Auto-Index — Detectado por AST (generado automáticamente)
 

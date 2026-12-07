@@ -52,6 +52,7 @@ import {
     buildBaseline, compareWithBaseline,
 } from './lib/class-discipline.js';
 import { parsearTemas, verificarPares } from './lib/contrast-check.js';
+import { findShorthandTransitionTokens, findShorthandUtilityUsages } from './lib/transition-shorthand-tokens.js';
 import {
     findCodeDateViolations, findTemplateDateViolations, findSqlDateViolations,
     fixHint as dateFixHint, SQL_KINDS, isAllowed as isDateAllowed, validateAllowlist as validateDateAllowlist,
@@ -165,6 +166,11 @@ const RULES = {
         name: 'Migration derives a day from the session time zone',
         doc: '.claude/rules/dates.md',
         fix: "Convierte con AT TIME ZONE 'Zona/IANA' y usa timestamptz/date: la sesión de Supabase corre en UTC.",
+    },
+    'ARCH-34': {
+        name: 'Transition shorthand token used as a property list',
+        doc: '.claude/rules/visual-tokens.md',
+        fix: 'Usa la propiedad arbitraria [transition:var(--token)] (o transition: var(--token) en SCSS). transition-(--token) escribe transition-property, y un shorthand con duraciones ahí es inválido: el navegador cae a transition-property: all.',
     },
     'NAV-01': {
         name: 'Menu entry without a declared route',
@@ -646,6 +652,11 @@ function analyzeTemplate(filePath) {
  */
 function analyzeTemplateContent(content, filePath) {
 
+    // ARCH-34: transition-(--token) con un token shorthand anima TODO (cae a `all`).
+    for (const { line, sample } of findShorthandUtilityUsages(content, transitionShorthandTokens())) {
+        reportError('ARCH-34', filePath, `Línea ${line}: ${sample}`);
+    }
+
     reportDeadTokenClasses(filePath, content);
     trackClassDiscipline(filePath, content);
 
@@ -760,6 +771,20 @@ function reportDateViolations(filePath, hits) {
             reportError('ARCH-32', filePath, detail, dateFixHint(kind));
         }
     }
+}
+
+// ─── ARCH-34: tokens shorthand de transition ─────────────────────────────────
+// Se derivan de los estilos y no de una lista fija: un token nuevo con duración
+// queda cubierto sin tocar el linter.
+let _transitionTokens = null;
+function transitionShorthandTokens() {
+    if (_transitionTokens) return _transitionTokens;
+    let css = '';
+    for (const rel of [['src', 'styles', 'tokens', '_variables.scss'], ['src', 'tailwind.css']]) {
+        try { css += fs.readFileSync(path.join(process.cwd(), ...rel), 'utf-8') + '\n'; } catch { /* fail-open */ }
+    }
+    _transitionTokens = findShorthandTransitionTokens(css);
+    return _transitionTokens;
 }
 
 // ─── Recorrido de directorios ─────────────────────────────────────────────────

@@ -74,7 +74,7 @@ import { TopbarComponent } from "./topbar.component";
           -->
           <main
             #contentEl
-            class="overflow-y-auto p-6 transition-[view-transition-name:main-content]"
+            class="overflow-y-auto p-6"
             style="view-transition-name: main-content; container-type: inline-size; container-name: layoutmain;"
             role="main"
             tabindex="-1"

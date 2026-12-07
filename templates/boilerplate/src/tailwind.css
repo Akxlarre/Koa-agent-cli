@@ -162,7 +162,7 @@
   }
 
   &:disabled {
-    opacity: 0.5;
+    opacity: var(--btn-disabled-opacity);
     cursor: not-allowed;
     pointer-events: none;
   }
@@ -193,7 +193,7 @@
   }
 
   &:disabled {
-    opacity: 0.5;
+    opacity: var(--btn-disabled-opacity);
     cursor: not-allowed;
     pointer-events: none;
   }
@@ -225,9 +225,256 @@
   }
 
   &:disabled {
-    opacity: 0.5;
+    opacity: var(--btn-disabled-opacity);
     cursor: not-allowed;
     pointer-events: none;
+  }
+}
+
+/* ── Botones semánticos ──────────────────────────────────────────────────────
+   Misma anatomía que btn-primary; cambia el color y nada más. Antes de que
+   existieran, cada pantalla recomponía el rojo de "eliminar" con utilities de
+   color — ARCH-08 lo bloquea, y lo que quedaba era un btn-ghost con un
+   style="color: …" que no respondía al modo oscuro. */
+
+/* Acción destructiva principal (confirmar un borrado). */
+@utility btn-danger-solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--btn-primary-padding-y) var(--btn-primary-padding-x);
+  background-color: var(--btn-danger-solid-bg);
+  color: var(--btn-danger-solid-text);
+  border: none;
+  border-radius: var(--btn-primary-radius);
+  font-weight: var(--font-semibold);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition-btn);
+
+  &:hover {
+    background-color: var(--btn-danger-solid-bg-hover);
+  }
+
+  &:active {
+    transform: scale(var(--btn-press-scale-value, 0.97));
+  }
+
+  &:disabled {
+    opacity: var(--btn-disabled-opacity);
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
+
+/* Destructiva secundaria: en una cabecera, junto a otras acciones. */
+@utility btn-danger-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--btn-primary-padding-y) var(--btn-primary-padding-x);
+  background-color: var(--btn-danger-ghost-bg);
+  color: var(--btn-danger-ghost-text);
+  border: 1px solid var(--btn-danger-ghost-border);
+  border-radius: var(--btn-primary-radius);
+  font-weight: var(--font-medium);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  cursor: pointer;
+  transition: var(--transition-btn);
+
+  &:hover {
+    background-color: var(--btn-danger-ghost-bg-hover);
+  }
+
+  &:active {
+    transform: scale(var(--btn-press-scale-value, 0.97));
+  }
+
+  &:disabled {
+    opacity: var(--btn-disabled-opacity);
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
+
+/* Confirmación suave (aprobar, marcar como hecho). */
+@utility btn-success-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--btn-primary-padding-y) var(--btn-primary-padding-x);
+  background-color: var(--state-success-bg);
+  color: var(--state-success);
+  border: 1px solid var(--state-success-border);
+  border-radius: var(--btn-primary-radius);
+  font-weight: var(--font-semibold);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  cursor: pointer;
+  transition: var(--transition-btn);
+
+  &:hover {
+    filter: brightness(0.96);
+  }
+
+  &:active {
+    transform: scale(var(--btn-press-scale-value, 0.97));
+  }
+
+  &:disabled {
+    opacity: var(--btn-disabled-opacity);
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
+
+/* Acción que pide atención sin ser destructiva. */
+@utility btn-warning-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--btn-primary-padding-y) var(--btn-primary-padding-x);
+  background-color: var(--state-warning-bg);
+  color: var(--state-warning);
+  border: 1px solid var(--state-warning-border);
+  border-radius: var(--btn-primary-radius);
+  font-weight: var(--font-semibold);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  cursor: pointer;
+  transition: var(--transition-btn);
+
+  &:hover {
+    filter: brightness(0.96);
+  }
+
+  &:active {
+    transform: scale(var(--btn-press-scale-value, 0.97));
+  }
+
+  &:disabled {
+    opacity: var(--btn-disabled-opacity);
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
+
+/* Navegación secundaria: paginación, "ver todo". Superficie con borde. */
+@utility btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--btn-primary-padding-y) var(--btn-primary-padding-x);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--btn-outline-border);
+  border-radius: var(--btn-primary-radius);
+  font-weight: var(--font-medium);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  cursor: pointer;
+  transition: var(--transition-btn);
+
+  &:hover {
+    background-color: var(--bg-elevated);
+  }
+
+  &:active {
+    transform: scale(var(--btn-press-scale-value, 0.97));
+  }
+
+  &:disabled {
+    opacity: var(--btn-disabled-opacity);
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
+
+/* Cancelar / cerrar en un modal: sin color de marca que compita con la acción. */
+@utility btn-neutral {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--btn-primary-padding-y) var(--btn-primary-padding-x);
+  background-color: var(--btn-neutral-bg);
+  color: var(--btn-neutral-text);
+  border: none;
+  border-radius: var(--btn-primary-radius);
+  font-weight: var(--font-medium);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  cursor: pointer;
+  transition: var(--transition-btn);
+
+  &:hover {
+    filter: brightness(0.96);
+  }
+
+  &:active {
+    transform: scale(var(--btn-press-scale-value, 0.97));
+  }
+
+  &:disabled {
+    opacity: var(--btn-disabled-opacity);
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
+
+/* Modificador compacto — compone con CUALQUIER btn-* (`btn-primary btn-sm`).
+   Tailwind v4 no emite las @utility en el orden del archivo: btn-sm tiene menos
+   propiedades y sale antes que btn-danger-ghost. `&.btn-sm` sube la especificidad
+   a (0,2,0) para ganar siempre la cascada sin `!important`.
+
+   Un botón compacto es, por definición, el que queda bajo 44px de alto: por eso el
+   área táctil se resuelve acá, en el primitivo de tamaño, y no en cada uso. */
+@utility btn-sm {
+  &.btn-sm {
+    padding: calc(var(--space-1) * 1.5) var(--space-3);
+    gap: calc(var(--space-1) * 1.5);
+    font-size: var(--text-xs);
+    line-height: 1.25;
+  }
+
+  @apply tap-area;
+}
+
+/* Área táctil mínima de 44px en punteros gruesos (WCAG 2.5.5, HIG de Apple y Google),
+   SIN cambiar el tamaño visual: un ::before invisible centrado sobre el control que
+   solo crece en ALTO. No desplaza el layout.
+
+   Solo en alto: en controles compactos el eje que falla es el vertical; extenderlo
+   también en X hace que dos botones contiguos de una toolbar se roben el click.
+
+   `any-pointer: coarse` y no siempre: con mouse no aporta nada y sí arriesga robarle
+   el click al vecino. `any-pointer` (no `pointer`) cubre el laptop táctil, cuyo
+   puntero PRIMARIO es el trackpad.
+
+   TRAMPA: si un ANCESTRO recorta (overflow distinto de visible), el ::before se
+   recorta con él y el área real queda menor a 44px aunque el computed style diga
+   44px. Pasa siempre en un scroller horizontal (overflow-x: auto fuerza overflow-y
+   a auto). Verificar con document.elementFromPoint(), no con getComputedStyle. */
+@utility tap-area {
+  @media (any-pointer: coarse) {
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      top: 50%;
+      min-height: 44px;
+      transform: translateY(-50%);
+    }
   }
 }
 

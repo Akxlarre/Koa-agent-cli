@@ -262,7 +262,9 @@
   --btn-secondary-bg: transparent;
   --btn-secondary-bg-hover: var(--color-primary-muted);
   --btn-secondary-border: var(--border-default);
-  --btn-secondary-text: var(--color-primary);
+  /* Texto de marca sobre transparente: va el tono fuerte (brand-strong), no
+     color-primary, porque sky-500 da 2.77 a 1 sobre blanco. */
+  --btn-secondary-text: var(--brand-strong);
   --btn-secondary-radius: var(--radius-md);
 
   /* ── Botón ghost / terciario ── */
@@ -271,6 +273,24 @@
   --btn-ghost-text: var(--text-secondary);
   --btn-ghost-text-hover: var(--text-primary);
   --btn-ghost-radius: var(--radius-md);
+
+  /* ── Botones semánticos ──
+     danger-solid: la acción destructiva principal (confirmar un borrado).
+     danger-ghost: la destructiva secundaria (en una cabecera, junto a otras).
+     neutral: cancelar/cerrar en un modal. Los *-soft usan los --state-*. */
+  --state-error-strong: #dc2626; /* blanco encima: 4.83:1 */
+  --state-error-strong-hover: #b91c1c;
+  --btn-danger-solid-bg: var(--state-error-strong);
+  --btn-danger-solid-bg-hover: var(--state-error-strong-hover);
+  --btn-danger-solid-text: #ffffff;
+  --btn-danger-ghost-bg: var(--bg-surface);
+  --btn-danger-ghost-bg-hover: var(--state-error-bg);
+  --btn-danger-ghost-border: var(--state-error-border);
+  --btn-danger-ghost-text: var(--state-error);
+  --btn-neutral-bg: var(--bg-subtle);
+  --btn-neutral-text: var(--text-primary);
+  --btn-outline-border: var(--border-default);
+  --btn-disabled-opacity: 0.5;
 
   /* ── Input ──
      --input-bg referencia --bg-subtle (visible sobre --bg-elevated

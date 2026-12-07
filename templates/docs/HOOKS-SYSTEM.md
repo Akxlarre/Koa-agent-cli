@@ -374,7 +374,7 @@ aplicarla: informa el comando exacto y espera. `supabase start`, `migration new`
 
 ## Linter Arquitectónico Completo (`architect.js` v2.0)
 
-El linter AST se ejecuta con `npm run lint:arch` y valida **30 reglas**.
+El linter AST se ejecuta con `npm run lint:arch` y valida **31 reglas**.
 
 Analiza los `.ts`, los `.scss` y **los templates `template:` inline**, no solo los
 `.html`: el boilerplate no tiene un solo archivo `.html`, así que sin eso las reglas

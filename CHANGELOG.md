@@ -80,6 +80,25 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
 `MessageService`); ARCH-29 a ARCH-31 quedan reservados para los guardrails que vienen
 (rol de `shared/`, composición de card, colores opacos).
 
+### Botones completos, área táctil y transiciones que animaban todo
+
+- **Familia `.btn-*` completa.** Además de primary/secondary/ghost: `btn-danger-solid`,
+  `btn-danger-ghost`, `btn-success-soft`, `btn-warning-soft`, `btn-outline` y `btn-neutral`,
+  con la misma anatomía y tokens propios en `_variables.scss`. `btn-sm` es el modificador de
+  tamaño (no utilities encima: eso es ARCH-16), y `tap-area` estira el área de toque a 44 px
+  en punteros gruesos sin cambiar el tamaño visual.
+- **`btn-secondary` no llegaba a AA.** Su texto era `--color-primary` (sky-500, 2.77:1 sobre
+  blanco); ahora es `--brand-strong`. Los pares de los botones nuevos entran al chequeo de
+  contraste.
+- **ARCH-34 — `transition-(--token)` con un token shorthand.** Los `--transition-*` son
+  shorthands completos (con duración), y esa utilidad de Tailwind escribe
+  `transition-property`: la declaración es inválida y el navegador cae a `all`, así que el
+  elemento anima todo. Se parece tanto a lo buscado que el boilerplate lo traía en siete
+  lugares (login, not-found, sidebar); quedaron en `[transition:var(--token)]`. Los tokens
+  shorthand se derivan de los estilos, no de una lista. De paso: el `<main>` del app-shell
+  tenía `transition-[view-transition-name:main-content]`, que compila a
+  `transition-property: main-content`; se quitó (el nombre ya lo pone el `style`).
+
 ### Correcciones que cambian comportamiento
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
@@ -137,6 +156,11 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
    `scripts/architect.js`, y fijá `APP_TIME_ZONE`. Si tu código usaba `ErrorDeBd` o
    `mensajeSeguroDeBd`, renombralos a `DbError` y `toSafeDbMessage`. El linter va a marcar
    las fechas existentes: corregilas o declaralas en el allowlist con su motivo.
+8. Para los botones, copiá los tokens `--btn-*` / `--state-error-strong*` de `:root` y los
+   `@utility btn-*`, `btn-sm` y `tap-area` de `tailwind.css`, y cambiá `--btn-secondary-text` a
+   `var(--brand-strong)`. Para ARCH-34, copiá `scripts/lib/transition-shorthand-tokens.js` y el
+   bloque ARCH-34 de `scripts/architect.js`, y reemplazá `transition-[var(--transition-X)]` /
+   `transition-(--transition-X)` por `[transition:var(--transition-X)]`.
 
 ---
 

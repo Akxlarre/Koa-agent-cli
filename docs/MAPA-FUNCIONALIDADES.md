@@ -415,7 +415,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 | `contracts-doc.js` | Genera `docs/CONTRATOS.md` desde `hooks/lib/contracts.js`. Con `--check` falla si quedó viejo | `npm run contracts:doc` |
 
 > **El namespace de códigos está repartido en dos superficies.** Medido: el linter emite
-> **30** códigos sobre el AST (`ARCH-01…11`, `15…19`, `21…26`, `32`, `33`, más `A11Y-03`, `ICON-01`,
+> **31** códigos sobre el AST (`ARCH-01…11`, `15…19`, `21…26`, `32`, `33`, `34`, más `A11Y-03`, `ICON-01`,
 > `NAV-01` y `SEC-RLS-01/02/03`); `pre-write-guard.js` emite **20** por regex en cada
 > escritura (`ARCH-12`, `ARCH-13`, `ARCH-27`, `ARCH-28`, `A11Y-01/02`, `LLM-01/02`,
 > `SEC-ENV-01`, `SQL-01`, y los que comparte con el linter). `lib/guard-rules.js` es el
@@ -428,7 +428,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 > `provocar-reglas.mjs` y `smoke-scripts.mjs` son la respuesta a
 > `docs/CHEQUEOS-QUE-NO-CHEQUEAN.md`: el problema de los chequeos verdes que nunca
 > podrían haber salido rojos. `ARCH-24` y `ARCH-26` estuvieron muertas hasta que esto existió.
-> Hoy la provocación cubre **30 de 30** reglas y el baseline quedó vacío.
+> Hoy la provocación cubre **31 de 31** reglas y el baseline quedó vacío.
 
 ### Las cuatro suites, y por qué son cuatro
 

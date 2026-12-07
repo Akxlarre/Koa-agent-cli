@@ -58,6 +58,13 @@ export const PARES_CANONICOS = [
   { fg: '--brand-strong', sobre: '--bg-surface' },
   { fg: '--brand-strong', sobre: '--color-primary-muted' },
   { fg: '--brand-strong-text', sobre: '--brand-strong' },
+
+  // Botones semánticos: btn-secondary (texto de marca sobre transparente → sobre
+  // la superficie), btn-danger-solid y btn-neutral.
+  { fg: '--btn-secondary-text', sobre: '--bg-surface' },
+  { fg: '--btn-danger-solid-text', sobre: '--btn-danger-solid-bg' },
+  { fg: '--btn-danger-ghost-text', sobre: '--btn-danger-ghost-bg' },
+  { fg: '--btn-neutral-text', sobre: '--btn-neutral-bg' },
 ];
 
 // ── Parseo de los bloques de tema ────────────────────────────────────────────

@@ -186,6 +186,21 @@ export class FixtureComponent {}
     contenido: `export function hoy(): string {\n  return new Date().toISOString().slice(0, 10);\n}\n`,
   },
 
+  'ARCH-34': {
+    // El token es shorthand (lleva duración) y la utilidad transition-[var()] lo
+    // escribe en transition-property: el navegador cae a \`all\`.
+    archivos: [
+      {
+        ruta: 'src/styles/tokens/_variables.scss',
+        contenido: `:root {\n  --transition-color: color 150ms ease;\n}\n`,
+      },
+      {
+        ruta: 'src/app/features/fixture.html',
+        contenido: `<a class="transition-[var(--transition-color)]">x</a>\n`,
+      },
+    ],
+  },
+
   'ARCH-33': {
     // CURRENT_DATE usa la zona de la sesión, que en Supabase es UTC. Sin CREATE
     // TABLE, para que las SEC-RLS no tengan nada que decir.

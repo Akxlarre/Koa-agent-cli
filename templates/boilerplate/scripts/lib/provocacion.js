@@ -360,6 +360,15 @@ export const appConfig: ApplicationConfig = {
     ],
   },
 
+  'ARCH-35': {
+    // La regla se corrigió en .claude/ y la copia de Antigravity quedó vieja: ese
+    // agente sigue trabajando con la versión rota y ningún otro chequeo lo nota.
+    archivos: [
+      { ruta: '.claude/rules/fixture.md', contenido: `# Regla\n\nVersión corregida.\n` },
+      { ruta: '.agents/rules/fixture.md', contenido: `# Regla\n\nVersión vieja.\n` },
+    ],
+  },
+
   'NAV-01': {
     // El menú apunta a una ruta que no existe: el usuario hace clic y cae en el
     // not-found. Ningún build lo delata porque son dos archivos que no se citan.

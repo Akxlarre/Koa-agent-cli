@@ -142,6 +142,22 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
   `PASSWORD_MIN_LENGTH`. Es local: en el proyecto hospedado se fija en el dashboard.
   Un usuario existente con una clave más corta sigue entrando; el requisito aplica al fijarla.
 
+### Antigravity: los mismos hooks, no una copia de ellos
+
+`create-koa-agent` ofrece Antigravity junto a Cursor y Windsurf (`--with-antigravity`). A
+diferencia de esos dos, Antigravity corre hooks, así que no recibe prosa sino el harness:
+`.agents/hooks.json` manda cada llamada a `scripts/antigravity-bridge.cjs`, que la traduce al
+payload de Claude Code y corre **los hooks que declara `.claude/settings.json`**. El puente no
+tiene lista propia: agregar o quitar un hook ahí lo hace para los dos agentes, y no hay una
+segunda fuente que se quede atrás. Si el puente mismo falla, deja pasar y lo dice por stderr;
+un hook que bloquea sigue bloqueando. `additionalContext`, `SessionStart` y `UserPromptSubmit`
+no tienen dónde llegar en Antigravity y no se puentean (el Discovery Gate se levanta igual,
+leyendo un índice).
+
+Las reglas y skills de Antigravity son una copia de `.claude/`. **ARCH-35** (`lint:arch`) marca
+la copia que falta, la que quedó vieja y la que sobra; `npm run agents:sync` copia lo que falta
+y lo viejo, y deja los huérfanos para que alguien decida. Sin `.agents/`, la regla no mira nada.
+
 ### Correcciones que cambian comportamiento
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
@@ -221,6 +237,10 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
 13. Los campos (`date-input`, `email-input`, `phone-input`, `password-requirements`) y
     `core/utils/password-policy.utils.ts` también son nuevos. Si los adoptás, alineá la
     política de contraseñas de Supabase (local y hospedado) con `PASSWORD_MIN_LENGTH`.
+14. Para Antigravity en un proyecto existente: copiá `templates/adapters/antigravity/` a
+    `.agents/`, `scripts/lib/agents-mirror.js`, `scripts/check-agents-mirror.mjs` y el bloque
+    ARCH-35 de `scripts/architect.js`, sumá `"agents:sync": "node scripts/check-agents-mirror.mjs --fix"`
+    a `package.json` y corré `npm run agents:sync`.
 
 ---
 

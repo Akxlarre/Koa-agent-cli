@@ -1,0 +1,17 @@
+{
+  "koa-guardrails": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [{ "type": "command", "command": "node scripts/antigravity-bridge.cjs PreToolUse" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "read_file|write_file|edit_file",
+        "hooks": [{ "type": "command", "command": "node scripts/antigravity-bridge.cjs PostToolUse" }]
+      }
+    ],
+    "Stop": [{ "type": "command", "command": "node scripts/antigravity-bridge.cjs Stop" }]
+  }
+}

@@ -53,6 +53,7 @@ import {
 } from './lib/class-discipline.js';
 import { parsearTemas, verificarPares } from './lib/contrast-check.js';
 import { findShorthandTransitionTokens, findShorthandUtilityUsages } from './lib/transition-shorthand-tokens.js';
+import { MIRRORS as AGENT_MIRRORS, diffMirror, readTree } from './lib/agents-mirror.js';
 import {
     findCodeDateViolations, findTemplateDateViolations, findSqlDateViolations,
     fixHint as dateFixHint, SQL_KINDS, isAllowed as isDateAllowed, validateAllowlist as validateDateAllowlist,
@@ -171,6 +172,11 @@ const RULES = {
         name: 'Transition shorthand token used as a property list',
         doc: '.claude/rules/visual-tokens.md',
         fix: 'Usa la propiedad arbitraria [transition:var(--token)] (o transition: var(--token) en SCSS). transition-(--token) escribe transition-property, y un shorthand con duraciones ahí es inválido: el navegador cae a transition-property: all.',
+    },
+    'ARCH-35': {
+        name: 'Antigravity mirror out of sync with .claude/',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Corre `npm run agents:sync`: .agents/rules y .agents/skills son copias de .claude/, no una segunda fuente. Un huérfano (solo en .agents/) se borra o se agrega en .claude/ a mano.',
     },
     'NAV-01': {
         name: 'Menu entry without a declared route',
@@ -990,6 +996,23 @@ checkClassDiscipline();
         );
         for (const destino of huerfanos) {
             reportError('NAV-01', menuPath, `El menú apunta a ${destino}, que no existe en app.routes.ts.`);
+        }
+    } catch { /* fail-open */ }
+}
+
+// ARCH-35: .agents/ (adaptador de Antigravity) desfasado respecto de .claude/.
+// Antigravity lee las reglas de su copia: una regla corregida en .claude/ y no copiada
+// sigue rota para ese agente, y nada más lo delata. Sin .agents/ no hay nada que mirar.
+if (fs.existsSync(path.join(process.cwd(), '.agents'))) {
+    try {
+        for (const { source, mirror } of AGENT_MIRRORS) {
+            const { missing, stale, orphan } = diffMirror(
+                readTree(path.join(process.cwd(), source)),
+                readTree(path.join(process.cwd(), mirror)),
+            );
+            for (const rel of missing) reportError('ARCH-35', path.join(mirror, rel), `Falta la copia de ${source}/${rel}.`);
+            for (const rel of stale) reportError('ARCH-35', path.join(mirror, rel), `Desfasado respecto de ${source}/${rel}.`);
+            for (const rel of orphan) reportError('ARCH-35', path.join(mirror, rel), `No existe en ${source}/.`);
         }
     } catch { /* fail-open */ }
 }

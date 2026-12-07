@@ -76,7 +76,7 @@ npx create-koa-agent my-app
 ```
 
 The CLI checks your environment first (Node, npm, git), then asks two questions: **Full
-Scaffold** or **Inject Only**, and which AI tools you use (Claude Code, Cursor, Windsurf,
+Scaffold** or **Inject Only**, and which AI tools you use (Claude Code, Cursor, Windsurf, Antigravity,
 Copilot).
 
 ## Usage
@@ -346,7 +346,7 @@ Two commands ask the question no CI asks — not *do the checks pass*, but *can 
 
 ```bash
 npm run lint:arch:provocar   # builds a sandbox per rule containing the minimal file
-                             # that violates it, and demands the linter name it. 31/31.
+                             # that violates it, and demands the linter name it. 32/32.
 npm run smoke:scripts        # injects a real defect and demands each package.json
                              # script notice. Restores it in a `finally`, always.
 ```
@@ -462,6 +462,13 @@ Claude Code gets the full harness. For other tools the CLI generates adapters th
 same rules as prose — `AGENTS.md` and `.github/copilot-instructions.md` always, plus
 `.cursor/rules/` and `.windsurf/rules/` on request.
 
+**Antigravity is the exception: it gets the hooks.** `--with-antigravity` (or the prompt) installs
+`.agents/`, whose bridge translates Antigravity's tool calls and runs the hooks that
+`.claude/settings.json` declares — the same list, not a copy, so a hook you add there reaches
+both. Its rules and skills are a mirror of `.claude/`, checked by `npm run lint:arch` (ARCH-35)
+and repaired by `npm run agents:sync`. What Antigravity has no channel for — extra context from
+a hook that allows, session-start injection — is dropped, and `docs/HOOKS-SYSTEM.md` lists it.
+
 Each adapter says so on its first line. Those editors don't run hooks, so **there the rules are
 prose, not guardrails**, and the file tells you to run `npm run lint:arch` to verify for real.
 A file that reads as if it enforced something it can't is worse than no file.
@@ -482,8 +489,8 @@ A file that reads as if it enforced something it can't is worse than no file.
 
 - **Angular only**, by design — the harness enforces Angular-specific patterns (signals,
   `@if`/`@for`, standalone components).
-- **Claude Code gets enforcement.** Cursor, Windsurf and Copilot share the rules but not the
-  hooks. The adapters say so.
+- **Claude Code and Antigravity get enforcement.** Cursor, Windsurf and Copilot share the rules
+  but not the hooks. The adapters say so.
 - **Supabase is the assumed backend** for the data-layer rules. `--no-supabase` skips it and
   thins the harness.
 - **Upgrades are documented, not automated.** Inject Only updates the managed paths;
@@ -517,7 +524,7 @@ npm test                  # runs all four
 npm run test:cli          # the generator
 npm run test:hooks        # the harness hooks
 npm run test:guardrails   # the linter's own logic
-npm run test:provocacion  # do the 31 rules fire against their violations?
+npm run test:provocacion  # do the 32 rules fire against their violations?
 npm run test:integracion  # runs `ng new` for real and lints the output
 ```
 

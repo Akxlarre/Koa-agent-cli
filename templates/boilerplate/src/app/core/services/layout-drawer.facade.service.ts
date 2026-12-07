@@ -1,5 +1,5 @@
 import { Injectable, inject, Type } from '@angular/core';
-import { LayoutDrawerService, type LayoutDrawerAction } from './layout-drawer.service';
+import { LayoutDrawerService, type LayoutDrawerAction, type LayoutDrawerCloseGuard } from './layout-drawer.service';
 
 /**
  * LayoutDrawerFacadeService — Interfaz pública para componentes UI.
@@ -21,15 +21,30 @@ export class LayoutDrawerFacadeService {
     /**
      * @param inputs Valores para los `input()` del componente, por nombre. Es lo
      *               que permite abrir el detalle de un registro concreto.
+     * @param width  Ancho fijo en px (escritorio). Sin él, el 45 % del viewport.
      */
     open(
         component: Type<unknown>,
         title: string,
         icon?: string,
         actions?: LayoutDrawerAction[],
-        inputs?: Record<string, unknown>
+        inputs?: Record<string, unknown>,
+        width?: number
     ): void {
-        this.layoutDrawer.open(component, title, icon, actions, inputs);
+        this.layoutDrawer.open(component, title, icon, actions, inputs, width);
+    }
+
+    /**
+     * Pregunta antes de un cierre del usuario (X, backdrop, Escape), ej. «¿descartar
+     * los cambios?». `null` la quita. Se descarta sola al cambiar de componente.
+     */
+    setCloseGuard(guard: LayoutDrawerCloseGuard | null): void {
+        this.layoutDrawer.setCloseGuard(guard);
+    }
+
+    /** Cierre del usuario: respeta la pregunta registrada. */
+    requestClose(): Promise<void> {
+        return this.layoutDrawer.requestClose();
     }
 
     setActions(actions: LayoutDrawerAction[]): void {

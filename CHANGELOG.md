@@ -105,6 +105,16 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
   todos con tokens. La skill `form-ux` decía que hint y error «todavía no son globales» y
   pedía declararlos en cada componente; ya no hace falta.
 
+- **El drawer pregunta antes de descartar.** `LayoutDrawerFacadeService.setCloseGuard()`
+  registra una pregunta («¿descartar los cambios?»); la X, el backdrop y —nuevo— Escape
+  pasan por `requestClose()`, que la respeta. `close()` sigue sin preguntar: es el cierre
+  que decide el propio componente. La pregunta se descarta sola al cambiar de componente.
+  `open()` acepta un ancho fijo (`width`, escritorio), y el 45 % / 400 px / 768 px salieron
+  de GSAP a `layout-drawer-size.utils.ts`.
+- **`ConfirmModalService.confirmWithReason()`** — confirmación con motivo obligatorio para
+  acciones que quedan auditadas (anular, rechazar, dar de baja). Resuelve con el motivo o
+  `null`; `accept()` no resuelve con un motivo bajo `minLength`.
+
 ### Correcciones que cambian comportamiento
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
@@ -170,6 +180,11 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
 9. Para los campos, copiá `src/styles/components/_form-fields.scss`, sumá su `@use` en
    `styles.scss`, borrá el bloque «Campos de formulario» de `_variables.scss` y las copias
    locales de `.field-hint` / `.field-error` / `.section-title` en tus componentes.
+10. Drawer y confirmación: copiá `layout-drawer.service.ts`, `layout-drawer.facade.service.ts`,
+    `confirm-modal.service.ts` (con sus specs), `core/utils/layout-drawer-size.utils.ts`, y en
+    `layout-drawer.component.ts` hacé que `close()` llame a `requestClose()` y pase
+    `drawer.width()` a `animateLayoutDrawerEnter()`. Si tu modal de confirmación es propio,
+    sumale el campo de motivo (`config().reason`, `setReason()`, `reasonValid()`).
 
 ---
 

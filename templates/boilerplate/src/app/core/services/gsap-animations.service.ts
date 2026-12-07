@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CustomEase } from 'gsap/CustomEase';
+import { isLayoutDrawerMobile, layoutDrawerDesktopWidth } from '@core/utils/layout-drawer-size.utils';
 
 /**
  * GsapAnimationsService - Centralized GSAP animation patterns
@@ -799,9 +800,10 @@ export class GsapAnimationsService {
    *
    * @param drawerEl  Elemento host del layout drawer
    * @param backdropEl Elemento backdrop (solo necesario en mobile)
+   * @param widthOverride Ancho fijo en px que pidió el panel (solo desktop)
    */
-  animateLayoutDrawerEnter(drawerEl: HTMLElement, backdropEl: HTMLElement | null): void {
-    const isMobile = window.innerWidth < 768;
+  animateLayoutDrawerEnter(drawerEl: HTMLElement, backdropEl: HTMLElement | null, widthOverride?: number): void {
+    const isMobile = isLayoutDrawerMobile(window.innerWidth);
     const panelEl = drawerEl.querySelector('[data-drawer-panel]') as HTMLElement;
 
     if (isMobile) {
@@ -837,7 +839,7 @@ export class GsapAnimationsService {
       }
     } else {
       // ── DESKTOP: layout-shift animando el width ───────────────────────────
-      const targetWidth = Math.max(400, window.innerWidth * 0.45);
+      const targetWidth = layoutDrawerDesktopWidth(window.innerWidth, widthOverride);
 
       if (!this.shouldAnimate()) {
         gsap.set(drawerEl, {
@@ -885,7 +887,7 @@ export class GsapAnimationsService {
    * @param onComplete Callback crítico (destruye el NgComponentOutlet)
    */
   animateLayoutDrawerLeave(drawerEl: HTMLElement, backdropEl: HTMLElement | null, onComplete: () => void): void {
-    const isMobile = window.innerWidth < 768;
+    const isMobile = isLayoutDrawerMobile(window.innerWidth);
     const panelEl = drawerEl.querySelector('[data-drawer-panel]') as HTMLElement;
 
     if (isMobile) {

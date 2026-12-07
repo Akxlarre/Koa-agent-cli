@@ -11,6 +11,9 @@ Modal de confirmación con promesa. Muestra un diálogo confirmar/cancelar y dev
 | `config` | `Signal<ConfirmConfig \| null>` | Configuración actual (null = cerrado) |
 | `isOpen` | `ComputedSignal<boolean>` | true si el modal está visible |
 | `confirm(config)` | `Promise<boolean>` | Muestra el modal y devuelve la promesa |
+| `confirmWithReason(config)` | `Promise<string \| null>` | Igual, con un motivo obligatorio: resuelve con el motivo recortado o `null` si cancela |
+| `reason` / `setReason(v)` | `Signal<string>` / `void` | Motivo escrito en el modal |
+| `reasonValid` | `ComputedSignal<boolean>` | `false` mientras el motivo no llegue a `reason.minLength` (sin campo de motivo, siempre `true`) |
 | `accept()` | `void` | Resuelve con true (llamado por el botón confirmar) |
 | `cancel()` | `void` | Resuelve con false (llamado por el botón cancelar) |
 
@@ -23,12 +26,17 @@ interface ConfirmConfig {
   severity?: 'danger' | 'warn' | 'success' | 'info' | 'secondary';
   confirmLabel?: string;
   cancelLabel?: string;
+  reason?: { label: string; placeholder?: string; minLength?: number }; // solo confirmWithReason
 }
 ```
 
+El componente que renderiza el modal muestra el campo cuando `config().reason` existe y
+deshabilita confirmar mientras `reasonValid()` sea `false`. `accept()` tampoco resuelve con
+un motivo inválido: el botón deshabilitado es UX, no la garantía.
+
 ## Cuándo usarlo
 
-- Eliminar registro ("¿Eliminar alumno X?")
+- Eliminar registro ("¿Eliminar el registro X?")
 - Confirmar acción destructiva o irreversible
 - Cualquier flujo que requiera confirmación explícita del usuario
 

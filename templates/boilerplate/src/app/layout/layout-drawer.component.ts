@@ -39,6 +39,8 @@ import { LayoutDrawerService } from '@core/services/layout-drawer.service';
     // Mobile: la animación lo pasa a fixed con estilos inline.
     class: 'shrink-0 overflow-visible relative z-30',
     style: 'width: 0px; display: none; box-sizing: border-box;',
+    // Escape cierra como la X: pasa por la pregunta de cierre si hay una.
+    '(document:keydown.escape)': 'onEscape()',
   },
   template: `
     <!-- Backdrop: solo mobile, lo muestra y oculta GSAP -->
@@ -161,7 +163,10 @@ export class LayoutDrawerComponent implements OnDestroy {
         this.cdr.markForCheck();
         // Un tick para que Angular resuelva el NgComponentOutlet antes de animar;
         // si no, GSAP mide un panel vacío.
-        setTimeout(() => this.gsap.animateLayoutDrawerEnter(this.el.nativeElement, this.backdrop()), 0);
+        setTimeout(
+          () => this.gsap.animateLayoutDrawerEnter(this.el.nativeElement, this.backdrop(), this.drawer.width()),
+          0,
+        );
         return;
       }
 
@@ -193,7 +198,15 @@ export class LayoutDrawerComponent implements OnDestroy {
     this.drawer.back();
   }
 
+  /**
+   * La X y el backdrop son cierres del usuario: si el componente abierto registró
+   * una pregunta («¿descartar cambios?»), se respeta.
+   */
   protected close(): void {
-    this.drawer.close();
+    void this.drawer.requestClose();
+  }
+
+  protected onEscape(): void {
+    if (this.isOpen()) this.close();
   }
 }

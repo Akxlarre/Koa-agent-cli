@@ -1,0 +1,4 @@
+{
+  "_comment": "Excepciones a ARCH-32/ARCH-33. Cada entrada: { file (relativo a la raíz), kind (uno de DATE_KINDS o SQL_KINDS de date-discipline.js), reason (por qué NO es una conversión instante→día, mínimo 20 caracteres) }. El caso típico legítimo es una DURACIÓN entre dos instantes (cuánto falta para expires_at), que sí se calcula restando instantes.",
+  "entries": []
+}

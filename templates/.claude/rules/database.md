@@ -5,6 +5,7 @@ paths:
   - "src/app/core/services/supabase*"
   - "src/app/core/services/*facade*"
   - "src/app/core/services/*service*"
+  - "src/app/core/repositories/**"
 ---
 
 # Reglas de Base de Datos (Supabase)
@@ -120,12 +121,14 @@ Toda migración nueva debe incluir un bloque spec al inicio del archivo:
 -- /spec
 ```
 
-## Patrón de query
+## Patrón de query — supabase-js no lanza
+
+Un `{ data, error }` suelto convierte una caída de red o de RLS en "lista vacía", y un
+UPDATE filtrado por RLS en éxito con 0 filas. Envolver siempre (`@core/utils/db-error.utils`):
 
 ```typescript
-// CORRECTO: en un FacadeService o CoreService
-const { data, error } = await this.supabase.client
-  .from('tabla')
-  .select('*')
-  .order('created_at', { ascending: false });
+const rows = assertReadOk(await this.client.from('tabla').select('*').order('id'));
+assertWriteOk(await this.client.from('tabla').update(p).eq('id', id).select('id'), { requireRows: true });
 ```
+
+Más de 1.000 filas (reportes, exportaciones): `fetchAllPages`, PostgREST trunca sin avisar.

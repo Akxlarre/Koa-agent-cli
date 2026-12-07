@@ -52,6 +52,10 @@ import {
     buildBaseline, compareWithBaseline,
 } from './lib/class-discipline.js';
 import { parsearTemas, verificarPares } from './lib/contrast-check.js';
+import {
+    findCodeDateViolations, findTemplateDateViolations, findSqlDateViolations,
+    fixHint as dateFixHint, SQL_KINDS, isAllowed as isDateAllowed, validateAllowlist as validateDateAllowlist,
+} from './lib/date-discipline.js';
 
 // HUE-018: el require pelado moria con un stack trace de Node cuando el
 // paquete no estaba, y con un TypeError en medio del AST con TypeScript 7.
@@ -151,6 +155,16 @@ const RULES = {
         name: 'Theme token collides with a native Tailwind utility',
         doc: '.claude/rules/visual-tokens.md',
         fix: 'Renombra el token: un --color-X donde X es un valor de una escala nativa (base, sm, lg, xl…) genera una utilidad de COLOR que le gana a la nativa. `--color-base` hacía que `text-base` pintara texto del color del fondo.',
+    },
+    'ARCH-32': {
+        name: 'Business date computed outside the app time zone',
+        doc: '.claude/rules/dates.md',
+        fix: 'Usa src/app/core/utils/app-time.utils.ts: el día del negocio no es el del navegador ni el de UTC.',
+    },
+    'ARCH-33': {
+        name: 'Migration derives a day from the session time zone',
+        doc: '.claude/rules/dates.md',
+        fix: "Convierte con AT TIME ZONE 'Zona/IANA' y usa timestamptz/date: la sesión de Supabase corre en UTC.",
     },
     'NAV-01': {
         name: 'Menu entry without a declared route',
@@ -651,6 +665,10 @@ function analyzeTemplateContent(content, filePath) {
         );
     }
 
+    // ARCH-32: el pipe `date` formatea con la zona del navegador, y `slice: 0 : 10`
+    // corta el ISO en UTC. Los dos muestran otro día según desde dónde se mire.
+    reportDateViolations(filePath, findTemplateDateViolations(content));
+
     for (const icon of findIconOnlyButtonsWithoutLabel(content)) {
         reportError('A11Y-03', filePath, `Botón cuyo único contenido es el icono "${icon}" y no tiene aria-label`);
     }
@@ -710,6 +728,40 @@ function analyzeStyles(filePath) {
     }
 }
 
+// ─── ARCH-32 / ARCH-33: fechas fuera de la zona del negocio ─────────────────
+//
+// El error no se ve en desarrollo: con la zona del equipo igual a la del negocio,
+// `toISOString().slice(0, 10)` da el día correcto hasta las 19:00–21:00 en América.
+// Las excepciones (una DURACIÓN no es una fecha) van al allowlist con justificación.
+
+const DATE_ALLOWLIST = (() => {
+    const p = path.join(process.cwd(), 'scripts', 'lib', 'date-discipline.allowlist.json');
+    try {
+        const entries = JSON.parse(fs.readFileSync(p, 'utf-8')).entries ?? [];
+        const problems = validateDateAllowlist(entries);
+        if (problems.length > 0) {
+            console.log(yellow, `   ⚠ ARCH-32: allowlist inválido, se ignora (${problems.join('; ')})`);
+            return [];
+        }
+        return entries;
+    } catch {
+        return [];
+    }
+})();
+
+function reportDateViolations(filePath, hits) {
+    const rel = path.relative(process.cwd(), filePath).replace(/\\/g, '/');
+    for (const { kind, line, sample } of hits) {
+        if (isDateAllowed(DATE_ALLOWLIST, rel, kind)) continue;
+        const detail = `${kind} en línea ${line}: ${sample}`;
+        if (kind in SQL_KINDS) {
+            reportError('ARCH-33', filePath, detail, `Usa ${SQL_KINDS[kind]}.`);
+        } else {
+            reportError('ARCH-32', filePath, detail, dateFixHint(kind));
+        }
+    }
+}
+
 // ─── Recorrido de directorios ─────────────────────────────────────────────────
 
 function scanDirectory(dir) {
@@ -727,6 +779,9 @@ function scanDirectory(dir) {
         // TypeScript files (excluir specs del análisis de código)
         if (fullPath.endsWith('.ts') && !fullPath.endsWith('.spec.ts')) {
             analyzeTypeScript(fullPath);
+            reportDateViolations(fullPath, findCodeDateViolations(
+                fs.readFileSync(fullPath, 'utf-8'), path.relative(process.cwd(), fullPath),
+            ));
             analyzeInlineTemplate(fullPath, fs.readFileSync(fullPath, 'utf-8'));
 
             // ── Regla 3: TDD — Core Services y Facades deben tener .spec.ts ──
@@ -784,6 +839,9 @@ function auditMigrations() {
     for (const file of files) {
         const full = path.join(dir, file);
         const sql = fs.readFileSync(full, 'utf-8');
+
+        // ARCH-33: CURRENT_DATE y compañía usan la zona de la sesión (UTC).
+        reportDateViolations(full, findSqlDateViolations(sql));
 
         for (const m of sql.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w".]+)/gi)) {
             const t = norm(m[1]);

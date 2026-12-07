@@ -120,7 +120,7 @@ my-app/
 │   ├── hooks/             # Real-time guardrails — 19 across 9 events
 │   │   └── validators/    # Generic, flag-driven structure validators
 │   ├── agents/            # 6 subagents with their own context windows
-│   ├── rules/             # 16 path-scoped rules — 8 mechanized, 8 social
+│   ├── rules/             # 17 path-scoped rules — 9 mechanized, 8 social
 │   ├── skills/            # 16 agent skills (/plan, /review, …)
 │   ├── evals/             # Fixtures with ground truth, to measure the judges
 │   └── tests/             # Unit tests for the hooks themselves
@@ -346,7 +346,7 @@ Two commands ask the question no CI asks — not *do the checks pass*, but *can 
 
 ```bash
 npm run lint:arch:provocar   # builds a sandbox per rule containing the minimal file
-                             # that violates it, and demands the linter name it. 28/28.
+                             # that violates it, and demands the linter name it. 30/30.
 npm run smoke:scripts        # injects a real defect and demands each package.json
                              # script notice. Restores it in a `finally`, always.
 ```
@@ -517,7 +517,7 @@ npm test                  # runs all four
 npm run test:cli          # the generator
 npm run test:hooks        # the harness hooks
 npm run test:guardrails   # the linter's own logic
-npm run test:provocacion  # do the 28 rules fire against their violations?
+npm run test:provocacion  # do the 30 rules fire against their violations?
 npm run test:integracion  # runs `ng new` for real and lints the output
 ```
 

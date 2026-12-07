@@ -125,7 +125,7 @@ ACO-005.
 
 **Formato:** { sinFixture: string[] } — solo puede achicarse
 
-ACO-009: la provocacion depende de que architect.js nombre el codigo de la regla. Hoy esta VACIO: las 28 reglas tienen fixture (DEC-004, HUE-019).
+ACO-009: la provocacion depende de que architect.js nombre el codigo de la regla. Hoy esta VACIO: las 30 reglas tienen fixture (DEC-004, HUE-019).
 
 ### `AUTO-GENERATED:BEGIN`
 

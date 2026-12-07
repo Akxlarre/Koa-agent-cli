@@ -34,7 +34,10 @@ Funciones puras sin estado ni dependencias Angular. Importar desde `@core/utils`
 
 | Utility | Funciones | Ubicación | Estado |
 |---------|-----------|-----------|--------|
-| `date.utils` | `toISODate()`, `formatDate()`, `capitalize()` | `core/utils/date.utils.ts` | ✅ Estable |
+| `app-time.utils` | Día de negocio en `APP_TIME_ZONE`: `todayIso()`, `toAppDate()`, `appDayRange()`, `appMonthRange()`, `wallTimeToInstant()`, `formatAppDate()`, `formatAppTime()`, `formatAppPattern()`; aritmética pura `addDaysIso()`, `addMonthsIso()`, `diffDaysIso()`, `mondayOfIso()`; selector `calendarDateToIso()`. **Único lugar** donde un instante se vuelve día (ARCH-32) | `core/utils/app-time.utils.ts` | ✅ Estable |
+| `db-error.utils` | `assertReadOk()`, `assertWriteOk({ requireRows })`, `toSafeDbMessage()`, `DbError`, `NoRowsAffectedError` — supabase-js no lanza: envolver toda query | `core/utils/db-error.utils.ts` | ✅ Estable |
+| `paged-fetch.utils` | `fetchAllPages()` — PostgREST trunca en 1.000 filas sin avisar | `core/utils/paged-fetch.utils.ts` | ✅ Estable |
+| `date.utils` | `capitalize()` | `core/utils/date.utils.ts` | ✅ Estable |
 | `validation.utils` | `validateEmail()` | `core/utils/validation.utils.ts` | ✅ Estable |
 | Barrel | `export *` de todos los utils | `core/utils/index.ts` | ✅ Estable |
 

@@ -221,13 +221,13 @@ AP-001→006 los bloquea el Architect Guard, AP-007→012 solo los ve `code-judg
 | `learnings.md` | Insights validados por el humano | `context-guardian.js` (avisa a los 14 días) |
 | `decisions/` | ADRs (`TEMPLATE.md` para copiar) | lectura bajo demanda |
 
-## 2.2 Capa 2 — Las 16 reglas path-scoped
+## 2.2 Capa 2 — Las 17 reglas path-scoped
 
 Se inyectan automáticamente **solo cuando el archivo editado coincide** con su frontmatter
 `paths:`. No cargan todas al inicio — eso es lo que las hace baratas.
 
 **Y no todas frenan igual.** Cada una lo declara en su frontmatter (`enforcement:`), y la
-partición medida es **8 y 8**:
+partición medida es **9 y 8**:
 
 | | Qué significa |
 |---|---|
@@ -248,6 +248,7 @@ verdad de quién emite cada código, así que la etiqueta no puede mentir.
 | `features/**`, `layout/**` (patrones) | `visual-patterns` |
 | `**/*.html`, `styles/**` | `visual-system`, `visual-tokens`, `ai-readability`, `a11y-spec` |
 | `features/**`, `layout/**` | `notifications`, `layout-blueprints` |
+| `core/utils/**`, `shared/pipes/**` | `dates` |
 | `supabase/**`, `core/services/**` | `database` |
 
 ## 2.3 Capa 3 — Los hooks (el corazón del producto)
@@ -414,7 +415,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 | `contracts-doc.js` | Genera `docs/CONTRATOS.md` desde `hooks/lib/contracts.js`. Con `--check` falla si quedó viejo | `npm run contracts:doc` |
 
 > **El namespace de códigos está repartido en dos superficies.** Medido: el linter emite
-> **28** códigos sobre el AST (`ARCH-01…11`, `15…19`, `21…26`, más `A11Y-03`, `ICON-01`,
+> **30** códigos sobre el AST (`ARCH-01…11`, `15…19`, `21…26`, `32`, `33`, más `A11Y-03`, `ICON-01`,
 > `NAV-01` y `SEC-RLS-01/02/03`); `pre-write-guard.js` emite **20** por regex en cada
 > escritura (`ARCH-12`, `ARCH-13`, `ARCH-27`, `ARCH-28`, `A11Y-01/02`, `LLM-01/02`,
 > `SEC-ENV-01`, `SQL-01`, y los que comparte con el linter). `lib/guard-rules.js` es el
@@ -427,7 +428,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 > `provocar-reglas.mjs` y `smoke-scripts.mjs` son la respuesta a
 > `docs/CHEQUEOS-QUE-NO-CHEQUEAN.md`: el problema de los chequeos verdes que nunca
 > podrían haber salido rojos. `ARCH-24` y `ARCH-26` estuvieron muertas hasta que esto existió.
-> Hoy la provocación cubre **28 de 28** reglas y el baseline quedó vacío.
+> Hoy la provocación cubre **30 de 30** reglas y el baseline quedó vacío.
 
 ### Las cuatro suites, y por qué son cuatro
 

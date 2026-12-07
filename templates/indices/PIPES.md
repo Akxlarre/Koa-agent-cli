@@ -10,6 +10,7 @@
 | Pipe | Nombre en template | Propósito | Params | Estado |
 |------|--------------------|-----------|--------|--------|
 | `RelativeTimePipe` | `relativeTime` | Convierte fecha a texto relativo ("hace 5 min", "ayer") | `locale` (default: `'es'`) | ✅ Estable |
+| `AppDatePipe` | `appDate` | Fecha u hora con la zona del negocio (`APP_TIME_ZONE`). **Usar en vez de `date` y de `slice: 0 : 10`** (ARCH-32) | `pattern` (default: `'dd/MM/yyyy'`) | ✅ Estable |
 
 <!-- DETAIL:BEGIN -->
 ## Pipes Nativos de Angular (Recordatorio)
@@ -18,7 +19,7 @@
 
 | Pipe | Uso | Ejemplo |
 |------|-----|---------|
-| `DatePipe` | `{{ date \| date:'dd/MM/yyyy' }}` | Formateo de fechas |
+| ~~`DatePipe`~~ | **No usar**: formatea con la zona del navegador. Usa `appDate` (ARCH-32) | — |
 | `CurrencyPipe` | `{{ amount \| currency:'CLP' }}` | Formateo de moneda |
 | `DecimalPipe` | `{{ value \| number:'1.0-2' }}` | Formateo numérico |
 | `TitleCasePipe` | `{{ text \| titlecase }}` | Capitalización |

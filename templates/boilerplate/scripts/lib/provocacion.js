@@ -179,6 +179,20 @@ export class FixtureComponent {}
     contenido: `@theme {\n  --color-brand: #123456;\n  --color-base: #ffffff;\n}\n`,
   },
 
+  'ARCH-32': {
+    // El "hoy" en UTC: desde las 19:00–21:00 en América ya es mañana. Un util y no
+    // un service, para no hacer hablar a ARCH-03 por el spec que falta.
+    ruta: 'src/app/core/utils/fixture.utils.ts',
+    contenido: `export function hoy(): string {\n  return new Date().toISOString().slice(0, 10);\n}\n`,
+  },
+
+  'ARCH-33': {
+    // CURRENT_DATE usa la zona de la sesión, que en Supabase es UTC. Sin CREATE
+    // TABLE, para que las SEC-RLS no tengan nada que decir.
+    ruta: 'supabase/migrations/001_fixture.sql',
+    contenido: `SELECT CURRENT_DATE;\n`,
+  },
+
   // ── Las tres de seguridad ──────────────────────────────────────────────────
   //
   // Se agregaron al linter después de que se generara el baseline, así que

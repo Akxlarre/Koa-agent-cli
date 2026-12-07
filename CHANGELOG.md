@@ -49,6 +49,37 @@ libres, y la orden «auto-corrige hasta que pase en verde». Ahora no puede edit
 `*.spec.ts` (`--disallowedTools "Edit(**/*.spec.ts)"`), Bash solo corre `npm run test:ci`, y
 el bucle tiene tope (`--max-turns 25`).
 
+### Fallas de datos visibles y fechas en la zona del negocio
+
+**supabase-js no lanza, y ahora hay con qué hacerlo lanzar.** Una lectura caída resuelve
+`{ data: null, error }` y el `data ?? []` de después la muestra como «sin datos»; un UPDATE
+que RLS filtró responde `error: null` con 0 filas y llega al toast de éxito. `db-error.utils`
+suma `assertReadOk(result)` y `assertWriteOk(result, { requireRows: true })`, que lanzan
+`DbError` (con el SQLSTATE) o `NoRowsAffectedError`. `database.md` ahora enseña ese patrón
+—el que mostraba como «correcto» era justamente el `{ data, error }` suelto— y alcanza
+también a `core/repositories/`. Para reportes y exportaciones, `fetchAllPages`: PostgREST
+corta en 1.000 filas sin avisar.
+
+**El día del negocio no es el del navegador ni el de UTC.** `core/utils/app-time.utils.ts`
+es el único lugar donde un instante se convierte en día: `todayIso()`, `toAppDate()`,
+`appDayRange()` (rangos semiabiertos que cubren días de 23 y 25 horas), `formatAppDate()`,
+aritmética pura sobre `'YYYY-MM-DD'` y el pipe `appDate`. La zona se configura una vez en
+`APP_TIME_ZONE`; viene en `'UTC'`, que es un marcador, no una recomendación. Dos reglas
+nuevas en el linter, con fixture en la provocación: **ARCH-32** (código y templates:
+`toISOString().slice(0, 10)`, `new Date('YYYY-MM-DD')`, horas sin zona, `toLocaleDateString`
+sin `timeZone`, getters locales, el pipe `date`, `slice: 0 : 10`) y **ARCH-33** (migraciones:
+`CURRENT_DATE`, `now()::date`, `LOCALTIMESTAMP`, `timestamp` sin zona). Las excepciones —una
+duración entre dos instantes no es una fecha— van a `date-discipline.allowlist.json` con su
+justificación. La regla que lo explica es `.claude/rules/dates.md`: **17 reglas, 9 mecanizadas**.
+
+**Identificadores en inglés en `core/utils/`.** `ErrorDeBd` → `DbError` y
+`mensajeSeguroDeBd` → `toSafeDbMessage`. `date.utils` pierde `toISODate()` y `formatDate()`:
+eran exactamente los dos patrones que ARCH-32 bloquea.
+
+Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
+`MessageService`); ARCH-29 a ARCH-31 quedan reservados para los guardrails que vienen
+(rol de `shared/`, composición de card, colores opacos).
+
 ### Correcciones que cambian comportamiento
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
@@ -100,6 +131,12 @@ el bucle tiene tope (`--max-turns 25`).
    `--brand-strong-text` a `:root` y `[data-mode="dark"]` en `_variables.scss` (valores en el
    boilerplate), y en `tailwind.css` apuntá `--color-brand`, `--color-brand-text` y el `color`
    de `badge-brand` a ellos. En `styles.scss`, borrá el segundo `@use "./styles/animations"`.
+7. El boilerplate tampoco trae solos los utils nuevos ni ARCH-32/33. Para adoptarlos, copiá
+   `core/utils/{app-time,db-error,paged-fetch}.utils.ts`, `shared/pipes/app-date.pipe.ts`,
+   `scripts/lib/date-discipline.js` (+ su allowlist) y el bloque ARCH-32/33 de
+   `scripts/architect.js`, y fijá `APP_TIME_ZONE`. Si tu código usaba `ErrorDeBd` o
+   `mensajeSeguroDeBd`, renombralos a `DbError` y `toSafeDbMessage`. El linter va a marcar
+   las fechas existentes: corregilas o declaralas en el allowlist con su motivo.
 
 ---
 

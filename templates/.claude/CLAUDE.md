@@ -143,7 +143,7 @@ Las reglas viven en `.claude/rules/` con frontmatter `paths:`. Claude Code las i
 | `mecanizada` | Un hook o el linter la bloquea. El frontmatter nombra los códigos (`ARCH-01`, `A11Y-03`…), así que cuando algo te bloquee con uno de ellos podés llegar a la regla que lo explica |
 | `social` | **Nada la bloquea.** Es un acuerdo del proyecto: si la rompés, no hay guardrail que te avise — se nota en la revisión, o no se nota |
 
-Son **8 y 8**. Saberlo importa en las dos direcciones: creer que algo te frena cuando no
+Son **9 y 8**. Saberlo importa en las dos direcciones: creer que algo te frena cuando no
 te frena nada es tan caro como no encontrar la explicación de lo que sí te frenó. Un test
 deriva la verdad de quién emite cada código, así que la etiqueta no puede mentir.
 
@@ -154,7 +154,8 @@ deriva la verdad de quién emite cada código, así que la etiqueta no puede men
 | `src/app/shared/**` + `features/**` | `component-selection` |
 | `src/app/**/*.html` + `shared/**` + `styles/**` | `visual-system`, `visual-tokens`, `ai-readability` |
 | `src/app/features/**` + `layout/**` | `notifications`, `layout-blueprints`, `visual-patterns` |
-| `supabase/**` + `core/services/**` | `database` |
+| `supabase/**` + `core/services/**` + `core/repositories/**` | `database` |
+| `src/app/core/utils/**` + `shared/pipes/**` | `dates` |
 
 ## Referencias (leer bajo demanda — no cargadas automáticamente)
 

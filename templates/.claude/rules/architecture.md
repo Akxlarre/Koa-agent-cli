@@ -96,7 +96,7 @@ core/utils/
 
 ## Smart vs Dumb Components
 
-- **Dumb (`shared/`)**: Solo `input()` y `output()`. Sin inyección de Facades.
+- **Dumb (`shared/`)**: Solo `input()`/`output()`, sin Facades. Salvo el organismo que se abre con `LayoutDrawerFacadeService.open()`: su Facade, nunca uno transversal (ARCH-44).
 - **Smart (`features/`)**: Inyectan Facades. Coordinan Dumb Components.
 - **Skeleton colocated**: Cada Dumb que recibe data async tiene su `{nombre}-skeleton.component.ts` al lado
 

@@ -346,7 +346,7 @@ Two commands ask the question no CI asks — not *do the checks pass*, but *can 
 
 ```bash
 npm run lint:arch:provocar   # builds a sandbox per rule containing the minimal file
-                             # that violates it, and demands the linter name it. 32/32.
+                             # that violates it, and demands the linter name it. 43/43.
 npm run smoke:scripts        # injects a real defect and demands each package.json
                              # script notice. Restores it in a `finally`, always.
 ```
@@ -524,7 +524,7 @@ npm test                  # runs all four
 npm run test:cli          # the generator
 npm run test:hooks        # the harness hooks
 npm run test:guardrails   # the linter's own logic
-npm run test:provocacion  # do the 32 rules fire against their violations?
+npm run test:provocacion  # do the 43 rules fire against their violations?
 npm run test:integracion  # runs `ng new` for real and lints the output
 ```
 

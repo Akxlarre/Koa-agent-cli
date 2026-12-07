@@ -158,6 +158,35 @@ Las reglas y skills de Antigravity son una copia de `.claude/`. **ARCH-35** (`li
 la copia que falta, la que quedó vieja y la que sobra; `npm run agents:sync` copia lo que falta
 y lo viejo, y deja los huérfanos para que alguien decida. Sin `.agents/`, la regla no mira nada.
 
+### Guardrails de QA: lo que vive fuera de `src/app`
+
+El linter miraba el código de la app. Once reglas nuevas (ARCH-36 a ARCH-46) miran lo que
+queda alrededor y se rompe sin que el build se entere:
+
+- **Credenciales escritas** (ARCH-36). Una contraseña de prueba en una guía, un skill o un spec
+  es una cuenta real. El propio skill `verify` traía una: ahora nombra `E2E_USER_PASSWORD`.
+- **Tests que no corren** (ARCH-37). `.skip`, `xit`, specs excluidos de Vitest, `waitForTimeout`
+  y `test.skip` en e2e, con trinquete. `.only` falla siempre: apaga el resto del archivo con el
+  runner en verde.
+- **La base** (ARCH-38 a 41). Edge function sin guard de `_shared/`; migración que cambia una
+  política o define `SECURITY DEFINER` sin un test SQL que la nombre; dos migraciones con la
+  misma versión; `DROP`/`RENAME`/cambio de tipo sin expand/contract. Las de migraciones rigen
+  para las posteriores a las iniciales de Koa.
+- **Patrones de Facade y de `shared/`** (ARCH-42 a 44). Guard de orden ante una señal de alcance
+  (las declara el proyecto en `facades.scopeSignals`; sin lista no mira nada), SWR en un
+  `initialize()` propio, y el rol de los componentes de `shared/`: un Dumb no inyecta Facades,
+  un **organismo** (el drawer que se abre con `open()` y no puede recibir `input()`) inyecta el
+  de su dominio si un humano lo declara en `shared-organisms.allowlist.json`. El guard de
+  escritura lee ese mismo archivo, y ya no bloquea `LayoutDrawerFacadeService`, que es plomería
+  de UI.
+- **Catálogos** (ARCH-45 y 46). `docs/PATTERNS.md` dice de qué implementación partir por
+  arquetipo; `docs/HARNESS-SCOPE.md` clasifica cada regla, antipatrón y skill como `blueprint`,
+  `mixto` o `proyecto`. Los dos son del proyecto: el CLI los siembra y Inject Only no los pisa.
+
+Las excepciones van con su motivo en `scripts/lib/qa-guardrails.allowlist.json`; una excepción
+que deja de ser verdad también falla. Los trinquetes no traen línea base: tolerancia cero hasta
+`npm run lint:arch -- --update-qa-baseline`.
+
 ### Correcciones que cambian comportamiento
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
@@ -241,6 +270,16 @@ y lo viejo, y deja los huérfanos para que alguien decida. Sin `.agents/`, la re
     `.agents/`, `scripts/lib/agents-mirror.js`, `scripts/check-agents-mirror.mjs` y el bloque
     ARCH-35 de `scripts/architect.js`, sumá `"agents:sync": "node scripts/check-agents-mirror.mjs --fix"`
     a `package.json` y corré `npm run agents:sync`.
+15. Para los guardrails de QA, copiá de `scripts/lib/` los módulos `versioned-credentials`,
+    `test-discipline`, `pattern-guards`, `shared-roles` y `harness-scope`, los dos allowlists
+    (`qa-guardrails.allowlist.json`, `shared-organisms.allowlist.json`) y el bloque ARCH-36…46
+    de `scripts/architect.js`. Inject Only ya trae `docs/PATTERNS.md` y `docs/HARNESS-SCOPE.md`
+    si no existían: agregá las filas de tus reglas y skills propias, y reemplazá las referencias
+    del boilerplate por las de tu proyecto. En `qa-guardrails.allowlist.json`, fijá
+    `permissionMigrations.after` y `destructiveMigrations.after` en tu última migración actual.
+    Si la primera corrida encuentra deuda que vas a pagar después, regístrala con
+    `npm run lint:arch -- --update-qa-baseline`; si un componente de `shared/` es un organismo,
+    declaralo con su motivo.
 
 ---
 

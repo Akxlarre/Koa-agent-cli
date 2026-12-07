@@ -42,6 +42,25 @@ const BREAKER_THRESHOLD = 3;
  * {archivo, motivo} en esta sesion. Fail-open: ante cualquier error de FS
  * devuelve 1, de modo que el guard sigue bloqueando pero sin escalar.
  */
+/**
+ * Roles de shared/ declarados (ARCH-44). Sin archivo o roto: sin organismos, que es lo
+ * más estricto. Es el mismo JSON que lee scripts/lib/shared-roles.js; este hook es
+ * CommonJS y no puede importar ese módulo, así que replica solo "organismo sí / no".
+ */
+function readSharedRoles() {
+  const fallback = { organisms: new Set(), uiFacades: ['LayoutDrawerFacadeService'] };
+  try {
+    const file = path.join(process.cwd(), 'scripts', 'lib', 'shared-organisms.allowlist.json');
+    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return {
+      organisms: new Set(Object.keys(raw.organisms || {})),
+      uiFacades: Array.isArray(raw.uiFacades) ? raw.uiFacades : fallback.uiFacades,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 function recordBlock(input, filePath, reason) {
   try {
     const key = `${path.basename(filePath)}::${String(reason).replace(/\s+/g, ' ').slice(0, 120)}`;
@@ -206,12 +225,22 @@ process.stdin.on('end', () => {
           '     Usa tokens semanticos: text-primary, text-muted, bg-surface, bg-canvas, var(--ds-brand).'
         );
 
-      // Dumb component con inject de Facade
+      // Dumb component con inject de Facade. El rol no lo da la carpeta: un organismo
+      // declarado en scripts/lib/shared-organisms.allowlist.json puede inyectar el
+      // Facade de su dominio (lo transversal lo juzga ARCH-44 en el linter, que lee el
+      // mismo archivo). La plomería de UI (uiFacades) no cuenta como Facade.
       if (normalizedPath.includes('shared/') && normalizedPath.endsWith('.component.ts')) {
-        if (/inject\s*\(\s*\w*Facade/.test(newContent))
+        const roles = readSharedRoles();
+        const rel = normalizedPath.slice(Math.max(0, normalizedPath.indexOf('src/app/')));
+        const injected = [...newContent.matchAll(/inject\s*\(\s*(\w*Facade\w*)/g)]
+          .map((m) => m[1])
+          .filter((name) => !roles.uiFacades.includes(name));
+        if (injected.length > 0 && !roles.organisms.has(rel))
           violations.push(
             '[ARCH-02] Componentes en shared/ son Dumb: no deben inyectar Facades.\n' +
-            '     Solo usan input() y output(). Mueve la logica a un Smart component en features/.'
+            '     Solo usan input() y output(). Mueve la logica a un Smart component en features/.\n' +
+            '     Si es un organismo (se abre con LayoutDrawerFacadeService.open() y no puede recibir\n' +
+            '     inputs), lo declara un humano en scripts/lib/shared-organisms.allowlist.json.'
           );
       }
 

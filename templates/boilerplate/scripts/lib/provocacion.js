@@ -369,6 +369,121 @@ export const appConfig: ApplicationConfig = {
     ],
   },
 
+  'ARCH-36': {
+    // Una contraseña de prueba copiada en una guía: la cuenta existe. El valor se
+    // arma por partes para que este archivo no sea, él mismo, el hallazgo.
+    ruta: 'docs/fixture.md',
+    contenido: `# Acceso de prueba\n\nContraseña: \`${['Demo', '2024', 'x'].join('')}\`\n`,
+  },
+
+  'ARCH-37': {
+    // Un test desactivado sin línea base: no protege nada y nadie se entera.
+    ruta: 'src/app/core/utils/fixture.utils.spec.ts',
+    contenido: `import { describe, it, expect } from 'vitest';\n\ndescribe.skip('fixture', () => {\n  it('suma', () => expect(1 + 1).toBe(2));\n});\n`,
+  },
+
+  'ARCH-38': {
+    // Edge function sin guard de _shared/: con la clave de servicio, la RLS no la frena.
+    ruta: 'supabase/functions/fixture/index.ts',
+    contenido: `import { cors } from '../_shared/cors.ts';\n\nDeno.serve(() => new Response('ok', { headers: cors }));\n`,
+  },
+
+  'ARCH-39': {
+    // Una función SECURITY DEFINER nueva y ningún test SQL que la nombre.
+    archivos: [
+      {
+        ruta: 'scripts/lib/qa-guardrails.allowlist.json',
+        contenido: `{ "permissionMigrations": { "after": "20240101000001" } }\n`,
+      },
+      {
+        ruta: 'supabase/migrations/20250101000000_fixture.sql',
+        contenido: `CREATE FUNCTION public.fixture() RETURNS int LANGUAGE sql SECURITY DEFINER AS $$ SELECT 1 $$;\n`,
+      },
+    ],
+  },
+
+  'ARCH-40': {
+    // Dos migraciones con la misma versión: la CLI aplica una y salta la otra.
+    archivos: [
+      { ruta: 'supabase/migrations/20250101000000_a.sql', contenido: `SELECT 1;\n` },
+      { ruta: 'supabase/migrations/20250101000000_b.sql', contenido: `SELECT 2;\n` },
+    ],
+  },
+
+  'ARCH-41': {
+    // DROP COLUMN en el mismo release: volver atrás el front no devuelve la columna.
+    archivos: [
+      {
+        ruta: 'scripts/lib/qa-guardrails.allowlist.json',
+        contenido: `{ "destructiveMigrations": { "after": "20240101000001" } }\n`,
+      },
+      {
+        ruta: 'supabase/migrations/20250101000000_fixture.sql',
+        contenido: `ALTER TABLE public.items DROP COLUMN legacy;\n`,
+      },
+    ],
+  },
+
+  'ARCH-42': {
+    // El Facade lee la señal de alcance y no crea guard de orden. Lleva su spec
+    // para no hacer hablar a ARCH-03.
+    archivos: [
+      {
+        ruta: 'scripts/lib/qa-guardrails.allowlist.json',
+        contenido: `{ "facades": { "scopeSignals": ["activeWorkspaceId"] } }\n`,
+      },
+      {
+        ruta: 'src/app/core/facades/fixture.facade.ts',
+        contenido: `export class FixtureFacade {\n  async load(): Promise<void> {\n    const id = this.ctx.activeWorkspaceId();\n    this.items.set(await this.repo.list(id));\n  }\n}\n`,
+      },
+      { ruta: 'src/app/core/facades/fixture.facade.spec.ts', contenido: `// spec\n` },
+    ],
+  },
+
+  'ARCH-43': {
+    // initialize() propio sin _initialized ni refreshSilently: cada re-visita,
+    // skeleton otra vez.
+    archivos: [
+      {
+        ruta: 'src/app/core/facades/fixture.facade.ts',
+        contenido: `export class FixtureFacade {\n  async initialize(): Promise<void> {\n    this.items.set(await this.repo.list());\n  }\n}\n`,
+      },
+      { ruta: 'src/app/core/facades/fixture.facade.spec.ts', contenido: `// spec\n` },
+    ],
+  },
+
+  'ARCH-44': {
+    // Un Dumb de shared/ inyectando un Facade de dominio, sin declararse organismo.
+    ruta: 'src/app/shared/components/fixture/fixture.component.ts',
+    contenido: `import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ItemsFacade } from '@core/facades/items.facade';
+
+@Component({
+  selector: 'app-fixture',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<p>x</p>',
+})
+export class FixtureComponent {
+  private readonly facade = inject(ItemsFacade);
+}
+`,
+  },
+
+  'ARCH-45': {
+    // El catálogo manda a copiar un archivo que no existe.
+    ruta: 'docs/PATTERNS.md',
+    contenido: `| Arquetipo | Referencia |\n|---|---|\n| Lista | \`src/app/features/no-existe/no-existe.component.ts\` |\n`,
+  },
+
+  'ARCH-46': {
+    // Una regla nueva que la tabla de alcance no clasifica.
+    archivos: [
+      { ruta: '.claude/rules/fixture.md', contenido: `# Regla\n` },
+      { ruta: 'docs/HARNESS-SCOPE.md', contenido: `| Pieza | Alcance | Nota |\n|---|---|---|\n` },
+    ],
+  },
+
   'NAV-01': {
     // El menú apunta a una ruta que no existe: el usuario hace clic y cae en el
     // not-found. Ningún build lo delata porque son dos archivos que no se citan.

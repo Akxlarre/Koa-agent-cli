@@ -1,0 +1,32 @@
+{
+  "$schema": "Excepciones de ARCH-38, ARCH-39, ARCH-41, ARCH-42 y ARCH-43 (scripts/architect.js). Cada entrada lleva su motivo.",
+  "$comoAgregarUna": "Agregar una excepción es un acto deliberado y revisable en el PR, no un trámite. El motivo dice POR QUÉ la regla no aplica a ese caso, no que 'falló el lint'. Una excepción que deja de ser verdad (la función pasó a usar un guard, el archivo se borró) hace fallar el linter: la lista tiene que seguir describiendo la realidad.",
+
+  "edgeFunctions": {
+    "$withoutSharedGuard": "Edge functions que no importan un guard de supabase/functions/_shared/ (*auth*, *authz*, *guard*), y por qué eso es correcto. Ej.: un webhook que valida su propio secreto, o un formulario público protegido por origen y rate-limit.",
+    "withoutSharedGuard": {}
+  },
+
+  "permissionMigrations": {
+    "$after": "Timestamp de la última migración anterior a la regla. Las migraciones hasta esa inclusive quedan fuera: ARCH-39 rige para las nuevas. Koa la fija en su última migración inicial.",
+    "after": "20240101000001",
+    "$exempt": "Migración → por qué cambia una política o define SECURITY DEFINER sin necesitar un test SQL.",
+    "exempt": {}
+  },
+
+  "destructiveMigrations": {
+    "$after": "Timestamp de la última migración anterior a la regla. ARCH-41 rige para las nuevas.",
+    "after": "20240101000001",
+    "$exempt": "Migración → por qué es seguro borrar, renombrar o cambiar tipo (ej.: fase contract de un expand/contract, publicada después del front que ya no lee la columna).",
+    "exempt": {}
+  },
+
+  "facades": {
+    "$scopeSignals": "Signals de ALCANCE: los que cambian QUÉ datos se piden (la organización, el proyecto o el espacio activo). Un Facade que lee uno sin createRequestGuard() falla ARCH-42. Vacío hasta que el dominio tenga uno: entonces se declara acá, sin paréntesis.",
+    "scopeSignals": [],
+    "$withoutRequestGuard": "Facade que lee una señal de alcance y no necesita guard de orden, y por qué (ej.: es el que DEFINE esa señal).",
+    "withoutRequestGuard": {},
+    "$withoutSwr": "Facade que define su propio initialize() y al que no le aplica SWR (ARCH-43), y por qué (ej.: abre una suscripción una sola vez y es idempotente).",
+    "withoutSwr": {}
+  }
+}

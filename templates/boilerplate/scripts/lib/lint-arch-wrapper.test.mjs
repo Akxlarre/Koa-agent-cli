@@ -65,6 +65,26 @@ const rutaLecciones = () => path.join(proyecto, '.claude', 'temp', 'LESSONS_LEAR
 beforeEach(() => { proyecto = sandbox(); });
 afterEach(() => { fs.rmSync(proyecto, { recursive: true, force: true }); });
 
+describe('La salida no se trunca en CI (process.exitCode, no process.exit)', () => {
+  // process.exit() mata el proceso con stdout/stderr aún en buffer. En Linux los
+  // pipes son síncronos y no se nota; en macOS, Windows y runners con `| tee`
+  // el reporte del linter llegaba cortado justo cuando fallaba.
+  test('el wrapper no llama process.exit()', () => {
+    const fuente = fs.readFileSync(WRAPPER, 'utf-8').replace(/\/\/.*$/gm, '');
+    assert.doesNotMatch(fuente, /process\.exit\(/);
+  });
+
+  test('un reporte largo llega entero y el exit sigue siendo 1', () => {
+    fs.writeFileSync(path.join(proyecto, 'scripts', 'architect.js'),
+      '#!/usr/bin/env node\n'
+      + 'process.stdout.write("x".repeat(512 * 1024) + "\\nFIN-DEL-REPORTE\\n");\n'
+      + 'process.exitCode = 1;\n');
+    const r = correr(1);
+    assert.equal(r.exit, 1);
+    assert.match(r.salida, /FIN-DEL-REPORTE/);
+  });
+});
+
 describe('El camino de fallo, ejecutado', () => {
   test('cuando el linter falla, guarda la memoria y propaga el exit 1', () => {
     const r = correr(1);

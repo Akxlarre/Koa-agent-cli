@@ -6,9 +6,9 @@
 
 | Token | Uso |
 |---|---|
-| `text-primary` | Títulos grandes y legibles |
-| `text-secondary` | Subtítulos y descripciones |
-| `text-muted` | Timestamps, placeholders, info secundaria |
+| `text-text-primary` | Títulos grandes y legibles |
+| `text-text-secondary` | Subtítulos y descripciones |
+| `text-text-muted` | Timestamps, placeholders, info secundaria |
 
 ## Tokens de superficie
 
@@ -16,7 +16,8 @@
 |---|---|
 | `bg-canvas` | Fondo general (fuera del card) |
 | `bg-surface` | Background de componentes internos |
-| `var(--ds-brand)` | Color de marca principal |
+| `var(--ds-brand)` | Marca sin texto encima: iconos, bordes, acentos (2.77:1 sobre blanco) |
+| `text-brand` / `bg-brand` + `text-brand-text` / `badge-brand` | Marca con texto — `--brand-strong`, AA en claro y oscuro (ARCH-25) |
 | `var(--color-primary)` | Color primario del sistema |
 | `var(--color-primary-muted)` | Versión diluida del primario |
 

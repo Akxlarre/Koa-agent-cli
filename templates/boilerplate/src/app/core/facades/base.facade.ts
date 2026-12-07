@@ -1,5 +1,5 @@
 import { signal, computed } from '@angular/core';
-import { mensajeSeguroDeBd } from '@core/utils/db-error.utils';
+import { toSafeDbMessage } from '@core/utils/db-error.utils';
 
 /**
  * BaseFacade<T> — Clase base para todos los Facades de dominio.
@@ -82,19 +82,19 @@ export abstract class BaseFacade<T> {
   /**
    * Convierte un error desconocido en un mensaje seguro para la UI.
    *
-   * Delega en `mensajeSeguroDeBd`, que es el único sanitizador del proyecto.
+   * Delega en `toSafeDbMessage`, que es el único sanitizador del proyecto.
    * Las subclases NO lo sobreescriben: cuando una necesita dejar pasar los
    * mensajes que sus propias funciones SQL levantan con `RAISE EXCEPTION`, los
-   * pasa como `tokens` llamando a `mensajeSeguroDeBd` directamente.
+   * pasa como `tokens` llamando a `toSafeDbMessage` directamente.
    *
    * ```ts
    * catch (e) {
-   *   this.toast.error('No se pudo guardar', mensajeSeguroDeBd(e, 'No se pudo guardar', MIS_TOKENS));
+   *   this.toast.error('No se pudo guardar', toSafeDbMessage(e, 'No se pudo guardar', MIS_TOKENS));
    * }
    * ```
    */
   protected static sanitizeError(e: unknown): string {
-    return mensajeSeguroDeBd(e, 'Error al cargar los datos. Intenta de nuevo.');
+    return toSafeDbMessage(e, 'Error al cargar los datos. Intenta de nuevo.');
   }
 
   /**

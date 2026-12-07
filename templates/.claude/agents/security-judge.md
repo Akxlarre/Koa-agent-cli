@@ -50,7 +50,7 @@ Fuentes de verdad. Leelas antes de juzgar — no califiques de memoria.
 | S3 Ownership falsificable | El predicado compara contra una columna que el cliente controla, no contra `auth.uid()` | `.claude/rules/database.md` |
 | S4 Evasion de RLS | `SECURITY DEFINER` sin `search_path` fijo, vistas sobre tablas protegidas, RPC que consulta sin filtrar | migraciones |
 | S5 Autorizacion solo en cliente | `*hasRole` / guard de ruta sin policy equivalente en la BD | `core/directives/has-role.directive.ts` |
-| S6 Fuga de esquema en errores | Error de BD que llega al usuario sin pasar por `mensajeSeguroDeBd()` — `details`/`hint` nombran tablas y policies | `core/utils/db-error.utils.ts`, `core/services/error-sanitizer.service.ts` |
+| S6 Fuga de esquema en errores | Error de BD que llega al usuario sin pasar por `toSafeDbMessage()` — `details`/`hint` nombran tablas y policies | `core/utils/db-error.utils.ts`, `core/services/error-sanitizer.service.ts` |
 | S7 Secretos | `service_role` key, JWT secret o credencial en codigo de cliente o en el repo | todo el diff |
 | S8 Storage | Bucket creado sin policies, o con policy de lectura publica no intencional | migraciones |
 

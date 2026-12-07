@@ -23,6 +23,9 @@ export class StableWidthDirective {
   protected readonly stableWidth = signal<number | null>(null);
 
   constructor() {
+    // Sin ResizeObserver (SSR, jsdom) no se fija ningún ancho: el botón se comporta
+    // como uno común. Construirlo igual lanzaba y tumbaba el componente entero.
+    if (typeof ResizeObserver === 'undefined') return;
     const el = this.host.nativeElement;
     const observer = new ResizeObserver(() => {
       if (this.appStableWidth()) return;

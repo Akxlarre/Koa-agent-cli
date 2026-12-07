@@ -1,5 +1,5 @@
 ---
-enforcement: mecanizada  # ARCH-11, ARCH-15, ARCH-16, ARCH-17, ARCH-18, ARCH-19, ARCH-22, ARCH-23, ARCH-24, ARCH-25, ARCH-26
+enforcement: mecanizada  # ARCH-11, ARCH-15, ARCH-16, ARCH-17, ARCH-18, ARCH-19, ARCH-22, ARCH-23, ARCH-24, ARCH-25, ARCH-26, ARCH-34
 paths:
   - "src/app/**/*.html"
   - "src/app/**/*.scss"
@@ -17,9 +17,11 @@ paths:
 
 ## Tokens de color (PROHIBIDO hardcodear)
 
-- Textos: `text-primary`, `text-secondary`, `text-muted`
-- Fondos: `bg-canvas` (página), `bg-surface` (cards), `bg-surface-elevated`
-- Marca: `var(--ds-brand)`, `var(--color-primary)`
+- Textos: `text-text-primary`, `text-text-secondary`, `text-text-muted` (el `@theme` los
+  declara como `--color-text-*`; `text-primary` a secas no existe y no genera CSS — ARCH-11)
+- Fondos: `bg-canvas` (página), `bg-surface` (cards), `bg-elevated`, `bg-subtle`
+- Marca con texto: `text-brand`, `bg-brand` + `text-brand-text`, `badge-brand` (`--brand-strong`, AA)
+- Marca sin texto (iconos, bordes, acentos): `var(--ds-brand)`
 - **NUNCA**: `text-red-500`, `bg-[#ff0000]`, u otras utilities de colores arbitrarios de Tailwind. Usa siempre variables abstractas.
 
 ## Iconos — Sistema Lucide (OBLIGATORIO)
@@ -68,25 +70,22 @@ Combinar con `.card-tinted` para máximo contraste visual en KPIs.
 > mayúsculas, no solo para KPIs. Restringirla a datos numéricos es precisamente lo que empuja a
 > la gente a recomponer la clase a mano cuando la necesita en otro contexto.
 >
-> ⚠️ **No nombrar una clase del DS igual que una utility "bare" de Tailwind.** Esta clase se
-> llamó `.overline` hasta que se detectó la colisión: `overline` es también una utilidad nativa
-> de Tailwind (`text-decoration-line: overline`), así que Tailwind generaba su propia regla en
-> `@layer utilities` que **se sumaba** (no reemplazaba) al estilo del DS, dibujando una línea
-> física encima del texto. Renombrar fue la única forma de eliminarla de raíz.
+> Esta clase se llamó `.overline` hasta que se vio que `overline` es una utilidad nativa
+> de Tailwind: su regla se **sumaba** a la del DS y dibujaba una línea sobre el texto (ARCH-22).
 >
-> La distinción que **sí** importa es `.micro-label` (uppercase, micro, `text-muted`) vs
-> `.section-eyebrow` (`text-sm`, natural, `text-secondary`): la primera etiqueta un dato, la
+> La distinción que **sí** importa es `.micro-label` (uppercase, micro, `text-text-muted`) vs
+> `.section-eyebrow` (`text-sm`, natural, `text-text-secondary`): la primera etiqueta un dato, la
 > segunda da contexto legible antes de un título.
 
-## Lo que el linter ya detecta — ARCH-11, 15–19, 22, 24, 25, 26
+## Lo que el linter ya detecta — ARCH-11, 15–19, 22, 24, 25, 26, 34
 
-Diez reglas mecánicas que `npm run lint:arch` verifica y cuyo mensaje de error **ya trae el
+Once reglas mecánicas que `npm run lint:arch` verifica y cuyo mensaje de error **ya trae el
 fix completo**. No se documentan acá en prosa: leerlas en cada edición cuesta contexto todos
 los días para prevenir algo que se detecta el día que pasa.
 
 <a id="arch-11"></a><a id="arch-15"></a><a id="arch-16"></a><a id="arch-17"></a>
 <a id="arch-18"></a><a id="arch-19"></a><a id="arch-22"></a>
-<a id="arch-24"></a><a id="arch-25"></a><a id="arch-26"></a>
+<a id="arch-24"></a><a id="arch-25"></a><a id="arch-26"></a><a id="arch-34"></a>
 
 | Regla | Qué recompone a mano |
 |---|---|
@@ -100,6 +99,7 @@ los días para prevenir algo que se detecta el día que pasa.
 | ARCH-22 | Clase del DS con el nombre de una utilidad nativa: se **suman**, no se reemplazan |
 | ARCH-25 | Par texto/fondo por debajo de AA, en cualquiera de los dos temas |
 | ARCH-26 | Token del `@theme` con nombre de escala nativa (`--color-base` → `text-base`) |
+| ARCH-34 | `transition-(--token)` con un token shorthand: escribe `transition-property` y cae a `all` |
 
 Lo que el mensaje de error **no** puede decirte, y por eso queda escrito:
 
@@ -159,5 +159,5 @@ Sobreescribir **solo Layer 3 (Brand)** en `_variables.scss`:
 
 - **SOLO** tocar Layer 3 (brand, gradientes, estados). Layers 1, 2 y 4 no cambian.
 - El dark mode del brand **debe cumplir WCAG AA** (contraste ≥ 4.5:1 sobre `--bg-surface`). Verificar en [webaim.org/resources/contrastchecker](https://webaim.org/resources/contrastchecker/).
-- Los component tokens (Layer 4) como `--btn-primary-bg: var(--ds-brand)` heredan automáticamente — no necesitan cambios.
+- Los component tokens (Layer 4) como `--btn-primary-bg` heredan automáticamente — no necesitan cambios.
 - **NUNCA** crear selectores `[data-brand="x"]` ni CSS condicional por cliente. Un proyecto = una marca. Si necesitas multi-tenant runtime, eso es una feature distinta que requiere `ThemeService` extendido.

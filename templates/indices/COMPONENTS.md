@@ -11,7 +11,7 @@
 
 | Componente | API (inputs / outputs) | Descripción | Ubicación | Estado |
 |------------|------------------------|-------------|-----------|--------|
-| `skeleton-block` | `variant:('rect'\|'circle'\|'text')` `width?:string` `height?:string` | Bloque placeholder para estados de carga | `shared/components/skeleton-block/skeleton-block.component.ts` | ✅ Estable |
+| `app-skeleton-block` | `variant:('rect'\|'circle'\|'text')` `width?:string` `height?:string` | Bloque placeholder para estados de carga | `shared/components/skeleton-block/skeleton-block.component.ts` | ✅ Estable |
 | `app-icon` | `name:string` (req, kebab-case) `size?:number` (def 16) `color?:string` `ariaHidden?:boolean` | Wrapper Lucide — SIEMPRE con `[attr.aria-label]` si es icono de acción | `shared/components/icon/icon.component.ts` | ✅ Estable |
 
 ## Moléculas (Molecules)
@@ -29,11 +29,32 @@
 | `app-empty-state` | `message:string` (req) `subtitle?:string` `icon?:string` `actionLabel?:string` `actionIcon?:string` → `action:OutputEmitterRef<void>` | Estado vacío con acción opcional | `shared/components/empty-state/empty-state.component.ts` | ✅ Estable |
 | `app-alert-card` | `title:string` (req) `severity?:('error'\|'warning'\|'info'\|'success')` `actionLabel?:string` `dismissible?:boolean` → `action:OutputEmitterRef<void>` `dismissed:OutputEmitterRef<void>` | Alerta contextual con acción y dismiss | `shared/components/alert-card/alert-card.component.ts` | ✅ Estable |
 
+## Moléculas — Acciones y listas
+
+| Componente | API (inputs / outputs) | Descripción | Ubicación | Estado |
+|------------|------------------------|-------------|-----------|--------|
+| `app-async-btn` | `label:string` (req) `icon?` `loading?` `success?` `error?` `disabled?` `small?` `loadingLabel?` `successLabel?` `errorLabel?` `llmAction?` | Botón con estados loading → success/error que vuelven solos a idle (btn-primary / btn-success-soft / btn-danger-solid, ancho estable, `aria-busy` y anuncio `aria-live`) | `shared/components/async-btn/async-btn.component.ts` | ✅ Estable |
+| `app-sort-header` | `label:string` (req) `field:string` (req) `sort?:TableSort` `llmSubject?` → `sortClick` | Título de columna ordenable; el `aria-sort` del `<th>` lo pone la lista con `ariaSortOf()` | `shared/components/sort-header/sort-header.component.ts` | ✅ Estable |
+| `app-sort-control` | `options:{label,value}[]` (req) `sort?:TableSort` `llmSubject?` → `fieldChange:string\|null` `directionToggle` | "Ordenar por" + sentido, para vistas de tarjetas sin cabecera | `shared/components/sort-control/sort-control.component.ts` | ✅ Estable |
+| `app-clear-filters-button` | `active:boolean` (req) `llmSubject?` → `clear` | "Limpiar filtros": solo aparece con algún filtro activo; `display: contents` para no dejar hueco | `shared/components/clear-filters-button/clear-filters-button.component.ts` | ✅ Estable |
+
+## Moléculas — Campos de formulario
+
+*Todos usan las clases `.field-*` de `_form-fields.scss` y muestran el feedback recién al salir del campo (o con `forceDirty`).*
+
+| Componente | API (inputs / outputs) | Descripción | Ubicación | Estado |
+|------------|------------------------|-------------|-----------|--------|
+| `app-date-input` | `value:string` (req, `YYYY-MM-DD`) `label?` `id?` `required?` `disabled?` `inline?` `readonlyInput?` `min?` `max?` `placeholder?` → `valueChange:string` | `p-datepicker` con máscara dd/mm/aaaa; entra y sale como fecha de calendario ISO vía `app-time.utils` | `shared/components/date-input/date-input.component.ts` | ✅ Estable |
+| `app-email-input` | `value:string` (req) `id?` `label?` `required?` `placeholder?` `forceDirty?` → `valueChange:string` | Correo con validación de formato; al salir emite el valor normalizado | `shared/components/email-input/email-input.component.ts` | ✅ Estable |
+| `app-phone-input` | `value?:string` (E.164) `id?` `label?` `required?` `defaultDialCode?` `forceDirty?` → `valueChange:string` | Teléfono con selector de prefijo (`DIAL_CODES`); emite E.164 o vacío | `shared/components/phone-input/phone-input.component.ts` | ✅ Estable |
+| `app-password-requirements` | `requirements:PasswordRequirement[]` (req) `strength:PasswordStrength` (req) | Checklist y barra de fortaleza a partir de `evaluatePassword()`; el estado se dice en texto, no solo en color | `shared/components/password-requirements/password-requirements.component.ts` | ✅ Estable |
+
 ## Moléculas — Contenedores
 
 | Componente | API (inputs / outputs) | Descripción | Ubicación | Estado |
 |------------|------------------------|-------------|-----------|--------|
 | `app-drawer` | `isOpen:boolean` (req) `title:string` (req) `icon?:string` `hasFooter?:boolean` → `closed:OutputEmitterRef<void>`. Body via `ng-content`, footer via `[drawer-footer]` | Panel lateral deslizante con proyección de contenido | `shared/components/drawer/drawer.component.ts` | ✅ Estable |
+| `app-drawer-form` | `hasFooter?:boolean` `maxWidthRem?:number` | Cuerpo canónico de un formulario dentro del drawer del layout: superficie, scroll propio y footer fijo vía `ngProjectAs="[drawer-form-footer]"` | `shared/components/drawer-form/drawer-form.component.ts` | ✅ Estable |
 
 ## Organismos (Organisms)
 *Para tablas, formularios y modals usa PrimeNG — ver regla component-selection.md.*
@@ -63,12 +84,12 @@
 <!-- DETAIL:BEGIN -->
 ## Ejemplos de uso
 
-### skeleton-block / app-icon
+### app-skeleton-block / app-icon
 
 ```html
-<skeleton-block variant="rect" width="100%" height="120px" />
-<skeleton-block variant="circle" width="48px" height="48px" />
-<skeleton-block variant="text" width="60%" />
+<app-skeleton-block variant="rect" width="100%" height="120px" />
+<app-skeleton-block variant="circle" width="48px" height="48px" />
+<app-skeleton-block variant="text" width="60%" />
 
 <app-icon name="trending-up" [size]="14" />
 <app-icon name="users" [size]="24" style="color: var(--color-primary)" />

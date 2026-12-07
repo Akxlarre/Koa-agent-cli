@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CustomEase } from 'gsap/CustomEase';
+import { isLayoutDrawerMobile, layoutDrawerDesktopWidth } from '@core/utils/layout-drawer-size.utils';
 
 /**
  * GsapAnimationsService - Centralized GSAP animation patterns
@@ -265,7 +266,7 @@ export class GsapAnimationsService {
       gsap.killTweensOf(el);
       el.style.willChange = 'transform, box-shadow';
       gsap.to(el, {
-        boxShadow: token('--card-shadow-hover') || token('--shadow-lg'),
+        boxShadow: token('--card-shadow-hover-glow') || token('--card-shadow-hover') || token('--shadow-lg'),
         borderColor: token('--border-strong') || token('--border-default'),
         y: -2,
         duration: 0.22,
@@ -799,9 +800,10 @@ export class GsapAnimationsService {
    *
    * @param drawerEl  Elemento host del layout drawer
    * @param backdropEl Elemento backdrop (solo necesario en mobile)
+   * @param widthOverride Ancho fijo en px que pidió el panel (solo desktop)
    */
-  animateLayoutDrawerEnter(drawerEl: HTMLElement, backdropEl: HTMLElement | null): void {
-    const isMobile = window.innerWidth < 768;
+  animateLayoutDrawerEnter(drawerEl: HTMLElement, backdropEl: HTMLElement | null, widthOverride?: number): void {
+    const isMobile = isLayoutDrawerMobile(window.innerWidth);
     const panelEl = drawerEl.querySelector('[data-drawer-panel]') as HTMLElement;
 
     if (isMobile) {
@@ -837,7 +839,7 @@ export class GsapAnimationsService {
       }
     } else {
       // ── DESKTOP: layout-shift animando el width ───────────────────────────
-      const targetWidth = Math.max(400, window.innerWidth * 0.45);
+      const targetWidth = layoutDrawerDesktopWidth(window.innerWidth, widthOverride);
 
       if (!this.shouldAnimate()) {
         gsap.set(drawerEl, {
@@ -885,7 +887,7 @@ export class GsapAnimationsService {
    * @param onComplete Callback crítico (destruye el NgComponentOutlet)
    */
   animateLayoutDrawerLeave(drawerEl: HTMLElement, backdropEl: HTMLElement | null, onComplete: () => void): void {
-    const isMobile = window.innerWidth < 768;
+    const isMobile = isLayoutDrawerMobile(window.innerWidth);
     const panelEl = drawerEl.querySelector('[data-drawer-panel]') as HTMLElement;
 
     if (isMobile) {
@@ -1472,6 +1474,23 @@ export class GsapAnimationsService {
         clearProps: 'transform',
       });
   }
+  /**
+   * Feedback de error en un formulario o un botón — shake horizontal corto.
+   * Lo usa `app-async-btn` cuando `error` pasa a true.
+   *
+   * @param el - Contenedor del formulario, sección o botón con error
+   */
+  animateFormError(el: HTMLElement): void {
+    if (!this.shouldAnimate()) return;
+
+    const tl = gsap.timeline();
+    tl.to(el, { x: 6, duration: 0.06, ease: 'power2.out' })
+      .to(el, { x: -5, duration: 0.1, ease: 'power2.out' })
+      .to(el, { x: 5, duration: 0.1, ease: 'power2.out' })
+      .to(el, { x: -3, duration: 0.08, ease: 'power2.out' })
+      .to(el, { x: 0, duration: 0.07, ease: 'power2.out', clearProps: 'transform' });
+  }
+
 
   /**
    * Check if animations should run based on user preferences
@@ -1564,7 +1583,7 @@ export class GsapAnimationsService {
   }
 
   /**
-   * Revela un elemento al entrar en viewport (ScrollTrigger, una sola vez).
+   * Revela un elemento al entrar en viewport (IntersectionObserver, una sola vez).
    * Devuelve el cleanup para registrar en `DestroyRef`.
    *
    * @param options.y         desplazamiento inicial en px (default 32)
@@ -1587,25 +1606,42 @@ export class GsapAnimationsService {
       return () => {};
     }
 
+    // Sin IntersectionObserver (entornos viejos, algunos tests) el elemento se
+    // muestra: un reveal que no puede dispararse no puede dejar contenido oculto.
+    if (typeof IntersectionObserver === 'undefined') {
+      gsap.set(el, { opacity: 1, y: 0 });
+      return () => {};
+    }
+
     gsap.set(el, { opacity: 0, y });
 
-    const st = ScrollTrigger.create({
-      trigger: el,
-      start: `top ${Math.round((1 - threshold) * 100)}%`,
-      once: true,
-      onEnter: () => {
+    // IntersectionObserver y no ScrollTrigger: ScrollTrigger calcula la posición de
+    // disparo UNA vez al crearse y solo la reevalúa con scroll o resize del scroller.
+    // Si en ese instante un padre todavía anima su entrada (el bento, el drawer que
+    // empuja el layout), la posición queda vieja y, si el usuario no scrollea, el
+    // elemento se queda en opacity 0 para siempre. El observer mide la intersección
+    // real de forma continua y resuelve solo los contenedores con scroll interno
+    // (`<main>` del shell) sin configurar un scroller.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        // Un mismo lote puede traer varios avisos del elemento («no visible» mientras
+        // un panel medía 0 px, luego «visible»). Mirar solo el primero lo dejaba oculto.
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
         gsap.to(el, {
           opacity: 1,
           y: 0,
           duration: this.getCssDuration('--duration-slow', 0.55),
           delay,
-          ease: 'power3.out',
+          ease: this.getCssEase('--ease-out', 'power3.out'),
           clearProps: 'transform',
         });
       },
-    });
+      { threshold },
+    );
+    observer.observe(el);
 
-    return () => st.kill();
+    return () => observer.disconnect();
   }
 
   /**

@@ -49,6 +49,150 @@ libres, y la orden «auto-corrige hasta que pase en verde». Ahora no puede edit
 `*.spec.ts` (`--disallowedTools "Edit(**/*.spec.ts)"`), Bash solo corre `npm run test:ci`, y
 el bucle tiene tope (`--max-turns 25`).
 
+### Fallas de datos visibles y fechas en la zona del negocio
+
+**supabase-js no lanza, y ahora hay con qué hacerlo lanzar.** Una lectura caída resuelve
+`{ data: null, error }` y el `data ?? []` de después la muestra como «sin datos»; un UPDATE
+que RLS filtró responde `error: null` con 0 filas y llega al toast de éxito. `db-error.utils`
+suma `assertReadOk(result)` y `assertWriteOk(result, { requireRows: true })`, que lanzan
+`DbError` (con el SQLSTATE) o `NoRowsAffectedError`. `database.md` ahora enseña ese patrón
+—el que mostraba como «correcto» era justamente el `{ data, error }` suelto— y alcanza
+también a `core/repositories/`. Para reportes y exportaciones, `fetchAllPages`: PostgREST
+corta en 1.000 filas sin avisar.
+
+**El día del negocio no es el del navegador ni el de UTC.** `core/utils/app-time.utils.ts`
+es el único lugar donde un instante se convierte en día: `todayIso()`, `toAppDate()`,
+`appDayRange()` (rangos semiabiertos que cubren días de 23 y 25 horas), `formatAppDate()`,
+aritmética pura sobre `'YYYY-MM-DD'` y el pipe `appDate`. La zona se configura una vez en
+`APP_TIME_ZONE`; viene en `'UTC'`, que es un marcador, no una recomendación. Dos reglas
+nuevas en el linter, con fixture en la provocación: **ARCH-32** (código y templates:
+`toISOString().slice(0, 10)`, `new Date('YYYY-MM-DD')`, horas sin zona, `toLocaleDateString`
+sin `timeZone`, getters locales, el pipe `date`, `slice: 0 : 10`) y **ARCH-33** (migraciones:
+`CURRENT_DATE`, `now()::date`, `LOCALTIMESTAMP`, `timestamp` sin zona). Las excepciones —una
+duración entre dos instantes no es una fecha— van a `date-discipline.allowlist.json` con su
+justificación. La regla que lo explica es `.claude/rules/dates.md`: **17 reglas, 9 mecanizadas**.
+
+**Identificadores en inglés en `core/utils/`.** `ErrorDeBd` → `DbError` y
+`mensajeSeguroDeBd` → `toSafeDbMessage`. `date.utils` pierde `toISODate()` y `formatDate()`:
+eran exactamente los dos patrones que ARCH-32 bloquea.
+
+Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
+`MessageService`); ARCH-29 a ARCH-31 quedan reservados para los guardrails que vienen
+(rol de `shared/`, composición de card, colores opacos).
+
+### Botones completos, área táctil y transiciones que animaban todo
+
+- **Familia `.btn-*` completa.** Además de primary/secondary/ghost: `btn-danger-solid`,
+  `btn-danger-ghost`, `btn-success-soft`, `btn-warning-soft`, `btn-outline` y `btn-neutral`,
+  con la misma anatomía y tokens propios en `_variables.scss`. `btn-sm` es el modificador de
+  tamaño (no utilities encima: eso es ARCH-16), y `tap-area` estira el área de toque a 44 px
+  en punteros gruesos sin cambiar el tamaño visual.
+- **`btn-secondary` no llegaba a AA.** Su texto era `--color-primary` (sky-500, 2.77:1 sobre
+  blanco); ahora es `--brand-strong`. Los pares de los botones nuevos entran al chequeo de
+  contraste.
+- **ARCH-34 — `transition-(--token)` con un token shorthand.** Los `--transition-*` son
+  shorthands completos (con duración), y esa utilidad de Tailwind escribe
+  `transition-property`: la declaración es inválida y el navegador cae a `all`, así que el
+  elemento anima todo. Se parece tanto a lo buscado que el boilerplate lo traía en siete
+  lugares (login, not-found, sidebar); quedaron en `[transition:var(--token)]`. Los tokens
+  shorthand se derivan de los estilos, no de una lista. De paso: el `<main>` del app-shell
+  tenía `transition-[view-transition-name:main-content]`, que compila a
+  `transition-property: main-content`; se quitó (el nombre ya lo pone el `style`).
+
+- **Los campos de formulario tienen su partial.** `.field-label`, `.field-input` y sus
+  estados salen de `_variables.scss` a `styles/components/_form-fields.scss`, y se suman
+  `.field-input--valid`, `.field-hint`, `.field-error`, `.field-success` y `.section-title`,
+  todos con tokens. La skill `form-ux` decía que hint y error «todavía no son globales» y
+  pedía declararlos en cada componente; ya no hace falta.
+
+- **El drawer pregunta antes de descartar.** `LayoutDrawerFacadeService.setCloseGuard()`
+  registra una pregunta («¿descartar los cambios?»); la X, el backdrop y —nuevo— Escape
+  pasan por `requestClose()`, que la respeta. `close()` sigue sin preguntar: es el cierre
+  que decide el propio componente. La pregunta se descarta sola al cambiar de componente.
+  `open()` acepta un ancho fijo (`width`, escritorio), y el 45 % / 400 px / 768 px salieron
+  de GSAP a `layout-drawer-size.utils.ts`.
+- **`ConfirmModalService.confirmWithReason()`** — confirmación con motivo obligatorio para
+  acciones que quedan auditadas (anular, rechazar, dar de baja). Resuelve con el motivo o
+  `null`; `accept()` no resuelve con un motivo bajo `minLength`.
+
+- **`appScrollReveal` ya no deja contenido invisible.** Usaba ScrollTrigger, que calcula
+  la posición de disparo una sola vez: si en ese momento el bento o el drawer todavía
+  animaban, la posición quedaba vieja y el elemento se quedaba en `opacity: 0` hasta que el
+  usuario scrolleara. Ahora es un IntersectionObserver, que mide de forma continua; sin
+  observer disponible, el elemento se muestra.
+- **Hover de cards con glow de marca.** Token `--card-shadow-hover-glow` (claro y oscuro);
+  `addCardHover` lo usa y cae a `--card-shadow-hover` si un proyecto no lo define. Es un
+  `rgba` del tono de marca: si cambiás `--ds-brand`, cambiá también este.
+
+- **Primitivos de UI para acciones y listas.** `app-async-btn` (loading → éxito/error que
+  vuelven solos a idle, con las clases `.btn-*` y anuncio para lectores de pantalla),
+  `app-sort-header` y `app-sort-control` sobre `table-sort.utils.ts` (un solo ciclo de orden
+  para toda lista, filas sin dato al final), `app-clear-filters-button`, `app-drawer-form`
+  (el cuerpo canónico de un formulario en el drawer) y `[appModalFocus]` con
+  `focus-trap.utils.ts` (el foco entra al modal, no sale con Tab y vuelve a quien lo abrió).
+  `animateFormError()` se suma a GSAP. `appStableWidth` ya no revienta sin
+  `ResizeObserver` (SSR, jsdom).
+
+- **Campos de formulario listos.** `app-date-input` (fecha de calendario ISO con máscara
+  dd/mm/aaaa), `app-email-input`, `app-phone-input` (prefijo de país, emite E.164) y
+  `app-password-requirements` con `password-policy.utils.ts`. Todos usan las clases
+  `.field-*` y esperan al blur para marcar error.
+- **Contraseñas: mínimo 10, con letras y dígitos.** `supabase/config.toml` pasa de
+  `minimum_password_length = 6` sin requisitos a `10` + `letters_digits`, para coincidir con
+  `PASSWORD_MIN_LENGTH`. Es local: en el proyecto hospedado se fija en el dashboard.
+  Un usuario existente con una clave más corta sigue entrando; el requisito aplica al fijarla.
+
+### Antigravity: los mismos hooks, no una copia de ellos
+
+`create-koa-agent` ofrece Antigravity junto a Cursor y Windsurf (`--with-antigravity`). A
+diferencia de esos dos, Antigravity corre hooks, así que no recibe prosa sino el harness:
+`.agents/hooks.json` manda cada llamada a `scripts/antigravity-bridge.cjs`, que la traduce al
+payload de Claude Code y corre **los hooks que declara `.claude/settings.json`**. El puente no
+tiene lista propia: agregar o quitar un hook ahí lo hace para los dos agentes, y no hay una
+segunda fuente que se quede atrás. Si el puente mismo falla, deja pasar y lo dice por stderr;
+un hook que bloquea sigue bloqueando. `additionalContext`, `SessionStart` y `UserPromptSubmit`
+no tienen dónde llegar en Antigravity y no se puentean (el Discovery Gate se levanta igual,
+leyendo un índice).
+
+Las reglas y skills de Antigravity son una copia de `.claude/`. **ARCH-35** (`lint:arch`) marca
+la copia que falta, la que quedó vieja y la que sobra; `npm run agents:sync` copia lo que falta
+y lo viejo, y deja los huérfanos para que alguien decida. Sin `.agents/`, la regla no mira nada.
+
+### Guardrails de QA: lo que vive fuera de `src/app`
+
+El linter miraba el código de la app. Once reglas nuevas (ARCH-36 a ARCH-46) miran lo que
+queda alrededor y se rompe sin que el build se entere:
+
+- **Credenciales escritas** (ARCH-36). Una contraseña de prueba en una guía, un skill o un spec
+  es una cuenta real. El propio skill `verify` traía una: ahora nombra `E2E_USER_PASSWORD`.
+- **Tests que no corren** (ARCH-37). `.skip`, `xit`, specs excluidos de Vitest, `waitForTimeout`
+  y `test.skip` en e2e, con trinquete. `.only` falla siempre: apaga el resto del archivo con el
+  runner en verde.
+- **La base** (ARCH-38 a 41). Edge function sin guard de `_shared/`; migración que cambia una
+  política o define `SECURITY DEFINER` sin un test SQL que la nombre; dos migraciones con la
+  misma versión; `DROP`/`RENAME`/cambio de tipo sin expand/contract. Las de migraciones rigen
+  para las posteriores a las iniciales de Koa.
+- **Patrones de Facade y de `shared/`** (ARCH-42 a 44). Guard de orden ante una señal de alcance
+  (las declara el proyecto en `facades.scopeSignals`; sin lista no mira nada), SWR en un
+  `initialize()` propio, y el rol de los componentes de `shared/`: un Dumb no inyecta Facades,
+  un **organismo** (el drawer que se abre con `open()` y no puede recibir `input()`) inyecta el
+  de su dominio si un humano lo declara en `shared-organisms.allowlist.json`. El guard de
+  escritura lee ese mismo archivo, y ya no bloquea `LayoutDrawerFacadeService`, que es plomería
+  de UI.
+- **Catálogos** (ARCH-45 y 46). `docs/PATTERNS.md` dice de qué implementación partir por
+  arquetipo; `docs/HARNESS-SCOPE.md` clasifica cada regla, antipatrón y skill como `blueprint`,
+  `mixto` o `proyecto`. Los dos son del proyecto: el CLI los siembra y Inject Only no los pisa.
+
+**Preset `b2b-app`** (ARCH-47). En una app de gestión, toda página de `features/` llena la
+ventana y scrollea por dentro de su celda principal. Es opcional: `--preset b2b-app` o la pregunta
+del prompt, guardado en `blueprint.json` → `presets`. Sin él no cambia nada, para no forzar el
+patrón en apps editoriales o de consumo. Inject Only puede activarlo, nunca apagarlo en silencio.
+El dashboard del boilerplate es una vitrina del bento y viene declarado como excepción.
+
+Las excepciones van con su motivo en `scripts/lib/qa-guardrails.allowlist.json`; una excepción
+que deja de ser verdad también falla. Los trinquetes no traen línea base: tolerancia cero hasta
+`npm run lint:arch -- --update-qa-baseline`.
+
 ### Correcciones que cambian comportamiento
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
@@ -62,6 +206,24 @@ el bucle tiene tope (`--max-turns 25`).
   que `spec-reflection` calla sin casillas marcadas, que dejó de ser cierto con `HUE-004`.
 - **`generate feature` ya no se presenta como «vertical slice».** Escribe todas las capas de un
   feature de una vez: es el andamio, no un slice de entrega.
+- **`bash-guard` bloqueaba comandos legítimos.** La redirección se buscaba con `>\s*.*src/app/…`:
+  el `>` de `2>&1` «alcanzaba» una ruta de otro comando de la línea, y `npm run lint 2>&1 &&
+  npx vitest run src/app/x.spec.ts` quedaba bloqueado. Ahora el destino de `>` es un solo
+  token, que no cruza `;`, `|` ni `&`. Y `tee src/app/foo.ts`, que escribe sin `>`, pasaba:
+  ahora se bloquea.
+- **`text-brand`, `bg-brand` y `badge-brand` no pasaban AA.** Apuntaban a `--ds-brand`
+  (sky-500, 2.77:1 sobre blanco). Ahora usan `--brand-strong` (sky-700 en claro, sky-400 en
+  oscuro) y `--brand-strong-text` encima; `contrast-check` (ARCH-25) los verifica en los dos
+  temas. `--ds-brand` queda para iconos, bordes y acentos, donde no hay texto que leer.
+- **La documentación recomendaba clases que no existen.** `text-primary`, `text-muted`,
+  `bg-surface-elevated`, `<skeleton-block>` y `app-kpi-card-skeleton` no generan nada; las
+  reglas, índices, adaptadores y skills ahora dicen `text-text-*`, `bg-elevated`,
+  `<app-skeleton-block>` y `<app-kpi-card [loading]="true">`. `form-ux` ya no pide copiar
+  `.field-input`/`.field-label` al SCSS del componente, y usa `--invalid`, que es el
+  modificador global (`--error` no existía).
+- **`lint-arch-wrapper` truncaba el reporte en CI.** `process.exit(1)` cortaba el proceso con
+  la salida aún en buffer; ahora usa `process.exitCode`. Y `styles.scss` tenía el `@use` de
+  `animations` duplicado.
 
 ### Migración
 
@@ -78,6 +240,56 @@ el bucle tiene tope (`--max-turns 25`).
    `claude -p "Ejecuta las pruebas unitarias (npm run test:ci). Si fallan, corrige el código de producción hasta que pasen. Los tests son el contrato: no los edites. Si uno parece estar mal, detente y explica por qué." --allowedTools Read Glob Grep Edit "Bash(npm run test:ci)" --disallowedTools "Edit(**/*.spec.ts)" --max-turns 25`
 5. Desde ahora, un commit del agente con más de 400 líneas de código de producto se bloquea.
    Si es una unidad de verdad (un renombre mecánico), hacelo vos desde la terminal.
+6. El boilerplate no se reinyecta. Para el contraste de marca, agregá `--brand-strong` y
+   `--brand-strong-text` a `:root` y `[data-mode="dark"]` en `_variables.scss` (valores en el
+   boilerplate), y en `tailwind.css` apuntá `--color-brand`, `--color-brand-text` y el `color`
+   de `badge-brand` a ellos. En `styles.scss`, borrá el segundo `@use "./styles/animations"`.
+7. El boilerplate tampoco trae solos los utils nuevos ni ARCH-32/33. Para adoptarlos, copiá
+   `core/utils/{app-time,db-error,paged-fetch}.utils.ts`, `shared/pipes/app-date.pipe.ts`,
+   `scripts/lib/date-discipline.js` (+ su allowlist) y el bloque ARCH-32/33 de
+   `scripts/architect.js`, y fijá `APP_TIME_ZONE`. Si tu código usaba `ErrorDeBd` o
+   `mensajeSeguroDeBd`, renombralos a `DbError` y `toSafeDbMessage`. El linter va a marcar
+   las fechas existentes: corregilas o declaralas en el allowlist con su motivo.
+8. Para los botones, copiá los tokens `--btn-*` / `--state-error-strong*` de `:root` y los
+   `@utility btn-*`, `btn-sm` y `tap-area` de `tailwind.css`, y cambiá `--btn-secondary-text` a
+   `var(--brand-strong)`. Para ARCH-34, copiá `scripts/lib/transition-shorthand-tokens.js` y el
+   bloque ARCH-34 de `scripts/architect.js`, y reemplazá `transition-[var(--transition-X)]` /
+   `transition-(--transition-X)` por `[transition:var(--transition-X)]`.
+9. Para los campos, copiá `src/styles/components/_form-fields.scss`, sumá su `@use` en
+   `styles.scss`, borrá el bloque «Campos de formulario» de `_variables.scss` y las copias
+   locales de `.field-hint` / `.field-error` / `.section-title` en tus componentes.
+10. Drawer y confirmación: copiá `layout-drawer.service.ts`, `layout-drawer.facade.service.ts`,
+    `confirm-modal.service.ts` (con sus specs), `core/utils/layout-drawer-size.utils.ts`, y en
+    `layout-drawer.component.ts` hacé que `close()` llame a `requestClose()` y pase
+    `drawer.width()` a `animateLayoutDrawerEnter()`. Si tu modal de confirmación es propio,
+    sumale el campo de motivo (`config().reason`, `setReason()`, `reasonValid()`).
+11. Copiá `animateScrollReveal` de `gsap-animations.service.ts` y agregá
+    `--card-shadow-hover-glow` a `:root` y `[data-mode="dark"]` con el tono de tu marca.
+12. Los primitivos son archivos nuevos: copiá las carpetas de `shared/components/`
+    (`async-btn`, `sort-header`, `sort-control`, `clear-filters-button`, `drawer-form`),
+    `core/utils/{table-sort,focus-trap}.utils.ts`, `core/directives/modal-focus.directive.ts`
+    y registrá `LoaderCircle` y `ArrowUpDown` en `app.config.ts`.
+13. Los campos (`date-input`, `email-input`, `phone-input`, `password-requirements`) y
+    `core/utils/password-policy.utils.ts` también son nuevos. Si los adoptás, alineá la
+    política de contraseñas de Supabase (local y hospedado) con `PASSWORD_MIN_LENGTH`.
+14. Para Antigravity en un proyecto existente: copiá `templates/adapters/antigravity/` a
+    `.agents/`, `scripts/lib/agents-mirror.js`, `scripts/check-agents-mirror.mjs` y el bloque
+    ARCH-35 de `scripts/architect.js`, sumá `"agents:sync": "node scripts/check-agents-mirror.mjs --fix"`
+    a `package.json` y corré `npm run agents:sync`.
+15. Para los guardrails de QA, copiá de `scripts/lib/` los módulos `versioned-credentials`,
+    `test-discipline`, `pattern-guards`, `shared-roles` y `harness-scope`, los dos allowlists
+    (`qa-guardrails.allowlist.json`, `shared-organisms.allowlist.json`) y el bloque ARCH-36…46
+    de `scripts/architect.js`. Inject Only ya trae `docs/PATTERNS.md` y `docs/HARNESS-SCOPE.md`
+    si no existían: agregá las filas de tus reglas y skills propias, y reemplazá las referencias
+    del boilerplate por las de tu proyecto. En `qa-guardrails.allowlist.json`, fijá
+    `permissionMigrations.after` y `destructiveMigrations.after` en tu última migración actual.
+    Si la primera corrida encuentra deuda que vas a pagar después, regístrala con
+    `npm run lint:arch -- --update-qa-baseline`; si un componente de `shared/` es un organismo,
+    declaralo con su motivo.
+16. Para el preset de app de gestión, agregá `"presets": ["b2b-app"]` a `blueprint.json` (o
+    corré Inject Only y respondé que sí) y copiá el bloque `appLike` de
+    `qa-guardrails.allowlist.json`. La primera corrida va a marcar cada página que todavía no es
+    de pantalla completa: convertila, o declarala en `appLike.exceptions` con su motivo.
 
 ---
 

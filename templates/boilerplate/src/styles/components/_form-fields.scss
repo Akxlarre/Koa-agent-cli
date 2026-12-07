@@ -1,0 +1,94 @@
+/* ── Form Fields ──────────────────────────────────────────────
+   Las clases de campo de todo formulario: drawer, modal o página. Viven en un
+   partial propio y no en _variables.scss porque no son tokens: son el vocabulario
+   que consume el template. Globales y sin @layer a propósito, para ganarle a las
+   reglas de `input, textarea` y a los @layer de PrimeNG/Tailwind.
+   ─────────────────────────────────────────────────────────── */
+
+/* .section-title — Encabezado de un grupo de campos dentro del formulario. */
+.section-title {
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--text-primary);
+}
+
+/* .field-label — Etiqueta de un campo. Legible, no uppercase: .micro-label
+   etiqueta un dato ya escrito; esto le pide al usuario que escriba. */
+.field-label {
+  display: block;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  line-height: var(--leading-snug);
+  color: var(--text-secondary);
+}
+
+/* .field-input — Input, select o textarea de una línea. */
+.field-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--input-padding-y) var(--input-padding-x);
+  border: 1px solid var(--input-border-default);
+  border-radius: var(--input-radius);
+  background: var(--input-bg);
+  color: var(--input-text);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  outline: none;
+  transition: var(--transition-input);
+}
+
+.field-input::placeholder {
+  color: var(--input-placeholder);
+}
+
+.field-input:focus {
+  border-color: var(--input-border-focus);
+  box-shadow: var(--input-shadow-focus-neutral);
+}
+
+.field-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Estado inválido. Se aplica sólo cuando el campo ya fue tocado: marcar en rojo
+   un formulario recién abierto es hostil. */
+.field-input--invalid,
+.field-input--invalid:focus {
+  border-color: var(--state-error);
+}
+
+.field-input--valid {
+  border-color: var(--state-success);
+}
+
+/* Mensajes bajo el campo. Texto chico pero legible: ni uppercase ni muted
+   en el error, que es lo único que el usuario tiene que leer sí o sí. */
+.field-hint {
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  color: var(--text-muted);
+}
+
+.field-error,
+.field-success {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+}
+
+.field-error {
+  color: var(--state-error);
+}
+
+.field-success {
+  color: var(--state-success);
+}

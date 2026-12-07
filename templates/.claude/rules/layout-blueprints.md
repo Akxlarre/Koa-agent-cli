@@ -50,7 +50,7 @@ El arquetipo determina el hero, la grilla y los componentes obligatorios.
 
 - **`.card-accent`**: máximo 1 por vista. En `dashboard` lo cumple el `.bento-hero`. En `detail` es el header de entidad.
 - **`app-empty-state`**: SIEMPRE presente en estados vacíos. En tablas, dentro de `ng-template pTemplate="emptymessage"`.
-- **`app-kpi-card`**: obligatorio en `dashboard` y `analytics`. Siempre con `app-kpi-card-skeleton` mientras carga.
+- **`app-kpi-card`**: obligatorio en `dashboard` y `analytics`. Mientras carga, `[loading]="true"`: el skeleton es interno, no hay `app-kpi-card-skeleton`.
 - **`app-drawer`**: preferido para edición inline en `detail`. Evitar navegar a `/edit` salvo formularios complejos.
 - **`.surface-hero`**: solo en `dashboard`, `auth`, `onboarding`. El texto SIEMPRE en `var(--color-primary-text)`.
 - **Iconos**: `<app-icon name="..." />` en todos. PROHIBIDO emojis o SVG inline.

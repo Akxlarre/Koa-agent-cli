@@ -74,7 +74,8 @@ function buildSummary({ stdout, stderr }) {
 async function main() {
   if (!fs.existsSync(ARCHITECT_PATH)) {
     console.error(`No se encontró scripts/architect.js en ${ARCHITECT_PATH}`);
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
 
   const result = await runArchitect();
@@ -91,7 +92,11 @@ async function main() {
       exitCode: result.code,
       summary: buildSummary(result),
     });
-    process.exit(1);
+    // exitCode, no exit(): process.exit() corta el proceso con stdout/stderr
+    // aún en buffer. En pipes asíncronos (macOS, Windows, CI con `| tee`) el
+    // reporte del linter llegaba truncado justo cuando más hacía falta leerlo.
+    process.exitCode = 1;
+    return;
   }
 
   // Si pasó y había un fallo previo, convertirlo en "lección" y limpiar estado
@@ -109,8 +114,6 @@ async function main() {
       }
     }
   }
-
-  process.exit(0);
 }
 
 main();

@@ -51,7 +51,7 @@ import { IconComponent } from "@shared/components/icon/icon.component";
             <a
               [routerLink]="item.routerLink"
               routerLinkActive="!bg-brand-muted !text-brand"
-              class="flex items-center gap-3 rounded-md px-4 py-3 text-sm font-medium text-text-secondary no-underline transition-[var(--transition-color)] hover:bg-brand-muted hover:text-brand"
+              class="flex items-center gap-3 rounded-md px-4 py-3 text-sm font-medium text-text-secondary no-underline [transition:var(--transition-color)] hover:bg-brand-muted hover:text-brand"
               [attr.aria-label]="item.label"
               [attr.data-llm-nav]="item.routerLink"
             >

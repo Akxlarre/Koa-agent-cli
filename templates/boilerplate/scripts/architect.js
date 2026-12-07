@@ -36,6 +36,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { spawnSync } from 'child_process';
 import { cargarTypescript } from './lib/typescript-guard.mjs';
 
 import { parseThemeTokens, findDeadTokenClasses, findForbiddenThemeAliases } from './lib/theme-tokens.js';
@@ -52,6 +53,21 @@ import {
     buildBaseline, compareWithBaseline,
 } from './lib/class-discipline.js';
 import { parsearTemas, verificarPares } from './lib/contrast-check.js';
+import { findShorthandTransitionTokens, findShorthandUtilityUsages } from './lib/transition-shorthand-tokens.js';
+import { MIRRORS as AGENT_MIRRORS, diffMirror, readTree } from './lib/agents-mirror.js';
+import { findCredentialLiterals, isUnitTestFixture, compareCredentialCounts } from './lib/versioned-credentials.js';
+import {
+    countUnitSkips, countFocused, countFixedWaits, countE2eSkips, countVitestExcludedSpecs, compareHygiene,
+    findUnguardedFunctions, findStaleGuardExemptions, findUntestedPermissionMigrations,
+    findDuplicateMigrationVersions, findDestructiveMigrations,
+} from './lib/test-discipline.js';
+import { scopeSignalsWithoutGuard, swrGaps, hasGridWithoutFillScreen } from './lib/pattern-guards.js';
+import { findSharedRoleViolations, findStaleOrganisms, loadOrganismAllowlist } from './lib/shared-roles.js';
+import { findMissingReferences, parseScopeTable, findScopeGaps, SCOPES } from './lib/harness-scope.js';
+import {
+    findCodeDateViolations, findTemplateDateViolations, findSqlDateViolations,
+    fixHint as dateFixHint, SQL_KINDS, isAllowed as isDateAllowed, validateAllowlist as validateDateAllowlist,
+} from './lib/date-discipline.js';
 
 // HUE-018: el require pelado moria con un stack trace de Node cuando el
 // paquete no estaba, y con un TypeError en medio del AST con TypeScript 7.
@@ -151,6 +167,86 @@ const RULES = {
         name: 'Theme token collides with a native Tailwind utility',
         doc: '.claude/rules/visual-tokens.md',
         fix: 'Renombra el token: un --color-X donde X es un valor de una escala nativa (base, sm, lg, xl…) genera una utilidad de COLOR que le gana a la nativa. `--color-base` hacía que `text-base` pintara texto del color del fondo.',
+    },
+    'ARCH-32': {
+        name: 'Business date computed outside the app time zone',
+        doc: '.claude/rules/dates.md',
+        fix: 'Usa src/app/core/utils/app-time.utils.ts: el día del negocio no es el del navegador ni el de UTC.',
+    },
+    'ARCH-33': {
+        name: 'Migration derives a day from the session time zone',
+        doc: '.claude/rules/dates.md',
+        fix: "Convierte con AT TIME ZONE 'Zona/IANA' y usa timestamptz/date: la sesión de Supabase corre en UTC.",
+    },
+    'ARCH-34': {
+        name: 'Transition shorthand token used as a property list',
+        doc: '.claude/rules/visual-tokens.md',
+        fix: 'Usa la propiedad arbitraria [transition:var(--token)] (o transition: var(--token) en SCSS). transition-(--token) escribe transition-property, y un shorthand con duraciones ahí es inválido: el navegador cae a transition-property: all.',
+    },
+    'ARCH-35': {
+        name: 'Antigravity mirror out of sync with .claude/',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Corre `npm run agents:sync`: .agents/rules y .agents/skills son copias de .claude/, no una segunda fuente. Un huérfano (solo en .agents/) se borra o se agrega en .claude/ a mano.',
+    },
+    'ARCH-36': {
+        name: 'Credential written in a versioned file',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Una credencial no se escribe en un archivo versionado, tampoco una de prueba: la cuenta existe. Léela de una variable de entorno y, en la documentación, nombra la variable.',
+    },
+    'ARCH-37': {
+        name: 'Disabled, focused or clock-waiting tests',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Un test desactivado no protege nada y un .only apaga el resto del archivo. Arréglalo o bórralo; en e2e espera la condición (expect(locator).toBeVisible(), expect.poll), no el reloj.',
+    },
+    'ARCH-38': {
+        name: 'Edge function without a shared auth guard',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Valida a quien llama con un guard de supabase/functions/_shared/ (un módulo *auth*, *authz* o *guard*). Si la función valida de otra forma o no toca datos, decláralo con su motivo en edgeFunctions.withoutSharedGuard de scripts/lib/qa-guardrails.allowlist.json.',
+    },
+    'ARCH-39': {
+        name: 'Permission migration without an SQL test',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Agrega un test en supabase/tests/ que pruebe el permiso (también lo que NO se puede hacer) y nombre la migración por su timestamp. Si el cambio no altera quién accede a qué, decláralo en permissionMigrations.exempt de scripts/lib/qa-guardrails.allowlist.json.',
+    },
+    'ARCH-40': {
+        name: 'Two migrations share a version',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Renombra la que va después con otro timestamp (un segundo más) y actualiza los tests de supabase/tests que nombraban la versión vieja.',
+    },
+    'ARCH-41': {
+        name: 'Destructive DDL without expand/contract',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Expand/contract: primero agrega lo nuevo y publica el front que ya no lee lo viejo; recién en un release posterior borra o renombra, declarando la migración con su motivo en destructiveMigrations.exempt de scripts/lib/qa-guardrails.allowlist.json.',
+    },
+    'ARCH-42': {
+        name: 'Scope-dependent Facade without a request guard',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Usa createRequestGuard() de core/utils/request-guard.utils.ts: next() al inicio del fetch, isCurrent() justo antes de aplicar el resultado (.claude/rules/facades.md). Si no aplica, decláralo en facades.withoutRequestGuard.',
+    },
+    'ARCH-43': {
+        name: 'Facade initialize() without SWR',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Sigue .claude/rules/swr-pattern.md: bandera _initialized y refreshSilently() para re-entrada y post-mutación (o extiende BaseFacade, que ya los trae). Si no aplica, decláralo en facades.withoutSwr.',
+    },
+    'ARCH-44': {
+        name: 'Shared component role violated',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Un Dumb de shared/ recibe sus datos por input(). Si de verdad es un organismo (se abre con LayoutDrawerFacadeService.open() y no tiene padre que le pase inputs), declaralo en scripts/lib/shared-organisms.allowlist.json; un organismo inyecta el Facade de SU dominio, no uno transversal.',
+    },
+    'ARCH-45': {
+        name: 'Pattern catalog cites a missing file',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Si el archivo se movió, actualiza la ruta en docs/PATTERNS.md. Si se borró, elige otra referencia o deja la fila diciendo que no hay una limpia.',
+    },
+    'ARCH-46': {
+        name: 'Harness piece without a declared scope',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: `Clasifica la pieza en docs/HARNESS-SCOPE.md con uno de: ${SCOPES.join(', ')}. Quita las filas de piezas que ya no existen.`,
+    },
+    'ARCH-47': {
+        name: 'Page without the fill-screen layout (b2b-app preset)',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Aplica bento-grid--fill-screen (o -2 / -kpi) con su celda que crece (.claude/rules/visual-patterns.md §Patrón App-like). Si es una excepción justificada (una grilla interna, un listado editorial), decláralo con su motivo en appLike.exceptions de scripts/lib/qa-guardrails.allowlist.json.',
     },
     'NAV-01': {
         name: 'Menu entry without a declared route',
@@ -632,6 +728,11 @@ function analyzeTemplate(filePath) {
  */
 function analyzeTemplateContent(content, filePath) {
 
+    // ARCH-34: transition-(--token) con un token shorthand anima TODO (cae a `all`).
+    for (const { line, sample } of findShorthandUtilityUsages(content, transitionShorthandTokens())) {
+        reportError('ARCH-34', filePath, `Línea ${line}: ${sample}`);
+    }
+
     reportDeadTokenClasses(filePath, content);
     trackClassDiscipline(filePath, content);
 
@@ -650,6 +751,10 @@ function analyzeTemplateContent(content, filePath) {
             `<${tag}> es hija directa de un grid --fill-screen y ocupa 2 filas (${causes.join(', ')})`,
         );
     }
+
+    // ARCH-32: el pipe `date` formatea con la zona del navegador, y `slice: 0 : 10`
+    // corta el ISO en UTC. Los dos muestran otro día según desde dónde se mire.
+    reportDateViolations(filePath, findTemplateDateViolations(content));
 
     for (const icon of findIconOnlyButtonsWithoutLabel(content)) {
         reportError('A11Y-03', filePath, `Botón cuyo único contenido es el icono "${icon}" y no tiene aria-label`);
@@ -710,6 +815,54 @@ function analyzeStyles(filePath) {
     }
 }
 
+// ─── ARCH-32 / ARCH-33: fechas fuera de la zona del negocio ─────────────────
+//
+// El error no se ve en desarrollo: con la zona del equipo igual a la del negocio,
+// `toISOString().slice(0, 10)` da el día correcto hasta las 19:00–21:00 en América.
+// Las excepciones (una DURACIÓN no es una fecha) van al allowlist con justificación.
+
+const DATE_ALLOWLIST = (() => {
+    const p = path.join(process.cwd(), 'scripts', 'lib', 'date-discipline.allowlist.json');
+    try {
+        const entries = JSON.parse(fs.readFileSync(p, 'utf-8')).entries ?? [];
+        const problems = validateDateAllowlist(entries);
+        if (problems.length > 0) {
+            console.log(yellow, `   ⚠ ARCH-32: allowlist inválido, se ignora (${problems.join('; ')})`);
+            return [];
+        }
+        return entries;
+    } catch {
+        return [];
+    }
+})();
+
+function reportDateViolations(filePath, hits) {
+    const rel = path.relative(process.cwd(), filePath).replace(/\\/g, '/');
+    for (const { kind, line, sample } of hits) {
+        if (isDateAllowed(DATE_ALLOWLIST, rel, kind)) continue;
+        const detail = `${kind} en línea ${line}: ${sample}`;
+        if (kind in SQL_KINDS) {
+            reportError('ARCH-33', filePath, detail, `Usa ${SQL_KINDS[kind]}.`);
+        } else {
+            reportError('ARCH-32', filePath, detail, dateFixHint(kind));
+        }
+    }
+}
+
+// ─── ARCH-34: tokens shorthand de transition ─────────────────────────────────
+// Se derivan de los estilos y no de una lista fija: un token nuevo con duración
+// queda cubierto sin tocar el linter.
+let _transitionTokens = null;
+function transitionShorthandTokens() {
+    if (_transitionTokens) return _transitionTokens;
+    let css = '';
+    for (const rel of [['src', 'styles', 'tokens', '_variables.scss'], ['src', 'tailwind.css']]) {
+        try { css += fs.readFileSync(path.join(process.cwd(), ...rel), 'utf-8') + '\n'; } catch { /* fail-open */ }
+    }
+    _transitionTokens = findShorthandTransitionTokens(css);
+    return _transitionTokens;
+}
+
 // ─── Recorrido de directorios ─────────────────────────────────────────────────
 
 function scanDirectory(dir) {
@@ -727,6 +880,9 @@ function scanDirectory(dir) {
         // TypeScript files (excluir specs del análisis de código)
         if (fullPath.endsWith('.ts') && !fullPath.endsWith('.spec.ts')) {
             analyzeTypeScript(fullPath);
+            reportDateViolations(fullPath, findCodeDateViolations(
+                fs.readFileSync(fullPath, 'utf-8'), path.relative(process.cwd(), fullPath),
+            ));
             analyzeInlineTemplate(fullPath, fs.readFileSync(fullPath, 'utf-8'));
 
             // ── Regla 3: TDD — Core Services y Facades deben tener .spec.ts ──
@@ -784,6 +940,9 @@ function auditMigrations() {
     for (const file of files) {
         const full = path.join(dir, file);
         const sql = fs.readFileSync(full, 'utf-8');
+
+        // ARCH-33: CURRENT_DATE y compañía usan la zona de la sesión (UTC).
+        reportDateViolations(full, findSqlDateViolations(sql));
 
         for (const m of sql.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w".]+)/gi)) {
             const t = norm(m[1]);
@@ -851,6 +1010,12 @@ checkClassDiscipline();
             reportError('ARCH-22', scssPath, `La clase .${cls} coincide con una utilidad bare reservada de Tailwind.`);
         }
     } catch { /* fail-open: si no existe el archivo, otro check lo señalará */ }
+    const fieldsPath = path.join(process.cwd(), 'src', 'styles', 'components', '_form-fields.scss');
+    try {
+        for (const cls of findReservedTailwindClassCollisions(fs.readFileSync(fieldsPath, 'utf-8'))) {
+            reportError('ARCH-22', fieldsPath, `La clase .${cls} coincide con una utilidad bare reservada de Tailwind.`);
+        }
+    } catch { /* fail-open */ }
 }
 
 // ARCH-21: freno contra el sprawl del sistema bento. El grid creció por
@@ -905,6 +1070,23 @@ checkClassDiscipline();
     } catch { /* fail-open */ }
 }
 
+// ARCH-35: .agents/ (adaptador de Antigravity) desfasado respecto de .claude/.
+// Antigravity lee las reglas de su copia: una regla corregida en .claude/ y no copiada
+// sigue rota para ese agente, y nada más lo delata. Sin .agents/ no hay nada que mirar.
+if (fs.existsSync(path.join(process.cwd(), '.agents'))) {
+    try {
+        for (const { source, mirror } of AGENT_MIRRORS) {
+            const { missing, stale, orphan } = diffMirror(
+                readTree(path.join(process.cwd(), source)),
+                readTree(path.join(process.cwd(), mirror)),
+            );
+            for (const rel of missing) reportError('ARCH-35', path.join(mirror, rel), `Falta la copia de ${source}/${rel}.`);
+            for (const rel of stale) reportError('ARCH-35', path.join(mirror, rel), `Desfasado respecto de ${source}/${rel}.`);
+            for (const rel of orphan) reportError('ARCH-35', path.join(mirror, rel), `No existe en ${source}/.`);
+        }
+    } catch { /* fail-open */ }
+}
+
 // ICON-01: iconos usados en templates vs registrados en el pick() de app.config.
 // Un icono usado y no registrado NO rompe el build: lucide lanza en runtime.
 if (iconsUsed.size > 0) {
@@ -925,6 +1107,247 @@ if (iconsUsed.size > 0) {
 // Ratcheado por la misma razón que class-discipline: el proyecto arranca con
 // deuda de contraste real y bloquear el build hoy no la arregla, sólo frena.
 // El baseline fija cuántas fallas se toleran; una más es regresión.
+// ═══ ARCH-36…46: lo que vive fuera de src/app y lo que los catálogos prometen ═══
+// Detección en scripts/lib (versioned-credentials, test-discipline, pattern-guards,
+// shared-roles, harness-scope); acá solo se lee el disco. Excepciones con motivo en
+// qa-guardrails.allowlist.json; trinquetes en qa-guardrails.baseline.json, que Koa
+// entrega sin crear: tolerancia cero hasta que el proyecto adopte deuda a propósito
+// con `npm run lint:arch -- --update-qa-baseline`.
+{
+    const ROOT = process.cwd();
+    const abs = (rel) => path.join(ROOT, rel);
+    const readRel = (rel) => { try { return fs.readFileSync(abs(rel), 'utf-8'); } catch { return null; } };
+    const readJson = (rel, fallback) => { try { return JSON.parse(fs.readFileSync(abs(rel), 'utf-8')); } catch { return fallback; } };
+    const walkRel = (rel, keep, out = []) => {
+        if (!fs.existsSync(abs(rel))) return out;
+        for (const name of fs.readdirSync(abs(rel))) {
+            const child = `${rel}/${name}`;
+            if (fs.statSync(abs(child)).isDirectory()) {
+                if (name !== 'node_modules' && name !== '.git') walkRel(child, keep, out);
+            } else if (keep(child)) out.push(child);
+        }
+        return out;
+    };
+
+    const QA_ALLOW_PATH = 'scripts/lib/qa-guardrails.allowlist.json';
+    const QA_BASELINE_PATH = 'scripts/lib/qa-guardrails.baseline.json';
+    const allow = readJson(QA_ALLOW_PATH, {});
+    const qaBaseline = readJson(QA_BASELINE_PATH, {});
+    const UPDATE_QA = process.argv.includes('--update-qa-baseline');
+
+    // ── ARCH-36: credenciales en archivos versionados ──
+    const TEXT_EXT = ['.md', '.mdc', '.ts', '.js', '.mjs', '.cjs', '.json', '.html', '.yml', '.yaml', '.sql', '.toml', '.txt'];
+    const versionedFiles = () => {
+        // Versionados más los nuevos que git no ignora: un archivo recién creado se revisa
+        // antes de su primer commit. Sin git (un export), se recorren las carpetas de texto.
+        const git = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
+            cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+        });
+        if (git.status === 0 && git.stdout) return git.stdout.split('\n').filter(Boolean);
+        return ['docs', '.claude', '.agents', 'specs', 'indices', 'context', 'e2e', '.github', 'supabase', 'src']
+            .flatMap((dir) => walkRel(dir, () => true));
+    };
+    const credentials = {};
+    for (const file of versionedFiles()) {
+        if (!TEXT_EXT.some((ext) => file.endsWith(ext))) continue;
+        // scripts/ trae los propios detectores y sus casos de ejemplo.
+        if (file.startsWith('scripts/') || file === 'package-lock.json' || isUnitTestFixture(file)) continue;
+        const text = readRel(file);
+        if (text === null) continue;
+        const found = findCredentialLiterals(text).length;
+        if (found > 0) credentials[file] = found;
+    }
+    if (!UPDATE_QA) {
+        for (const r of compareCredentialCounts(credentials, qaBaseline.credentials ?? {}).regressions) {
+            reportError('ARCH-36', abs(r.file), r.before === 0
+                ? 'Una línea nombra una contraseña y trae un valor con forma de credencial.'
+                : `${r.now} líneas con forma de credencial; la línea base registra ${r.before}.`);
+        }
+    }
+
+    // ── ARCH-37: tests desactivados, focalizados y esperas fijas ──
+    const sum = (files, counter) => files.reduce((t, f) => t + counter(readRel(f) ?? ''), 0);
+    const unitSpecs = walkRel('src', (f) => f.endsWith('.spec.ts'));
+    const e2eFiles = walkRel('e2e', (f) => f.endsWith('.ts'));
+    const vitestConfig = ['vitest.config.ts', 'vitest.config.mts', 'vitest.config.js']
+        .map((f) => readRel(f)).find((t) => t !== null) ?? '';
+    const testHygiene = {
+        unitSkips: sum(unitSpecs, countUnitSkips),
+        vitestExcludedSpecs: countVitestExcludedSpecs(vitestConfig),
+        e2eFixedWaits: sum(e2eFiles, countFixedWaits),
+        e2eSkips: sum(e2eFiles, countE2eSkips),
+    };
+    const HYGIENE_WHAT = {
+        unitSkips: 'tests unitarios desactivados (describe.skip, it.skip, test.todo, xit)',
+        vitestExcludedSpecs: 'specs excluidos en la config de Vitest',
+        e2eFixedWaits: 'esperas por reloj en e2e (waitForTimeout)',
+        e2eSkips: 'saltos en e2e (test.skip, test.fixme)',
+    };
+    // Los focalizados no tienen línea base: un .only commiteado nunca es deuda aceptable.
+    for (const file of [...unitSpecs, ...e2eFiles]) {
+        const n = countFocused(readRel(file) ?? '');
+        if (n > 0) reportError('ARCH-37', abs(file), `${n} test(s) focalizado(s) (.only / fit / fdescribe): el resto del archivo deja de correr y el runner sigue en verde.`);
+    }
+    if (!UPDATE_QA) {
+        const { regressions, improvements } = compareHygiene(testHygiene, qaBaseline.testHygiene ?? {});
+        for (const r of regressions) {
+            reportError('ARCH-37', abs(r.metric === 'vitestExcludedSpecs' ? 'vitest.config.ts' : r.metric.startsWith('e2e') ? 'e2e' : 'src'),
+                `${HYGIENE_WHAT[r.metric]}: hay ${r.now}; la línea base registra ${r.before}.`);
+        }
+        if (improvements.length > 0) {
+            console.log(cyan, `   ℹ ARCH-37: bajó ${improvements.map((i) => `${i.metric} (${i.before} → ${i.now})`).join(', ')}. Fija la mejora con --update-qa-baseline.`);
+        }
+    }
+
+    // ── ARCH-38: edge functions y guards de autorización ──
+    const FUNCTIONS_DIR = 'supabase/functions';
+    if (fs.existsSync(abs(FUNCTIONS_DIR))) {
+        const functions = fs.readdirSync(abs(FUNCTIONS_DIR))
+            .filter((name) => !name.startsWith('_') && fs.existsSync(abs(`${FUNCTIONS_DIR}/${name}/index.ts`)))
+            .map((name) => ({ name, source: readRel(`${FUNCTIONS_DIR}/${name}/index.ts`) ?? '' }));
+        const exempt = allow.edgeFunctions?.withoutSharedGuard ?? {};
+        for (const name of findUnguardedFunctions(functions, exempt)) {
+            reportError('ARCH-38', abs(`${FUNCTIONS_DIR}/${name}/index.ts`),
+                'No importa ningún guard de autorización de _shared/. Con la clave de servicio se salta la RLS: el control de acceso es solo su propio código.');
+        }
+        for (const { name, reason } of findStaleGuardExemptions(functions, exempt)) {
+            reportError('ARCH-38', abs(QA_ALLOW_PATH), `"${name}" figura como exenta, pero ${reason}. Quita la entrada.`);
+        }
+    }
+
+    // ── ARCH-39 / 40 / 41: migraciones ──
+    const MIGRATIONS_DIR = 'supabase/migrations';
+    if (fs.existsSync(abs(MIGRATIONS_DIR))) {
+        const names = fs.readdirSync(abs(MIGRATIONS_DIR)).filter((n) => n.endsWith('.sql')).sort();
+        const load = (after) => names
+            .filter((n) => n.slice(0, 14) > after)
+            .map((name) => ({ name, sql: readRel(`${MIGRATIONS_DIR}/${name}`) ?? '' }));
+
+        const permAfter = allow.permissionMigrations?.after;
+        if (typeof permAfter === 'string') {
+            const testsText = walkRel('supabase/tests', (f) => f.endsWith('.sql')).map((f) => readRel(f) ?? '').join('\n');
+            for (const name of findUntestedPermissionMigrations(load(permAfter), testsText, {
+                after: permAfter, exempt: allow.permissionMigrations?.exempt ?? {},
+            })) {
+                reportError('ARCH-39', abs(`${MIGRATIONS_DIR}/${name}`),
+                    `Crea o cambia una política de RLS, o define una función SECURITY DEFINER, y ningún test de supabase/tests nombra ${name.slice(0, 14)}.`);
+            }
+        }
+
+        for (const { version, files } of findDuplicateMigrationVersions(names)) {
+            reportError('ARCH-40', abs(`${MIGRATIONS_DIR}/${files[1]}`),
+                `${files.length} migraciones comparten la versión ${version} (${files.join(', ')}): la CLI aplica una y salta las demás creyéndolas aplicadas.`);
+        }
+
+        const destructiveAfter = allow.destructiveMigrations?.after;
+        if (typeof destructiveAfter === 'string') {
+            for (const { name, operations } of findDestructiveMigrations(load(destructiveAfter), {
+                after: destructiveAfter, exempt: allow.destructiveMigrations?.exempt ?? {},
+            })) {
+                reportError('ARCH-41', abs(`${MIGRATIONS_DIR}/${name}`),
+                    `DDL destructivo (${operations.join(', ')}). Volver atrás un deploy revierte el front, no la base: la versión anterior queda leyendo algo que ya no existe.`);
+            }
+        }
+    }
+
+    // ── ARCH-42 / 43: patrones de los Facades ──
+    const facadeFiles = walkRel('src/app', (f) => /\.facade(?:\.service)?\.ts$/.test(f));
+    const facadeAllow = allow.facades ?? {};
+    const scopeSignals = facadeAllow.scopeSignals ?? [];
+    for (const file of facadeFiles) {
+        const source = readRel(file) ?? '';
+        if (!(file in (facadeAllow.withoutRequestGuard ?? {}))) {
+            const signals = scopeSignalsWithoutGuard(source, scopeSignals);
+            if (signals.length > 0) {
+                reportError('ARCH-42', abs(file),
+                    `Lee ${signals.map((s) => `${s}()`).join(', ')} y no crea ningún guard de orden: al cambiar de alcance rápido, una respuesta vieja puede pisar a la nueva sin error visible.`);
+            }
+        }
+        if (!(file in (facadeAllow.withoutSwr ?? {}))) {
+            const gaps = swrGaps(source);
+            if (gaps.length > 0) {
+                reportError('ARCH-43', abs(file),
+                    `Define initialize() y le falta ${gaps.join(' y ')}: cada re-visita vuelve a mostrar skeleton, o no hay refresco sin skeleton después de guardar.`);
+            }
+        }
+    }
+    for (const key of ['withoutRequestGuard', 'withoutSwr']) {
+        for (const file of Object.keys(facadeAllow[key] ?? {})) {
+            if (!fs.existsSync(abs(file))) {
+                reportError(key === 'withoutSwr' ? 'ARCH-43' : 'ARCH-42', abs(QA_ALLOW_PATH),
+                    `${file} figura en facades.${key} y ya no existe. Quita la entrada.`);
+            }
+        }
+    }
+
+    // ── ARCH-44: rol de los componentes de shared/ ──
+    const organismAllow = loadOrganismAllowlist(abs('scripts/lib/shared-organisms.allowlist.json'));
+    for (const file of walkRel('src/app/shared', (f) => f.endsWith('.component.ts'))) {
+        for (const v of findSharedRoleViolations(readRel(file) ?? '', file, organismAllow)) {
+            reportError('ARCH-44', abs(file), v.type === 'dumb-injects-facade'
+                ? `Componente Dumb de shared/ inyecta '${v.facade}'.`
+                : `Organismo de shared/ inyecta el Facade transversal '${v.facade}'.`);
+        }
+    }
+    for (const file of findStaleOrganisms(organismAllow, (rel) => fs.existsSync(abs(rel)))) {
+        reportError('ARCH-44', abs('scripts/lib/shared-organisms.allowlist.json'),
+            `${file} figura como organismo y ya no existe. Quita la entrada.`);
+    }
+
+    // ── ARCH-45: el catálogo de patrones cita archivos que existen ──
+    const patternsText = readRel('docs/PATTERNS.md');
+    if (patternsText !== null) {
+        for (const missing of findMissingReferences(patternsText, (rel) => fs.existsSync(abs(rel)))) {
+            reportError('ARCH-45', abs('docs/PATTERNS.md'), `Manda a partir de \`${missing}\`, que no existe.`);
+        }
+    }
+
+    // ── ARCH-46: cada regla, antipatrón y skill tiene su alcance declarado ──
+    const scopeText = readRel('docs/HARNESS-SCOPE.md');
+    if (scopeText !== null) {
+        const skillsDir = abs('.claude/skills');
+        const pieces = [
+            ...walkRel('.claude/rules', (f) => f.endsWith('.md')).map((f) => `rules/${f.split('/').pop()}`),
+            ...[...(readRel('indices/ANTI-PATTERNS.md') ?? '').matchAll(/^##+ (AP-\d+)\b/gm)].map((m) => m[1]),
+            ...(fs.existsSync(skillsDir)
+                ? fs.readdirSync(skillsDir).filter((n) => fs.statSync(path.join(skillsDir, n)).isDirectory()).map((n) => `skills/${n}`)
+                : []),
+        ];
+        const gaps = findScopeGaps([...new Set(pieces)], parseScopeTable(scopeText));
+        for (const id of gaps.missing) reportError('ARCH-46', abs('docs/HARNESS-SCOPE.md'), `\`${id}\` existe y la tabla de alcance no la clasifica.`);
+        for (const id of gaps.stale) reportError('ARCH-46', abs('docs/HARNESS-SCOPE.md'), `La tabla clasifica \`${id}\`, que ya no existe.`);
+        for (const { id, scope } of gaps.invalid) reportError('ARCH-46', abs('docs/HARNESS-SCOPE.md'), `\`${id}\` tiene el alcance "${scope}", que no es uno de: ${SCOPES.join(', ')}.`);
+    }
+
+    // ── ARCH-47: preset b2b-app — toda página de features/ llena la ventana ──
+    // Solo con el preset declarado en blueprint.json: una app editorial o de consumo
+    // quiere scroll normal, y ahí esta regla estorbaría en cada pantalla.
+    const presets = readJson('blueprint.json', {}).presets ?? [];
+    if (Array.isArray(presets) && presets.includes('b2b-app')) {
+        const exceptions = allow.appLike?.exceptions ?? {};
+        for (const file of walkRel('src/app/features', (f) => /\.component\.(?:ts|html)$/.test(f))) {
+            if (file in exceptions || !hasGridWithoutFillScreen(readRel(file) ?? '')) continue;
+            reportError('ARCH-47', abs(file),
+                'Declara una .bento-grid sin modificador de pantalla completa. Con el preset b2b-app, app-like es el default de toda página.');
+        }
+        for (const file of Object.keys(exceptions)) {
+            if (!fs.existsSync(abs(file)) || !hasGridWithoutFillScreen(readRel(file) ?? '')) {
+                reportError('ARCH-47', abs(QA_ALLOW_PATH),
+                    `${file} figura en appLike.exceptions, pero ya no existe o ya es de pantalla completa. Quita la entrada.`);
+            }
+        }
+    }
+
+    if (UPDATE_QA) {
+        fs.writeFileSync(abs(QA_BASELINE_PATH), JSON.stringify({
+            nota: 'Línea base de los trinquetes ARCH-36 y ARCH-37. Se regenera con `npm run lint:arch -- --update-qa-baseline`. Un valor solo debería bajar: si sube, el diff lo muestra.',
+            credentials,
+            testHygiene,
+        }, null, 2) + '\n');
+        console.log(cyan, `   ℹ ARCH-36/37: línea base escrita en ${QA_BASELINE_PATH}.`);
+    }
+}
+
 const CONTRAST_BASELINE_PATH = path.join(process.cwd(), 'scripts', 'lib', 'contrast.baseline.json');
 try {
     const temas = parsearTemas(path.join(process.cwd(), 'src', 'styles', 'tokens', '_variables.scss'));

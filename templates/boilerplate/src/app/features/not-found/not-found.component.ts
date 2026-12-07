@@ -28,7 +28,7 @@ import { RouterLink } from "@angular/router";
         <a
           routerLink="/app"
           data-llm-nav="/app"
-          class="inline-flex cursor-pointer items-center justify-center rounded-[var(--btn-primary-radius)] border-none bg-[var(--btn-primary-bg)] px-[var(--btn-primary-padding-x)] py-[var(--btn-primary-padding-y)] font-body text-sm font-semibold text-[var(--btn-primary-text)] no-underline shadow-[var(--btn-primary-shadow)] transition-[var(--transition-btn)] hover:bg-[var(--btn-primary-bg-hover)] hover:shadow-[var(--btn-primary-shadow-hover)] active:scale-[var(--btn-press-scale-value)]"
+          class="inline-flex cursor-pointer items-center justify-center rounded-[var(--btn-primary-radius)] border-none bg-[var(--btn-primary-bg)] px-[var(--btn-primary-padding-x)] py-[var(--btn-primary-padding-y)] font-body text-sm font-semibold text-[var(--btn-primary-text)] no-underline shadow-[var(--btn-primary-shadow)] [transition:var(--transition-btn)] hover:bg-[var(--btn-primary-bg-hover)] hover:shadow-[var(--btn-primary-shadow-hover)] active:scale-[var(--btn-press-scale-value)]"
         >
           Volver al inicio
         </a>

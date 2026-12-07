@@ -7,6 +7,12 @@ export interface LayoutDrawerAction {
     llmAction?: string;
 }
 
+/**
+ * Responde si el panel se puede cerrar, ej. tras confirmar que se descartan datos
+ * sin guardar. Puede ser async: el típico caso es esperar un `ConfirmModalService`.
+ */
+export type LayoutDrawerCloseGuard = () => boolean | Promise<boolean>;
+
 export interface LayoutDrawerState {
     isOpen: boolean;
     component: Type<any> | null;
@@ -22,6 +28,11 @@ export interface LayoutDrawerState {
      * decirle a un detalle CUÁL registro mostrar.
      */
     inputs?: Record<string, unknown>;
+    /**
+     * Ancho fijo en px para este panel (solo escritorio). Sin él, el 45 % del
+     * viewport con un piso de 400 px (`layout-drawer-size.utils.ts`).
+     */
+    width?: number;
 }
 
 /**
@@ -35,6 +46,11 @@ export interface LayoutDrawerState {
  * Navegación interna: `open()` apila el estado anterior, así un drawer puede
  * abrir otro y `back()` vuelve al de antes sin cerrar el panel. Sin esto, entrar
  * a un detalle desde una lista obliga a cerrar y volver a abrir.
+ *
+ * Pregunta de cierre: un formulario con cambios sin guardar registra un guard con
+ * `setCloseGuard()`. Los cierres que pide el **usuario** (la X, el backdrop, Escape)
+ * pasan por `requestClose()`, que pregunta; el cierre que decide el propio
+ * componente (guardó y termina) usa `close()`, que no pregunta.
  */
 @Injectable({
     providedIn: 'root'
@@ -47,8 +63,14 @@ export class LayoutDrawerService {
         icon: undefined,
         actions: [],
         badge: null,
-        inputs: undefined
+        inputs: undefined,
+        width: undefined
     });
+
+    /** Pregunta que el componente visible quiere hacer antes de un cierre del usuario. */
+    private closeGuard: LayoutDrawerCloseGuard | null = null;
+    /** True mientras una pregunta de cierre espera respuesta: evita preguntar dos veces. */
+    private closeGuardPending = false;
 
     /** Pila de estados anteriores dentro de la misma sesión de drawer. */
     private _history = signal<LayoutDrawerState[]>([]);
@@ -63,6 +85,7 @@ export class LayoutDrawerService {
     readonly badge = computed(() => this._state().badge ?? null);
     readonly inputs = computed(() => this._state().inputs);
     readonly canGoBack = computed(() => this._history().length > 0);
+    readonly width = computed(() => this._state().width);
 
     /**
      * Abre el drawer con un componente dinámico.
@@ -76,15 +99,45 @@ export class LayoutDrawerService {
         title: string,
         icon?: string,
         actions?: LayoutDrawerAction[],
-        inputs?: Record<string, unknown>
+        inputs?: Record<string, unknown>,
+        width?: number
     ): void {
+        // El componente que se va deja de verse: su pregunta ya no aplica. El que
+        // entra registra la suya al crearse.
+        this.closeGuard = null;
         if (this._state().isOpen && this._state().component) {
             this._history.update((h) => [...h, { ...this._state() }]);
-            this._state.update((s) => ({ ...s, component, title, icon, actions: actions ?? [], badge: null, inputs }));
+            this._state.update((s) => ({
+                ...s, component, title, icon, actions: actions ?? [], badge: null, inputs, width: width ?? s.width
+            }));
             return;
         }
         this._history.set([]);
-        this._state.set({ isOpen: true, component, title, icon, actions: actions ?? [], badge: null, inputs });
+        this._state.set({ isOpen: true, component, title, icon, actions: actions ?? [], badge: null, inputs, width });
+    }
+
+    /** Registra la pregunta previa al cierre del componente visible; `null` la quita. */
+    setCloseGuard(guard: LayoutDrawerCloseGuard | null): void {
+        this.closeGuard = guard;
+    }
+
+    /**
+     * Cierre pedido por el usuario. Si el componente visible registró una pregunta,
+     * cierra solo si responde que sí. Si la pregunta lanza, el panel queda abierto y
+     * el error sube: tragárselo cerraría un formulario con datos sin guardar.
+     */
+    async requestClose(): Promise<void> {
+        if (this.closeGuardPending) return;
+        const guard = this.closeGuard;
+        if (guard) {
+            this.closeGuardPending = true;
+            try {
+                if (!(await guard())) return;
+            } finally {
+                this.closeGuardPending = false;
+            }
+        }
+        this.close();
     }
 
     /** Vuelve al estado anterior de la pila. Sin historial no hace nada. */
@@ -92,6 +145,7 @@ export class LayoutDrawerService {
         const historia = this._history();
         const anterior = historia[historia.length - 1];
         if (!anterior) return;
+        this.closeGuard = null;
         this._history.update((h) => h.slice(0, -1));
         this._state.set({ ...anterior, isOpen: true });
     }
@@ -116,6 +170,7 @@ export class LayoutDrawerService {
 
     /** Destruye la vista renderizada. Se llama DESPUÉS de la salida de GSAP. */
     clear(): void {
+        this.closeGuard = null;
         this._history.set([]);
         this._state.update(s => ({
             ...s,
@@ -124,7 +179,8 @@ export class LayoutDrawerService {
             icon: undefined,
             actions: [],
             badge: null,
-            inputs: undefined
+            inputs: undefined,
+            width: undefined
         }));
     }
 }

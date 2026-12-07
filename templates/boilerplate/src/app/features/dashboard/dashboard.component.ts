@@ -9,7 +9,7 @@ import {
   viewChild,
   viewChildren,
 } from "@angular/core";
-import { DatePipe } from "@angular/common";
+import { AppDatePipe } from "@shared/pipes/app-date.pipe";
 import { AuthFacade } from "@core/services/auth.facade";
 import { GsapAnimationsService } from "@core/services/gsap-animations.service";
 import { BentoGridLayoutDirective } from "@core/directives/bento-grid-layout.directive";
@@ -55,7 +55,7 @@ import { KpiCardComponent } from "@shared/components/kpi-card/kpi-card.component
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe,
+    AppDatePipe,
     BentoGridLayoutDirective,
     BentoRevealDirective,
     CardHoverDirective,
@@ -92,7 +92,7 @@ import { KpiCardComponent } from "@shared/components/kpi-card/kpi-card.component
               class="m-0 text-sm font-medium"
               style="color: rgba(255,255,255,0.7)"
             >
-              {{ today | date: "EEEE, d MMMM y" }}
+              {{ today | appDate: "EEEE, d MMMM yyyy" }}
             </p>
             <h1
               class="m-0 text-3xl font-bold"

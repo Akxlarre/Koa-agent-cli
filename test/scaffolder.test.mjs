@@ -55,6 +55,24 @@ function makeTemplates() {
 
 // ─── copyTemplates: precedencia ──────────────────────────────────────────────
 
+test('docs/PATTERNS.md y docs/HARNESS-SCOPE.md: el CLI los siembra y después son del proyecto', () => {
+    const tmpl = makeTemplates();
+    write(tmpl, 'docs/PATTERNS.md', 'CATALOGO v7');
+    write(tmpl, 'docs/HARNESS-SCOPE.md', 'ALCANCE v7');
+    const nuevo = mkdtemp();
+    copyTemplates(tmpl, nuevo, 'proyecto');
+    assert.equal(read(nuevo, 'docs/PATTERNS.md'), 'CATALOGO v7');
+
+    const existente = mkdtemp();
+    write(existente, 'docs/PATTERNS.md', 'con las referencias del proyecto');
+    write(existente, 'docs/HARNESS-SCOPE.md', 'con las reglas del proyecto');
+    write(existente, 'docs/GUIDE.md', 'GUIA vieja');
+    copyTemplates(tmpl, existente, 'proyecto');
+    assert.equal(read(existente, 'docs/PATTERNS.md'), 'con las referencias del proyecto');
+    assert.equal(read(existente, 'docs/HARNESS-SCOPE.md'), 'con las reglas del proyecto');
+    assert.equal(read(existente, 'docs/GUIDE.md'), 'GUIA v7', 'el resto de docs/ sigue siendo del CLI');
+});
+
 test('preserva el contexto capturado en vez de pisarlo con skeletons', () => {
     const tmpl = makeTemplates();
     const target = mkdtemp();

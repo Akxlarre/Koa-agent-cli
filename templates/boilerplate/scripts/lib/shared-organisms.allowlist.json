@@ -1,0 +1,9 @@
+{
+  "$schema": "Ver scripts/lib/shared-roles.js (ARCH-44). Este archivo dice QUÉ componente de shared/ es un Organismo de dominio (puede inyectar el Facade de su propio dominio). Todo lo que no está acá es un Dumb presentacional y no inyecta ningún Facade. Regla: .claude/rules/architecture.md §Smart vs Dumb Components.",
+  "$comoAgregarUno": "Agregar una entrada es un acto deliberado y revisable, no un tag que uno se auto-otorga. Antes: (1) confirma que el componente NO puede recibir sus datos por input() — la señal es que se abre con LayoutDrawerFacadeService.open() y no tiene padre en ningún template; (2) escribe un 'why' concreto, no 'es un organismo'. Si se le pueden pasar los datos por input(), es un Dumb y va sin entrada.",
+  "$sobreAllowTransversal": "allowTransversal es una EXCEPCIÓN. Un organismo no inyecta Facades transversales para derivar algo que su Facade de dominio podría exponer. Solo lleva waiver el componente cuyo dominio ES ese estado transversal, y cada waiver lleva su propio motivo.",
+  "transversalFacades": ["AuthFacade"],
+  "$uiFacades": "Servicios que llevan 'Facade' en el nombre pero son plomería de UI (abrir un drawer no es leer un dominio). El pre-write-guard lee esta misma lista.",
+  "uiFacades": ["LayoutDrawerFacadeService"],
+  "organisms": {}
+}

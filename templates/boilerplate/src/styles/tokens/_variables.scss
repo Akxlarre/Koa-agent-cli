@@ -230,7 +230,14 @@
   --action-primary: var(--ds-brand);
   --action-primary-hover: var(--color-primary-hover);
   --action-primary-text: var(--color-primary-text);
-  --color-brand: var(--ds-brand);
+  --color-brand: var(--brand-strong);
+
+  /* Marca CON TEXTO: --ds-brand (sky-500) da 2.77:1 sobre blanco y no pasa AA.
+     Lo que se lee (text-brand, badge-brand) o lleva texto encima (bg-brand)
+     usa el tono profundo (sky-700, 5.93:1). --ds-brand queda para iconos,
+     acentos, bordes y gradientes, donde no hay texto que leer. */
+  --brand-strong: #0369a1;
+  --brand-strong-text: #ffffff;
 
   /* ──────────────────────────────────────────
      CAPA 4 — COMPONENTES
@@ -255,7 +262,9 @@
   --btn-secondary-bg: transparent;
   --btn-secondary-bg-hover: var(--color-primary-muted);
   --btn-secondary-border: var(--border-default);
-  --btn-secondary-text: var(--color-primary);
+  /* Texto de marca sobre transparente: va el tono fuerte (brand-strong), no
+     color-primary, porque sky-500 da 2.77 a 1 sobre blanco. */
+  --btn-secondary-text: var(--brand-strong);
   --btn-secondary-radius: var(--radius-md);
 
   /* ── Botón ghost / terciario ── */
@@ -264,6 +273,24 @@
   --btn-ghost-text: var(--text-secondary);
   --btn-ghost-text-hover: var(--text-primary);
   --btn-ghost-radius: var(--radius-md);
+
+  /* ── Botones semánticos ──
+     danger-solid: la acción destructiva principal (confirmar un borrado).
+     danger-ghost: la destructiva secundaria (en una cabecera, junto a otras).
+     neutral: cancelar/cerrar en un modal. Los *-soft usan los --state-*. */
+  --state-error-strong: #dc2626; /* blanco encima: 4.83:1 */
+  --state-error-strong-hover: #b91c1c;
+  --btn-danger-solid-bg: var(--state-error-strong);
+  --btn-danger-solid-bg-hover: var(--state-error-strong-hover);
+  --btn-danger-solid-text: #ffffff;
+  --btn-danger-ghost-bg: var(--bg-surface);
+  --btn-danger-ghost-bg-hover: var(--state-error-bg);
+  --btn-danger-ghost-border: var(--state-error-border);
+  --btn-danger-ghost-text: var(--state-error);
+  --btn-neutral-bg: var(--bg-subtle);
+  --btn-neutral-text: var(--text-primary);
+  --btn-outline-border: var(--border-default);
+  --btn-disabled-opacity: 0.5;
 
   /* ── Input ──
      --input-bg referencia --bg-subtle (visible sobre --bg-elevated
@@ -297,6 +324,11 @@
   --card-radius: var(--radius-lg);
   --card-shadow: var(--shadow-md);
   --card-shadow-hover: var(--shadow-lg);
+  /* Glow de marca en hover (lo usa addCardHover): anillo nítido más difuso hacia
+     afuera y abajo. rgba literal y no color-mix: GSAP interpola la sombra leyendo
+     el valor del token, y color-mix no lo sabe interpolar. Si cambia la marca,
+     cambia también este tono. */
+  --card-shadow-hover-glow: 0 0 0 1px rgba(14, 165, 233, 0.22), 0 12px 28px -6px rgba(14, 165, 233, 0.22);
   --card-padding: var(--space-6);
   --accent-border-width: 3px;
 
@@ -387,6 +419,7 @@
   --shadow-sm: 0 0 0 1px var(--border-subtle);
   --shadow-md: 0 0 0 1px var(--border-default), 0 4px 16px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 0 0 1px var(--border-default), 0 8px 32px rgba(0, 0, 0, 0.6);
+  --card-shadow-hover-glow: 0 0 0 1px rgba(56, 189, 248, 0.28), 0 12px 32px -6px rgba(56, 189, 248, 0.2);
 
   --shadow-layout-topbar: 0 1px 0 0 var(--border-subtle);
   --shadow-layout-sidebar: 1px 0 0 0 var(--border-subtle);
@@ -446,7 +479,12 @@
   --action-primary: var(--ds-brand);
   --action-primary-hover: var(--color-primary-hover);
   --action-primary-text: var(--color-primary-text);
-  --color-brand: var(--ds-brand);
+  --color-brand: var(--brand-strong);
+
+  /* En oscuro el acento claro ya pasa AA como texto (8.22:1); como fondo
+     se invierte, igual que el botón primario: texto casi negro encima. */
+  --brand-strong: #38bdf8;
+  --brand-strong-text: #09090b;
 
   /* ── Capa 4: Componentes (solo overrides necesarios) ──
      La mayoría de tokens de componente propagan automáticamente
@@ -656,61 +694,6 @@ body {
   font-weight: var(--font-regular);
   line-height: var(--leading-normal);
   color: var(--text-secondary);
-}
-
-/* ── Campos de formulario ────────────────────────────────────
-   Los tokens --input-* existían desde el principio, pero sólo se consumían
-   como clusters de utilities escritos a mano: el login tiene una cadena de
-   catorce clases arbitrarias por campo, y el segundo formulario del proyecto
-   iba a copiarla.
-   ─────────────────────────────────────────────────────────── */
-
-/* .field-label — Etiqueta de un campo. Legible, no uppercase: .micro-label
-   etiqueta un dato ya escrito; esto le pide al usuario que escriba. */
-.field-label {
-  display: block;
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: var(--font-medium);
-  line-height: var(--leading-snug);
-  color: var(--text-secondary);
-}
-
-/* .field-input — Input, select o textarea de una línea. */
-.field-input {
-  box-sizing: border-box;
-  width: 100%;
-  padding: var(--input-padding-y) var(--input-padding-x);
-  border: 1px solid var(--input-border-default);
-  border-radius: var(--input-radius);
-  background: var(--input-bg);
-  color: var(--input-text);
-  font-family: var(--font-body);
-  font-size: var(--text-base);
-  line-height: var(--leading-normal);
-  outline: none;
-  transition: var(--transition-input);
-}
-
-.field-input::placeholder {
-  color: var(--input-placeholder);
-}
-
-.field-input:focus {
-  border-color: var(--input-border-focus);
-  box-shadow: var(--input-shadow-focus-neutral);
-}
-
-.field-input:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* Estado inválido. Se aplica sólo cuando el campo ya fue tocado: marcar en rojo
-   un formulario recién abierto es hostil. */
-.field-input--invalid,
-.field-input--invalid:focus {
-  border-color: var(--state-error);
 }
 
 /* ── Jerarquía de Superficies ────────────────────────────────

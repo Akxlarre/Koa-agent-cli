@@ -15,7 +15,7 @@ Read `AGENTS.md` in the project root before starting any task. It contains the m
 
 - **Facade Pattern**: NEVER inject `SupabaseService` or `HttpClient` in `features/` or `shared/` — always use a `*FacadeService` from `core/`
 - **Template syntax**: NEVER use `*ngIf`, `*ngFor`, `@Input()`, `@Output()` — use `@if`, `@for`, `input()`, `output()`
-- **Color tokens**: NEVER hardcode colors (`text-red-500`, `#hex`) — use `text-primary`, `bg-surface`, `var(--ds-brand)`
+- **Color tokens**: NEVER hardcode colors (`text-red-500`, `#hex`) — use `text-text-primary`, `bg-surface`, `text-brand` (`var(--ds-brand)` only where no text sits on it)
 - **Animations**: NEVER use `@angular/animations` — use `GsapAnimationsService`
 - **Change detection**: ALL components must declare `changeDetection: ChangeDetectionStrategy.OnPush`
 - **Reuse first**: Check `indices/` before creating any new component, service, facade, or model

@@ -185,7 +185,7 @@ Shift (CLS).
 - **`.badge-pulse`** → pulso de atención en badges de conteo (nuevos items, alertas no leídas)
 
 ```html
-<span class="indicator-live text-sm text-secondary">Sistema activo</span>
+<span class="indicator-live text-sm text-text-secondary">Sistema activo</span>
 <span class="badge-pulse">
   <p-badge value="3" severity="danger" />
 </span>

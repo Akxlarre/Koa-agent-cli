@@ -47,6 +47,41 @@ describe('BASH GUARD — creacion de archivos', () => {
   });
 });
 
+describe('BASH GUARD — redirecciones acotadas (ASG-b-097/098)', () => {
+  const permitidos = [
+    'npm run test:ci src/app/foo.spec.ts 2>&1',
+    'npx vitest run src/app/features/x/x.component.spec.ts 2>&1 | tail -20',
+    'npm run lint:arch 2>&1 && npx vitest run src/app/core/foo.spec.ts',
+    'npm run build > /tmp/build.log 2>&1; grep error src/app/app.component.ts',
+    'git diff > /tmp/d.patch && cat src/app/app.component.ts',
+    'cat src/app/app.component.ts | tee /tmp/copia.txt',
+    'echo listo >&2 && ls src/app/shared/foo.component.html',
+  ];
+  for (const cmd of permitidos) {
+    test(`permite: ${cmd}`, () => {
+      assert.equal(runHook(cmd).exitCode, 0, runHook(cmd).stderr);
+    });
+  }
+
+  const bloqueados = [
+    'echo "x" > src/app/foo.ts',
+    'echo "x" >> src/app/foo.ts',
+    'printf x >src/app/shared/a.component.html',
+    'cat <<EOF > "src/app/core/b.scss"\nx\nEOF',
+    'tee src/app/foo.ts',
+    'echo x | tee src/app/foo.ts',
+    'echo x | tee -a ./src/app/foo.ts',
+    'npm run build 2>&1 && echo x > src/app/foo.ts',
+    'echo "select 1" > supabase/migrations/20260101000000_x.sql',
+    'echo x | tee supabase/migrations/20260101000000_x.sql',
+  ];
+  for (const cmd of bloqueados) {
+    test(`bloquea: ${cmd.split('\n')[0]}`, () => {
+      assert.equal(runHook(cmd).exitCode, 2);
+    });
+  }
+});
+
 describe('BASH GUARD — operaciones destructivas', () => {
   test('bloquea rm -rf en src/app', () => {
     const r = runHook('rm -rf src/app/features/dashboard');

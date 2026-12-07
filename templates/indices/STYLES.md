@@ -15,8 +15,14 @@
 
 | Archivo | Responsabilidad | Ubicación | Estado |
 |---------|----------------|-----------|--------|
-| `tailwind.css` | Capa de utilidades Tailwind v4. Mapea tokens del design system vía `@theme` para clases como `text-text-secondary`, `bg-surface`, `rounded-lg`. Incluye `@utility btn-primary`, `@utility btn-secondary` y `@utility btn-ghost` (3 tiers de botones del DS). No usa Preflight (PrimeNG tiene su propio reset). | `src/tailwind.css` | ✅ Estable |
+| `tailwind.css` | Capa de utilidades Tailwind v4. Mapea tokens del design system vía `@theme` para clases como `text-text-secondary`, `bg-surface`, `rounded-lg`. Incluye la familia de botones del DS: `btn-primary`, `btn-secondary`, `btn-ghost`, `btn-outline`, `btn-neutral` (cancelar en modales), `btn-danger-solid` / `btn-danger-ghost` (destructiva principal / secundaria) y `btn-success-soft` / `btn-warning-soft`; el modificador `btn-sm` (compone con cualquiera, ya trae `tap-area`) y `tap-area` (44px de alto táctil en `any-pointer: coarse` sin cambiar el tamaño visual — se recorta si un ancestro tiene `overflow` distinto de `visible`). Pisar el tamaño de un `btn-*` con `px-`/`py-`/`text-*` es ARCH-16: usa `btn-sm`. No usa Preflight (PrimeNG tiene su propio reset). | `src/tailwind.css` | ✅ Estable |
 | `postcss.config.json` | Configuración PostCSS para Tailwind v4. **Tiene que ser `.json`**: el builder `@angular/build:application` ignora `.js`/`.mjs`/`.cjs` y Tailwind queda sin procesar sin ningún error visible. | `postcss.config.json` (root) | ✅ Estable |
+
+## Components
+
+| Archivo | Clases principales | Ubicación | Estado |
+|---------|-------------------|-----------|--------|
+| `_form-fields.scss` | Campos de formulario, globales y sin `@layer`: `.field-label`, `.field-input` (+ `--invalid`, `--valid`), `.field-hint`, `.field-error`, `.field-success`, `.section-title`. Solo tokens del tema. No se redeclaran en el SCSS de un componente (ver skill `form-ux`). | `styles/components/_form-fields.scss` | ✅ Estable |
 
 ## Layout
 

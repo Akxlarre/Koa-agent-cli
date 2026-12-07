@@ -507,6 +507,9 @@ function collectRoutes() {
   return results;
 }
 
+// Clase de primer nivel al inicio de línea: `.x {`, `.x,` o `.x /* … */ {`.
+const CLASS_LINE = /^(\.[\w-]+)\s*(?:\/\*.*?\*\/)?\s*[,{]/;
+
 function collectStyles() {
   const STYLES_DIR = path.join(ROOT, 'src', 'styles');
 
@@ -547,9 +550,21 @@ function collectStyles() {
       //   .clase /* comentario */ {         → con comentario inline antes de la llave
       // Antes exigía `^\.clase\s*\{` estricto, así que el alias `.overline, .kpi-label {…}`
       // de fix-078-b hacía DESAPARECER ambas clases del índice sin ningún error visible.
-      const clsMatch = line.match(/^(\.[\w-]+)\s*(?:\/\*.*?\*\/)?\s*[,{]/);
+      const clsMatch = line.match(CLASS_LINE);
       if (clsMatch && !clsMatch[1].startsWith('.p-')) {
         semanticClasses.push({ name: clsMatch[1], file: 'src/styles/tokens/_variables.scss' });
+      }
+    }
+  }
+
+  // Las clases de campo viven en su propio partial: no son tokens, pero sí
+  // vocabulario del DS que el índice tiene que listar.
+  const formFieldsPath = path.join(STYLES_DIR, 'components', '_form-fields.scss');
+  if (fs.existsSync(formFieldsPath)) {
+    for (const line of fs.readFileSync(formFieldsPath, 'utf-8').split('\n')) {
+      const clsMatch = line.match(CLASS_LINE);
+      if (clsMatch && !semanticClasses.some((c) => c.name === clsMatch[1])) {
+        semanticClasses.push({ name: clsMatch[1], file: 'src/styles/components/_form-fields.scss' });
       }
     }
   }

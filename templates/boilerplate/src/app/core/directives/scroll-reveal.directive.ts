@@ -9,10 +9,10 @@ import {
 import { GsapAnimationsService } from '@core/services/gsap-animations.service';
 
 /**
- * ScrollRevealDirective — Revelar elementos al entrar al viewport via ScrollTrigger.
+ * ScrollRevealDirective — Revelar elementos al entrar al viewport via IntersectionObserver.
  *
  * Aplica automáticamente una animación fade+slide-up cuando el elemento
- * entra al área visible del scroll. Limpia el ScrollTrigger al destruir.
+ * entra al área visible del scroll. Desconecta el observer al destruir.
  * Respeta `prefers-reduced-motion` vía GsapAnimationsService.
  *
  * @example

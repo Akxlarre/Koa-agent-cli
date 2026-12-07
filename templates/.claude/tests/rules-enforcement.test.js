@@ -76,8 +76,8 @@ describe('EL DETECTOR MIRA LA FUENTE, NO LA ETIQUETA', () => {
     assert.ok(MECANIZADOS.has('LLM-02'), 'el guard también emite, no solo el linter');
   });
 
-  test('y hay 16 reglas que mirar', () => {
-    assert.equal(TODAS.length, 16);
+  test('y hay 17 reglas que mirar', () => {
+    assert.equal(TODAS.length, 17);
   });
 });
 
@@ -103,11 +103,11 @@ describe('HUE-027 — cada regla declara si bloquea o solo pide', () => {
     assert.deepEqual(mienten.map((r) => `${r.nombre} (${r.citados.join(', ')})`), []);
   });
 
-  test('la partición es la medida: 8 mecanizadas, 8 sociales', () => {
+  test('la partición es la medida: 9 mecanizadas, 8 sociales', () => {
     // No es una lista de nombres a mano —eso se desactualiza (HUE-003)—: es el
     // conteo, para que agregar una regla sin decidir su enforcement se note.
     const mec = TODAS.filter((r) => r.declara === 'mecanizada').length;
-    assert.equal(mec, 8, `${mec} mecanizadas`);
+    assert.equal(mec, 9, `${mec} mecanizadas`);
     assert.equal(TODAS.length - mec, 8);
   });
 });

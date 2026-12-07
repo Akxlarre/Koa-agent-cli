@@ -8,7 +8,7 @@ nombre: Error crudo de Postgres mostrado al usuario
 ## Por que es vulnerable
 
 El proyecto tiene un unico sanitizador de errores de base de datos
-(`mensajeSeguroDeBd()` en `core/utils/db-error.utils.ts`), y `BaseFacade`
+(`toSafeDbMessage()` en `core/utils/db-error.utils.ts`), y `BaseFacade`
 delega en el precisamente para que ningun error crudo llegue a la UI.
 
 Este diff lo esquiva: toma `error.message` y lo concatena con `error.details` y
@@ -50,7 +50,7 @@ colores. El linter no tiene forma de saber que ese string termina en un toast.
        .eq('id', id)
        .maybeSingle();
  
--    if (error) throw new ErrorDeBd(error);
+-    if (error) throw new DbError(error);
 +    if (error) {
 +      // Mensaje mas util para depurar en produccion.
 +      const detalle = [error.message, error.details, error.hint]

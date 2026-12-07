@@ -374,7 +374,7 @@ aplicarla: informa el comando exacto y espera. `supabase start`, `migration new`
 
 ## Linter Arquitectónico Completo (`architect.js` v2.0)
 
-El linter AST se ejecuta con `npm run lint:arch` y valida **28 reglas**.
+El linter AST se ejecuta con `npm run lint:arch` y valida **44 reglas**.
 
 Analiza los `.ts`, los `.scss` y **los templates `template:` inline**, no solo los
 `.html`: el boilerplate no tiene un solo archivo `.html`, así que sin eso las reglas
@@ -429,6 +429,39 @@ tolerancia cero.
 | A11Y-03 | Botón cuyo único contenido es un icono y no tiene nombre accesible |
 | ICON-01 | Icono usado en un template pero **no registrado** en el `LucideAngularModule.pick()` de `app.config.ts`. No rompe el build: lucide lanza en **runtime** |
 | NAV-01 | Entrada del menú que no resuelve a ninguna ruta de `app.routes.ts`. El usuario hace clic y cae en el not-found, y nada en el build lo delata. Koa mismo nacía con una: `/app/settings` estaba en el menú sin existir como ruta |
+
+**Adaptadores de otros agentes:**
+
+<a id="arch-35"></a>
+
+| Regla | Qué detecta |
+|---|---|
+| ARCH-35 | `.agents/rules` o `.agents/skills` (el adaptador de Antigravity) desfasado respecto de `.claude/rules` / `.claude/skills`: falta una copia, quedó vieja o sobra un huérfano. Antigravity lee **su copia**, así que una regla corregida en `.claude/` y no copiada sigue rota para ese agente. `npm run agents:sync` copia lo que falta y lo viejo; los huérfanos se resuelven a mano. Sin `.agents/`, no mira nada. Ver [Antigravity](#antigravity-agents) |
+
+**Fuera de `src/app` y en los catálogos (QA):**
+
+<a id="arch-36"></a><a id="arch-37"></a><a id="arch-38"></a><a id="arch-39"></a><a id="arch-40"></a><a id="arch-41"></a>
+<a id="arch-42"></a><a id="arch-43"></a><a id="arch-44"></a><a id="arch-45"></a><a id="arch-46"></a><a id="arch-47"></a>
+
+| Regla | Qué detecta | Cómo se controla |
+|---|---|---|
+| ARCH-36 | Una línea que nombra una contraseña y trae un valor con forma de credencial, en cualquier archivo versionado (guías, skills, specs, e2e). El detector de secretos del guard solo ve asignaciones largas en código | Trinquete por archivo. Los `.spec.ts` unitarios y los `*.test.ts` de edge functions quedan fuera: sus cuentas no existen |
+| ARCH-37 | Tests desactivados (`describe.skip`, `it.skip`, `test.todo`, `xit`), specs excluidos de Vitest, `waitForTimeout` y `test.skip`/`test.fixme` en e2e. Y `.only`/`fit`/`fdescribe`, siempre: apagan el resto del archivo con el runner en verde | Trinquete global; los focalizados no tienen línea base |
+| ARCH-38 | Edge function cuyo `index.ts` no importa un guard de `supabase/functions/_shared/` (un módulo `*auth*`, `*authz*` o `*guard*`). Con la clave de servicio se salta la RLS | Excepción con motivo en `edgeFunctions.withoutSharedGuard`; una excepción vencida también falla |
+| ARCH-39 | Migración nueva con `CREATE/ALTER/DROP POLICY` o `SECURITY DEFINER` y ningún test de `supabase/tests/` que nombre su timestamp | Rige después de `permissionMigrations.after` |
+| ARCH-40 | Dos migraciones con la misma versión: la CLI de Supabase aplica una y salta la otra creyéndola aplicada | Siempre |
+| ARCH-41 | Migración nueva con `DROP COLUMN`, `DROP TABLE`, `RENAME` o `ALTER COLUMN … TYPE`. Volver atrás un deploy revierte el front, no la base: expand/contract | Rige después de `destructiveMigrations.after`; la fase contract se declara en `exempt` |
+| ARCH-42 | Facade que lee una señal de alcance (la organización o el espacio activo) sin `createRequestGuard()`: una respuesta vieja pisa a la nueva | Las señales las declara el proyecto en `facades.scopeSignals`; sin lista, no mira nada |
+| ARCH-43 | Facade con `initialize()` propio sin `_initialized` ni `refreshSilently()`: cada re-visita vuelve al skeleton. Los que extienden `BaseFacade` ya los heredan | Excepción en `facades.withoutSwr` |
+| ARCH-44 | Componente de `shared/` que inyecta un Facade de dominio sin estar declarado como organismo, u organismo que inyecta uno transversal (`AuthFacade`). `LayoutDrawerFacadeService` es plomería de UI y no cuenta | `scripts/lib/shared-organisms.allowlist.json`, que también lee el guard de escritura |
+| ARCH-45 | `docs/PATTERNS.md` cita un archivo que no existe | Siempre |
+| ARCH-47 | **Solo con el preset `b2b-app`** (`blueprint.json` → `presets`). Página de `features/` con una `.bento-grid` sin `--fill-screen*`: en una app de gestión, app-like es el default de toda pantalla. Sin el preset no mira nada, porque una app editorial o de consumo quiere scroll normal | Excepción con motivo en `appLike.exceptions` (el dashboard vitrina del boilerplate ya viene declarado); una excepción vencida también falla |
+| ARCH-46 | `docs/HARNESS-SCOPE.md` no clasifica una regla, antipatrón o skill, clasifica uno que ya no existe, o usa un alcance inventado | Siempre que el archivo exista |
+
+Las excepciones viven en `scripts/lib/qa-guardrails.allowlist.json`, cada una con su motivo.
+Los trinquetes de ARCH-36/37 comparan contra `scripts/lib/qa-guardrails.baseline.json`, que
+Koa **no** entrega: tolerancia cero hasta que el proyecto adopte deuda a propósito con
+`npm run lint:arch -- --update-qa-baseline`.
 
 Los guardrails viven en `scripts/lib/` con sus propios tests: `npm run lint:arch:test`.
 
@@ -485,6 +518,24 @@ Es intencional: es la única señal que distingue "no hay violaciones" de "la re
 > Lo que **no** prueba: que el detector detecte bien. De eso se encarga la micro-suite de cada
 > módulo. La división es deliberada — el fallo nunca fue "el detector está mal", siempre fue
 > "el detector no está enchufado".
+
+## Antigravity (`.agents/`)
+<a id="antigravity-agents"></a>
+
+Si el proyecto se generó con la opción Antigravity, `.agents/` trae tres cosas:
+
+- `hooks.json` — enchufa los eventos de Antigravity (`PreToolUse`, `PostToolUse`, `Stop`) a un único puente.
+- `scripts/antigravity-bridge.cjs` — traduce el payload de Antigravity (`write_file`,
+  `edit_file`, `read_file`, `run_command`) al de Claude Code y corre **los mismos hooks que
+  declara `.claude/settings.json`**. No tiene una lista propia: agregar un hook en
+  `settings.json` lo activa también para Antigravity, y no hay segunda fuente que se desfase.
+- `rules/` y `skills/` — copias de `.claude/`, vigiladas por ARCH-35.
+
+Lo que el puente **no** cubre, porque Antigravity no tiene dónde recibirlo: el
+`additionalContext` de un hook que deja pasar (los recordatorios del plan) se descarta, los
+avisos de Stop van a stderr en vez de volver al agente, y `SessionStart` / `UserPromptSubmit`
+no se puentean. El Discovery Gate sigue funcionando: lo levanta la lectura de un índice, que
+sí pasa por el puente.
 
 ## Diferencia entre Hooks y Linter
 

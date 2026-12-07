@@ -50,7 +50,7 @@ paths:
 | `app-alert-card` | Alerta inline con barra de severidad + accion. Diferente de `p-message`. |
 | `app-drawer` | Panel lateral animado con GSAP. `p-sidebar` no tiene las animaciones premium. |
 | `app-icon` | Wrapper de Lucide. PrimeNG usa PrimeIcons, nosotros Lucide. |
-| `skeleton-block` | Atomo basico de loading con variantes (rect/circle/text). |
+| `app-skeleton-block` | Atomo basico de loading con variantes (rect/circle/text). |
 
 ## Utilidades SCSS (NO crear componentes para esto)
 

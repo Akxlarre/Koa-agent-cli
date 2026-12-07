@@ -1,28 +1,14 @@
 /**
- * Formats a Date to ISO date string (YYYY-MM-DD).
- */
-export function toISODate(date: Date): string {
-  return date.toISOString().split('T')[0];
-}
-
-/**
- * Formats a Date using Intl.DateTimeFormat.
+ * Fechas: viven en `app-time.utils.ts`.
  *
- * @param date - Date object or ISO string
- * @param locale - BCP 47 locale (default: 'en-US')
- * @param options - Intl.DateTimeFormatOptions (default: year numeric, month long, day numeric)
+ * Acá había `toISODate()` (`toISOString().split('T')[0]`: el día en UTC, no el del
+ * negocio — desde las 19:00–21:00 en América ya es mañana) y `formatDate()` (sin
+ * `timeZone`: el día del navegador). Son justo los dos patrones que ARCH-32 bloquea.
+ *
+ *   toISODate(new Date())  →  todayIso()
+ *   toISODate(instante)    →  toAppDate(instante)
+ *   formatDate(x)          →  formatAppDate(x)
  */
-export function formatDate(
-  date: Date | string,
-  locale = 'en-US',
-  options?: Intl.DateTimeFormatOptions,
-): string {
-  const d = typeof date === 'string' ? new Date(date) : date;
-  return new Intl.DateTimeFormat(
-    locale,
-    options ?? { year: 'numeric', month: 'long', day: 'numeric' },
-  ).format(d);
-}
 
 /**
  * Capitalizes the first letter of a string.

@@ -184,7 +184,7 @@ function sanitizeAuthError(rawMessage: string): string {
           <button
             type="submit"
             data-llm-action="submit-auth-form"
-            class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--btn-primary-radius)] border-none bg-[var(--btn-primary-bg)] px-[var(--btn-primary-padding-x)] py-[var(--btn-primary-padding-y)] font-body text-base font-semibold text-[var(--btn-primary-text)] shadow-[var(--btn-primary-shadow)] transition-[var(--transition-btn)] hover:enabled:bg-[var(--btn-primary-bg-hover)] hover:enabled:shadow-[var(--btn-primary-shadow-hover)] active:enabled:scale-[var(--btn-press-scale-value)] disabled:cursor-not-allowed disabled:opacity-70"
+            class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--btn-primary-radius)] border-none bg-[var(--btn-primary-bg)] px-[var(--btn-primary-padding-x)] py-[var(--btn-primary-padding-y)] font-body text-base font-semibold text-[var(--btn-primary-text)] shadow-[var(--btn-primary-shadow)] [transition:var(--transition-btn)] hover:enabled:bg-[var(--btn-primary-bg-hover)] hover:enabled:shadow-[var(--btn-primary-shadow-hover)] active:enabled:scale-[var(--btn-press-scale-value)] disabled:cursor-not-allowed disabled:opacity-70"
             [disabled]="loading()"
           >
             @if (loading()) {
@@ -211,7 +211,7 @@ function sanitizeAuthError(rawMessage: string): string {
           @switch (mode()) {
             @case ("login") {
               <button
-                class="cursor-pointer border-none bg-transparent p-0 font-body text-sm text-brand transition-[var(--transition-color)] hover:text-brand-hover"
+                class="cursor-pointer border-none bg-transparent p-0 font-body text-sm text-brand [transition:var(--transition-color)] hover:text-brand-hover"
                 data-llm-action="switch-to-password-reset-mode"
                 (click)="switchMode('reset')"
               >
@@ -219,7 +219,7 @@ function sanitizeAuthError(rawMessage: string): string {
               </button>
               <span class="text-sm text-text-muted">·</span>
               <button
-                class="cursor-pointer border-none bg-transparent p-0 font-body text-sm text-brand transition-[var(--transition-color)] hover:text-brand-hover"
+                class="cursor-pointer border-none bg-transparent p-0 font-body text-sm text-brand [transition:var(--transition-color)] hover:text-brand-hover"
                 data-llm-action="switch-to-register-mode"
                 (click)="switchMode('register')"
               >
@@ -228,7 +228,7 @@ function sanitizeAuthError(rawMessage: string): string {
             }
             @case ("register") {
               <button
-                class="cursor-pointer border-none bg-transparent p-0 font-body text-sm text-brand transition-[var(--transition-color)] hover:text-brand-hover"
+                class="cursor-pointer border-none bg-transparent p-0 font-body text-sm text-brand [transition:var(--transition-color)] hover:text-brand-hover"
                 data-llm-action="switch-to-login-mode"
                 (click)="switchMode('login')"
               >
@@ -237,7 +237,7 @@ function sanitizeAuthError(rawMessage: string): string {
             }
             @case ("reset") {
               <button
-                class="cursor-pointer border-none bg-transparent p-0 font-body text-sm text-brand transition-[var(--transition-color)] hover:text-brand-hover"
+                class="cursor-pointer border-none bg-transparent p-0 font-body text-sm text-brand [transition:var(--transition-color)] hover:text-brand-hover"
                 data-llm-action="switch-to-login-mode"
                 (click)="switchMode('login')"
               >

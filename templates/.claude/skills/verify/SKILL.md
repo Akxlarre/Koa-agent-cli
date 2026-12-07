@@ -91,8 +91,10 @@ usar `return`.
 | `editor@test.com` | editor |
 | `user@test.com` | usuario final |
 
-Contraseña única: definirla en el seed (ej. `Test123456`). **Nunca** usar credenciales reales
-ni commitear contraseñas de entornos productivos.
+La contraseña de estas cuentas la define el seed y se lee de la variable de entorno
+`E2E_USER_PASSWORD`: **no** se escribe en este skill, ni en un spec, ni en una guía. Una cuenta
+de prueba sigue siendo una cuenta, y `npm run lint:arch` (ARCH-36) bloquea la credencial
+escrita en un archivo versionado. Pídesela al humano si no la tienes en el entorno.
 
 ### Paso 0 — Limpiar sesión previa (imprescindible)
 
@@ -117,7 +119,7 @@ Los selectores CSS fallan. Localizar por **nombre accesible** — sacar los `ref
 ```
 browser_fill_form({ fields: [
   { target: "<ref>", name: "Correo electrónico", type: "textbox", value: "admin@test.com" },
-  { target: "<ref>", name: "Contraseña",         type: "textbox", value: "Test123456" }
+  { target: "<ref>", name: "Contraseña",         type: "textbox", value: "<E2E_USER_PASSWORD>" }
 ]})
 browser_click({ target: "<ref>", element: "Botón Iniciar Sesión" })
 browser_wait_for({ time: 2 })

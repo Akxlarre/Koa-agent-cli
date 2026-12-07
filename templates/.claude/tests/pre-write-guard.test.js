@@ -170,6 +170,33 @@ describe('ARCHITECT GUARD — Angular', () => {
     assert.ok(r.stderr.includes('Dumb') || r.stderr.includes('Facade'));
   });
 
+  test('LayoutDrawerFacadeService en shared/ es plomería de UI, no un Facade de dominio', () => {
+    const r = runHook(makeInput(sharedPath,
+      'private readonly drawer = inject(LayoutDrawerFacadeService); template: `<div>x</div>`',
+      'Write'
+    ));
+    assert.equal(r.exitCode, 0, r.stderr);
+  });
+
+  test('un organismo declarado en el allowlist puede inyectar su Facade (ARCH-44)', () => {
+    const proyecto = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-pwg-org-'));
+    proyectosTemp.push(proyecto);
+    const rel = 'src/app/shared/components/item-drawer/item-drawer.component.ts';
+    fs.mkdirSync(path.join(proyecto, 'scripts', 'lib'), { recursive: true });
+    fs.writeFileSync(path.join(proyecto, 'scripts', 'lib', 'shared-organisms.allowlist.json'),
+      JSON.stringify({ organisms: { [rel]: { facade: 'ItemsFacade', why: 'se abre por open()' } } }));
+    const correr = (archivo) => {
+      const payload = {
+        ...makeInput(path.join(proyecto, archivo), 'readonly f = inject(ItemsFacade); template: `<p>x</p>`', 'Write'),
+        session_id: `org-${Date.now()}-${sessionCounter++}`, cwd: proyecto,
+      };
+      sembrarDescubrimiento(payload);
+      return spawnSync('node', [HOOK], { input: JSON.stringify(payload), encoding: 'utf8', cwd: proyecto });
+    };
+    assert.equal(correr(rel).status, 0, 'el organismo declarado pasa');
+    assert.equal(correr('src/app/shared/components/otro/otro.component.ts').status, 2, 'el resto sigue siendo Dumb');
+  });
+
   test('bloquea @angular/animations', () => {
     const r = runHook(makeInput(featurePath, "import { animate } from '@angular/animations';"));
     assert.equal(r.exitCode, 2);

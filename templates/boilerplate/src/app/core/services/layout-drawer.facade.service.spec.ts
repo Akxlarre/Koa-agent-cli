@@ -46,4 +46,19 @@ describe('LayoutDrawerFacadeService', () => {
     // Exponerlo acá invitaría a cualquier componente a matar la animación.
     expect((facade as unknown as { clear?: unknown }).clear).toBeUndefined();
   });
+
+  it('requestClose() respeta la pregunta registrada con setCloseGuard()', async () => {
+    facade.open(StubPanel, 'X');
+    facade.setCloseGuard(() => false);
+    await facade.requestClose();
+    expect(service.isOpen()).toBe(true);
+    facade.setCloseGuard(null);
+    await facade.requestClose();
+    expect(service.isOpen()).toBe(false);
+  });
+
+  it('open() pasa el ancho fijo al service', () => {
+    facade.open(StubPanel, 'X', undefined, undefined, undefined, 480);
+    expect(service.width()).toBe(480);
+  });
 });

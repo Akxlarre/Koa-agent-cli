@@ -60,4 +60,64 @@ describe("ConfirmModalService", () => {
     expect(service.isOpen()).toBe(false);
     expect(service.config()).toBeNull();
   });
+
+  describe("confirmWithReason()", () => {
+    const config = {
+      title: "Anular",
+      message: "Esta acción queda registrada.",
+      reason: { label: "Motivo", minLength: 5 },
+    };
+
+    it("confirm() no muestra campo de motivo y siempre es válido", () => {
+      service.confirm({ title: "T", message: "M" });
+      expect(service.config()?.reason).toBeUndefined();
+      expect(service.reasonValid()).toBe(true);
+    });
+
+    it("muestra el campo y arranca inválido con el motivo vacío", () => {
+      service.confirmWithReason(config);
+      expect(service.config()?.reason?.label).toBe("Motivo");
+      expect(service.reason()).toBe("");
+      expect(service.reasonValid()).toBe(false);
+    });
+
+    it("accept() no hace nada mientras el motivo no llegue al mínimo (sin contar espacios)", () => {
+      service.confirmWithReason(config);
+      service.setReason("  abc  ");
+      service.accept();
+      expect(service.isOpen()).toBe(true);
+    });
+
+    it("resuelve con el motivo recortado al confirmar", async () => {
+      const result = service.confirmWithReason(config);
+      service.setReason("  cliente duplicado ");
+      service.accept();
+      expect(await result).toBe("cliente duplicado");
+      expect(service.isOpen()).toBe(false);
+      expect(service.reason()).toBe("");
+    });
+
+    it("resuelve con null al cancelar", async () => {
+      const result = service.confirmWithReason(config);
+      service.setReason("algo escrito");
+      service.cancel();
+      expect(await result).toBeNull();
+    });
+
+    it("un motivo escrito antes no se arrastra a la siguiente confirmación", () => {
+      service.confirmWithReason(config);
+      service.setReason("viejo motivo");
+      service.cancel();
+      service.confirmWithReason(config);
+      expect(service.reason()).toBe("");
+    });
+
+    it("sin minLength exige al menos un carácter", () => {
+      service.confirmWithReason({ ...config, reason: { label: "Motivo" } });
+      service.setReason("   ");
+      expect(service.reasonValid()).toBe(false);
+      service.setReason("x");
+      expect(service.reasonValid()).toBe(true);
+    });
+  });
 });

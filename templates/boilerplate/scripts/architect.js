@@ -934,6 +934,12 @@ checkClassDiscipline();
             reportError('ARCH-22', scssPath, `La clase .${cls} coincide con una utilidad bare reservada de Tailwind.`);
         }
     } catch { /* fail-open: si no existe el archivo, otro check lo señalará */ }
+    const fieldsPath = path.join(process.cwd(), 'src', 'styles', 'components', '_form-fields.scss');
+    try {
+        for (const cls of findReservedTailwindClassCollisions(fs.readFileSync(fieldsPath, 'utf-8'))) {
+            reportError('ARCH-22', fieldsPath, `La clase .${cls} coincide con una utilidad bare reservada de Tailwind.`);
+        }
+    } catch { /* fail-open */ }
 }
 
 // ARCH-21: freno contra el sprawl del sistema bento. El grid creció por

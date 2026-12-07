@@ -65,32 +65,16 @@ Cada campo sigue esta estructura vertical **sin excepciones**:
 
 ### CSS de campos — GLOBAL, no se duplica
 
-`.field-label`, `.field-input` (con `::placeholder`, `:focus`, `:disabled`) y
-`.field-input--invalid` viven en `src/styles/tokens/_variables.scss` y se
-estilizan con los tokens `--input-*` del tema. **No los redeclares en el SCSS del
-componente**: una copia local deja de seguir al tema (modo oscuro, densidad,
-foco) en cuanto alguien toque el global, y no hay guardrail que lo note.
+`.field-label`, `.field-input` (con `::placeholder`, `:focus`, `:disabled`),
+`.field-input--invalid`, `.field-input--valid`, `.field-hint`, `.field-error`,
+`.field-success` y `.section-title` viven en `src/styles/components/_form-fields.scss`
+y se estilizan con los tokens del tema (`--input-*`, `--state-*`, `--text-*`).
+**No los redeclares en el SCSS del componente**: una copia local deja de seguir al
+tema (modo oscuro, densidad, foco) en cuanto alguien toque el global, y no hay
+guardrail que lo note.
 
 Si un campo necesita algo distinto, compón utilidades en el template
 (`class="field-input font-mono"`) en vez de sobrescribir la clase.
-
-`.field-hint` y `.field-error` todavía **no** son globales: hasta que lo sean,
-decláralas una sola vez con tokens, nunca valores fijos:
-
-```scss
-.field-hint {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-  line-height: var(--leading-snug);
-}
-.field-error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--text-xs);
-  color: var(--state-error);
-}
-```
 
 ---
 
@@ -213,22 +197,13 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
   <!-- campos de la sección -->
 </div>
 
-<h3 class="section-title">Información de Licencia</h3>
+<h3 class="section-title">Preferencias</h3>
 <div class="flex flex-col gap-4 mb-6">
   <!-- campos de la sección -->
 </div>
 ```
 
-```scss
-.section-title {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-```
+`.section-title` es global (`_form-fields.scss`): no la redeclares.
 
 ---
 

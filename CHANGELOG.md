@@ -99,6 +99,12 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
   tenía `transition-[view-transition-name:main-content]`, que compila a
   `transition-property: main-content`; se quitó (el nombre ya lo pone el `style`).
 
+- **Los campos de formulario tienen su partial.** `.field-label`, `.field-input` y sus
+  estados salen de `_variables.scss` a `styles/components/_form-fields.scss`, y se suman
+  `.field-input--valid`, `.field-hint`, `.field-error`, `.field-success` y `.section-title`,
+  todos con tokens. La skill `form-ux` decía que hint y error «todavía no son globales» y
+  pedía declararlos en cada componente; ya no hace falta.
+
 ### Correcciones que cambian comportamiento
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
@@ -161,6 +167,9 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
    `var(--brand-strong)`. Para ARCH-34, copiá `scripts/lib/transition-shorthand-tokens.js` y el
    bloque ARCH-34 de `scripts/architect.js`, y reemplazá `transition-[var(--transition-X)]` /
    `transition-(--transition-X)` por `[transition:var(--transition-X)]`.
+9. Para los campos, copiá `src/styles/components/_form-fields.scss`, sumá su `@use` en
+   `styles.scss`, borrá el bloque «Campos de formulario» de `_variables.scss` y las copias
+   locales de `.field-hint` / `.field-error` / `.section-title` en tus componentes.
 
 ---
 

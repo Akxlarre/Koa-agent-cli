@@ -2,6 +2,9 @@
 @use "./styles/tokens/variables";
 @use "./styles/tokens/scrollbar";
 
+/* Campos de formulario: .field-*, .section-title */
+@use "./styles/components/form-fields";
+
 /* PrimeNG overrides (design system tokens + toast position) */
 @use "./styles/vendors/primeng-overrides";
 

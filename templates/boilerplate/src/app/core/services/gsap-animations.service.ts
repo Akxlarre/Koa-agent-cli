@@ -266,7 +266,7 @@ export class GsapAnimationsService {
       gsap.killTweensOf(el);
       el.style.willChange = 'transform, box-shadow';
       gsap.to(el, {
-        boxShadow: token('--card-shadow-hover') || token('--shadow-lg'),
+        boxShadow: token('--card-shadow-hover-glow') || token('--card-shadow-hover') || token('--shadow-lg'),
         borderColor: token('--border-strong') || token('--border-default'),
         y: -2,
         duration: 0.22,
@@ -1566,7 +1566,7 @@ export class GsapAnimationsService {
   }
 
   /**
-   * Revela un elemento al entrar en viewport (ScrollTrigger, una sola vez).
+   * Revela un elemento al entrar en viewport (IntersectionObserver, una sola vez).
    * Devuelve el cleanup para registrar en `DestroyRef`.
    *
    * @param options.y         desplazamiento inicial en px (default 32)
@@ -1589,25 +1589,42 @@ export class GsapAnimationsService {
       return () => {};
     }
 
+    // Sin IntersectionObserver (entornos viejos, algunos tests) el elemento se
+    // muestra: un reveal que no puede dispararse no puede dejar contenido oculto.
+    if (typeof IntersectionObserver === 'undefined') {
+      gsap.set(el, { opacity: 1, y: 0 });
+      return () => {};
+    }
+
     gsap.set(el, { opacity: 0, y });
 
-    const st = ScrollTrigger.create({
-      trigger: el,
-      start: `top ${Math.round((1 - threshold) * 100)}%`,
-      once: true,
-      onEnter: () => {
+    // IntersectionObserver y no ScrollTrigger: ScrollTrigger calcula la posición de
+    // disparo UNA vez al crearse y solo la reevalúa con scroll o resize del scroller.
+    // Si en ese instante un padre todavía anima su entrada (el bento, el drawer que
+    // empuja el layout), la posición queda vieja y, si el usuario no scrollea, el
+    // elemento se queda en opacity 0 para siempre. El observer mide la intersección
+    // real de forma continua y resuelve solo los contenedores con scroll interno
+    // (`<main>` del shell) sin configurar un scroller.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        // Un mismo lote puede traer varios avisos del elemento («no visible» mientras
+        // un panel medía 0 px, luego «visible»). Mirar solo el primero lo dejaba oculto.
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
         gsap.to(el, {
           opacity: 1,
           y: 0,
           duration: this.getCssDuration('--duration-slow', 0.55),
           delay,
-          ease: 'power3.out',
+          ease: this.getCssEase('--ease-out', 'power3.out'),
           clearProps: 'transform',
         });
       },
-    });
+      { threshold },
+    );
+    observer.observe(el);
 
-    return () => st.kill();
+    return () => observer.disconnect();
   }
 
   /**

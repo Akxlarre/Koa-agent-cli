@@ -86,3 +86,88 @@ describe("GsapAnimationsService (server context)", () => {
     expect(() => service.killAll()).not.toThrow();
   });
 });
+
+/**
+ * animateScrollReveal() en el navegador. IntersectionObserver se reemplaza por un
+ * doble que el test dispara a mano: así se prueba la decisión (cuándo revelar) sin
+ * depender del layout de jsdom, que no tiene.
+ */
+describe("GsapAnimationsService.animateScrollReveal (browser)", () => {
+  type Callback = (entries: Array<{ isIntersecting: boolean }>) => void;
+  let callback: Callback | null;
+  let disconnect: ReturnType<typeof vi.fn>;
+  let service: GsapAnimationsService;
+  const original = globalThis.IntersectionObserver;
+  const originalMatchMedia = window.matchMedia;
+
+  beforeEach(() => {
+    // jsdom no implementa matchMedia, y GSAP y el service lo consultan en el navegador.
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    callback = null;
+    disconnect = vi.fn();
+    globalThis.IntersectionObserver = class {
+      constructor(cb: Callback) {
+        callback = cb;
+      }
+      observe() {}
+      disconnect = disconnect;
+    } as unknown as typeof IntersectionObserver;
+    TestBed.configureTestingModule({
+      providers: [{ provide: PLATFORM_ID, useValue: "browser" }],
+    });
+    service = TestBed.inject(GsapAnimationsService);
+    vi.spyOn(service, "canAnimate").mockReturnValue(true);
+    (service as unknown as { prefersReducedMotion: boolean }).prefersReducedMotion = false;
+  });
+
+  afterEach(() => {
+    globalThis.IntersectionObserver = original;
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it("arranca oculto y se revela cuando el elemento entra en vista", () => {
+    const el = document.createElement("div");
+    service.animateScrollReveal(el);
+    expect(el.style.opacity).toBe("0");
+    callback?.([{ isIntersecting: true }]);
+    expect(disconnect).toHaveBeenCalled();
+  });
+
+  it("no se queda oculto si el lote trae primero un aviso de 'no visible'", () => {
+    // Pasa cuando un panel vecino mide 0 px al montar y después se expande: el
+    // primer aviso del lote es 'no visible' y el segundo 'visible'. Mirar solo el
+    // primero dejaba el elemento en opacity 0 para siempre.
+    const el = document.createElement("div");
+    service.animateScrollReveal(el);
+    callback?.([{ isIntersecting: false }, { isIntersecting: true }]);
+    expect(disconnect).toHaveBeenCalled();
+  });
+
+  it("no hace nada mientras ningún aviso diga visible", () => {
+    const el = document.createElement("div");
+    service.animateScrollReveal(el);
+    callback?.([{ isIntersecting: false }]);
+    expect(disconnect).not.toHaveBeenCalled();
+  });
+
+  it("el cleanup desconecta el observer", () => {
+    const cleanup = service.animateScrollReveal(document.createElement("div"));
+    cleanup();
+    expect(disconnect).toHaveBeenCalled();
+  });
+
+  it("sin IntersectionObserver muestra el elemento en vez de dejarlo oculto", () => {
+    globalThis.IntersectionObserver = undefined as unknown as typeof IntersectionObserver;
+    const el = document.createElement("div");
+    service.animateScrollReveal(el);
+    expect(el.style.opacity).toBe("1");
+  });
+});
+

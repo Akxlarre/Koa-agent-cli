@@ -115,6 +115,15 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
   acciones que quedan auditadas (anular, rechazar, dar de baja). Resuelve con el motivo o
   `null`; `accept()` no resuelve con un motivo bajo `minLength`.
 
+- **`appScrollReveal` ya no deja contenido invisible.** Usaba ScrollTrigger, que calcula
+  la posición de disparo una sola vez: si en ese momento el bento o el drawer todavía
+  animaban, la posición quedaba vieja y el elemento se quedaba en `opacity: 0` hasta que el
+  usuario scrolleara. Ahora es un IntersectionObserver, que mide de forma continua; sin
+  observer disponible, el elemento se muestra.
+- **Hover de cards con glow de marca.** Token `--card-shadow-hover-glow` (claro y oscuro);
+  `addCardHover` lo usa y cae a `--card-shadow-hover` si un proyecto no lo define. Es un
+  `rgba` del tono de marca: si cambiás `--ds-brand`, cambiá también este.
+
 ### Correcciones que cambian comportamiento
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
@@ -185,6 +194,8 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
     `layout-drawer.component.ts` hacé que `close()` llame a `requestClose()` y pase
     `drawer.width()` a `animateLayoutDrawerEnter()`. Si tu modal de confirmación es propio,
     sumale el campo de motivo (`config().reason`, `setReason()`, `reasonValid()`).
+11. Copiá `animateScrollReveal` de `gsap-animations.service.ts` y agregá
+    `--card-shadow-hover-glow` a `:root` y `[data-mode="dark"]` con el tono de tu marca.
 
 ---
 

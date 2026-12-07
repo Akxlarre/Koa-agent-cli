@@ -460,7 +460,7 @@ process.stdin.on('end', () => {
           'SMART component (features/) — reglas completas en: architecture.md + visual-tokens.md + visual-patterns.md.',
           'Componentes disponibles en shared/ (no recrear):',
           '  <app-kpi-card [value] label [trend] /> | <app-empty-state message /> | <app-alert-card title />',
-          '  <app-drawer [isOpen] title /> | <app-icon name="kebab-case" [size]="20" /> | <skeleton-block variant />',
+          '  <app-drawer [isOpen] title /> | <app-icon name="kebab-case" [size]="20" /> | <app-skeleton-block variant />',
           'Clases de boton: btn-primary | btn-secondary | btn-ghost (definidas en tailwind.css).',
           'Toast: inject(ToastService) → toast.success() / toast.error(). NUNCA inject(MessageService).',
           ...(STACK.gsap

@@ -52,6 +52,12 @@ export const PARES_CANONICOS = [
 
   // Botón primario
   { fg: '--btn-primary-text', sobre: '--btn-primary-bg' },
+
+  // Marca con texto: text-brand, badge-brand y bg-brand (--color-brand del @theme)
+  { fg: '--brand-strong', sobre: '--bg-base' },
+  { fg: '--brand-strong', sobre: '--bg-surface' },
+  { fg: '--brand-strong', sobre: '--color-primary-muted' },
+  { fg: '--brand-strong-text', sobre: '--brand-strong' },
 ];
 
 // ── Parseo de los bloques de tema ────────────────────────────────────────────

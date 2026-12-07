@@ -11,7 +11,7 @@
 
 | Componente | API (inputs / outputs) | Descripción | Ubicación | Estado |
 |------------|------------------------|-------------|-----------|--------|
-| `skeleton-block` | `variant:('rect'\|'circle'\|'text')` `width?:string` `height?:string` | Bloque placeholder para estados de carga | `shared/components/skeleton-block/skeleton-block.component.ts` | ✅ Estable |
+| `app-skeleton-block` | `variant:('rect'\|'circle'\|'text')` `width?:string` `height?:string` | Bloque placeholder para estados de carga | `shared/components/skeleton-block/skeleton-block.component.ts` | ✅ Estable |
 | `app-icon` | `name:string` (req, kebab-case) `size?:number` (def 16) `color?:string` `ariaHidden?:boolean` | Wrapper Lucide — SIEMPRE con `[attr.aria-label]` si es icono de acción | `shared/components/icon/icon.component.ts` | ✅ Estable |
 
 ## Moléculas (Molecules)
@@ -63,12 +63,12 @@
 <!-- DETAIL:BEGIN -->
 ## Ejemplos de uso
 
-### skeleton-block / app-icon
+### app-skeleton-block / app-icon
 
 ```html
-<skeleton-block variant="rect" width="100%" height="120px" />
-<skeleton-block variant="circle" width="48px" height="48px" />
-<skeleton-block variant="text" width="60%" />
+<app-skeleton-block variant="rect" width="100%" height="120px" />
+<app-skeleton-block variant="circle" width="48px" height="48px" />
+<app-skeleton-block variant="text" width="60%" />
 
 <app-icon name="trending-up" [size]="14" />
 <app-icon name="users" [size]="24" style="color: var(--color-primary)" />

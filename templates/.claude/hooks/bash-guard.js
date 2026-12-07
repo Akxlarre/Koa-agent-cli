@@ -35,11 +35,19 @@ process.stdin.on('end', () => {
     // ═══════════════════════════════════════════════════════════════════════
     // SEC-07: Use both original and normalized command. Patterns now also catch
     // heredoc redirections (<<EOF) and process substitution variants.
+    //
+    // El destino de una redireccion es UN token: `[^\s|;&<>]*` no cruza `;`, `|`,
+    // `&` ni espacios. Antes era `.*`, y `npm run test 2>&1 && vitest src/app/x.spec.ts`
+    // quedaba bloqueado: el `>` de `2>&1` "alcanzaba" una ruta de otro comando.
+    // `2>&1` (duplicar fd) no es escritura a archivo: tras `>` viene `&`, que el
+    // token no acepta.
     const fileCreationPatterns = [
-      /(?:cat|echo|printf|tee)\b[^|]*>\s*.*src\/app\/.*\.(?:ts|html|scss)/,
-      />\s*.*src\/app\/.*\.(?:ts|html|scss)/,
-      /(?:cat|echo|printf|tee)\b[^|]*>\s*.*supabase\/migrations\/.*\.sql/,
-      />\s*.*supabase\/migrations\/.*\.sql/,
+      />\s*["']?[^\s|;&<>"']*src\/app\/[^\s|;&<>"']*\.(?:ts|html|scss)\b/,
+      />\s*["']?[^\s|;&<>"']*supabase\/migrations\/[^\s|;&<>"']*\.sql\b/,
+      // `tee` escribe sin `>`: `echo x | tee src/app/foo.ts`. Se acota igual que
+      // la redireccion — solo los argumentos de ESTE tee, no el resto de la linea.
+      /\btee\b[^|;&]*?\s["']?[^\s|;&<>"']*src\/app\/[^\s|;&<>"']*\.(?:ts|html|scss)\b/,
+      /\btee\b[^|;&]*?\s["']?[^\s|;&<>"']*supabase\/migrations\/[^\s|;&<>"']*\.sql\b/,
       // Creacion sin redireccion: `touch`, `cp` y `mv` producen archivos fuente
       // sin pasar por Edit/Write, asi que el Architect Guard nunca ve el contenido.
       /\b(?:touch|cp|mv|install)\b[^|;&]*\bsrc\/app\/[^\s]*\.(?:ts|html|scss)/,

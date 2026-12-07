@@ -42,7 +42,7 @@
 <a id="arch-08"></a>
 ### ARCH-08: No hardcoded Tailwind colors
 - Prohibido `text-red-500`, `bg-blue-200`, etc. en `.ts` y `.html`.
-- Solución: tokens semánticos (`text-primary`, `text-muted`, `bg-surface`, `bg-canvas`, `var(--ds-brand)`).
+- Solución: tokens semánticos (`text-text-primary`, `text-text-muted`, `bg-surface`, `bg-canvas`, `text-brand`; `var(--ds-brand)` solo sin texto encima).
 
 <a id="arch-09"></a>
 ### ARCH-09: Complexity warning (shared components)

@@ -51,7 +51,7 @@ entrada aquí se convierte en algo que se revisa en cada `/review`.
 
 ## AP-004 — Colores Tailwind hardcodeados (evitar)
 - **NO** uses `text-red-500`, `bg-blue-200`, etc.
-- **Sí** usa tokens semánticos (`text-primary`, `text-muted`, `bg-surface`, `bg-canvas`, `var(--ds-brand)`).
+- **Sí** usa tokens semánticos (`text-text-primary`, `text-text-muted`, `bg-surface`, `bg-canvas`, `text-brand`; `var(--ds-brand)` solo sin texto encima).
 
 <a id="ap-005"></a>
 

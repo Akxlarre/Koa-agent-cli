@@ -271,7 +271,7 @@ lo note. Ver "Skeletons y Estados de Carga" en `visual-patterns.md`.
 
 <!-- surface-glass → overlays, panels flotantes -->
 <div class="surface-glass rounded-lg p-4 fixed top-4 right-4">
-  <p class="text-sm text-secondary">Panel de notificaciones</p>
+  <p class="text-sm text-text-secondary">Panel de notificaciones</p>
 </div>
 ```
 
@@ -279,7 +279,7 @@ lo note. Ver "Skeletons y Estados de Carga" en `visual-patterns.md`.
 
 ```html
 <!-- indicator-live → sistema activo, conexión real-time -->
-<span class="indicator-live text-sm text-secondary">Sincronizado</span>
+<span class="indicator-live text-sm text-text-secondary">Sincronizado</span>
 
 <!-- badge-pulse → badge con conteo de nuevos items -->
 <span class="badge-pulse">

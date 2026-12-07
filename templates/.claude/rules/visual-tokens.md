@@ -17,9 +17,11 @@ paths:
 
 ## Tokens de color (PROHIBIDO hardcodear)
 
-- Textos: `text-primary`, `text-secondary`, `text-muted`
-- Fondos: `bg-canvas` (página), `bg-surface` (cards), `bg-surface-elevated`
-- Marca: `var(--ds-brand)`, `var(--color-primary)`
+- Textos: `text-text-primary`, `text-text-secondary`, `text-text-muted` (el `@theme` los
+  declara como `--color-text-*`; `text-primary` a secas no existe y no genera CSS — ARCH-11)
+- Fondos: `bg-canvas` (página), `bg-surface` (cards), `bg-elevated`, `bg-subtle`
+- Marca con texto: `text-brand`, `bg-brand` + `text-brand-text`, `badge-brand` (`--brand-strong`, AA)
+- Marca sin texto (iconos, bordes, acentos): `var(--ds-brand)`
 - **NUNCA**: `text-red-500`, `bg-[#ff0000]`, u otras utilities de colores arbitrarios de Tailwind. Usa siempre variables abstractas.
 
 ## Iconos — Sistema Lucide (OBLIGATORIO)
@@ -74,8 +76,8 @@ Combinar con `.card-tinted` para máximo contraste visual en KPIs.
 > `@layer utilities` que **se sumaba** (no reemplazaba) al estilo del DS, dibujando una línea
 > física encima del texto. Renombrar fue la única forma de eliminarla de raíz.
 >
-> La distinción que **sí** importa es `.micro-label` (uppercase, micro, `text-muted`) vs
-> `.section-eyebrow` (`text-sm`, natural, `text-secondary`): la primera etiqueta un dato, la
+> La distinción que **sí** importa es `.micro-label` (uppercase, micro, `text-text-muted`) vs
+> `.section-eyebrow` (`text-sm`, natural, `text-text-secondary`): la primera etiqueta un dato, la
 > segunda da contexto legible antes de un título.
 
 ## Lo que el linter ya detecta — ARCH-11, 15–19, 22, 24, 25, 26

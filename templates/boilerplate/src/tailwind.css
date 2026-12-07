@@ -26,11 +26,13 @@
   --text-2xs: var(--text-2xs);
 
   /* ── Colores de marca ── */
-  --color-brand: var(--ds-brand);
+  /* --brand-strong, no --ds-brand: text-brand y bg-brand llevan texto y
+     --ds-brand no pasa AA sobre blanco (2.77:1). Ver _variables.scss. */
+  --color-brand: var(--brand-strong);
   --color-brand-hover: var(--color-primary-hover);
   --color-brand-dark: var(--color-primary-dark);
   --color-brand-muted: var(--color-primary-muted);
-  --color-brand-text: var(--color-primary-text);
+  --color-brand-text: var(--brand-strong-text);
 
   /* ── Superficies ── */
   /* `canvas`, no `base`: un token --color-base hace que Tailwind genere una
@@ -255,7 +257,7 @@
   align-items: center;
   justify-content: center;
   background: var(--color-primary-muted);
-  color: var(--ds-brand);
+  color: var(--brand-strong);
   border: 1px solid var(--accent-border);
   border-radius: var(--badge-radius);
   padding: var(--badge-padding-y) var(--badge-padding-x);

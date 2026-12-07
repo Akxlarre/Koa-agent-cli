@@ -56,16 +56,17 @@
       [suffix]="kpi.suffix"
     />
   } @empty {
-    <app-kpi-card-skeleton class="bento-square" />
-    <app-kpi-card-skeleton class="bento-square" />
-    <app-kpi-card-skeleton class="bento-square" />
+    <!-- Primera carga: el skeleton es INTERNO de app-kpi-card, no un componente aparte -->
+    <app-kpi-card class="bento-square" [loading]="true" />
+    <app-kpi-card class="bento-square" [loading]="true" />
+    <app-kpi-card class="bento-square" [loading]="true" />
   }
 
   <!-- Actividad / tabla reciente -->
   <section class="bento-wide card rounded-xl p-6">
-    <h2 class="text-lg font-semibold text-primary mb-4">Actividad reciente</h2>
+    <h2 class="text-lg font-semibold text-text-primary mb-4">Actividad reciente</h2>
     @if (facade.isLoading()) {
-      <skeleton-block variant="rect" width="100%" height="200px" />
+      <app-skeleton-block variant="rect" width="100%" height="200px" />
     } @else if (facade.items().length === 0) {
       <app-empty-state icon="inbox" message="Sin actividad reciente." />
     } @else {
@@ -86,8 +87,8 @@
   <!-- Page header (SIN surface-hero) -->
   <header class="flex items-center justify-between gap-4">
     <div>
-      <h1 class="text-xl font-semibold text-primary">Entidades</h1>
-      <p class="text-sm text-muted mt-1">{{ facade.totalCount() }} registros</p>
+      <h1 class="text-xl font-semibold text-text-primary">Entidades</h1>
+      <p class="text-sm text-text-muted mt-1">{{ facade.totalCount() }} registros</p>
     </div>
     <div class="flex items-center gap-3">
       <span class="p-input-icon-left">
@@ -153,13 +154,13 @@
   <!-- Header de entidad (.card-accent — ÚNICO de la vista) -->
   <div class="card card-accent flex items-center justify-between gap-4 p-6">
     @if (facade.isLoading()) {
-      <skeleton-block variant="text" width="200px" />
+      <app-skeleton-block variant="text" width="200px" />
     } @else {
       <div class="flex items-center gap-3">
         <app-icon name="user" [size]="24" style="color: var(--ds-brand)" />
         <div>
-          <h1 class="text-xl font-semibold text-primary">{{ facade.entity()?.name }}</h1>
-          <span class="text-sm text-muted">{{ facade.entity()?.email }}</span>
+          <h1 class="text-xl font-semibold text-text-primary">{{ facade.entity()?.name }}</h1>
+          <span class="text-sm text-text-muted">{{ facade.entity()?.email }}</span>
         </div>
       </div>
       <div class="flex gap-2">
@@ -185,13 +186,13 @@
   <div class="grid grid-cols-3 gap-6">
     <div class="col-span-2 flex flex-col gap-4">
       <section class="card p-6">
-        <h2 class="text-base font-semibold text-primary mb-4">Información general</h2>
+        <h2 class="text-base font-semibold text-text-primary mb-4">Información general</h2>
         <!-- campos de detalle -->
       </section>
     </div>
     <aside class="flex flex-col gap-4">
       <section class="card p-4">
-        <h3 class="text-sm font-semibold text-secondary mb-3">Estado</h3>
+        <h3 class="text-sm font-semibold text-text-secondary mb-3">Estado</h3>
         <!-- chips, fechas, meta -->
       </section>
     </aside>
@@ -223,14 +224,14 @@
 <div class="page-narrow flex flex-col gap-6">
 
   <!-- Breadcrumb / nav back (sin hero visual) -->
-  <nav class="flex items-center gap-2 text-sm text-muted">
+  <nav class="flex items-center gap-2 text-sm text-text-muted">
     <button class="btn-ghost" routerLink="/entidades">
       <app-icon name="arrow-left" [size]="16" />
       Volver
     </button>
   </nav>
 
-  <h1 class="text-xl font-semibold text-primary">Crear entidad</h1>
+  <h1 class="text-xl font-semibold text-text-primary">Crear entidad</h1>
 
   @if (facade.saveError()) {
     <app-alert-card severity="error" title="No se pudo guardar">
@@ -240,7 +241,7 @@
 
   <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4">
     <div class="card p-6 flex flex-col gap-4">
-      <h2 class="text-base font-semibold text-primary">Información básica</h2>
+      <h2 class="text-base font-semibold text-text-primary">Información básica</h2>
       <p-floatLabel>
         <input pInputText id="name" formControlName="name" data-llm-description="nombre de la entidad" />
         <label for="name">Nombre</label>
@@ -285,8 +286,8 @@
     <div class="card p-8 w-full max-w-sm flex flex-col gap-6">
 
       <div>
-        <h2 class="text-xl font-semibold text-primary">Iniciar sesión</h2>
-        <p class="text-sm text-muted mt-1">Ingresa tus credenciales</p>
+        <h2 class="text-xl font-semibold text-text-primary">Iniciar sesión</h2>
+        <p class="text-sm text-text-muted mt-1">Ingresa tus credenciales</p>
       </div>
 
       @if (authService.error()) {
@@ -307,9 +308,9 @@
         <p-button type="submit" label="Ingresar" [loading]="authService.isLoading()" styleClass="btn-primary w-full" />
       </form>
 
-      <p class="text-sm text-center text-muted">
+      <p class="text-sm text-center text-text-muted">
         ¿No tienes cuenta?
-        <a routerLink="/registro" class="text-primary underline">Regístrate</a>
+        <a routerLink="/registro" class="text-text-primary underline">Regístrate</a>
       </p>
 
     </div>
@@ -327,7 +328,7 @@
 
   <!-- Header con filtro de fechas -->
   <header class="flex items-center justify-between">
-    <h1 class="text-xl font-semibold text-primary">Analíticas</h1>
+    <h1 class="text-xl font-semibold text-text-primary">Analíticas</h1>
     <p-calendar
       [(ngModel)]="dateRange"
       selectionMode="range"
@@ -342,27 +343,27 @@
     @for (kpi of facade.kpis(); track kpi.id) {
       <app-kpi-card class="bento-square" [value]="kpi.value" [label]="kpi.label" [trend]="kpi.trend" />
     } @empty {
-      <app-kpi-card-skeleton class="bento-square" />
-      <app-kpi-card-skeleton class="bento-square" />
-      <app-kpi-card-skeleton class="bento-square" />
+      <app-kpi-card class="bento-square" [loading]="true" />
+      <app-kpi-card class="bento-square" [loading]="true" />
+      <app-kpi-card class="bento-square" [loading]="true" />
     }
   </div>
 
   <!-- Charts 2 columnas -->
   <div class="grid grid-cols-2 gap-6">
     <section class="card p-6">
-      <h2 class="text-base font-semibold text-primary mb-4">Evolución mensual</h2>
+      <h2 class="text-base font-semibold text-text-primary mb-4">Evolución mensual</h2>
       <!-- chart component local de features/X/components/ -->
     </section>
     <section class="card p-6">
-      <h2 class="text-base font-semibold text-primary mb-4">Distribución</h2>
+      <h2 class="text-base font-semibold text-text-primary mb-4">Distribución</h2>
       <!-- chart component local -->
     </section>
   </div>
 
   <!-- Tabla drill-down -->
   <section class="card p-6">
-    <h2 class="text-base font-semibold text-primary mb-4">Detalle</h2>
+    <h2 class="text-base font-semibold text-text-primary mb-4">Detalle</h2>
     <p-table [value]="facade.tableData()" [paginator]="true" [rows]="15">
       <!-- columnas -->
       <ng-template pTemplate="emptymessage">
@@ -383,7 +384,7 @@
 ```html
 <div class="flex flex-col gap-6">
 
-  <h1 class="text-xl font-semibold text-primary">Configuración</h1>
+  <h1 class="text-xl font-semibold text-text-primary">Configuración</h1>
 
   <div class="grid grid-cols-4 gap-6">
 
@@ -406,7 +407,7 @@
       @switch (activeSection()) {
         @case ('perfil') {
           <section class="card p-6 flex flex-col gap-4">
-            <h2 class="text-base font-semibold text-primary">Perfil</h2>
+            <h2 class="text-base font-semibold text-text-primary">Perfil</h2>
             <!-- campos de perfil -->
             <div class="flex justify-end">
               <button class="btn-primary" (click)="savePerfil()">Guardar cambios</button>
@@ -471,7 +472,7 @@
         <ng-template pTemplate="content">
           <div class="text-center flex flex-col items-center gap-6 py-8">
             <app-icon name="check-circle" [size]="64" style="color: var(--ds-brand)" />
-            <h2 class="text-2xl font-semibold text-primary">Todo listo</h2>
+            <h2 class="text-2xl font-semibold text-text-primary">Todo listo</h2>
             <button class="btn-primary" routerLink="/app/dashboard">
               Ir al dashboard
               <app-icon name="arrow-right" [size]="16" />

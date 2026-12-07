@@ -62,6 +62,24 @@ el bucle tiene tope (`--max-turns 25`).
   que `spec-reflection` calla sin casillas marcadas, que dejó de ser cierto con `HUE-004`.
 - **`generate feature` ya no se presenta como «vertical slice».** Escribe todas las capas de un
   feature de una vez: es el andamio, no un slice de entrega.
+- **`bash-guard` bloqueaba comandos legítimos.** La redirección se buscaba con `>\s*.*src/app/…`:
+  el `>` de `2>&1` «alcanzaba» una ruta de otro comando de la línea, y `npm run lint 2>&1 &&
+  npx vitest run src/app/x.spec.ts` quedaba bloqueado. Ahora el destino de `>` es un solo
+  token, que no cruza `;`, `|` ni `&`. Y `tee src/app/foo.ts`, que escribe sin `>`, pasaba:
+  ahora se bloquea.
+- **`text-brand`, `bg-brand` y `badge-brand` no pasaban AA.** Apuntaban a `--ds-brand`
+  (sky-500, 2.77:1 sobre blanco). Ahora usan `--brand-strong` (sky-700 en claro, sky-400 en
+  oscuro) y `--brand-strong-text` encima; `contrast-check` (ARCH-25) los verifica en los dos
+  temas. `--ds-brand` queda para iconos, bordes y acentos, donde no hay texto que leer.
+- **La documentación recomendaba clases que no existen.** `text-primary`, `text-muted`,
+  `bg-surface-elevated`, `<skeleton-block>` y `app-kpi-card-skeleton` no generan nada; las
+  reglas, índices, adaptadores y skills ahora dicen `text-text-*`, `bg-elevated`,
+  `<app-skeleton-block>` y `<app-kpi-card [loading]="true">`. `form-ux` ya no pide copiar
+  `.field-input`/`.field-label` al SCSS del componente, y usa `--invalid`, que es el
+  modificador global (`--error` no existía).
+- **`lint-arch-wrapper` truncaba el reporte en CI.** `process.exit(1)` cortaba el proceso con
+  la salida aún en buffer; ahora usa `process.exitCode`. Y `styles.scss` tenía el `@use` de
+  `animations` duplicado.
 
 ### Migración
 
@@ -78,6 +96,10 @@ el bucle tiene tope (`--max-turns 25`).
    `claude -p "Ejecuta las pruebas unitarias (npm run test:ci). Si fallan, corrige el código de producción hasta que pasen. Los tests son el contrato: no los edites. Si uno parece estar mal, detente y explica por qué." --allowedTools Read Glob Grep Edit "Bash(npm run test:ci)" --disallowedTools "Edit(**/*.spec.ts)" --max-turns 25`
 5. Desde ahora, un commit del agente con más de 400 líneas de código de producto se bloquea.
    Si es una unidad de verdad (un renombre mecánico), hacelo vos desde la terminal.
+6. El boilerplate no se reinyecta. Para el contraste de marca, agregá `--brand-strong` y
+   `--brand-strong-text` a `:root` y `[data-mode="dark"]` en `_variables.scss` (valores en el
+   boilerplate), y en `tailwind.css` apuntá `--color-brand`, `--color-brand-text` y el `color`
+   de `badge-brand` a ellos. En `styles.scss`, borrá el segundo `@use "./styles/animations"`.
 
 ---
 

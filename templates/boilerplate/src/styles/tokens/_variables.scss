@@ -230,7 +230,14 @@
   --action-primary: var(--ds-brand);
   --action-primary-hover: var(--color-primary-hover);
   --action-primary-text: var(--color-primary-text);
-  --color-brand: var(--ds-brand);
+  --color-brand: var(--brand-strong);
+
+  /* Marca CON TEXTO: --ds-brand (sky-500) da 2.77:1 sobre blanco y no pasa AA.
+     Lo que se lee (text-brand, badge-brand) o lleva texto encima (bg-brand)
+     usa el tono profundo (sky-700, 5.93:1). --ds-brand queda para iconos,
+     acentos, bordes y gradientes, donde no hay texto que leer. */
+  --brand-strong: #0369a1;
+  --brand-strong-text: #ffffff;
 
   /* ──────────────────────────────────────────
      CAPA 4 — COMPONENTES
@@ -446,7 +453,12 @@
   --action-primary: var(--ds-brand);
   --action-primary-hover: var(--color-primary-hover);
   --action-primary-text: var(--color-primary-text);
-  --color-brand: var(--ds-brand);
+  --color-brand: var(--brand-strong);
+
+  /* En oscuro el acento claro ya pasa AA como texto (8.22:1); como fondo
+     se invierte, igual que el botón primario: texto casi negro encima. */
+  --brand-strong: #38bdf8;
+  --brand-strong-text: #09090b;
 
   /* ── Capa 4: Componentes (solo overrides necesarios) ──
      La mayoría de tokens de componente propagan automáticamente

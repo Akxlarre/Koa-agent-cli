@@ -13,7 +13,7 @@ export interface NavItem {
  *
  * Para añadir rutas: agrega un NavItem a la lista.
  * Íconos: usa el nombre kebab-case de lucide.dev.
- * Los íconos deben estar registrados en provideIcons() en app.config.ts.
+ * Los íconos deben estar registrados en LucideAngularModule.pick() en app.config.ts.
  */
 @Injectable({
   providedIn: 'root',

@@ -13,8 +13,8 @@ import { LucideAngularModule } from 'lucide-angular';
  * - color: currentColor heredado del padre por defecto
  * - aria-hidden="true" por defecto (tratado como decorativo)
  *
- * Los íconos disponibles se registran globalmente en app.config.ts via provideIcons().
- * Para agregar un ícono nuevo, impórtalo de 'lucide-angular' y agrégalo al objeto de provideIcons().
+ * Los íconos disponibles se registran globalmente en app.config.ts, en LucideAngularModule.pick().
+ * Para agregar un ícono nuevo, impórtalo de 'lucide-angular' y súmalo a ese objeto.
  *
  * @example
  * <!-- Uso básico (tamaño 16px por defecto) -->

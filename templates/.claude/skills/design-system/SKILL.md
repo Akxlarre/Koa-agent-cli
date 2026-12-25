@@ -5,7 +5,7 @@ description: >
   Activar SIEMPRE cuando se cree o modifique un componente Angular (.component.ts, .html),
   se trabaje en dashboard, cards, KPIs, layouts, o estilos.
   NUNCA usar text-pink-500, bg-blue-50, ni colores Tailwind arbitrarios.
-  SIEMPRE usar var(--ds-brand), var(--color-primary), bg-surface, text-muted, bento-grid, card-tinted.
+  SIEMPRE usar var(--ds-brand), var(--color-primary), bg-surface, text-text-muted, bento-grid, card-tinted.
   Usar junto a angular-component y angular-signals.
 user-invocable: false
 allowed-tools: Read, Edit, Glob, Grep
@@ -125,11 +125,11 @@ Reglas GSAP:
 - Shell support: `bell`, `log-out`, `menu`, `search`, `x`
 - Acciones comunes: `check`, `edit`, `info`, `trash-2`
 
-Para usar un ícono adicional: importarlo de `'lucide-angular'` con PascalCase y agregarlo al objeto `provideIcons()` en `app.config.ts`. Referencia completa: lucide.dev/icons
+Para usar un ícono adicional: importarlo de `'lucide-angular'` con PascalCase y agregarlo a `LucideAngularModule.pick({ ... })` en `app.config.ts`. Referencia completa: lucide.dev/icons
 
 <a id="icon-01"></a>
 **ICON-01** (`npm run lint:arch`): compara los íconos usados en templates contra los
-registrados en `provideIcons()`. Uno usado y no registrado **no rompe el build** —
+registrados en `LucideAngularModule.pick()`. Uno usado y no registrado **no rompe el build** —
 Angular compila sin quejarse y lucide-angular lanza recién en **runtime**, al renderizar
 ese `<app-icon>` por primera vez. El linter lo atrapa antes de que llegue a producción.
 

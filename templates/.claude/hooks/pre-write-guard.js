@@ -222,7 +222,7 @@ process.stdin.on('end', () => {
       if (hardcodedColorRe.test(newContent))
         violations.push(
           '[ARCH-08] No usar colores Tailwind hardcodeados (ej: text-red-500, bg-blue-200).\n' +
-          '     Usa tokens semanticos: text-primary, text-muted, bg-surface, bg-canvas, var(--ds-brand).'
+          '     Usa tokens semanticos: text-text-primary, text-text-muted, bg-surface, bg-canvas, var(--ds-brand).'
         );
 
       // Dumb component con inject de Facade. El rol no lo da la carpeta: un organismo
@@ -507,7 +507,7 @@ process.stdin.on('end', () => {
           'DUMB component (shared/) — solo input() y output(). SIN inject() de Facades.',
           'Si recibe data async: crear {nombre}-skeleton.component.ts colocated.',
           'Clases semanticas (no Tailwind generico):',
-          '  .kpi-value / .kpi-label | .surface-hero | .surface-glass | .indicator-live | .badge-pulse',
+          '  .kpi-value / .micro-label | .surface-hero | .surface-glass | .indicator-live | .badge-pulse',
           '  .card / .card-accent (1 por seccion) / .card-tinted',
           'Iconos: <app-icon name="kebab-case" /> SIEMPRE. PROHIBIDO emojis o SVG inline.',
           'Indices: COMPONENTS.md (que existe) | ANTI-PATTERNS.md (que evitar).'

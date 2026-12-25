@@ -569,7 +569,8 @@ body {
    REGLA: Estas clases son OBLIGATORIAS en su contexto.
    No reemplazarlas con clases de Tailwind planas.
 
-   .kpi-value / .kpi-label → datos numéricos en dashboards
+   .kpi-value               → datos numéricos en dashboards
+   .micro-label             → etiquetas chicas en mayúsculas, de KPI o de lo que sea
    .surface-hero            → banners, headers de sección
    .surface-glass           → overlays flotantes, panels vidrio
    .indicator-live          → dot pulsante de actividad en vivo
@@ -582,7 +583,7 @@ body {
 
    Uso:
    <div class="card-tinted">
-     <span class="kpi-label">Usuarios activos</span>
+     <span class="micro-label">Usuarios activos</span>
      <span class="kpi-value">24.8K</span>
    </div>
    ─────────────────────────────────────────────────────────── */

@@ -56,7 +56,8 @@ payload, que corren en el layout de un proyecto generado (ver `TEMPLATES-REGISTR
 |---|---|
 | `test/presets.test.mjs` | El preset `b2b-app` llega de `--preset` o del prompt a `blueprint.json` → `presets`, que es donde lo lee ARCH-47. Inject Only lo puede activar, nunca apagar en silencio |
 | `test/harness-catalogs.test.mjs` | El payload nace en verde para ARCH-36/45/46: sin credenciales escritas, `docs/PATTERNS.md` cita rutas que existen, y `docs/HARNESS-SCOPE.md` clasifica cada regla, antipatrón y skill |
-| `test/antigravity-bridge.test.mjs` | Puente de Antigravity contra los hooks reales, y el scaffold con `.agents/` en verde para ARCH-35 (AC6) |
+| `test/clases-muertas.test.mjs` | Lo que escribe `generate feature` y lo que recomienda ARCH-08 no son clases que `tailwind.css` no genera |
+| `test/antigravity-bridge.test.mjs` | Puente de Antigravity contra los hooks reales, y el scaffold con `.agents/`: en verde para ARCH-35 (AC6), toda regla con un `trigger:` válido y las `always_on` dentro del presupuesto |
 | `test/scaffolder.test.mjs` | Precedencia de copia: el CLI corrido dentro de una carpeta con trabajo del usuario no lo pisa (`CLI_OWNED` vs. lo que se preserva) |
 | `test/patch-contract.test.mjs` | Los 9 parches sobre la salida de `ng new`. Los tres requeridos paran el CLI si el archivo no está (`HUE-022`) |
 | `test/jsonc.test.mjs` | `parseJsonc` respeta strings: un `tsconfig.json` con `$schema` no pierde los path aliases (`HUE-020`) |

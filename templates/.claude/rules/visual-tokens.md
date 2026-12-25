@@ -30,7 +30,7 @@ paths:
 - **OBLIGATORIO** usar `<app-icon name="..." />` para todo ícono de interfaz
 - Selector: `app-icon` | inputs: `name` (requerido), `size` (default 16), `color`, `ariaHidden`
 - Nombres en kebab-case igual que en lucide.dev (ej: `"trending-up"`, `"trash-2"`)
-- Para agregar un ícono nuevo: importarlo de `'lucide-angular'` y registrarlo en `provideIcons()` en `app.config.ts`
+- Para agregar un ícono nuevo: importarlo de `'lucide-angular'` y sumarlo a `LucideAngularModule.pick()` en `app.config.ts`
 - **NUNCA** insertar `<svg>` inline ad-hoc — siempre pasar por `<app-icon>`
 
 ## Vocabulario tipográfico (OBLIGATORIO)

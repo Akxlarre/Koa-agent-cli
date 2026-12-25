@@ -301,7 +301,7 @@ const RULES = {
     'ARCH-08': {
         name: 'No hardcoded Tailwind colors',
         doc: 'docs/TECH-STACK-RULES.md#arch-08',
-        fix: 'Usa tokens semánticos: text-primary, text-muted, bg-surface, bg-canvas, var(--ds-brand).',
+        fix: 'Usa tokens semánticos: text-text-primary, text-text-muted, bg-surface, bg-canvas, var(--ds-brand).',
     },
     'ARCH-09': {
         name: 'Complexity warning (shared components)',
@@ -786,7 +786,7 @@ function analyzeTemplateContent(content, filePath) {
         reportError(
             'ARCH-08', filePath,
             `Colores Tailwind hardcodeados en template: ${[...new Set(colorMatches)].join(', ')}`,
-            'Usa tokens semánticos: text-primary, text-muted, bg-surface, bg-canvas.'
+            'Usa tokens semánticos: text-text-primary, text-text-muted, bg-surface, bg-canvas.'
         );
     }
 }

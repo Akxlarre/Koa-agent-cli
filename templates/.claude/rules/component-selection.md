@@ -60,7 +60,7 @@ paths:
 | Boton secundario | `btn-secondary` | Idem |
 | Boton ghost | `btn-ghost` | Idem |
 | KPI numero grande | `.kpi-value` | Ya lo usa `app-kpi-card` |
-| KPI etiqueta | `.kpi-label` | Idem |
+| KPI etiqueta | `.micro-label` | Idem |
 | Banner hero | `.surface-hero` | Clase CSS, no componente |
 | Overlay glass | `.surface-glass` | Clase CSS, no componente |
 

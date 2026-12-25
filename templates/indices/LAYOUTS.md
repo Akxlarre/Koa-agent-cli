@@ -39,7 +39,7 @@
       </span>
     </div>
     <div class="flex flex-col items-end">
-      <span class="kpi-label" style="color: var(--color-primary-text)">Métrica principal</span>
+      <span class="micro-label" style="color: var(--color-primary-text)">Métrica principal</span>
       <span class="kpi-value" style="color: var(--color-primary-text)">
         {{ facade.mainMetric() }}
       </span>

@@ -88,7 +88,7 @@ Los datos numéricos siguen una jerarquía tipográfica explícita:
 
 ```
 ┌──────────────────────────────┐
-│  .micro-label                │   ← xs, uppercase, text-muted
+│  .micro-label                │   ← xs, uppercase, text-text-muted
 │  USUARIOS ACTIVOS            │
 │                              │
 │  .kpi-value                  │   ← 4xl, bold, tight, tabular-nums

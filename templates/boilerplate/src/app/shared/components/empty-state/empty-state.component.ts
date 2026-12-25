@@ -31,7 +31,7 @@ import { PressFeedbackDirective } from '@core/directives/press-feedback.directiv
  *   (action)="resetFilters()"
  * />
  *
- * <!-- Con ícono de sección específica (registrar en provideIcons) -->
+ * <!-- Con ícono de sección específica (registrarlo en app.config.ts) -->
  * <app-empty-state
  *   icon="users"
  *   message="No tienes usuarios todavía"
@@ -100,7 +100,7 @@ export class EmptyStateComponent {
 
   /**
    * Nombre Lucide del ícono ilustrativo (kebab-case — ver lucide.dev).
-   * El ícono debe estar registrado en provideIcons() en app.config.ts.
+   * El ícono debe estar registrado en LucideAngularModule.pick() en app.config.ts.
    * Si se omite, no se renderiza ningún ícono.
    * @example 'search', 'users', 'download', 'bar-chart-2'
    */

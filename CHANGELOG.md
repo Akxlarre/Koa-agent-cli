@@ -244,6 +244,13 @@ métodos (`HUE-036`).
   `<app-skeleton-block>` y `<app-kpi-card [loading]="true">`. `form-ux` ya no pide copiar
   `.field-input`/`.field-label` al SCSS del componente, y usa `--invalid`, que es el
   modificador global (`--error` no existía).
+- **`generate feature` escribía clases que no existen, y ARCH-08 las recomendaba.** Las pantallas
+  generadas usaban `text-muted`, `text-primary` y `text-secondary`, que no generan CSS, y el
+  mensaje que recibe el agente cuando pone un color a mano le sugería esas mismas. Ahora dicen
+  `text-text-*`, y un test lo verifica.
+- **Los íconos se registran en `LucideAngularModule.pick()`.** Reglas, skills y comentarios
+  mandaban a `provideIcons()`, que `lucide-angular` no tiene. Y las etiquetas de KPI usan
+  `.micro-label`: `.kpi-label` es un alias deprecado.
 - **`lint-arch-wrapper` truncaba el reporte en CI.** `process.exit(1)` cortaba el proceso con
   la salida aún en buffer; ahora usa `process.exitCode`. Y `styles.scss` tenía el `@use` de
   `animations` duplicado.

@@ -153,6 +153,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-036` | S2 | `S-03` | `STORES.md` figura entre los 13 auto-generados y ningún script lo escribe; con `GATE-D1`, tampoco puede escribirlo el agente | resuelto · `indices-sync.js` lo genera desde `core/state/`, y un test exige generador para todo índice con marcadores |
 | `HUE-037` | **S1** | `G-08` | El listado que escribe `generate feature` no compila, y el spec del repository falla en los tres tipos | resuelto · un test contrasta las plantillas con los componentes, inputs y directivas del boilerplate |
 | `HUE-038` | S2 | `ejecución` | `test:integracion` no está en el CI y tenía un rojo viejo (esperaba 28 reglas; son 44) y un verde falso (la suite de guardrails salía en 0 sin correr) | resuelto · el conteo sale de los fixtures y se exige que hayan corrido tests |
+| `HUE-039` | **S1** | `G-06` (`scaffolder.js`) | El `.gitignore` de Koa no llegaba a ningún proyecto nuevo: `ng new` ya había creado el suyo. `.env`, `context/` y `.claude/temp/` se commiteaban | resuelto · se agrega al de `ng new`, y `.claude/.gitignore` cubre lo del harness |
 
 ---
 
@@ -3537,5 +3538,26 @@ del boilerplate: selector, import, nombre y tipo de cada input.
 **Qué se hizo:** el conteo sale de los `FIXTURES` del repo; la suite corre con
 `npm run lint:arch:test`, sin esa variable, y el test exige que hayan corrido más de 100; y
 `typescript` se instala en una carpeta aparte y se copia.
+
+**Estado:** resuelto
+
+## HUE-039 · El `.gitignore` que nunca llegaba
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `G-06` (`scaffolder.js`) · **Contexto:** A (generador)
+
+`copyTemplates` respeta un `.gitignore` que ya existe, y está bien: puede ser de un proyecto
+ajeno. Pero en un proyecto nuevo existe siempre, porque lo acaba de crear `ng new`. El de Koa no
+se aplicaba nunca, y con `git check-ignore` se commiteaban `.env`, `.claude/temp/`,
+`.claude/author.local.json` y `context/`, que en sus propias cabeceras dice «Privado —
+gitignored».
+
+En el otro modo, Inject Only en una carpeta vacía, sí llegaba, y ahí sobraba: ignoraba
+`indices/`. En un clon sin esa carpeta `lint:arch` falla (`ARCH-45`, `ARCH-46`) y el Discovery
+Gate pide leer unos índices que no están. También ignoraba `.mcp.json`, que en su comentario dice
+que se commitea.
+
+**Qué se hizo:** en un proyecto nuevo se le agrega el bloque de Koa al `.gitignore` de `ng new`;
+`.claude/.gitignore` cubre el estado del harness en los dos modos; y la plantilla dejó de ignorar
+`indices/` y `.mcp.json`. `test/gitignore.test.mjs` le pregunta a git, no al texto.
 
 **Estado:** resuelto

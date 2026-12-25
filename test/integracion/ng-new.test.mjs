@@ -122,6 +122,18 @@ describe('EL CONTRATO DEL SCAFFOLDER SOBRE UN ng new REAL', () => {
         }
     });
 
+    test('el .gitignore de ng new quedó con lo que Koa necesita ignorar (HUE-039)', () => {
+        spawnSync('git', ['init', '-q'], { cwd: proyecto });
+        const ignorado = (f) => spawnSync('git', ['check-ignore', '-q', f], { cwd: proyecto }).status === 0;
+
+        for (const f of ['.env', 'context/domain.md', '.claude/temp/x.json', '.angular/cache/x']) {
+            assert.ok(ignorado(f), `se commitearía ${f}`);
+        }
+        for (const f of ['indices/COMPONENTS.md', '.mcp.json', '.vscode/extensions.json']) {
+            assert.ok(!ignorado(f), `quedó ignorado ${f}`);
+        }
+    });
+
     test('blueprint.json queda bien formado', () => {
         const bp = leerJson('blueprint.json');
         const v = validateBlueprintJson(bp);

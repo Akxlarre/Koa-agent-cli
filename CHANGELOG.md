@@ -254,6 +254,12 @@ métodos (`HUE-036`).
   sustituía un provider con el TestBed ya instanciado, así que «corre los tests base» daba rojo.
   Y `appBentoGridLayout` y `pInputText` se usaban sin importarlos, que Angular ignora en
   silencio. Un test contrasta ahora las plantillas con los componentes del boilerplate.
+- **Un proyecto nuevo commiteaba `.env`.** `ng new` crea su propio `.gitignore` y el CLI respeta
+  lo que ya existe, así que el de Koa no llegaba nunca: `.env`, `context/` (que en su cabecera
+  dice «privado — gitignored»), `.claude/temp/` y el código de autor quedaban a la vista de git.
+  Ahora se le agregan al de `ng new`, y `.claude/.gitignore` cubre el estado del harness también
+  en Inject Only. `indices/` y `.mcp.json` dejaron de ignorarse: sin índices, un clon no pasa el
+  linter ni el Discovery Gate.
 - **Los íconos se registran en `LucideAngularModule.pick()`.** Reglas, skills y comentarios
   mandaban a `provideIcons()`, que `lucide-angular` no tiene. Y las etiquetas de KPI usan
   `.micro-label`: `.kpi-label` es un alias deprecado.
@@ -330,6 +336,11 @@ métodos (`HUE-036`).
 18. Si ya creaste features con `generate feature`: en `*.repository.spec.ts`, el tercer test llama
     a `overrideProvider` después de inyectar y falla; usá el mock del `beforeEach`. En los listados,
     cambiá `<skeleton-block>` por `<app-skeleton-block>` y quitale `ariaHidden="true"` a `<app-icon>`.
+19. Agregá `.env`, `.env.*`, `!.env.example` y `context/` a tu `.gitignore` (dejá `context/` afuera
+    si querés compartirlo con el equipo), y sacale `indices/` y `.mcp.json` si los tiene.
+    `.claude/.gitignore` llega con Inject Only. Si git ya los seguía:
+    `git rm -r --cached .claude/temp .claude/logs .claude/author.local.json`. Y si alguna vez
+    commiteaste un `.env`, rotá esas claves: borrarlo no las saca del historial.
 
 ---
 

@@ -134,7 +134,7 @@ Correr el CLI dentro de una carpeta que ya existe **no pisa el trabajo ajeno**:
 | Zona | Comportamiento | Motivo |
 |---|---|---|
 | `.claude/`, `docs/`, `CLAUDE.md`, `AGENTS.md` (`CLI_OWNED`) | **Se sobrescribe siempre** | Es el harness: lo que el CLI mantiene y actualiza |
-| `context/`, `indices/`, `supabase/`, `.gitignore` | **Se preserva si ya existe** | Es contenido del proyecto; puede venir de Wikiflow o del auto-indexer |
+| `context/`, `indices/`, `supabase/`, `.gitignore` | **Se preserva si ya existe** | Es contenido del proyecto; puede venir de Wikiflow o del auto-indexer. En un proyecto nuevo, al `.gitignore` que crea `ng new` se le agrega el bloque de Koa |
 | `blueprint.json` | **Merge por campos** | Contrato de dos productores (ver abajo) |
 
 ### `blueprint.json` — contrato compartido

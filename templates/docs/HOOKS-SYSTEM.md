@@ -46,7 +46,7 @@ Claude recibe un prompt del humano
     │
     ├─ Claude termina de responder
     │   └─ Stop → spec-reflection.js → ¿criterio de done abierto? ¿escribió algo no declarado?
-    │          → sync-check.js → ¿fuentes más nuevos que los índices? → si algo falta → sigue trabajando
+    │   └─ Stop → sync-check.js → ¿escribió código desde la última sincronización? → corre indices:sync
     │
     ├─ Un tool falla
     │   └─ PostToolUseFailure → failure-tracker.js → registra en LESSONS_LEARNED.md
@@ -238,9 +238,15 @@ aplicarla: informa el comando exacto y espera. `supabase start`, `migration new`
 - **Tipo**: `command`. Todos los hooks del harness lo son; ninguno lo evalúa un modelo
   (`settings.test.js` lo verifica). Este chequeo fue antes un hook `prompt` evaluado por
   Haiku; `sync-check.js` lo reemplazó y este documento siguió describiendo el viejo.
-- **Función**: compara el `mtime` de los fuentes que la sesión escribió
-  (`session-writes.json`) contra el de los índices. Si hay fuentes más nuevos, fuerza a
-  Claude a continuar y sincronizar los índices.
+- **Función**: si la sesión escribió (o borró) algo de `session-writes.json` después de la
+  última sincronización, corre `scripts/indices-sync.js` y deja cerrar. Si algún índice
+  cambió, se lo dice al humano. La referencia es la fecha de `indices-cache.json`, que el
+  script guarda en cada corrida, y no la de los índices: un índice que no cambió no se
+  reescribe, y comparar contra él dejaba el aviso encendido para siempre (`HUE-035`).
+- **Si el script no puede correr** (falta TypeScript, no está `scripts/`): se lo dice al
+  agente una vez por causa, y nunca encadena continuaciones (`stop_hook_active`).
+- **Qué no cubre**: `LAYOUTS.md` y `ANTI-PATTERNS.md`, que no salen del código. Esos los
+  escribe `index-syncer`.
 
 ### 7. Circuit Breaker (dentro de `pre-write-guard.js`)
 - **Evento**: PreToolUse (Edit|Write|MultiEdit)
@@ -265,9 +271,7 @@ aplicarla: informa el comando exacto y espera. `supabase start`, `migration new`
 - **Evento**: Stop
 - **Función**: `/plan` genera un task-spec con un "Criterio de done" en casillas
   markdown. Hasta v6.4 nadie las verificaba nunca — el spec era write-only. Este hook
-  lee el spec activo al terminar la respuesta y devuelve los puntos sin cerrar, más
-  evidencia del filesystem sobre los que puede comprobar solo (p.ej. si los fuentes
-  son más recientes que los índices, la casilla de índices no está cumplida de verdad).
+  lee el spec activo al terminar la respuesta y devuelve los puntos sin cerrar.
 
   **No re-evalúa el código** — eso es `/review` + `code-judge`. Solo comprueba que lo
   que el agente declaró que iba a hacer, lo hizo.
@@ -594,7 +598,7 @@ corren en su propia ventana y devuelven un resumen en vez de volcar archivos.
 |---|---|---|---|
 | `discovery-scout` | Qué reutilizar / qué crear / qué evitar | rápido | no |
 | `arch-auditor` | Violaciones de `lint:arch` + `tsc`, comprimidas | rápido | no |
-| `index-syncer` | Diff de índices actualizados | rápido | solo `indices/` |
+| `index-syncer` | Qué escribió en `LAYOUTS.md` / `ANTI-PATTERNS.md` | rápido | solo `indices/` |
 | `supabase-schema` | Tablas, FKs y políticas RLS reales | rápido | no |
 | `code-judge` | Veredicto por criterio contra la rúbrica | razonador | no |
 

@@ -110,8 +110,8 @@
 | `lib/lessons.js` | — | El formato de `LESSONS_LEARNED.md`: tabla entre marcadores `AUTO-GENERATED`, `\|` escapado. Sus dos productores viven en árboles distintos y no pueden importarse entre sí | `.claude/temp/LESSONS_LEARNED.md` |
 | `lib/guard-rules.js` | — | Registro de las 20 reglas que emite `pre-write-guard`: qué detecta cada una, su doc y el fixture que la provoca | `docs/TECH-STACK-RULES.md` |
 | `sdd/hotfix-autoclose.js` | SessionEnd | Red de seguridad del cierre de `hotfix-*`; el camino normal es `/hotfix-close` | `specs/.active` |
-| `spec-reflection.js` | Stop | Verifica el "Criterio de done" del task-spec activo con evidencia del filesystem, y la **deriva de alcance**: lo escrito desde que el spec existe que `## Artefactos afectados` no declara. Anti-bucle por estado del spec | task-spec, session-writes.json, spec-scope-base.json |
-| `sync-check.js` | Stop | Compara mtime de fuentes vs índices al cerrar sesión | session-writes.json |
+| `spec-reflection.js` | Stop | Verifica el "Criterio de done" del task-spec activo, y la **deriva de alcance**: lo escrito desde que el spec existe que `## Artefactos afectados` no declara. Anti-bucle por estado del spec | task-spec, session-writes.json, spec-scope-base.json |
+| `sync-check.js` | Stop | Corre `scripts/indices-sync.js` si la sesión escribió código después de la última corrida. Solo habla si algún índice cambió (al humano) o si el script no pudo correr (al agente, una vez por causa) | session-writes.json, indices-cache.json |
 | `context-guardian.js` | Stop | Audita si `context/learnings.md` lleva >14d sin crecer. (La frescura del brief se auditó ya en SessionStart) | — |
 | `context-enrichment-guard.js` | — (**OPT-IN**, no cableado) | Day 0 Context Guard: bloquea escribir código si `context/domain.md` o `indices/DATABASE.md` siguen vacíos. No viene activo porque bloquearía un proyecto recién generado | `context/domain.md` |
 | `validators/validate-file-contains.js` | Invocado desde frontmatter | Validador genérico: `--directory`, `--pattern`, `--contains`, `--max-age`, `--require-file`, `--recursive`. Lo usan `/plan`, `/spec-new` y `/fix-new`. `--recursive` (HUE-028) es lo que lo hace utilizable con los tracks SDD, que viven en `specs/**/<id>/` — un nombre que no existe hasta que el comando corre | — |
@@ -168,7 +168,7 @@
 |---|---|---|---|
 | `discovery-scout.md` | Qué reutilizar / qué crear / qué evitar | haiku | Read, Grep, Glob |
 | `arch-auditor.md` | `lint:arch` + `tsc` comprimidos a violaciones accionables | haiku | Bash, Read, Grep |
-| `index-syncer.md` | Diff de índices reconciliados contra el código real | haiku | Bash, Read, Edit, Write, Grep, Glob |
+| `index-syncer.md` | Qué escribió en `LAYOUTS.md` / `ANTI-PATTERNS.md`, lo que el AST no deduce | haiku | Bash, Read, Edit, Write, Grep, Glob |
 | `supabase-schema.md` | Tablas, FKs y políticas RLS reales según migraciones | haiku | Read, Grep, Glob, Bash |
 | `code-judge.md` | Veredicto por criterio contra la rúbrica | opus | Read, Grep, Glob |
 | `security-judge.md` | Veredicto por criterio de seguridad (S1–S8), cada rechazo con camino de explotación | opus | Read, Grep, Glob |

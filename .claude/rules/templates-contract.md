@@ -44,7 +44,7 @@ registro, **gana el registro**.
 |---|---|
 | `pre-write-guard.js` (Discovery Gate) | flag creado por `discovery-tracker.js` |
 | `compact-recovery.js` | mismo flag, para inyectar solo los índices ya leídos |
-| `sync-check.js` | `session-writes.json` que escribe `write-tracker.js` |
+| `sync-check.js` | `session-writes.json` que escribe `write-tracker.js` + la fecha de `indices-cache.json`, que `indices-sync.js` guarda en cada corrida |
 | `spec-diff-check.js` | `session-writes.json` |
 | `spec-reflection.js` | task-spec que genera la skill `/plan` + `session-writes.json` |
 | `compact-recovery.js` (bloque pendiente) | mismas casillas `- [ ]` del task-spec |

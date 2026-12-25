@@ -18,14 +18,12 @@
  *
  * ── Quien manda sobre los indices (DUP-003) ─────────────────────────────────
  *
- * Tres piezas los sincronizan, y hasta este comentario ninguna decia cual usar
- * cuando:
- *
  *   este script          LA AUTORIDAD. Lo que deduce del AST manda, y se
- *                        reescribe entero entre los marcadores AUTO-GENERATED
- *   index-syncer         el UNICO que escribe indices/: corre este script y
- *                        completa a mano lo que el no puede deducir
- *                        (ANTI-PATTERNS, LAYOUTS, borrados, el juicio)
+ *                        reescribe entero entre los marcadores AUTO-GENERATED.
+ *                        Lo corre solo el hook sync-check al cerrar cada
+ *                        respuesta; a mano hace falta antes de un commit
+ *   index-syncer         el UNICO que escribe indices/ A MANO: lo que este
+ *                        script no puede deducir (ANTI-PATTERNS, LAYOUTS)
  *   /sync-indices        la puerta que invoca el humano. Delega y no edita
  *
  * Editar DENTRO de los marcadores es trabajo que se pierde en la proxima
@@ -298,6 +296,72 @@ function collectModels(cache, prevResults) {
       if (interfaces.length === 0) continue;
       const category = relPath.includes('/dto/') ? 'dto' : relPath.includes('/ui/') ? 'ui' : 'other';
       results.push({ interfaces, filePath: relPath, category });
+    } catch { /* skip */ }
+  }
+  if (skipped > 0) process.stdout.write(dim(` (${skipped} cached)`));
+  return results;
+}
+
+/**
+ * El objeto literal que hay detrás de un argumento: el literal mismo, el que
+ * devuelve una función —`(store) => ({ … })`— o el de una constante del archivo.
+ */
+function objectLiteralOf(node, sourceFile) {
+  if (!node) return null;
+  if (ts.isObjectLiteralExpression(node)) return node;
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
+    return objectLiteralOf(node.expression, sourceFile);
+  }
+  if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+    const returned = ts.isBlock(node.body)
+      ? node.body.statements.find(ts.isReturnStatement)?.expression
+      : node.body;
+    return objectLiteralOf(returned, sourceFile);
+  }
+  if (ts.isIdentifier(node)) {
+    const declarations = sourceFile.statements
+      .filter(ts.isVariableStatement)
+      .flatMap(st => [...st.declarationList.declarations]);
+    const own = declarations.find(d => d.name.getText(sourceFile) === node.text);
+    return objectLiteralOf(own?.initializer, sourceFile);
+  }
+  return null;
+}
+
+/** `export const XStore = signalStore(withState(…), withComputed(…), withMethods(…))` */
+function extractSignalStores(sourceFile) {
+  const FEATURES = { withState: 'signals', withComputed: 'computed', withMethods: 'methods' };
+  const stores = [];
+  walkAst(sourceFile, node => {
+    if (!ts.isVariableDeclaration(node) || !node.initializer || !ts.isCallExpression(node.initializer)) return;
+    if (node.initializer.expression.getText(sourceFile) !== 'signalStore') return;
+    const store = { name: node.name.getText(sourceFile), signals: [], computed: [], methods: [] };
+    for (const arg of node.initializer.arguments) {
+      if (!ts.isCallExpression(arg)) continue;
+      const column = FEATURES[arg.expression.getText(sourceFile)];
+      if (!column) continue;
+      const literal = objectLiteralOf(arg.arguments[0], sourceFile);
+      store[column].push(...(literal?.properties ?? []).map(p => p.name?.getText(sourceFile)).filter(Boolean));
+    }
+    stores.push(store);
+  });
+  return stores;
+}
+
+function collectStores(cache, prevResults) {
+  const results = [];
+  const prevMap = new Map((prevResults ?? []).map(r => [r.filePath, r]));
+  let skipped = 0;
+  for (const filePath of walkDir(path.join(SRC_APP, 'core', 'state'))) {
+    if (!filePath.endsWith('.store.ts')) continue;
+    const relPath = path.relative(ROOT, filePath).replace(/\\/g, '/');
+    try {
+      const { content, changed } = readIfChanged(filePath, cache);
+      if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
+      const src = content ?? fs.readFileSync(filePath, 'utf-8');
+      const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
+      const stores = extractSignalStores(sf);
+      if (stores.length > 0) results.push({ stores, filePath: relPath });
     } catch { /* skip */ }
   }
   if (skipped > 0) process.stdout.write(dim(` (${skipped} cached)`));
@@ -839,6 +903,15 @@ function generateModelsTable(items) {
   return header + '\n' + rows.join('\n') + '\n';
 }
 
+function generateStoresTable(items) {
+  if (items.length === 0) return '_Sin stores auto-detectados aún._\n';
+  const header = '| Store | Signals | Computed | Métodos | Archivo |\n|-------|---------|----------|---------|---------|';
+  const names = list => list.length > 0 ? list.map(n => `\`${n}\``).join(', ') : '—';
+  const rows = items.flatMap(({ stores, filePath }) => stores.map(s =>
+    `| \`${s.name}\` | ${names(s.signals)} | ${names(s.computed)} | ${names(s.methods)} | \`${filePath}\` |`));
+  return header + '\n' + rows.join('\n') + '\n';
+}
+
 function generateDirectivesAutoTable(items) {
   if (items.length === 0) return '_Sin directivas auto-detectadas aún._\n';
   const header = '| Clase | Selector | Inputs | Outputs | Archivo |\n|-------|----------|--------|---------|---------|';
@@ -1214,6 +1287,20 @@ async function main() {
   );
   if (modChanged) changes.push('MODELS.md');
 
+  // ── STORES.md ──────────────────────────────────────────────────────────────
+  process.stdout.write(dim('  Escaneando core/state/**/*.store.ts...'));
+  const stores  = collectStores(cache, prev.stores);
+  const storeChanged = injectGenerated(
+    path.join(INDICES_DIR, 'STORES.md'),
+    generateStoresTable(stores),
+  );
+  process.stdout.write('\r');
+  console.log(storeChanged
+    ? green(`  ✓ STORES.md actualizado (${stores.length} stores detectados)`)
+    : dim(`  — STORES.md sin cambios    (${stores.length} stores detectados)`),
+  );
+  if (storeChanged) changes.push('STORES.md');
+
   // ── DIRECTIVES.md ──────────────────────────────────────────────────────────
   process.stdout.write(dim('  Escaneando core/directives/**/*.directive.ts...'));
   const directives  = collectDirectives(cache, prev.directives);
@@ -1358,7 +1445,7 @@ async function main() {
     mtimes: cache,
     // styles se excluye a propósito: contiene Maps (se serializan como {} en JSON)
     // y collectStyles hace rescan completo en cada corrida, nunca lee resultados previos.
-    results: { components, services, facades, models, directives, guards, utils, pipes, usageMap },
+    results: { components, services, facades, models, stores, directives, guards, utils, pipes, usageMap },
   });
 
   console.log('');

@@ -7,8 +7,7 @@
  * La skill /plan genera un task-spec con un "Criterio de done" en casillas
  * markdown. Hasta ahora nadie las verificaba nunca: el spec era write-only.
  * Este hook lee el task-spec activo al terminar la respuesta del agente y le
- * devuelve las casillas que siguen abiertas, con evidencia del filesystem
- * sobre las que puede comprobar por su cuenta.
+ * devuelve las casillas que siguen abiertas.
  *
  * No re-evalua el codigo (eso es /review + code-judge). Solo comprueba que
  * lo que el agente declaro que iba a hacer, efectivamente lo hizo.
@@ -66,9 +65,8 @@ let raw;
 try { raw = fs.readFileSync(specPath, 'utf-8'); } catch { bail(); }
 
 // ─── Escrituras de la sesion ─────────────────────────────────────────────────
-// Sirve para tres cosas: decidir si «ninguna casilla marcada» es un spec recien
-// nacido o trabajo sin registrar, armar la evidencia sobre los indices, y
-// cotejar lo escrito con lo declarado.
+// Sirve para dos cosas: decidir si «ninguna casilla marcada» es un spec recien
+// nacido o trabajo sin registrar, y cotejar lo escrito con lo declarado.
 function escrituras() {
   try {
     const w = JSON.parse(fs.readFileSync(path.join(TEMP_DIR, 'session-writes.json'), 'utf-8'));
@@ -179,31 +177,6 @@ try {
   fs.writeFileSync(SEEN_FILE, JSON.stringify({ signature, at: new Date().toISOString() }, null, 2));
 } catch { /* fail-open */ }
 
-// ─── Evidencia comprobable del filesystem ────────────────────────────────────
-// Para las casillas que mencionan indices, el hook puede verificar por su
-// cuenta si hubo escritura reciente y decirselo al agente.
-const evidence = [];
-try {
-  const indexDir = path.join(cwd, 'indices');
-  if (fs.existsSync(indexDir)) {
-    const writes = escritas;
-    if (writes.length > 0) {
-      let lastIndexMtime = 0;
-      for (const f of fs.readdirSync(indexDir).filter(f => f.endsWith('.md'))) {
-        const st = fs.statSync(path.join(indexDir, f));
-        if (st.mtimeMs > lastIndexMtime) lastIndexMtime = st.mtimeMs;
-      }
-      const stale = writes.filter(w => {
-        const abs = path.isAbsolute(w) ? w : path.join(cwd, w);
-        try { return fs.statSync(abs).mtimeMs > lastIndexMtime; } catch { return false; }
-      });
-      if (stale.length > 0) {
-        evidence.push(`${stale.length} archivo(s) fuente son mas recientes que el ultimo indice — la casilla de indices sigue sin cumplirse de verdad.`);
-      }
-    }
-  }
-} catch { /* fail-open */ }
-
 // ─── Reportar ────────────────────────────────────────────────────────────────
 // Dos situaciones distintas, dos encabezados distintos: el que viene marcando
 // casillas necesita saber que le falta; el que escribio sin marcar ninguna
@@ -213,7 +186,6 @@ const pendientes = open.length === 0 ? '' : (nadaMarcado
     + `   Los ${open.length} punto(s) del criterio de done siguen igual que cuando /plan lo genero.\n\n`
   : `\u{1F9ED} SPEC REFLECTION: ${specName} tiene ${open.length} punto(s) sin cerrar (${done} completado(s)).\n\n`)
   + open.map(t => `  ☐ ${t}`).join('\n') + '\n\n'
-  + (evidence.length > 0 ? evidence.map(e => `  ⚠️  ${e}`).join('\n') + '\n\n' : '')
   + `Para cada punto abierto, elige una:\n`
   + `  1. Cumplirlo ahora.\n`
   + `  2. Marcarlo [x] en ${specName} si ya esta hecho y solo faltaba registrarlo.\n`

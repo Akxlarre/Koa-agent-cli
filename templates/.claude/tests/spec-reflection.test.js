@@ -17,7 +17,7 @@ const HOOK = path.resolve(__dirname, '..', 'hooks', 'spec-reflection.js');
 
 const created = [];
 
-function makeProject({ spec, writes, indices } = {}) {
+function makeProject({ spec, writes } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-spec-'));
   created.push(root);
   fs.mkdirSync(path.join(root, '.claude', 'temp'), { recursive: true });
@@ -30,10 +30,6 @@ function makeProject({ spec, writes, indices } = {}) {
       path.join(root, '.claude', 'temp', 'session-writes.json'),
       JSON.stringify(writes)
     );
-  }
-  if (indices) {
-    fs.mkdirSync(path.join(root, 'indices'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'indices', 'COMPONENTS.md'), '# COMPONENTS');
   }
   return root;
 }
@@ -123,27 +119,6 @@ describe('SPEC REFLECTION', () => {
     const r = runHook(root);
     assert.ok(r.stderr.includes('pendiente-nuevo'));
     assert.ok(!r.stderr.includes('pendiente-viejo'));
-  });
-
-  test('agrega evidencia cuando los fuentes son mas nuevos que los indices', () => {
-    const root = makeProject({
-      spec: {
-        name: 'task-spec-20260101-120000.md',
-        body: '## Done\n- [x] build\n- [ ] indices actualizados\n',
-      },
-      writes: ['src/app/features/x/x.component.ts'],
-      indices: true,
-    });
-    const src = path.join(root, 'src', 'app', 'features', 'x');
-    fs.mkdirSync(src, { recursive: true });
-    const file = path.join(src, 'x.component.ts');
-    fs.writeFileSync(file, 'export class X {}');
-    const future = Date.now() / 1000 + 60;
-    fs.utimesSync(file, future, future);
-
-    const r = runHook(root);
-    assert.equal(r.exitCode, 2);
-    assert.ok(r.stderr.includes('mas recientes que el ultimo indice'));
   });
 
   test('fail-open: sin .claude/temp no revienta', () => {

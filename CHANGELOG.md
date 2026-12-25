@@ -193,6 +193,24 @@ Las excepciones van con su motivo en `scripts/lib/qa-guardrails.allowlist.json`;
 que deja de ser verdad también falla. Los trinquetes no traen línea base: tolerancia cero hasta
 `npm run lint:arch -- --update-qa-baseline`.
 
+### Los índices se sincronizan solos
+
+**`sync-check` corre el auto-indexer en vez de pedirle al agente que lo haga.** Al terminar de
+responder, si la sesión escribió código, el hook corre `scripts/indices-sync.js` y el cierre
+sigue. Si algún índice cambió, te lo dice en una línea. El agente ya no gasta una ronda (ni una
+llamada a `index-syncer`) en un paso mecánico.
+
+**Y deja de frenar el cierre en bucle.** Tras un refactor que no cambiaba ningún índice, el hook
+salía en 2 en cada cierre, y correr el script que pedía no lo apagaba (`HUE-035`).
+
+`index-syncer` y `/sync-indices` quedan para lo que el código no puede contar: `LAYOUTS.md` y
+`ANTI-PATTERNS.md`. Antes de commitear un componente o facade nuevo sigue haciendo falta
+`npm run indices:sync`, porque `spec-diff-check` mira el índice en ese momento.
+
+**`STORES.md` se genera de verdad.** Figuraba entre los 13 automáticos y ningún script lo
+escribía; ahora lista los `signalStore()` de `core/state/` con su estado, sus computed y sus
+métodos (`HUE-036`).
+
 ### Correcciones que cambian comportamiento
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
@@ -290,6 +308,7 @@ que deja de ser verdad también falla. Los trinquetes no traen línea base: tole
     corré Inject Only y respondé que sí) y copiá el bloque `appLike` de
     `qa-guardrails.allowlist.json`. La primera corrida va a marcar cada página que todavía no es
     de pantalla completa: convertila, o declarala en `appLike.exceptions` con su motivo.
+17. Si usás NgRx Signal Store, copiá `scripts/indices-sync.js` para que `STORES.md` se llene.
 
 ---
 

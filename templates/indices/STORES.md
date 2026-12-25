@@ -3,13 +3,11 @@
 
 # Signal Stores (NgRx Signal Store)
 
-> Este archivo solo existe si el proyecto fue generado con `--with-ngrx-signals`.
-> Documenta los Signal Stores de `core/state/`.
+> Los Signal Stores de `core/state/`. Vacío si el proyecto no usa `@ngrx/signals`
+> (`--with-ngrx-signals`).
 
 <!-- AUTO-GENERATED:BEGIN -->
-| Store | Dominio | Signals | Computed | Métodos | Estado |
-|-------|---------|---------|----------|---------|--------|
-| — | — | — | — | — | Sin stores aún |
+_Sin stores auto-detectados aún. Ejecuta `npm run indices:sync` para poblar._
 <!-- AUTO-GENERATED:END -->
 
 <!-- DETAIL:BEGIN -->

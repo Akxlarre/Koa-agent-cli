@@ -64,7 +64,7 @@ coincidan.
 - [ ] ng build sin errores
 - [ ] npm run lint:arch sin violaciones
 - [ ] /review con veredicto APROBADO
-- [ ] indices/ actualizados con nuevos artefactos
+- [ ] Layout nuevo o anti-patron descubierto: en `LAYOUTS.md` / `ANTI-PATTERNS.md` (si aplica)
 - [ ] Tests unitarios escritos (si aplica)
 ```
 

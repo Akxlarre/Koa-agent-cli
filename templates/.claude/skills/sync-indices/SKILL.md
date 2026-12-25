@@ -1,10 +1,9 @@
 ---
 name: sync-indices
 description: >
-  Sincronizar los índices del proyecto con el trabajo de la sesión actual.
-  Invocar al final de cada sesión de trabajo para mantener la memoria institucional actualizada.
-  Delega en el subagente index-syncer, que corre el auto-indexer AST y completa a mano
-  solo lo que ese script no puede deducir.
+  Completar los índices del proyecto con lo que el auto-indexer no puede deducir del código:
+  layouts nuevos o cambiados y anti-patrones descubiertos. Los otros 13 índices los sincroniza
+  un hook al terminar cada respuesta. Delega en el subagente index-syncer.
 user-invocable: true
 disable-model-invocation: false
 allowed-tools: Read, Glob, Grep, Task
@@ -12,13 +11,12 @@ allowed-tools: Read, Glob, Grep, Task
 
 # Sync Indices — la puerta, no el mecanismo
 
-Tres piezas sincronizan índices en este proyecto, y hasta `DUP-003` ninguna decía
-cuál usar cuándo. El reparto, ahora explícito:
+El reparto de las piezas que sincronizan índices (`DUP-003`):
 
 | Pieza | Qué es | Alcance |
 |---|---|---|
-| `npm run indices:sync` (`scripts/indices-sync.js`) | **La autoridad.** Parsea con el AST de TypeScript y regenera los 13 índices auto-generables entre los marcadores `AUTO-GENERATED` | Determinista. Lo que deduce del código, manda |
-| `index-syncer` (subagente) | **El único que escribe `indices/`.** Corre el script y completa a mano lo que el script no puede deducir | `ANTI-PATTERNS.md`, `LAYOUTS.md`, borrados, y el juicio |
+| `npm run indices:sync` (`scripts/indices-sync.js`) | **La autoridad.** Parsea con el AST de TypeScript y regenera los 13 índices auto-generables entre los marcadores `AUTO-GENERATED` | Determinista. Lo corre solo el hook `sync-check` al terminar cada respuesta |
+| `index-syncer` (subagente) | **El único que escribe `indices/` a mano**: lo que el script no puede deducir | `ANTI-PATTERNS.md`, `LAYOUTS.md` y el juicio |
 | `/sync-indices` (esta skill) | **La puerta.** La invoca el humano y delega | No edita nada |
 
 **Esta skill no edita índices.** No es una restricción decorativa: no tiene `Edit`
@@ -40,7 +38,7 @@ el tercero se comía a los otros dos:
 
 1. Delega en el subagente `index-syncer`. Él corre `npm run indices:sync`, lee
    `.claude/temp/session-writes.json` para saber qué tocó la sesión, y edita a
-   mano **solo fuera** de los bloques auto-generados.
+   mano `LAYOUTS.md` y `ANTI-PATTERNS.md` si hace falta.
 
 2. Cuando vuelva, muéstrale al usuario su resumen: qué índices cambiaron y qué
    entradas se agregaron, modificaron o marcaron como borradas.

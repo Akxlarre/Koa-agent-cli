@@ -70,7 +70,9 @@ After writing code:
 
 ### 5. SYNC — Update indices
 
-At the end of every session, update the relevant `indices/*.md` files with new components, services, facades, models, or database changes you created.
+At the end of every session run `npm run indices:sync`: it regenerates 13 of the 15 indices from the code, between their `AUTO-GENERATED` markers. Anything you write inside those markers is lost on the next run.
+
+Two indices are written by hand, because the code can't tell: `indices/LAYOUTS.md` when you create or change a layout, and `indices/ANTI-PATTERNS.md` when you discover a new pitfall.
 
 ---
 
@@ -195,7 +197,7 @@ export class ExampleFacade {
 - Naming: `YYYYMMDDHHMMSS_domain_action_description.sql`
 - RLS (Row Level Security) **required** on every table
 - **NEVER** modify the database manually — always via migrations
-- Document every new table in `indices/DATABASE.md`
+- After writing a migration, run `npm run indices:sync` — `indices/DATABASE.md` is generated from `supabase/migrations/`
 
 ### Irreversible operations are the human's call
 

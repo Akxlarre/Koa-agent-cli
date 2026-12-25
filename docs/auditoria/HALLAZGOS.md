@@ -149,6 +149,8 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `INC-022` | **S2** | `diseño` | La plantilla canónica de `ASSIGNMENTS.md` no traía **ningún** marcador `AUTO-GENERATED`, y `assignments-sync` se niega a escribir sin ellos: el único camino de escritura de la capa fallaba incluso en un proyecto que hubiera hecho todo bien | resuelto · marcadores en la plantilla + el error dice cómo arreglar un tablero viejo |
 | `INC-023` | S2 | `S-01` | `ARCH-07` se llamaba «No @keyframes in app styles» y su mensaje decía «archivo de estilos», pero solo mira `src/app/**`. El blueprint reparte **siete** `@keyframes` en `src/styles/` que la lectura literal convertiría en violaciones | resuelto · el alcance era correcto y las palabras no: las tres puntas dicen «estilos de componente», como el hook siempre dijo |
 | `HUE-033` | **S2** | `ejecución` | El trinquete de `CAR-003` estuvo **en rojo desde el commit siguiente al que lo fijó**, y no me enteré: la suite de `scripts/lib/` no entraba en la verificación de cada tanda. El mecanismo funcionó; el que no corría era yo | resuelto · el presupuesto vuelve a estar bajo el tope sin subirlo, y las cuatro suites entran en la verificación |
+| `HUE-035` | **S2** | `H-16` | Tras un refactor, `sync-check` frena el cierre con exit 2 y nada lo apaga: correr el script que pide no mueve la fecha de un índice que no cambió | resuelto · el hook corre el auto-indexer él mismo y compara contra la fecha de su caché, no la de los índices |
+| `HUE-036` | S2 | `S-03` | `STORES.md` figura entre los 13 auto-generados y ningún script lo escribe; con `GATE-D1`, tampoco puede escribirlo el agente | resuelto · `indices-sync.js` lo genera desde `core/state/`, y un test exige generador para todo índice con marcadores |
 
 ---
 
@@ -3428,3 +3430,67 @@ el que estaba mal era el test. Una firma que promete algo que la función ignora
 exactamente ese error. El parámetro ya no está, ni en la función ni en los 8 llamadores.
 
 **Estado:** resueltos
+
+---
+
+## HUE-035 · Un aviso que no se puede apagar
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `H-16` (`sync-check.js`) · **Contexto:** B (harness)
+
+**Qué encontré**
+
+`sync-check` salía en 2 mientras algún fuente escrito en la sesión fuera más nuevo que el
+índice más nuevo, y pedía correr `npm run indices:sync`. Pero el script no reescribe un índice
+que no cambió. Después de un refactor —ningún componente nuevo, ninguna firma distinta— esas
+fechas no se mueven, así que el agente obedece y el siguiente cierre se frena igual.
+
+Reproducido corriendo el hook con el payload de `Stop` por stdin:
+
+```
+escribir x.component.ts  →  Stop: exit 2
+npm run indices:sync     →  «Todos los índices están al día. Sin cambios.»
+Stop (stop_hook_active)  →  exit 2
+Stop (stop_hook_active)  →  exit 2
+```
+
+Claude Code corta tras ocho continuaciones seguidas, y la cuenta vuelve a cero cada vez que el
+agente usa una herramienta. El hook no leía `stop_hook_active`, que está para esto.
+
+**Lo tapaba otro defecto.** Antes de `ACO-001` el hook borraba `session-writes.json` en cada
+cierre, y eso cortaba el bucle por accidente: 2, 0, 0. Al arreglar `ACO-001` quedó a la vista,
+y un test lo fijó como correcto («segundo Stop: sigue avisando, el trabajo sigue»).
+
+**Qué se hizo**
+
+- El hook corre `scripts/indices-sync.js` él mismo. Es un paso mecánico y barato (0,6 s en un
+  proyecto de 1.234 archivos `.ts` y 333 migraciones): pedírselo al agente costaba una ronda.
+- La referencia es la fecha de `indices-cache.json`, que el script guarda en cada corrida.
+- Si el script no puede correr, se lo dice al agente una vez por causa, y nunca con
+  `stop_hook_active`.
+- `spec-reflection` tenía la misma comparación copiada y llegaba a la misma conclusión falsa. Se
+  quitó, y con ella la casilla «indices/ actualizados» de `/plan`, que ya no es del agente.
+
+El reparto de `DUP-003` no cambia en lo que importa: el script sigue siendo la autoridad. Lo que
+cambia es quién lo corre. `index-syncer` queda para lo que el AST no deduce.
+
+**Estado:** resuelto
+
+---
+
+## HUE-036 · Un índice sin generador y con la puerta cerrada
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `S-03` (`indices-sync.js`) · **Contexto:** B (harness)
+
+`STORES.md` trae `auto-refresh: indices:sync` y los marcadores `AUTO-GENERATED`, y la
+documentación lo cuenta entre los 13 auto-generados. El script escribía doce: no lo nombraba. En
+un proyecto con `--with-ngrx-signals` el índice decía «Sin stores aún» con `ExampleStore` al
+lado, y `GATE-D1` le impedía al agente corregirlo, porque adentro de los marcadores escribe el
+generador.
+
+El test de `HUE-008` contaba los marcadores, no a quién los escribe: con 13 archivos marcados
+pasaba en verde.
+
+**Qué se hizo:** el script lee `core/state/**/*.store.ts` y lista estado, computed y métodos de
+cada `signalStore()`. Y `contracts.test.js` exige que todo índice con marcadores tenga generador.
+
+**Estado:** resuelto

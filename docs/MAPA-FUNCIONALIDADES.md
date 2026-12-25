@@ -302,7 +302,8 @@ verdad de quién emite cada código, así que la etiqueta no puede mentir.
   sdd/hotfix-autoclose.js · SessionEnd: red de seguridad; cierra el hotfix que quedo abierto
   spec-reflection.js ······ devuelve las casillas `- [ ]` del task-spec que siguen abiertas
                             y lo escrito que `## Artefactos afectados` no declara (deriva de alcance)
-  sync-check.js ··········· compara mtime de session-writes vs indices/ → ¿faltó sincronizar?
+  sync-check.js ··········· ¿la sesión escribió código desde la última sincronización? → corre
+                            scripts/indices-sync.js; al agente no le pide nada
   context-guardian.js ····· "¿aprendiste algo hoy?" si learnings.md lleva >14 días quieto
 ```
 
@@ -347,7 +348,7 @@ Inspirado en HarnessCompass (arXiv:2608.01918). Dos familias:
 |---|---|---|---|
 | `discovery-scout` | "¿qué ya existe que pueda reutilizar?" → **veredicto corto**, nunca volcados de archivos | haiku | Read, Grep, Glob |
 | `arch-auditor` | `lint:arch` + `tsc` comprimidos a las 10 líneas que importan de miles | haiku | Bash, Read, Grep |
-| `index-syncer` | Reconcilia `indices/*.md` con el código real (arregla lo que `sync-check` solo detecta) | haiku | Bash, Read, Edit, Write, Grep, Glob |
+| `index-syncer` | Escribe a mano lo que el AST no deduce: `LAYOUTS.md` y `ANTI-PATTERNS.md` (los otros 13 los sincroniza `sync-check`) | haiku | Bash, Read, Edit, Write, Grep, Glob |
 | `supabase-schema` | Reconstruye el esquema real leyendo las migraciones en orden | haiku | Read, Grep, Glob, Bash |
 | `code-judge` | Veredicto de **diseño** contra la rúbrica — lo que ningún regex ve | **opus** | Read, Grep, Glob |
 | `security-judge` | Escalada de privilegios, RLS evadible, fuga de datos — el fallo que pasa limpio por los checks `SEC-RLS` | **opus** | Read, Grep, Glob |
@@ -408,7 +409,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 |---|---|---|
 | `architect.js` | Reglas `ARCH-*` sobre el AST real de TypeScript (no regex sobre código): UI sin Supabase, componentes sin Services inyectados, facades/services con su `.spec.ts`, `OnPush` obligatorio, sin `@angular/animations`, sin `*ngIf`/`[ngClass]`, sin `@keyframes`, sin colores Tailwind hardcodeados, disciplina de clases del DS con ratchet, contraste AA, sprawl del bento | `npm run lint:arch` · `arch-auditor` |
 | `lint-arch-wrapper.js` | Memoria de fallos: guarda el fallo en `arch-last-failure.json`, y cuando pasa escribe la lección en `LESSONS_LEARNED.md` | envuelve al anterior |
-| `indices-sync.js` | Auto-indexer AST (1343 líneas) con caché incremental por mtime | `npm run indices:sync` · `index-syncer` |
+| `indices-sync.js` | Auto-indexer AST con caché incremental por mtime | hook `sync-check` · `npm run indices:sync` · `index-syncer` |
 | `check-bento-classes.js` | Freno al sprawl del bento contra un allowlist (cableado como ARCH-21) | `npm run check:bento` |
 | `provocar-reglas.mjs` | **Pregunta si cada regla PUEDE fallar**: arma un sandbox que la viola y exige que el linter la nombre. Una regla que no dispara ante su propia violación es decoración | al cerrar sesión |
 | `smoke-scripts.mjs` | Lo mismo para los scripts de `package.json`: mete un defecto a propósito y exige que el script se dé cuenta. Restaura siempre en el `finally` | al cerrar sesión |
@@ -522,11 +523,11 @@ ARCH-02 (componentes sin Services), ARCH-03 (spec compañero), ARCH-04 (OnPush).
                 /review → code-judge juzga el DISEÑO contra la rúbrica.
                 /verify → Playwright MCP confirma que renderiza de verdad, no que compila.
 
-5 · SINCRONIZAR index-syncer reconcilia indices/*.md con el código real.
+5 · SINCRONIZAR sync-check corre el auto-indexer al cerrar; index-syncer escribe lo que
+                el AST no deduce (LAYOUTS, ANTI-PATTERNS).
                 ⛔ spec-diff-check bloquea el `git commit` si hay componentes o facades
                    nuevos sin registrar en su índice.
-                Stop hooks: pendientes del spec · lo escrito sin declarar · índices atrasados
-                · "¿aprendiste algo?"
+                Stop hooks: pendientes del spec · lo escrito sin declarar · "¿aprendiste algo?"
 ```
 
 ## El bucle de mejora del propio harness

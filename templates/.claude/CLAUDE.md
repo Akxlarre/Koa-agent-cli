@@ -20,7 +20,7 @@ Este proyecto tiene guardrails automáticos que se ejecutan sin intervención hu
 - **Spec Reflection** — Al terminar de responder, se revisa el "Criterio de done" del task-spec activo y se te devuelven los puntos sin cerrar. Y lo que escribiste sin declararlo en `## Artefactos afectados`: o nadie lo pidió y se revierte, o se declara y se le avisa al humano.
 - **Commit Guard** — Un commit no puede cambiar las aserciones de un test existente junto con el código que lo pone en verde (`COMMIT-01`), ni llevar más de 400 líneas de código de producto (`COMMIT-02`). El test en rojo se commitea solo; lo que no entra en un `/review` se parte por slice.
 - **Harness Gate** — Cada edición a `.claude/rules/`, `context/learnings.md`, `indices/ANTI-PATTERNS.md`, `CLAUDE.md` o `scripts/*.js` se valida contra el Generalization Gate: bloquea lecciones que citan un track ID sin criterio de aplicabilidad, snippets de despacho por keyword-matching, código ejecutable colado en un archivo de guía, o consejos sin mecanismo colados en un script. Y en `.claude/agents/`, `.claude/skills/` y `.claude/commands/` bloquea tocar el **frontmatter que reparte permisos** (`tools:`, `hooks:`, `model:`): el texto de esos archivos es tuyo, esas claves las cambia el humano (`GATE-C1`). La prosa de este archivo no es decorativa — que `code-judge` no tenga `Bash` es la razón por la que «el juez no arregla nada» es un hecho y no una promesa. Y bloquea escribir **dentro** de una región `AUTO-GENERATED` (`GATE-D1`): eso no falla en el momento, desaparece en la próxima corrida del generador. Lo que quieras conservar va **fuera** de los marcadores, que es el lugar que existe para eso.
-- **Sync Check** — Al terminar de responder, se verifica si los índices necesitan actualización.
+- **Sync Check** — Al terminar de responder, si escribiste código corre `npm run indices:sync` por ti. Los 13 índices que salen del código no son tarea tuya.
 - **Context Guardian** — Al terminar de responder, pregunta si algo de esta sesión merece quedar en `context/learnings.md` (avisa si lleva más de 14 días sin crecer). La frescura del brief se audita al **arrancar**, no al cerrar.
 - **Spec Gate (SDD)** — Si el proyecto tiene carpeta `specs/`, no puedes tocar código de producto sin una spec activa con su plan, con una sola historia y con sus tareas cortadas por slice. Sin `specs/`, no bloquea nada.
 - **Prettier** — Cada archivo editado se formatea automáticamente.
@@ -45,7 +45,7 @@ Detalle completo: @docs/HOOKS-SYSTEM.md
 2. **PLANIFICAR** — `/plan` genera el task-spec. Su formato **lo valida un hook**, no tu buena voluntad: si falta una sección obligatoria, no terminas. Marca las casillas `[x]` a medida que avanzas: Spec Reflection, Prompt Context y Compact Recovery dependen de eso.
 3. **EJECUTAR** — Un slice a la vez: la porción más chica que se puede **usar**, cruzando las capas que necesite. Test en rojo commiteado solo, lo mínimo para el verde, usarlo, commit. Nunca "primero toda la BD, después la UI". Reutiliza siempre lo existente primero. Los hooks validarán cada escritura en tiempo real.
 4. **VALIDAR** — `arch-auditor` corre el linter y el build y te devuelve solo las violaciones. Después `/review` juzga el diseño contra la rúbrica, que es lo que los hooks de regex no pueden ver.
-5. **SINCRONIZAR** — `index-syncer` reconcilia `indices/*.md` con el código real: corre `npm run indices:sync` (el AST manda sobre los 13 índices auto-generables) y completa a mano solo lo que ese script no puede deducir. Es el **único** que escribe en `indices/`. El Stop hook te lo recordará si lo olvidas.
+5. **SINCRONIZAR** — Los 13 índices que salen del código los sincroniza Sync Check. Quedan los dos que el AST no puede deducir: si cambiaste un layout (`LAYOUTS.md`) o descubriste un anti-patrón (`ANTI-PATTERNS.md`), delega en `index-syncer`, el **único** que escribe a mano en `indices/`. Antes de commitear un componente o facade nuevo corre `npm run indices:sync`: el commit exige que ya figure.
 
 ## Skills disponibles
 
@@ -55,7 +55,7 @@ Detalle completo: @docs/HOOKS-SYSTEM.md
 | `/review` | Antes de commitear algo no trivial. Juzga el diseño contra la rúbrica del proyecto — lo que los guardrails de regex no alcanzan. |
 | `/angular-component` | Crear o refactorizar un componente Angular |
 | `/angular-signals` | Implementar estado reactivo con Signals |
-| `/sync-indices` | Sincronizar índices al cerrar sesión. Es la **puerta**: delega en `index-syncer` y no edita nada (`DUP-003`) |
+| `/sync-indices` | Completar los índices que el AST no deduce. Es la **puerta**: delega en `index-syncer` y no edita nada (`DUP-003`) |
 | `/harness-feedback` | Reportar fricción con el harness (hooks/rules/skills) al cerrar sesión — distinto de sync-indices |
 | `sdd` | Ciclo Spec-Driven Development por historias y slices. Comandos: `/backlog`, `/spec-new`, `/spec-activate`, `/spec-plan`, `/spec-tasks`, `/spec-verify`, `/fix-new`, `/fix-close`, `/hotfix`, `/hotfix-close`, `/assign-new`, `/assign-list`, `/assign-claim` (los `/assign-*` requieren `specs/AUTHORS.md`) |
 | `verify` | Verificar visualmente en el navegador (Playwright MCP) que un cambio funciona de verdad — no solo que compila |
@@ -76,7 +76,7 @@ llenar tu contexto principal de output que solo necesitas una vez.
 |---|---|---|
 | `discovery-scout` | Qué ya existe que puedas reutilizar (paso DESCUBRIR) | rápido |
 | `arch-auditor` | `lint:arch` + `tsc` comprimidos a violaciones accionables | rápido |
-| `index-syncer` | Reconciliar `indices/*.md` con el código real | rápido |
+| `index-syncer` | Escribir a mano lo que el AST no deduce: `LAYOUTS.md`, `ANTI-PATTERNS.md` | rápido |
 | `supabase-schema` | Esquema real de la BD a partir de las migraciones | rápido |
 | `code-judge` | Veredicto de diseño contra la rúbrica (lo invoca `/review`) | razonador |
 | `security-judge` | Escalada de privilegios, RLS evadible y fuga de datos (lo invoca `/review` en diffs de BD/auth) | razonador |
@@ -93,7 +93,7 @@ evaluador que razona igual que el generador no detecta los errores del generador
 | Vas a escribir un Repository, una query o una migración | `supabase-schema` — el esquema real sale de las migraciones, no de tu memoria |
 | Vas a commitear algo no trivial | `/review` → `code-judge` — juzga el diseño, que es lo que el regex no ve |
 | Tocaste `supabase/migrations/`, auth o guards | `/review` → **+ `security-judge`** — los checks `SEC-RLS` ven la policy ausente; este ve la presente y equivocada |
-| Cerraste la tarea y tocaste `src/app/` | `index-syncer` — reconcilia `indices/` con el código real |
+| Cambiaste un layout o descubriste un anti-patrón | `index-syncer` — los demás índices se sincronizan solos |
 
 ### Cuándo NO delegar
 

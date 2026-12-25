@@ -165,14 +165,14 @@ runs.
 | `spec-diff-check` | Before `git commit` | Blocks the commit if new components or facades aren't registered in the indexes |
 | `commit-guard` | Before `git commit` | Blocks a commit that changes an existing test's assertions alongside the code that turns it green, or that carries more than 400 lines of product code — too big to review |
 | `discovery-tracker` | After any file read | Tracks when indexes are read; unlocks the Discovery Gate |
-| `write-tracker` | After writes | Records modified files for the Sync Check |
+| `write-tracker` | After writes | Records modified files, so `sync-check`, `spec-diff-check` and `spec-reflection` know what the session wrote |
 | `post-edit` | After writes | Runs Prettier automatically |
 | `failure-tracker` | On tool failure | Logs errors to `LESSONS_LEARNED.md` with dedup and rotation |
 | `compact-recovery` | On context compaction | Re-injects the indexes the agent had already read, so it doesn't lose memory mid-session |
 | `subagent-cleanup` | On subagent stop | Clears the temp files a subagent leaves behind |
 | `hotfix-autoclose` | On session end | Safety net: closes a hotfix left open |
 | `spec-reflection` | On agent stop | Returns the task-spec's done criteria that are still open, and anything written that the spec never declared |
-| `sync-check` | On agent stop | Compares file timestamps vs. indexes; reminds the agent to update its memory |
+| `sync-check` | On agent stop | Runs the AST auto-indexer if the session wrote code since the last sync — the agent isn't asked to do it |
 | `context-guardian` | On agent stop | "Did you learn anything today?" when `learnings.md` has been still for over 14 days |
 
 Every hook ships with its own contract tests (`npm run claude:test-hooks`). The harness is
@@ -279,10 +279,10 @@ every artifact whose *structure* matters.
 The indexes in `indices/` are the agent's long-term memory: what exists, where it lives, and
 which mistakes were already made once. Two mechanisms keep them honest:
 
-- **Enforcement** — `spec-diff-check` refuses to commit unregistered components and facades,
-  and `sync-check` flags stale indexes at the end of every session.
-- **Automation** — `npm run indices:sync` regenerates the AST-derived sections (incremental,
-  cached by mtime), so the baseline never depends on agent goodwill.
+- **Automation** — when the agent stops, `sync-check` runs `npm run indices:sync`, which
+  regenerates the 13 AST-derived indexes (incremental, cached by mtime). The baseline never
+  depends on agent goodwill.
+- **Enforcement** — `spec-diff-check` refuses to commit unregistered components and facades.
 
 ### Subagents — what the guard can't see
 
@@ -300,7 +300,7 @@ a summary instead of dumping files into the main conversation:
 |---|---|---|
 | `discovery-scout` | What to reuse / what to create / what to avoid | fast |
 | `arch-auditor` | `lint:arch` + `tsc` compressed to actionable violations | fast |
-| `index-syncer` | Reconciles `indices/*.md` against the real code | fast |
+| `index-syncer` | Writes the two indexes the AST can't infer: `LAYOUTS.md`, `ANTI-PATTERNS.md` | fast |
 | `supabase-schema` | Real tables, FKs and RLS policies from the migrations | fast |
 | `code-judge` | Per-criterion verdict against the project's rubric | reasoning |
 | `security-judge` | Privilege escalation, bypassable RLS, data leakage — the failure that passes the deterministic checks | reasoning |

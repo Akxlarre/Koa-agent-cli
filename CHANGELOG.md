@@ -248,6 +248,12 @@ métodos (`HUE-036`).
   generadas usaban `text-muted`, `text-primary` y `text-secondary`, que no generan CSS, y el
   mensaje que recibe el agente cuando pone un color a mano le sugería esas mismas. Ahora dicen
   `text-text-*`, y un test lo verifica.
+- **El listado de `generate feature` no compilaba, y sus tests fallaban.** Usaba
+  `<skeleton-block>`, que no existe, y pasaba `ariaHidden="true"` —texto— a un input booleano:
+  `ng build` fallaba en un proyecto recién creado. El spec del repository, en los tres tipos,
+  sustituía un provider con el TestBed ya instanciado, así que «corre los tests base» daba rojo.
+  Y `appBentoGridLayout` y `pInputText` se usaban sin importarlos, que Angular ignora en
+  silencio. Un test contrasta ahora las plantillas con los componentes del boilerplate.
 - **Los íconos se registran en `LucideAngularModule.pick()`.** Reglas, skills y comentarios
   mandaban a `provideIcons()`, que `lucide-angular` no tiene. Y las etiquetas de KPI usan
   `.micro-label`: `.kpi-label` es un alias deprecado.
@@ -321,6 +327,9 @@ métodos (`HUE-036`).
     `qa-guardrails.allowlist.json`. La primera corrida va a marcar cada página que todavía no es
     de pantalla completa: convertila, o declarala en `appLike.exceptions` con su motivo.
 17. Si usás NgRx Signal Store, copiá `scripts/indices-sync.js` para que `STORES.md` se llene.
+18. Si ya creaste features con `generate feature`: en `*.repository.spec.ts`, el tercer test llama
+    a `overrideProvider` después de inyectar y falla; usá el mock del `beforeEach`. En los listados,
+    cambiá `<skeleton-block>` por `<app-skeleton-block>` y quitale `ariaHidden="true"` a `<app-icon>`.
 
 ---
 

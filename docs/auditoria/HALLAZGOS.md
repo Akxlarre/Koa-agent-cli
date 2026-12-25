@@ -151,6 +151,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-033` | **S2** | `ejecución` | El trinquete de `CAR-003` estuvo **en rojo desde el commit siguiente al que lo fijó**, y no me enteré: la suite de `scripts/lib/` no entraba en la verificación de cada tanda. El mecanismo funcionó; el que no corría era yo | resuelto · el presupuesto vuelve a estar bajo el tope sin subirlo, y las cuatro suites entran en la verificación |
 | `HUE-035` | **S2** | `H-16` | Tras un refactor, `sync-check` frena el cierre con exit 2 y nada lo apaga: correr el script que pide no mueve la fecha de un índice que no cambió | resuelto · el hook corre el auto-indexer él mismo y compara contra la fecha de su caché, no la de los índices |
 | `HUE-036` | S2 | `S-03` | `STORES.md` figura entre los 13 auto-generados y ningún script lo escribe; con `GATE-D1`, tampoco puede escribirlo el agente | resuelto · `indices-sync.js` lo genera desde `core/state/`, y un test exige generador para todo índice con marcadores |
+| `HUE-037` | **S1** | `G-08` | El listado que escribe `generate feature` no compila, y el spec del repository falla en los tres tipos | resuelto · un test contrasta las plantillas con los componentes, inputs y directivas del boilerplate |
 
 ---
 
@@ -3492,5 +3493,29 @@ pasaba en verde.
 
 **Qué se hizo:** el script lee `core/state/**/*.store.ts` y lista estado, computed y métodos de
 cada `signalStore()`. Y `contracts.test.js` exige que todo índice con marcadores tenga generador.
+
+**Estado:** resuelto
+
+## HUE-037 · El andamio que nadie compiló
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `G-08` (`feature-templates.js`) · **Contexto:** A (generador)
+
+`generate feature productos`, conectado a las rutas de un proyecto recién creado, no pasaba
+`ng build`: `<skeleton-block>` no es un selector (es `app-skeleton-block`) y `ariaHidden="true"`
+le da un texto a un `input<boolean>`. Con `--type detail` y `--type form` el build pasaba, pero
+el paso 5 que el propio CLI imprime —«corre los tests base»— daba rojo en los tres:
+`TestBed.overrideProvider` después de `inject` lanza.
+
+Dos fallos más no rompían nada, y por eso son peores: `appBentoGridLayout` y `pInputText` se
+usaban sin importar la directiva. Angular los trata como atributos sueltos y el efecto no
+aparece.
+
+`HUE-021` ya corría `architect.js` sobre una feature generada y daba 0 errores. El linter mira
+patrones, no si el código compila.
+
+**Qué se hizo:** se corrigieron las plantillas, comprobadas con `ng build` y `vitest` (440
+tests) sobre un scaffold completo. Compilar en cada corrida exige el `npm install` de un
+proyecto entero, así que `test/plantillas-feature.test.mjs` contrasta lo generado con el código
+del boilerplate: selector, import, nombre y tipo de cada input.
 
 **Estado:** resuelto

@@ -186,7 +186,7 @@ const RULES = {
     'ARCH-35': {
         name: 'Antigravity mirror out of sync with .claude/',
         doc: 'docs/HOOKS-SYSTEM.md',
-        fix: 'Corre `npm run agents:sync`: .agents/rules y .agents/skills son copias de .claude/, no una segunda fuente. Un huérfano (solo en .agents/) se borra o se agrega en .claude/ a mano.',
+        fix: 'Corre `npm run agents:sync`: .agents/rules y .agents/skills se generan desde .claude/, no son una segunda fuente. Un huérfano (solo en .agents/) se borra o se agrega en .claude/ a mano.',
     },
     'ARCH-36': {
         name: 'Credential written in a versioned file',
@@ -1075,10 +1075,11 @@ checkClassDiscipline();
 // sigue rota para ese agente, y nada más lo delata. Sin .agents/ no hay nada que mirar.
 if (fs.existsSync(path.join(process.cwd(), '.agents'))) {
     try {
-        for (const { source, mirror } of AGENT_MIRRORS) {
+        for (const { source, mirror, transform } of AGENT_MIRRORS) {
             const { missing, stale, orphan } = diffMirror(
                 readTree(path.join(process.cwd(), source)),
                 readTree(path.join(process.cwd(), mirror)),
+                transform,
             );
             for (const rel of missing) reportError('ARCH-35', path.join(mirror, rel), `Falta la copia de ${source}/${rel}.`);
             for (const rel of stale) reportError('ARCH-35', path.join(mirror, rel), `Desfasado respecto de ${source}/${rel}.`);

@@ -470,8 +470,9 @@ consumer app keeps normal page scroll.
 **Antigravity is the exception: it gets the hooks.** `--with-antigravity` (or the prompt) installs
 `.agents/`, whose bridge translates Antigravity's tool calls and runs the hooks that
 `.claude/settings.json` declares — the same list, not a copy, so a hook you add there reaches
-both. Its rules and skills are a mirror of `.claude/`, checked by `npm run lint:arch` (ARCH-35)
-and repaired by `npm run agents:sync`. What Antigravity has no channel for — extra context from
+both. Its rules and skills are generated from `.claude/`, checked by `npm run lint:arch` (ARCH-35)
+and repaired by `npm run agents:sync`. Rules get the frontmatter Antigravity needs: three load in
+every conversation, the rest arrive as a description the agent opens on demand. What Antigravity has no channel for — extra context from
 a hook that allows, session-start injection — is dropped, and `docs/HOOKS-SYSTEM.md` lists it.
 
 Each adapter says so on its first line. Those editors don't run hooks, so **there the rules are

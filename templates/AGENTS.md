@@ -252,8 +252,8 @@ When running Claude Code, `.claude/CLAUDE.md` extends this file with:
 - **Approval Gate** on irreversible database operations
 - **Skills** (`/angular-component`, `/angular-signals`, `/sync-indices`, `/plan`, `/review`)
 - **Subagents** (`discovery-scout`, `arch-auditor`, `index-syncer`, `supabase-schema`, `code-judge`)
-- **Automatic index sync** reminders on session end
+- **Automatic index sync** when a response ends
 - **Spec Reflection** that checks the task-spec's done criteria before closing out
 - **Context Guardian** that monitors staleness of `context/` files
 
-If you are not using Claude Code, enforce these rules manually — no automation backs you up.
+Antigravity runs the same hooks through `.agents/hooks.json`, if the project was generated with it. In any other tool, enforce these rules manually — no automation backs you up.

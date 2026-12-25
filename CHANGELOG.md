@@ -154,9 +154,14 @@ un hook que bloquea sigue bloqueando. `additionalContext`, `SessionStart` y `Use
 no tienen dónde llegar en Antigravity y no se puentean (el Discovery Gate se levanta igual,
 leyendo un índice).
 
-Las reglas y skills de Antigravity son una copia de `.claude/`. **ARCH-35** (`lint:arch`) marca
-la copia que falta, la que quedó vieja y la que sobra; `npm run agents:sync` copia lo que falta
-y lo viejo, y deja los huérfanos para que alguien decida. Sin `.agents/`, la regla no mira nada.
+Las reglas y skills de Antigravity se generan desde `.claude/`. **ARCH-35** (`lint:arch`) marca
+la que falta, la que quedó vieja y la que sobra; `npm run agents:sync` escribe lo que falta y lo
+viejo, y deja los huérfanos para que alguien decida. Sin `.agents/`, la regla no mira nada.
+
+Las reglas no se copian byte a byte: Antigravity descarta en silencio la que no trae `trigger:`
+y no entiende `paths:`, así que una copia lo dejaba sin ninguna. `architecture`,
+`ai-readability` y `dates` van como `always_on`; las demás, como `model_decision` con una
+descripción que dice cuándo abrirlas. `.claude/rules/` no cambia.
 
 ### Guardrails de QA: lo que vive fuera de `src/app`
 
@@ -291,8 +296,8 @@ métodos (`HUE-036`).
     `core/utils/password-policy.utils.ts` también son nuevos. Si los adoptás, alineá la
     política de contraseñas de Supabase (local y hospedado) con `PASSWORD_MIN_LENGTH`.
 14. Para Antigravity en un proyecto existente: copiá `templates/adapters/antigravity/` a
-    `.agents/`, `scripts/lib/agents-mirror.js`, `scripts/check-agents-mirror.mjs` y el bloque
-    ARCH-35 de `scripts/architect.js`, sumá `"agents:sync": "node scripts/check-agents-mirror.mjs --fix"`
+    `.agents/`, `scripts/lib/{agents-mirror,rules-budget}.js`, `scripts/check-agents-mirror.mjs` y
+    el bloque ARCH-35 de `scripts/architect.js`, sumá `"agents:sync": "node scripts/check-agents-mirror.mjs --fix"`
     a `package.json` y corré `npm run agents:sync`.
 15. Para los guardrails de QA, copiá de `scripts/lib/` los módulos `versioned-credentials`,
     `test-discipline`, `pattern-guards`, `shared-roles` y `harness-scope`, los dos allowlists

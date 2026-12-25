@@ -365,7 +365,7 @@ export const appConfig: ApplicationConfig = {
     // agente sigue trabajando con la versión rota y ningún otro chequeo lo nota.
     archivos: [
       { ruta: '.claude/rules/fixture.md', contenido: `# Regla\n\nVersión corregida.\n` },
-      { ruta: '.agents/rules/fixture.md', contenido: `# Regla\n\nVersión vieja.\n` },
+      { ruta: '.agents/rules/fixture.md', contenido: `---\ntrigger: always_on\n---\n\n# Regla\n\nVersión vieja.\n` },
     ],
   },
 

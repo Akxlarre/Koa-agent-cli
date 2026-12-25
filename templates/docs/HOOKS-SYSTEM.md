@@ -440,7 +440,7 @@ tolerancia cero.
 
 | Regla | Qué detecta |
 |---|---|
-| ARCH-35 | `.agents/rules` o `.agents/skills` (el adaptador de Antigravity) desfasado respecto de `.claude/rules` / `.claude/skills`: falta una copia, quedó vieja o sobra un huérfano. Antigravity lee **su copia**, así que una regla corregida en `.claude/` y no copiada sigue rota para ese agente. `npm run agents:sync` copia lo que falta y lo viejo; los huérfanos se resuelven a mano. Sin `.agents/`, no mira nada. Ver [Antigravity](#antigravity-agents) |
+| ARCH-35 | `.agents/rules` o `.agents/skills` (el adaptador de Antigravity) desfasado respecto de `.claude/rules` / `.claude/skills`: falta un archivo, quedó viejo o sobra un huérfano. Antigravity lee **su versión**, así que una regla corregida en `.claude/` y no sincronizada sigue rota para ese agente. `npm run agents:sync` escribe lo que falta y lo viejo; los huérfanos se resuelven a mano. Sin `.agents/`, no mira nada. Ver [Antigravity](#antigravity-agents) |
 
 **Fuera de `src/app` y en los catálogos (QA):**
 
@@ -533,7 +533,22 @@ Si el proyecto se generó con la opción Antigravity, `.agents/` trae tres cosas
   `edit_file`, `read_file`, `run_command`) al de Claude Code y corre **los mismos hooks que
   declara `.claude/settings.json`**. No tiene una lista propia: agregar un hook en
   `settings.json` lo activa también para Antigravity, y no hay segunda fuente que se desfase.
-- `rules/` y `skills/` — copias de `.claude/`, vigiladas por ARCH-35.
+- `rules/` y `skills/` — se generan desde `.claude/`, y ARCH-35 vigila que sigan al día. Las
+  skills se copian tal cual. Las reglas llevan otro frontmatter, porque Antigravity descarta sin
+  avisar la que no trae `trigger:` y no entiende `paths:`:
+
+  | En `.claude/rules/` | En `.agents/rules/` | Cómo llega al agente |
+  |---|---|---|
+  | `architecture`, `ai-readability`, `dates` | `trigger: always_on` | Entera, en cada conversación |
+  | Las demás, con `paths:` | `trigger: model_decision` + `description` | La descripción siempre; la regla, cuando el agente la abre |
+  | Una tuya sin `paths:` | `trigger: always_on` | Entera |
+  | Una tuya con su propio `trigger:` | Igual | Como diga su `trigger:` |
+
+  Las `always_on` comparten unos 20.000 tokens con `AGENTS.md`, `GEMINI.md` y tus reglas
+  globales. Cuando no entran, Antigravity saca las más grandes sin avisar: por eso son tres
+  (`ALWAYS_ON` en `scripts/lib/agents-mirror.js`). A una regla nueva y larga, ponle `paths:`.
+
+Edita siempre en `.claude/` y corre `npm run agents:sync`.
 
 Lo que el puente **no** cubre, porque Antigravity no tiene dónde recibirlo: el
 `additionalContext` de un hook que deja pasar (los recordatorios del plan) se descarta, los

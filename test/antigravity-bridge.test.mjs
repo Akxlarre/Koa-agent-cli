@@ -201,6 +201,41 @@ describe('scaffold con Antigravity (AC6)', () => {
     assert.ok(fs.existsSync(path.join(destino, '.agents', 'skills', 'sdd', 'SKILL.md')));
   });
 
+  describe('las reglas llegan como Antigravity las entiende (issue #11)', () => {
+    // La que no trae un `trigger:` válido se descarta sin aviso: la copia byte a byte de
+    // `.claude/rules/` dejaba al agente sin ninguna, con ARCH-35 en verde.
+    let reglas;
+    let siempre;
+    before(() => {
+      const dir = path.join(destino, '.agents', 'rules');
+      reglas = fs.readdirSync(dir).map((nombre) => {
+        const texto = fs.readFileSync(path.join(dir, nombre), 'utf8');
+        return { nombre, texto, trigger: /^---\ntrigger: (\w+)\n/.exec(texto)?.[1] };
+      });
+      siempre = reglas.filter((r) => r.trigger === 'always_on');
+    });
+
+    test('están todas, y todas con un trigger que funciona', () => {
+      assert.equal(reglas.length, fs.readdirSync(path.join(destino, '.claude', 'rules')).length);
+      const sinCargar = reglas.filter((r) => !['always_on', 'model_decision'].includes(r.trigger));
+      assert.deepEqual(sinCargar.map((r) => r.nombre), []);
+    });
+
+    test('siempre cargadas van solo las que valen para cualquier cambio', () => {
+      assert.deepEqual(siempre.map((r) => r.nombre), ['ai-readability.md', 'architecture.md', 'dates.md']);
+    });
+
+    test('lo que se carga siempre ocupa a lo sumo la mitad del presupuesto', () => {
+      // Son ~20.000 tokens a compartir con las reglas globales de la persona y su GEMINI.md, y
+      // si no entra Antigravity saca las reglas más grandes sin avisar. Tres caracteres por
+      // token es una cuenta conservadora para texto en español.
+      const descripciones = reglas.map((r) => /^description: .*$/m.exec(r.texto.split('\n---\n')[0])?.[0] ?? '');
+      const agentsMd = fs.readFileSync(path.join(destino, 'AGENTS.md'), 'utf8');
+      const chars = [agentsMd, ...siempre.map((r) => r.texto), ...descripciones].join('').length;
+      assert.ok(chars / 3 <= 10_000, `~${Math.round(chars / 3)} tokens`);
+    });
+  });
+
   test('una regla cambiada en .claude/ se detecta y agents:sync la repara', () => {
     const runner = path.join(RAIZ, 'templates', 'boilerplate', 'scripts', 'check-agents-mirror.mjs');
     fs.appendFileSync(path.join(destino, '.claude', 'rules', 'architecture.md'), '\nCambio.\n');

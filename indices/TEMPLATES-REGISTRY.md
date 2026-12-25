@@ -50,7 +50,7 @@
 | `windsurf/rules/project.md` | `.windsurf/rules/project.md` | `--with-windsurf` | Reglas condensadas en un archivo único (respeta límite 6k chars de Windsurf). |
 | `antigravity/hooks.json` | `.agents/hooks.json` | `--with-antigravity` | Enchufa `PreToolUse` / `PostToolUse` / `Stop` de Antigravity al puente. Comandos relativos a `.agents/`. |
 | `antigravity/scripts/antigravity-bridge.cjs` | `.agents/scripts/antigravity-bridge.cjs` | `--with-antigravity` | Traduce el payload de Antigravity al de Claude Code y corre **los hooks que declara `.claude/settings.json`** — sin lista propia, no hay segunda fuente. Falla abierto si el puente mismo se rompe. Tests: `test/antigravity-bridge.test.mjs`. |
-| *(espejo, no vive en adapters/)* | `.agents/rules/`, `.agents/skills/` | `--with-antigravity` | Copias de `.claude/rules` y `.claude/skills` hechas al scaffoldear. ARCH-35 las vigila; `npm run agents:sync` las repara. |
+| *(espejo, no vive en adapters/)* | `.agents/rules/`, `.agents/skills/` | `--with-antigravity` | Se generan desde `.claude/` al scaffoldear. Las skills se copian; las reglas llevan `trigger:` en vez de `paths:` (`toAntigravityRule` en `scripts/lib/agents-mirror.js`), porque Antigravity descarta la que no lo trae. ARCH-35 las vigila; `npm run agents:sync` las repara. |
 
 ## Boilerplate Angular (solo Full Scaffold)
 

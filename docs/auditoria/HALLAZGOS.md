@@ -152,6 +152,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-035` | **S2** | `H-16` | Tras un refactor, `sync-check` frena el cierre con exit 2 y nada lo apaga: correr el script que pide no mueve la fecha de un índice que no cambió | resuelto · el hook corre el auto-indexer él mismo y compara contra la fecha de su caché, no la de los índices |
 | `HUE-036` | S2 | `S-03` | `STORES.md` figura entre los 13 auto-generados y ningún script lo escribe; con `GATE-D1`, tampoco puede escribirlo el agente | resuelto · `indices-sync.js` lo genera desde `core/state/`, y un test exige generador para todo índice con marcadores |
 | `HUE-037` | **S1** | `G-08` | El listado que escribe `generate feature` no compila, y el spec del repository falla en los tres tipos | resuelto · un test contrasta las plantillas con los componentes, inputs y directivas del boilerplate |
+| `HUE-038` | S2 | `ejecución` | `test:integracion` no está en el CI y tenía un rojo viejo (esperaba 28 reglas; son 44) y un verde falso (la suite de guardrails salía en 0 sin correr) | resuelto · el conteo sale de los fixtures y se exige que hayan corrido tests |
 
 ---
 
@@ -3517,5 +3518,24 @@ patrones, no si el código compila.
 tests) sobre un scaffold completo. Compilar en cada corrida exige el `npm install` de un
 proyecto entero, así que `test/plantillas-feature.test.mjs` contrasta lo generado con el código
 del boilerplate: selector, import, nombre y tipo de cada input.
+
+**Estado:** resuelto
+
+## HUE-038 · Una suite fuera del CI, con un rojo viejo y un verde falso
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `ejecución` · **Contexto:** A (generador)
+
+`npm run test:integracion` tarda y pide red, así que quedó fuera del CI. Al correrla:
+
+1. Esperaba `28 regla(s) provocadas` y son 44: fallaba con las 44 disparando.
+2. «La suite de guardrails corre en el proyecto generado» pasaba en 56 ms. Un `node --test`
+   lanzado desde otro hereda `NODE_TEST_CONTEXT`, se saltea todos los archivos y sale en 0.
+   Corrido a mano, el mismo comando falla: Node 22 no acepta una carpeta.
+3. `npm install typescript` dentro del proyecto resuelve todo su `package.json`, no un paquete,
+   y npm 10.9 moría ahí con `Cannot read properties of null (reading 'edgesOut')`.
+
+**Qué se hizo:** el conteo sale de los `FIXTURES` del repo; la suite corre con
+`npm run lint:arch:test`, sin esa variable, y el test exige que hayan corrido más de 100; y
+`typescript` se instala en una carpeta aparte y se copia.
 
 **Estado:** resuelto

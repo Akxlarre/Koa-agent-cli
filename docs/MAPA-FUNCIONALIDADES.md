@@ -371,8 +371,8 @@ ninguno; 🟡 lógica de componente, facade o servicio corre `code-judge`; 🔴 
 seguridad no lo compensa un `APROBADO` de arquitectura: que las capas estén bien no hace
 segura una policy abierta. Un diff 🔴 corre los dos aunque toque un solo archivo.
 
-**Y a los jueces se los mide.** `.claude/evals/` trae 9 fixtures con la verdad de campo en
-su frontmatter —5 vulnerables, 4 controles limpios— y la skill `/eval-jueces` reporta recall,
+**Y a los jueces se los mide.** `.claude/evals/` trae 10 fixtures con la verdad de campo en
+su frontmatter —6 vulnerables, 4 controles limpios— y la skill `/eval-jueces` reporta recall,
 falsos positivos y precisión de criterio. Es la mitad de `HUE-023` que sí se puede mecanizar:
 la calidad de un resumen no es verificable, pero **si el juez detecta lo que su rúbrica
 promete** sí lo es. Corre después de tocar el prompt de un juez, antes de confiar en él.
@@ -426,7 +426,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 | `contracts-doc.js` | Genera `docs/CONTRATOS.md` desde `hooks/lib/contracts.js`. Con `--check` falla si quedó viejo | `npm run contracts:doc` |
 
 > **El namespace de códigos está repartido en dos superficies.** Medido: el linter emite
-> **55** códigos sobre el AST (`ARCH-01…11`, `15…19`, `21…26`, `32`…`54`, más `A11Y-03`, `ICON-01`,
+> **56** códigos sobre el AST (`ARCH-01…11`, `15…19`, `21…26`, `32`…`55`, más `A11Y-03`, `ICON-01`,
 > `NAV-01` y `SEC-RLS-01…07`); `pre-write-guard.js` emite **23** por regex en cada
 > escritura (`ARCH-12`, `ARCH-13`, `ARCH-27`, `ARCH-28`, `A11Y-01/02`, `LLM-01/02`,
 > `SEC-ENV-01`, `SQL-01`, y los que comparte con el linter). `lib/guard-rules.js` es el
@@ -439,7 +439,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 > `provocar-reglas.mjs` y `smoke-scripts.mjs` son la respuesta a
 > `docs/CHEQUEOS-QUE-NO-CHEQUEAN.md`: el problema de los chequeos verdes que nunca
 > podrían haber salido rojos. `ARCH-24` y `ARCH-26` estuvieron muertas hasta que esto existió.
-> Hoy la provocación cubre **55 de 55** reglas y el baseline quedó vacío.
+> Hoy la provocación cubre **56 de 56** reglas y el baseline quedó vacío.
 
 ### Las cuatro suites, y por qué son cuatro
 

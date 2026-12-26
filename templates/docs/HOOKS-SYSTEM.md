@@ -390,7 +390,7 @@ alojado: informa el comando exacto y espera. `supabase start`, `migration new`, 
 
 ## Linter Arquitectónico Completo (`architect.js` v2.0)
 
-El linter AST se ejecuta con `npm run lint:arch` y valida **55 reglas**.
+El linter AST se ejecuta con `npm run lint:arch` y valida **56 reglas**.
 
 Analiza los `.ts`, los `.scss` y **los templates `template:` inline**, no solo los
 `.html`: el boilerplate no tiene un solo archivo `.html`, así que sin eso las reglas
@@ -464,7 +464,7 @@ tolerancia cero.
 
 <a id="arch-36"></a><a id="arch-37"></a><a id="arch-38"></a><a id="arch-39"></a><a id="arch-40"></a><a id="arch-41"></a>
 <a id="arch-42"></a><a id="arch-43"></a><a id="arch-44"></a><a id="arch-45"></a><a id="arch-46"></a><a id="arch-47"></a>
-<a id="arch-48"></a><a id="arch-49"></a><a id="arch-54"></a>
+<a id="arch-48"></a><a id="arch-49"></a><a id="arch-54"></a><a id="arch-55"></a>
 
 | Regla | Qué detecta | Cómo se controla |
 |---|---|---|
@@ -482,6 +482,7 @@ tolerancia cero.
 | ARCH-48 | Código que se salta el sanitizador de Angular: `bypassSecurityTrust*`, `el.innerHTML = …`, `insertAdjacentHTML`, `document.write`. Lo que guardó una persona correría como código en la sesión de otra. `srcdoc` en un `<iframe sandbox>` sin `allow-scripts` pasa | Excepción con motivo en `sanitizer.exempt` (el pipe `safe` ya viene declarado); una excepción vencida también falla |
 | ARCH-49 | Código que escucha cambios de una tabla (`postgres_changes`) que ninguna migración agrega a la publicación `supabase_realtime`. No avisa: el canal queda `SUBSCRIBED` y no llega nada, tampoco de las otras tablas de ese canal | Siempre. Si se publicó a mano en el panel, se escribe igual en una migración que se pueda repetir: sin eso, en una base nueva no funciona |
 | ARCH-54 | Código de `supabase/functions/` que lee lo que dice un token (`atob(token.split('.')[1])`, `decodeJwt`) sin verificar su firma. Cualquiera arma uno con `role: 'service_role'`. Que `verify_jwt` ya lo haya mirado no alcanza: Supabase pide apagarlo en una función que se llama con la clave secreta | Excepción con motivo en `edgeFunctions.unverifiedToken`; una excepción vencida también falla |
+| ARCH-55 | Edge function que, con la clave de servicio, usa como ruta de Storage un dato del pedido sin validarlo entero (también el nombre de un archivo subido). `mia/../de-otra/foto` pasa un `startsWith('mia/')` y llega como `de-otra/foto`: se firma, o se pisa, el archivo de otra persona. No sigue el dato si pasa a otra función: eso lo mira `security-judge` | Excepción con motivo en `edgeFunctions.requestPaths`; una excepción vencida también falla |
 | ARCH-46 | `docs/HARNESS-SCOPE.md` no clasifica una regla, antipatrón o skill, clasifica uno que ya no existe, o usa un alcance inventado | Siempre que el archivo exista |
 
 Las excepciones viven en `scripts/lib/qa-guardrails.allowlist.json`, cada una con su motivo.

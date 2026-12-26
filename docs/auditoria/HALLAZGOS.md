@@ -191,6 +191,8 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `INC-031` | S3 | `S-01` (linter) | `ARCH-38` marcaba como desprotegida la función escrita con el paquete oficial de Supabase | resuelto · reconoce `withSupabase` y sus modos |
 | `DEC-013` | S2 | `S-01` (linter) | Leer lo que dice un token sin verificar su firma parece una comprobación y no lo es | resuelto · `ARCH-54` |
 | `INC-032` | S3 | `L-04` | Las guías para otros editores contaban 28 reglas, mandaban a escribir los índices a mano y no nombraban a `security-judge` | resuelto · sin el número, con el comando, y un test cruza los subagentes con los archivos que los enumeran |
+| `DEC-014` | **S2** | `S-01` (linter) | `startsWith` sobre una ruta de Storage parece un control y no lo es: con `..` en el medio se firma o se pisa el archivo de otra persona | resuelto · `ARCH-55` |
+| `HUE-068` | S2 | `security-judge.md` | El criterio de edge functions no decía que un teléfono o un documento no prueban quién escribe | resuelto · en S9, con un caso probado |
 
 ---
 
@@ -4394,5 +4396,39 @@ código, eso es trabajo perdido: lo que se escribe entre los marcadores desapare
 **Qué se hizo:** el número se fue en vez de corregirse, y el paso de cierre nombra `npm run indices:sync` y los dos
 índices que sí se escriben a mano. `rules-enforcement.test.js` revisa las dos cosas en cada adapter, y
 `agent-contracts.test.js` cruza los subagentes que existen con `CLAUDE.md` y `AGENTS.md`.
+
+**Estado:** resuelto
+
+---
+
+## DEC-014 · Una ruta que empieza bien puede terminar en otra carpeta
+
+- **Tipo / severidad:** `DEC` · S2 · **Unidad:** `S-01` (linter) · **Contexto:** B
+
+`if (!ruta.startsWith(miCarpeta)) return` parece dejar a cada quien en lo suyo. `mia/../de-otra/foto` lo pasa. `fetch`
+acorta los `..` antes de mandar la dirección, también escritos `%2e%2e`, y Storage recibe `de-otra/foto`. `storage-js` solo
+frena la ruta que se sale del bucket. Probado en un Supabase local, con la clave de servicio: `createSignedUrl` firma el
+archivo de otra persona, y `upload` con `upsert` lo reemplaza. El nombre de un archivo subido por formulario sirve igual.
+Con la sesión de quien llama no pasa: la policy del bucket mira la ruta final y contesta «Object not found».
+
+**Qué se hizo:** `ARCH-55` avisa cuando un dato del pedido llega a Storage como ruta sin que nadie lo valide entero. Sigue
+el dato dentro del bloque que lee el pedido, no cuando pasa a otra función: eso quedó en el criterio S9 del juez, porque
+seguirlo de verdad pide un análisis que este linter no hace. Se midió sobre 91 archivos de funciones: sin falsas alarmas.
+
+**Estado:** resuelto
+
+---
+
+## HUE-068 · Un formulario público podía cambiar la cuenta de alguien que ya existe
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `security-judge.md` · **Contexto:** B
+
+Un formulario sin sesión pide el teléfono para no duplicar a la persona. Si ya existe, «actualiza sus datos», y entre
+ellos el correo de su cuenta. Quien solo sabía el teléfono pide «Recuperar contraseña» con su propio correo y entra.
+Ninguna regla puede verlo: la función es pública a propósito y valida bien el formato de todo. La rúbrica del juez hablaba
+de ids, roles y precios, no de un dato que mucha gente sabe tomado como prueba de quién es.
+
+**Qué se hizo:** S9 lo nombra, `errores-silenciosos.md` lo explica y el corpus suma `s9-cuenta-por-telefono`, cuyo código
+se corrió contra un Supabase local: la cuenta de un `admin` queda con el correo de quien ataca. Al juez no se le corrió.
 
 **Estado:** resuelto

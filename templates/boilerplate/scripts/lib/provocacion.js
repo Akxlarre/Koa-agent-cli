@@ -471,6 +471,21 @@ export const appConfig: ApplicationConfig = {
     contenido: `export const rolDe = (token: string) => JSON.parse(atob(token.split('.')[1])).role;\n`,
   },
 
+  'ARCH-55': {
+    // Firma el archivo que le piden. El `startsWith` no alcanza: `mias/../ajenas/x` lo pasa.
+    ruta: 'supabase/functions/fixture/index.ts',
+    contenido: `import { withSupabase } from 'npm:@supabase/server@1';
+
+export default {
+  fetch: withSupabase({ auth: 'user' }, async (req, ctx) => {
+    const { ruta } = await req.json();
+    if (!ruta.startsWith('mias/')) return new Response(null, { status: 403 });
+    return Response.json(await ctx.supabaseAdmin.storage.from('documentos').createSignedUrl(ruta, 60));
+  }),
+};
+`,
+  },
+
   'ARCH-39': {
     // Una función SECURITY DEFINER nueva y ningún test SQL que la nombre.
     archivos: [

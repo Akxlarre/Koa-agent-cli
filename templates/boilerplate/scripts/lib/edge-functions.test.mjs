@@ -1,5 +1,5 @@
 /**
- * Pruebas de ARCH-38 y ARCH-54.
+ * Pruebas de ARCH-38, ARCH-54 y ARCH-55.
  *
  *   node --test scripts/lib/edge-functions.test.mjs
  */
@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 
 import {
   importsSharedGuard, usesServerAuth, findUnguardedFunctions, findStaleGuardExemptions, readsUnverifiedToken,
+  requestPathsInStorage,
 } from './edge-functions.js';
 
 test('ARCH-38: un guard de _shared se reconoce por su nombre', () => {
@@ -77,4 +78,65 @@ test('ARCH-54: con la firma verificada, o sin ningún token, no dice nada', () =
     "// JSON.parse(atob(token.split('.')[1])) no prueba nada\nDeno.serve(h);",
   ];
   for (const c of casos) assert.equal(readsUnverifiedToken(c), false, c);
+});
+
+/** Una función que lee el pedido y usa la clave de servicio, con `cuerpo` adentro. */
+const funcion = (cuerpo) => `export default { fetch: withSupabase({ auth: 'user' }, async (req, ctx) => {\n${cuerpo}\n}) };`;
+const firma = (ruta) => `return Response.json(await ctx.supabaseAdmin.storage.from('documentos').createSignedUrl(${ruta}, 60));`;
+
+test('ARCH-55: un dato del pedido que llega a Storage como ruta', () => {
+  const casos = [
+    // Un `startsWith` o un `includes('..')` no lo detienen: `%2e%2e` también sube de carpeta.
+    [`const { ruta } = await req.json();\nif (!ruta.startsWith(\`fotos/\${ctx.userClaims.id}/\`)) return no();\n${firma('ruta')}`, ['ruta']],
+    [`const { ruta } = await req.json();\nif (ruta.includes('..')) return no();\n${firma('ruta')}`, ['ruta']],
+    // Armada con el dato adentro, y el archivo que se pisa.
+    ["const { token } = await req.json();\nconst destino = `previas/${token}/contrato.pdf`;\nawait ctx.supabaseAdmin.storage\n  .from('documentos')\n  .upload(destino, pdf, { upsert: true });", ['token']],
+    // Con tipo, con otro nombre, sin separar los campos, y las dos puntas de un `move`.
+    [`const { path: origen = '' }: { path?: string } = await req.json();\n${firma('origen')}`, ['origen']],
+    [`const datos = await req.json();\n${firma('datos.ruta')}`, ['datos.ruta']],
+    [`const datos = await req.json();\nconst { ruta } = datos;\n${firma('ruta')}`, ['ruta']],
+    ["const { a, b } = await req.json();\nawait ctx.supabaseAdmin.storage.from('x').move('entrada/' + a, b);", ['a', 'b']],
+    ["const { rutas } = await req.json();\nawait ctx.supabaseAdmin.storage.from('x').remove([...rutas, rutas]);", ['rutas']],
+    // El nombre de un archivo subido lo elige quien lo sube, y mirar su tipo no lo valida.
+    ["const form = await req.formData();\nconst file = form.get('file') as File;\nif (!TIPOS.includes(file.type)) return no();\nawait ctx.supabaseAdmin.storage.from('x').upload(`${ctx.userClaims.id}/${file.name}`, file);", ['file.name']],
+    ["const form = await req.formData();\nconst file = form.get('file') as File;\nconst ext = file.name.split('.').pop();\nawait ctx.supabaseAdmin.storage.from('x').upload(`${ctx.userClaims.id}/foto.${ext}`, file);", ['file.name']],
+    // La dirección de la función.
+    [`const ruta = new URL(req.url).searchParams.get('ruta') ?? '';\n${firma('ruta')}`, ['ruta']],
+    [`const { searchParams } = new URL(req.url);\nconst ruta = searchParams.get('ruta');\n${firma('`fotos/${ruta}`')}`, ['ruta']],
+    // Una expresión regular a medias deja pasar el resto.
+    [`const { ruta } = await req.json();\nif (!/^fotos/.test(ruta)) return no();\n${firma('ruta')}`, ['ruta']],
+  ];
+  for (const [cuerpo, esperado] of casos) assert.deepEqual(requestPathsInStorage(funcion(cuerpo)), esperado, cuerpo);
+  // El cliente que arma `_shared/`.
+  assert.deepEqual(requestPathsInStorage("import { adminClient } from '../_shared/clientes.ts';\nDeno.serve(async (req) => {\n  const { ruta } = await req.json();\n  return adminClient().storage.from('x').download(ruta);\n});"), ['ruta']);
+  // La función que recibe el cuerpo ya leído, con el cliente armado a mano.
+  assert.deepEqual(requestPathsInStorage(`const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'));
+async function previa(db, body) {\n  const { ruta } = body;\n  return db.storage.from('documentos').createSignedUrl(ruta, 60);\n}`), ['ruta']);
+});
+
+test('ARCH-55: con la ruta validada entera, o armada por la función, no dice nada', () => {
+  const casos = [
+    `const { token } = await req.json();\nif (!/^[\\w-]+$/.test(token)) return no();\n${firma('`fotos/${token}`')}`,
+    `const { token } = await req.json();\nconst TOKEN_RE = /^[\\w-]+$/;\nif (!TOKEN_RE.test(token)) return no();\n${firma('`fotos/${token}`')}`,
+    `const { orden } = await req.json();\nif (!Number.isInteger(orden)) return no();\n${firma('`fotos/${orden}.jpg`')}`,
+    `const { tipo } = await req.json();\nif (!TIPOS.includes(tipo)) return no();\n${firma('`plantillas/${tipo}.pdf`')}`,
+    // La fila existe y la ruta sale de ella, o de un id que la base encontró.
+    `const { pedido_id } = await req.json();\nconst { data } = await ctx.supabase.from('pedidos').select('pdf').eq('id', pedido_id).single();\n${firma('data.pdf')}`,
+    `const { pedido_id } = await req.json();\nawait ctx.supabase.from('pedidos').select('id').eq('id', pedido_id).single();\n${firma('`pedidos/${pedido_id}.pdf`')}`,
+    // Un dato que solo se compara no viaja en la ruta.
+    `const { version } = await req.json();\nconst tamano = version === 'larga' ? 'a4' : 'a5';\n${firma('`plantillas/${tamano}.pdf`')}`,
+    // Un nombre limpio, una extensión de una lista, y un id propio en lugar del nombre.
+    "const form = await req.formData();\nconst file = form.get('file') as File;\nawait ctx.supabaseAdmin.storage.from('x').upload(`${ctx.userClaims.id}/${file.name.replace(/[^\\w.-]/g, '_')}`, file);",
+    "const form = await req.formData();\nconst file = form.get('file') as File;\nconst ext = file.name.split('.').pop();\nif (!['jpg', 'png'].includes(ext)) return no();\nawait ctx.supabaseAdmin.storage.from('x').upload(`${ctx.userClaims.id}/foto.${ext}`, file);",
+    "const form = await req.formData();\nconst file = form.get('file') as File;\nawait ctx.supabaseAdmin.storage.from('x').upload(`${ctx.userClaims.id}/${crypto.randomUUID()}`, file, { contentType: file.type });",
+    // El contenido del archivo sí viene del pedido.
+    "const { foto } = await req.json();\nawait ctx.supabaseAdmin.storage.from('fotos').upload(`${ctx.userClaims.id}/perfil.jpg`, decodeBase64(foto));",
+    // Con la sesión de quien llama decide la RLS, aunque al lado se use la clave de servicio.
+    "const { ruta } = await req.json();\nawait ctx.supabaseAdmin.from('x').select('id');\nreturn Response.json(await ctx.supabase.storage.from('documentos').createSignedUrl(ruta, 60));",
+    `const { ruta } = await req.json();\n// ${firma('ruta')}`,
+  ];
+  for (const cuerpo of casos) assert.deepEqual(requestPathsInStorage(funcion(cuerpo)), [], cuerpo);
+  // La respuesta de otro servidor no es el pedido, y sin clave de servicio decide la RLS.
+  assert.deepEqual(requestPathsInStorage(funcion(`const { ruta } = await respuesta.json();\n${firma('ruta')}`)), []);
+  assert.deepEqual(requestPathsInStorage("const { ruta } = await req.json();\ndb.storage.from('x').createSignedUrl(ruta, 60);"), []);
 });

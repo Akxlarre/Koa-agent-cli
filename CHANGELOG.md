@@ -226,12 +226,16 @@ las demás es lo que la función compruebe. Era el código más delicado del pro
 
 - **`/review` manda al juez de seguridad** todo cambio en `supabase/functions/`. Antes solo lo llamaban las
   migraciones, auth y los guards. Y el juez suma un criterio, S9: la función que comprueba la sesión y después
-  le cree al pedido un id, un rol o un precio.
+  le cree al pedido un id, un rol o un precio. O la que no pide sesión y le cambia el correo de la cuenta a quien
+  tenga ese teléfono (`HUE-068`).
 - **Es código de producto**: con el SDD activo pide spec, y cuenta en el tope de 400 líneas. `COMMIT-01` también
   reconoce los tests de Deno (`assertEquals`, `Deno.test.ignore`).
 - **`ARCH-54`, una regla nueva**: código que lee lo que dice un token sin verificar su firma. Cualquiera arma uno
   con `role: 'service_role'`. Mientras `verify_jwt` esté prendido no se nota, pero Supabase pide apagarlo en una
   función que se llama con la clave secreta.
+- **`ARCH-55`, otra**: una ruta de Storage que vino en el pedido. `mia/../de-otra/foto` pasa un
+  `startsWith('mia/')`, y con la clave de servicio se lee o se pisa el archivo de otra persona. El nombre de un
+  archivo subido también lo elige quien lo sube (`DEC-014`).
 - **`ARCH-38` acepta la forma oficial**, `withSupabase({ auth: 'user' }, …)` de `npm:@supabase/server`. Antes la
   marcaba como función sin proteger (`INC-031`).
 - **La skill `supabase-data-model` trae una función completa para copiar**, la que cambia el rol de una persona.
@@ -795,6 +799,7 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     ```
 
     Para las del servidor, copiá `test-discipline.js` y `edge-functions.js` juntos, que ya vienen con el paso 31.
+    Si ARCH-55 marca una ruta, empezá por ahí: probá mandarle `carpeta/../otra/archivo` y mirá qué contesta.
     Si ARCH-54 marca un archivo, arreglalo **antes** de apagarle `verify_jwt` a su función: ahí es cuando queda
     abierto. Y no cuentes con `verify_jwt` para dejar afuera a quien no inició sesión: la clave pública de la app
     lo pasa. Lo que cierra una función es que compruebe a quien llama (ARCH-38).

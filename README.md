@@ -331,8 +331,8 @@ Neither judge has `Write`, `Edit` or `Bash` — they receive the diff as a file.
 they could write using `>`, and "the judge fixes nothing" would be a promise instead of a
 fact. A judge that can edit the code it judges is not a judge.
 
-**And the judges are measured.** `.claude/evals/` ships 9 fixtures with ground truth in their
-frontmatter — 5 vulnerable, 4 clean controls — and `/eval-jueces` reports recall, false
+**And the judges are measured.** `.claude/evals/` ships 10 fixtures with ground truth in their
+frontmatter — 6 vulnerable, 4 clean controls — and `/eval-jueces` reports recall, false
 positives and per-criterion precision. Run it after editing a judge's prompt, before trusting
 its verdict. You can't verify the quality of a summary; you *can* verify whether the judge
 detects what its rubric promises.
@@ -537,7 +537,7 @@ npm test                  # runs all four
 npm run test:cli          # the generator
 npm run test:hooks        # the harness hooks
 npm run test:guardrails   # the linter's own logic
-npm run test:provocacion  # do the 55 rules fire against their violations?
+npm run test:provocacion  # do the 56 rules fire against their violations?
 npm run test:integracion  # creates real projects and runs their own checks
 ```
 

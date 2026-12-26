@@ -63,7 +63,7 @@ import {
     countUnitSkips, countFocused, countFixedWaits, countE2eSkips, countVitestExcludedSpecs, compareHygiene,
     findUntestedPermissionMigrations, findDuplicateMigrationVersions, findDestructiveMigrations,
 } from './lib/test-discipline.js';
-import { findUnguardedFunctions, findStaleGuardExemptions, readsUnverifiedToken } from './lib/edge-functions.js';
+import { findUnguardedFunctions, findStaleGuardExemptions, readsUnverifiedToken, requestPathsInStorage } from './lib/edge-functions.js';
 import { scopeSignalsWithoutGuard, swrGaps, hasGridWithoutFillScreen } from './lib/pattern-guards.js';
 import { findSharedRoleViolations, findStaleOrganisms, loadOrganismAllowlist } from './lib/shared-roles.js';
 import { findMissingReferences, parseScopeTable, findScopeGaps, SCOPES } from './lib/harness-scope.js';
@@ -222,6 +222,11 @@ const RULES = {
         name: 'Token read without verifying its signature',
         doc: 'docs/HOOKS-SYSTEM.md',
         fix: "Leer un token no prueba quién lo mandó: cualquiera arma uno con el `role` que quiera. Una persona: `withSupabase({ auth: 'user' }, …)` de npm:@supabase/server, o `auth.getUser(token)`. Un cron o un webhook tuyo: `auth: 'secret'`, que compara la clave secreta. No cuentes con que `verify_jwt` ya lo miró: Supabase pide apagarlo en una función que se llama con la clave secreta. Si lo verifica otro archivo, decláralo con su motivo en edgeFunctions.unverifiedToken de scripts/lib/qa-guardrails.allowlist.json.",
+    },
+    'ARCH-55': {
+        name: 'Storage path taken from the request',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: "`mia/../de-otra/foto` pasa un `startsWith('mia/')` y llega a Storage como `de-otra/foto`: con la clave de servicio se firma, o se pisa, el archivo de otra persona. Arma la ruta en la función con el id de quien llama, un `crypto.randomUUID()` o un dato que validaste entero (`/^[\\w-]+$/`, una lista cerrada). El nombre de un archivo subido también lo elige quien lo sube. O usa `ctx.supabase.storage`: corre con la sesión de quien llama, y decide la policy del bucket. Si la valida otro archivo, decláralo con su motivo en edgeFunctions.requestPaths de scripts/lib/qa-guardrails.allowlist.json.",
     },
     'ARCH-39': {
         name: 'Permission migration without an SQL test',
@@ -1291,15 +1296,24 @@ if (iconsUsed.size > 0) {
             reportError('ARCH-38', abs(QA_ALLOW_PATH), `"${name}" figura como exenta, pero ${reason}. Quita la entrada.`);
         }
 
-        // ── ARCH-54: un token leído sin verificar su firma, también en _shared/ ──
+        // ── ARCH-54 y ARCH-55: el token leído sin verificar y la ruta sacada del pedido, también en _shared/ ──
         const tokenExempt = allow.edgeFunctions?.unverifiedToken ?? {};
+        const pathExempt = allow.edgeFunctions?.requestPaths ?? {};
         for (const file of walkRel(FUNCTIONS_DIR, (f) => /\.[cm]?[jt]s$/.test(f) && !/[._](?:test|spec)\.[cm]?[jt]s$/.test(f))) {
-            if (readsUnverifiedToken(readRel(file) ?? '') && !(file in tokenExempt))
+            const source = readRel(file) ?? '';
+            if (readsUnverifiedToken(source) && !(file in tokenExempt))
                 reportError('ARCH-54', abs(file), 'Lee lo que dice un token sin verificar su firma.');
+            const datos = file in pathExempt ? [] : requestPathsInStorage(source);
+            if (datos.length)
+                reportError('ARCH-55', abs(file), `Usa como ruta de Storage lo que vino en el pedido, sin validarlo entero: ${datos.join(', ')}.`);
         }
         for (const file of Object.keys(tokenExempt)) {
             if (!readsUnverifiedToken(readRel(file) ?? ''))
                 reportError('ARCH-54', abs(QA_ALLOW_PATH), `${file} figura en edgeFunctions.unverifiedToken, pero ya no existe o ya no lee un token sin verificar. Quita la entrada.`);
+        }
+        for (const file of Object.keys(pathExempt)) {
+            if (!requestPathsInStorage(readRel(file) ?? '').length)
+                reportError('ARCH-55', abs(QA_ALLOW_PATH), `${file} figura en edgeFunctions.requestPaths, pero ya no existe o ya no usa el pedido como ruta. Quita la entrada.`);
         }
     }
 

@@ -88,6 +88,13 @@ La consulta va en una función `SECURITY DEFINER` de `private`.
   `role: 'service_role'` (ARCH-54). Con `verify_jwt` apagado, esa función queda abierta.
 - Con la clave de servicio no hay RLS. La función comprueba que lo que le piden pertenece a quien lo pide,
   no solo que haya iniciado sesión: un `user_id` del cuerpo trae la fila de cualquiera.
+- **Una ruta de Storage que vino en el pedido se sale de su carpeta** (ARCH-55): `mia/../de-otra/foto` pasa un
+  `startsWith('mia/')` y llega como `de-otra/foto`. Se firma el archivo de otra persona o, con `upsert`, se
+  reemplaza. La función arma la ruta con el id de quien llama y un `crypto.randomUUID()`, o con un dato que
+  validó entero (`/^[\w-]+$/`). El nombre de un archivo subido también lo elige quien lo sube.
+- **Una función sin sesión crea, y no modifica a quien ya existe.** Un teléfono, un documento o un correo no
+  prueban quién escribe. Si con eso le cambia el correo a la cuenta, quien lo pidió usa «Recuperar contraseña»
+  y entra.
 - `user_metadata` viene dentro del token firmado y no prueba nada: lo escribe cada persona con
   `auth.updateUser({ data: { role: 'admin' } })`. El rol se lee de la base, aquí y en una policy.
 - Esconder un botón o un módulo en la app no cierra su función: la URL sigue contestando.

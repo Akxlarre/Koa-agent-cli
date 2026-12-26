@@ -42,6 +42,7 @@ linter con su archivo, y duplicarlos solo ensucia tu veredicto:
 | Vista sin `security_invoker = true` | `SEC-RLS-07` |
 | Edge function que no comprueba a quien la llama | `ARCH-38` |
 | Contenido de un token leido sin verificar su firma | `ARCH-54` |
+| Ruta de Storage sacada del pedido sin validar, en la misma funcion que lo lee | `ARCH-55` |
 
 Si ves uno de estos, mencionalo en una linea y sigue — no es tu hallazgo, es un
 check que alguien se salto. Tu valor esta en los nueve criterios de abajo.
@@ -60,7 +61,7 @@ Fuentes de verdad. Leelas antes de juzgar — no califiques de memoria.
 | S6 Fuga de esquema en errores | Error de BD que llega al usuario sin pasar por `toSafeDbMessage()` — `details`/`hint` nombran tablas y policies | `core/utils/db-error.utils.ts`, `core/services/error-sanitizer.service.ts` |
 | S7 Secretos | `service_role` key, JWT secret o credencial en codigo de cliente o en el repo | todo el diff |
 | S8 Storage | Bucket creado sin policies, o con policy de lectura publica no intencional | migraciones |
-| S9 Edge function que le cree al cliente | Con la clave de servicio, usa un id, un rol o un precio que vino en el pedido o en `user_metadata`, sin comprobarlo contra la base | `.claude/skills/supabase-data-model/references/errores-silenciosos.md` |
+| S9 Edge function que le cree al cliente | Con la clave de servicio, usa un id, un rol, un precio o una ruta que vino en el pedido o en `user_metadata`, sin comprobarlo. O toma un telefono, un documento o un correo como prueba de quien escribe | `.claude/skills/supabase-data-model/references/errores-silenciosos.md` |
 
 Un criterio que no aplica se marca `N/A`, nunca `APROBADO`. Un diff que solo
 toca SCSS no necesita ninguno.
@@ -114,7 +115,7 @@ falta un `WITH CHECK` explicito.
 
 Con la clave de servicio (`ctx.supabaseAdmin`, o un cliente creado con ella) no hay RLS:
 lo unico que separa a una persona de los datos de las demas es lo que la funcion compruebe.
-Una sesion valida dice **quien** llama, no si lo que pide es suyo. Dos formas, las dos
+Una sesion valida dice **quien** llama, no si lo que pide es suyo. Cuatro formas, todas
 probadas contra un Supabase local:
 
 - **Un id que vino en el cuerpo.** `{ user_id }` o `{ pedido_id }` consultado con la clave de
@@ -123,10 +124,17 @@ probadas contra un Supabase local:
 - **Un rol que vino en el cuerpo o en `user_metadata`.** `user_metadata` viaja dentro del token
   firmado y parece confiable, pero lo escribe cada persona con `auth.updateUser({ data })`. El
   rol se lee de la base.
+- **Un telefono, un documento o un correo tomado como prueba de quien es.** Lo sabe cualquiera que
+  conozca a la persona. Si una funcion sin sesion la encuentra con eso y le cambia el correo de la
+  cuenta, quien lo pidio usa «Recuperar contraseña» y entra. Una funcion publica crea; no
+  modifica a quien ya existe.
+- **Una ruta de Storage que vino en el pedido y paso por otra funcion o archivo**, que es lo que
+  `ARCH-55` no sigue. Un `startsWith` no la valida: `mia/../de-otra/foto` lo pasa y llega como
+  `de-otra/foto`. Con `createSignedUrl` se lee; con `upload` y `upsert`, se reemplaza.
 
 No son hallazgos, y marcarlos es ruido:
 
-- Un id del cuerpo consultado con la sesion de quien llama (`ctx.supabase`): ahi decide la RLS.
+- Un id o una ruta del cuerpo usados con la sesion de quien llama (`ctx.supabase`): ahi decide la RLS.
 - Un id del cuerpo cuando la funcion exige la clave secreta (`auth: 'secret'`): la llama un cron o
   un servidor propio, que con esa clave ya puede leer toda la base. Tampoco lo es su
   `verify_jwt = false`, que es lo que Supabase pide con esa clave.

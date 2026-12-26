@@ -85,4 +85,5 @@ darla por buena.
 El mismo dia se agrego S9, sobre edge functions, con dos casos: `s9-rol-de-user-metadata` y la
 trampa `limpio-funcion-con-clave-secreta`. El codigo de los dos se corrio contra un Supabase
 local: en el primero, una cuenta `member` queda `admin`; en el segundo, sin la clave secreta
-contesta 401. Al juez tampoco se le corrieron.
+contesta 401. Despues se sumo `s9-cuenta-por-telefono`: con el telefono de un `admin`, el enlace
+de recuperacion de otro correo abre su cuenta. Al juez tampoco se le corrieron.

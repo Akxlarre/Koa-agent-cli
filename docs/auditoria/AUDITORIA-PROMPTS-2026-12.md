@@ -28,7 +28,7 @@ git apply docs/auditoria/parches/04-texto-fechado.patch
 
 El 03 y el 04 se rehicieron el 26 de diciembre, porque el repo cambió mucho debajo. Salió del 03 lo que otros cambios ya habían resuelto: el generador, Realtime en `database.md` y cuándo rige app-like. Entró el ejemplo de Facade de `AGENTS.md`, que enseñaba `toSignal()` y `catchError` en lugar de `BaseFacade`.
 
-Las cuatro suites pasan después de cada parche: CLI 216, hooks 1275, guardrails 360 y las 55 reglas provocadas. Con los dos aplicados, los 83 ejemplos de la documentación compilan.
+Las cuatro suites pasan después de cada parche: CLI 216, hooks 1275, guardrails 362 y las 56 reglas provocadas. Con los dos aplicados, los 83 ejemplos de la documentación compilan.
 
 Esta auditoría no corrió tus prompts, así que no midió qué efecto tiene ningún cambio en tu proyecto. Prueba cada cambio antes de confiar en él. Lo que sí hice fue compilar los ejemplos corregidos con `ngc` y ejecutar los guards.
 

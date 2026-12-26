@@ -8,7 +8,7 @@
  * Flujo:
  *   1. Lee session-writes.json (archivos fuente modificados esta sesión)
  *   2. Para cada componente nuevo (shared/components/*.component.ts) → verifica COMPONENTS.md
- *   3. Para cada facade nueva (core/services/*.facade.ts) → verifica FACADES.md
+ *   3. Para cada facade nueva (core/facades/ y core/services/, *.facade.ts) → verifica FACADES.md
  *   4. Si falta alguno → exit 2 con instrucción clara
  *
  * Exit codes:
@@ -86,7 +86,8 @@ for (const writtenPath of sessionWrites) {
 // ─── Verificar facades nuevas ────────────────────────────────────────────
 for (const writtenPath of sessionWrites) {
   const norm = writtenPath.replace(/\\/g, '/');
-  if (!norm.includes('core/services/') || !norm.endsWith('.facade.ts')) continue;
+  if (!/core\/(?:facades|services)\//.test(norm) || !norm.endsWith('.facade.ts')) continue;
+  if (norm.endsWith('/base.facade.ts')) continue; // clase abstracta: el auto-indexer no la lista
 
   const fileName = path.basename(norm, '.facade.ts'); // e.g. "auth"
   const facadeName = fileName.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join('') + 'Facade';

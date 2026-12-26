@@ -96,9 +96,9 @@
 - Lo emite `pre-write-guard`.
 
 <a id="a11y-01"></a>
-### A11Y-01: `<app-icon>` sin `aria-label`
-- Un icono de acción sin etiqueta es invisible para un lector de pantalla.
-- Solución: `[attr.aria-label]="'Descripción'"`. Si hay texto hermano visible que ya lo describe, `ariaHidden="true"`.
+### A11Y-01: `<app-icon>` que no dice si es decorativo o si significa algo
+- Un icono que es lo único que nombra algo, sin etiqueta, es invisible para un lector de pantalla.
+- Solución: `[ariaHidden]="true"` si el botón ya se nombra con texto visible o `aria-label`; `[ariaHidden]="false" ariaLabel="Descripción"` si el icono significa algo por sí mismo.
 
 <a id="a11y-02"></a>
 ### A11Y-02: `<p-table>` sin `aria-label` ni caption

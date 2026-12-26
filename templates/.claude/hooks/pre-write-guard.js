@@ -262,7 +262,8 @@ process.stdin.on('end', () => {
       if (
         STACK.supabase &&
         normalizedPath.includes('.facade.') &&
-        (/\bclient\.from\s*\(/.test(newContent) || /\bdb\.from\s*\(/.test(newContent))
+        // `\s*`: Prettier parte la cadena y deja `.db` y `.from(` en líneas distintas.
+        /\b(?:client|db)\s*\??\.\s*from\s*\(/.test(newContent)
       )
         violations.push(
           '[ARCH-12] No llamar .db.from() ni .client.from() directamente en un Facade.\n' +
@@ -304,13 +305,13 @@ process.stdin.on('end', () => {
 
     // --- A11Y checks (solo en templates HTML de src/app/) ---
     if (normalizedPath.includes('src/app/') && normalizedPath.endsWith('.html')) {
-      // A11Y-01: <app-icon> sin aria-label standalone (self-closing sin texto hermano)
-      const iconTagRe = /<app-icon(?![^>]*aria-label)[^>]*\/>/g;
+      // A11Y-01: <app-icon> que no dice si es decorativo o si significa algo
+      const iconTagRe = /<app-icon(?![^>]*(?:aria-label|ariaLabel|\[ariaHidden\]="true"))[^>]*\/>/;
       if (iconTagRe.test(newContent))
         violations.push(
-          '[A11Y-01] <app-icon> sin aria-label detectado.\n' +
-          '     Si es icono de accion: aniade [attr.aria-label]="Descripcion".\n' +
-          '     Si hay texto hermano visible, usa ariaHidden="true".\n' +
+          '[A11Y-01] <app-icon> que no dice si es decorativo o si significa algo.\n' +
+          '     Si el boton ya se nombra solo (texto visible o aria-label): [ariaHidden]="true".\n' +
+          '     Si el icono significa algo por si mismo: [ariaHidden]="false" ariaLabel="Descripcion".\n' +
           '     Ver: .claude/rules/a11y-spec.md'
         );
 
@@ -498,7 +499,6 @@ process.stdin.on('end', () => {
             : ['Animaciones: CSS transitions (.animate-fade-in-up) o View Transitions API.']),
           'Layout: consulta LAYOUTS.md → identifica el arquetipo (dashboard/list/detail/form/auth/analytics/settings/onboarding) antes de estructurar la vista.',
           'Indices: COMPONENTS.md (que existe) | ANTI-PATTERNS.md (que evitar) | LAYOUTS.md (arquetipo de página).',
-          '[CONTEXTO] context/domain.md — entidades y reglas de negocio del proyecto.',
           'Skills bajo demanda: /angular-component | /angular-signals | /design-system.',
           '[CONTEXTO] context/brief.md — objetivo de la sesión actual. context/domain.md — entidades del negocio.'
         );

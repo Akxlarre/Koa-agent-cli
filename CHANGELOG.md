@@ -32,6 +32,12 @@ imposible. Ahora el plan y el diff de `/review` van en `tmp/`, que tu `.gitignor
 validador avisa una sola vez. **Llega con Inject Only**; si tenés un plan a medias, mirá el paso 23
 (`HUE-044`).
 
+**`/review` no les mostraba a los jueces los archivos nuevos.** Usaba `git diff HEAD`, que ignora lo
+que todavía no se agregó a git: una migración nueva con `using (true)` no aparecía en el diff ni en
+la lista que decide si hace falta el juez de seguridad. Ahora el diff lo arma
+`.claude/scripts/review-diff.js`, con los archivos nuevos adentro y sin tocar tu stage. **Llega con
+Inject Only.**
+
 **Se entrega por slices, no por capas.** `tasks.md` tiene un bloque `## Slice` por AC: test
 en rojo commiteado solo, lo mínimo para el verde, `verify` en el navegador, `/review` de su
 diff, commit. El orden por dependencias sigue, pero **dentro** del slice. `plan.md` trae una
@@ -302,6 +308,13 @@ métodos (`HUE-036`).
 - **Inject Only borraba los permisos que habías aprobado.** Pisaba `.claude/settings.local.json`,
   donde Claude Code los guarda, y ese archivo suele estar fuera de git. Ahora solo lo crea si falta
   (`HUE-045`).
+- **`ARCH-12` se esquivaba con un salto de línea.** El guard buscaba `.db.from(` en una sola línea, y
+  Prettier la parte: la consulta directa desde un Facade pasaba.
+- **`A11Y-01` proponía dos salidas que no servían.** Una no compilaba y la otra no desbloqueaba. Ahora
+  pide decir qué es el icono: `[ariaHidden]="true"` si es decorativo, `[ariaHidden]="false"
+  ariaLabel="…"` si significa algo.
+- **El commit no exigía registrar las facades de dominio.** `spec-diff-check` solo miraba
+  `core/services/`, y `generate feature` las crea en `core/facades/`.
 - **«Mecanizada» no quiere decir que la regla entera esté cubierta.** `.claude/CLAUDE.md` decía que un
   hook o el linter la bloquea; bloquea los códigos que nombra su frontmatter, y nada más (`INC-028`).
 - **`lint:arch` veía una contraseña en la caché de los índices.** Pasaba solo mientras el proyecto

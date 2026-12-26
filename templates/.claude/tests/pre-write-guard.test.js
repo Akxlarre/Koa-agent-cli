@@ -209,19 +209,56 @@ describe('ARCHITECT GUARD — Angular', () => {
   });
 });
 
+describe('ARCHITECT GUARD — ARCH-12', () => {
+  const facade = '/project/src/app/core/facades/ventas.facade.ts';
+  const consultas = {
+    'en una línea': "this.supabase.db.from('ventas').select('*');",
+    'partida, como la deja Prettier': "const { data } = await this.supabase.db\n      .from('ventas')\n      .select('*');",
+    'con client': "await this.supabase.client\n  .from('ventas').select('*');",
+    'con encadenamiento opcional': "await this.supabase.db?.from('ventas').select('*');",
+  };
+  for (const [como, codigo] of Object.entries(consultas)) {
+    test(`bloquea la consulta en un Facade: ${como}`, () => {
+      const r = runHook(makeInput(facade, codigo));
+      assert.equal(r.exitCode, 2);
+      assert.match(r.stderr, /ARCH-12/);
+    });
+  }
+
+  test('deja pasar Array.from y el Repository inyectado', () => {
+    const r = runHook(makeInput(facade, "const ids = Array.from(new Set(filas));\nconst filas = await this.repo.findAll();"));
+    assert.doesNotMatch(r.stderr, /ARCH-12/);
+  });
+});
+
 describe('ARCHITECT GUARD — A11Y', () => {
   const htmlPath = '/project/src/app/features/dashboard/dashboard.component.html';
 
-  test('bloquea <app-icon> sin aria-label', () => {
-    const r = runHook(makeInput(htmlPath, '<app-icon name="trash" />'));
+  test('bloquea <app-icon> que no dice si es decorativo', () => {
+    const r = runHook(makeInput(htmlPath, '<app-icon name="trash-2" />'));
     assert.equal(r.exitCode, 2);
-    assert.ok(r.stderr.includes('A11Y-01') || r.stderr.includes('aria-label'));
+    assert.match(r.stderr, /A11Y-01/);
   });
 
   test('permite <app-icon> con aria-label', () => {
-    const r = runHook(makeInput(htmlPath, `<app-icon name="trash" [attr.aria-label]="'Eliminar'" />`));
-    // No debe bloquear por A11Y-01
-    assert.ok(r.exitCode !== 2 || !r.stderr.includes('A11Y-01'));
+    const r = runHook(makeInput(htmlPath, `<app-icon name="trash-2" [attr.aria-label]="'Eliminar'" />`));
+    assert.doesNotMatch(r.stderr, /A11Y-01/);
+  });
+
+  test('las dos salidas que propone el mensaje desbloquean', () => {
+    // Antes proponía `ariaHidden="true"`, que ni desbloqueaba ni compilaba (TS2322).
+    const { stderr } = runHook(makeInput(htmlPath, '<app-icon name="trash-2" />'));
+    const salidas = stderr.match(/(\[ariaHidden\]="(?:true|false)"(?: ariaLabel="[^"]*")?)/g) ?? [];
+    assert.equal(salidas.length, 2, `el mensaje tiene que mostrar dos salidas:\n${stderr}`);
+    for (const s of salidas) {
+      const r = runHook(makeInput(htmlPath, `<app-icon name="trash-2" ${s} />`));
+      assert.equal(r.exitCode, 0, `${s} sigue bloqueado:\n${r.stderr}`);
+    }
+  });
+
+  test('declararlo semántico sin ponerle nombre sigue bloqueado', () => {
+    const r = runHook(makeInput(htmlPath, '<app-icon name="trash-2" [ariaHidden]="false" />'));
+    assert.equal(r.exitCode, 2);
   });
 
   test('bloquea <p-table> sin aria-label ni caption', () => {

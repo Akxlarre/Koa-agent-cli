@@ -149,11 +149,11 @@ const GUARD_RULES = {
   },
 
   'A11Y-01': {
-    que: '<app-icon> sin aria-label',
+    que: '<app-icon> que no dice si es decorativo o si significa algo',
     doc: 'docs/TECH-STACK-RULES.md#a11y-01',
     fixture: {
       ruta: 'src/app/features/x/x.component.html',
-      contenido: '<app-icon name="trash" />',
+      contenido: '<app-icon name="trash-2" />',
     },
   },
 

@@ -195,8 +195,8 @@ const CONTRACTS = {
   'review-diff.patch': {
     path: 'tmp/review-diff.patch',
     format: 'diff unificado; canal entre /review y los jueces',
-    producers: ['.claude/skills/review/SKILL.md', '.claude/skills/eval-jueces/SKILL.md'],
-    consumers: ['.claude/agents/code-judge.md', '.claude/agents/security-judge.md'],
+    producers: ['.claude/scripts/review-diff.js', '.claude/skills/eval-jueces/SKILL.md'],
+    consumers: ['.claude/skills/review/SKILL.md', '.claude/agents/code-judge.md', '.claude/agents/security-judge.md'],
     lifetime: 'turno',
     scope: 'sesion',
     nota: 'ACO-011: no estaba declarado en ningun lado. En tmp/ por lo mismo que el task-spec.',

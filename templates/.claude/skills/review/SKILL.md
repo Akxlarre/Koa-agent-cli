@@ -28,37 +28,27 @@ ninguno aunque toque veinte.
 
 ## Pasos
 
-1. Confirma que hay algo que juzgar:
+1. Arma el diff para el juez:
 
    ```bash
-   git diff --stat HEAD
+   node .claude/scripts/review-diff.js
    ```
 
-   Si no hay cambios, detente y dilo. No revises codigo ya commiteado salvo que
-   el humano lo pida explicitamente.
+   Deja en `tmp/review-diff.patch` todo lo que cambio desde el ultimo commit, con los
+   archivos nuevos (`git diff HEAD` no los muestra), y te imprime la lista con sus
+   lineas. El diff no pasa por tu contexto: lo lee el juez en su propia ventana. Si el
+   commit va a llevar solo lo que ya esta en stage, agrega `--staged`.
+
+2. Confirma que hay algo que juzgar. Si imprime `Sin cambios.`, detente y dilo. No
+   revises codigo ya commiteado salvo que el humano lo pida explicitamente.
 
    **Se revisa por slice.** Si el diff pasa de ~400 lineas de codigo de producto
    (sin contar tests ni docs), no es un slice: es varios, y un juez que lee
    miles de lineas aprueba lo que no llego a mirar. Partilo y revisa cada parte;
    el `commit-guard` bloquearia ese commit igual (`COMMIT-02`).
 
-2. Deja el diff en un archivo para el juez:
-
-   ```bash
-   mkdir -p tmp && git diff HEAD > tmp/review-diff.patch
-   ```
-
-   Redirigido a archivo, no a tu contexto: el diff completo puede ser enorme y no
-   necesitas leerlo — lo lee el juez en su propia ventana. Si hay algo en stage,
-   usa `git diff --staged` en su lugar.
-
-3. Clasifica el riesgo del diff con la tabla de arriba:
-
-   ```bash
-   git diff --name-only HEAD
-   ```
-
-   Si aparece cualquier ruta 🔴 (`supabase/migrations/`, auth, guards, `has-role`),
+3. Clasifica el riesgo con la tabla de arriba, mirando las rutas de esa lista. Si
+   aparece cualquier ruta 🔴 (`supabase/migrations/`, auth, guards, `has-role`),
    el riesgo es alto — aunque sea una sola linea.
 
 4. Delega en los jueces. Ambos corren con un modelo mas capaz que el generador a
@@ -84,7 +74,7 @@ ninguno aunque toque veinte.
    |---|---|
    | Ambos `APROBADO` | Sigue al commit |
    | Alguno `APROBADO CON RESERVAS` | Muestra los hallazgos menores al humano y sigue |
-   | Alguno `RECHAZADO` | Arregla los bloqueantes y vuelve al paso 2 |
+   | Alguno `RECHAZADO` | Arregla los bloqueantes y vuelve al paso 1 |
 
    Un `RECHAZADO` de `security-judge` no se negocia con un `APROBADO` de
    `code-judge`. Que el diseno este bien no hace segura una policy abierta.

@@ -111,6 +111,23 @@ describe('LA LOGICA DE DETECCION', () => {
     assert.match(r.stderr, /AuthFacade/);
   });
 
+  test('y tambien donde viven las de dominio: core/facades/', () => {
+    // Solo miraba core/services/, y `generate feature` las crea en core/facades/.
+    conWrites(['src/app/core/facades/ventas.facade.ts']);
+    escribir('indices/FACADES.md', '# FACADES\n\n(vacio)\n');
+    const r = correr('git commit -m "wip"');
+    assert.equal(r.exit, 2);
+    assert.match(r.stderr, /VentasFacade/);
+    escribir('indices/FACADES.md', '# FACADES\n\n| `VentasFacade` | ... |\n');
+    assert.equal(correr('git commit -m "ok"').exit, 0);
+  });
+
+  test('la clase base no es una facade de dominio: no se pide', () => {
+    conWrites(['src/app/core/facades/base.facade.ts']);
+    escribir('indices/FACADES.md', '# FACADES\n');
+    assert.equal(correr('git commit -m "ok"').exit, 0);
+  });
+
   test('acepta la facade si esta registrada en SERVICES.md en vez de FACADES.md', () => {
     conWrites(['src/app/core/services/auth.facade.ts']);
     escribir('indices/FACADES.md', '# FACADES\n');

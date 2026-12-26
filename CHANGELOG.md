@@ -60,6 +60,15 @@ suma `assertReadOk(result)` y `assertWriteOk(result, { requireRows: true })`, qu
 también a `core/repositories/`. Para reportes y exportaciones, `fetchAllPages`: PostgREST
 corta en 1.000 filas sin avisar.
 
+**`generate feature` ya no esconde las fallas de la base.** En el Repository que escribía,
+`findById` devolvía `null` si la consulta fallaba, y la página decía «no encontrado»; `update` y
+`remove` daban por hecho un cambio que RLS había filtrado, y el toast decía «eliminado» con la
+fila todavía en la base. Ahora usa `assertReadOk` y `assertWriteOk` con `requireRows`, y su spec
+prueba los dos casos. Los toasts dan el motivo (`toSafeDbMessage`) y ya no nombran el dominio:
+«No se pudo crear el productos» pasa a ser «No se pudo crear». Además, el listado compila y el
+spec del Repository nace en verde, que antes no. **En un proyecto ya generado, mirá el paso 7 de
+la migración antes de generar otra feature.**
+
 **El día del negocio no es el del navegador ni el de UTC.** `core/utils/app-time.utils.ts`
 es el único lugar donde un instante se convierte en día: `todayIso()`, `toAppDate()`,
 `appDayRange()` (rangos semiabiertos que cubren días de 23 y 25 horas), `formatAppDate()`,
@@ -250,6 +259,10 @@ que deja de ser verdad también falla. Los trinquetes no traen línea base: tole
    `scripts/architect.js`, y fijá `APP_TIME_ZONE`. Si tu código usaba `ErrorDeBd` o
    `mensajeSeguroDeBd`, renombralos a `DbError` y `toSafeDbMessage`. El linter va a marcar
    las fechas existentes: corregilas o declaralas en el allowlist con su motivo.
+   `generate feature` ahora importa `db-error.utils.ts`: si el tuyo no está al día, lo que genera
+   no compila. Los Repository que ya generaste no cambian solos y siguen escondiendo fallas:
+   envolvé sus lecturas con `assertReadOk`, y escribí `update` y `remove` como muestra «Patrón de
+   query» en `.claude/rules/database.md`.
 8. Para los botones, copiá los tokens `--btn-*` / `--state-error-strong*` de `:root` y los
    `@utility btn-*`, `btn-sm` y `tap-area` de `tailwind.css`, y cambiá `--btn-secondary-text` a
    `var(--brand-strong)`. Para ARCH-34, copiá `scripts/lib/transition-shorthand-tokens.js` y el

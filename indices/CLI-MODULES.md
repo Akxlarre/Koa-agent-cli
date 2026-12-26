@@ -61,6 +61,7 @@ payload, que corren en el layout de un proyecto generado (ver `TEMPLATES-REGISTR
 | `test/patch-contract.test.mjs` | Los 9 parches sobre la salida de `ng new`. Los tres requeridos paran el CLI si el archivo no está (`HUE-022`) |
 | `test/jsonc.test.mjs` | `parseJsonc` respeta strings: un `tsconfig.json` con `$schema` no pierde los path aliases (`HUE-020`) |
 | `test/templates-sql.test.mjs` | Las migraciones que viajan al proyecto cumplen las reglas RLS que el propio linter emite |
+| `test/feature-fallas-bd.test.mjs` | Lo que escribe `generate feature` no esconde fallas de la base: corre el Repository y los Facades generados contra una base que rechaza la consulta o filtra la fila, y mira qué lanza y qué dice el toast |
 | `test/generador-callado.test.mjs` | El generador de features no escribe sobre archivos existentes |
 | `test/smoke-comprobaciones.test.mjs` | **Cruza la dualidad**: `COMPROBACIONES` (payload) contra los scripts que emite `lib/scaffolder.js` (generador). Único lugar donde los dos contextos se miran (`ACO-010`) |
 | `test/integracion/ng-new.test.mjs` | `npm run test:integracion` — corre `ng new` de verdad y le pasa `architect.js` encima (`HUE-021`, `HUE-022`) |

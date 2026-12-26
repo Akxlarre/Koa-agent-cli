@@ -517,7 +517,7 @@ process.stdin.on('end', () => {
       if (normalizedPath.includes('layout/')) {
         contextParts.push(
           'LAYOUT component — puede inyectar services de core/ directamente.',
-          'Dark mode: ThemeService con [data-mode="dark"]. PrimeNG: darkModeSelector ".fake-dark-mode".'
+          'Dark mode: ThemeService con [data-mode="dark"]; PrimeNG sigue al mismo atributo.'
         );
       }
     }

@@ -155,8 +155,7 @@ que correspondan a tu código, tomar el máximo + 1; si no hay ninguno, empezar 
 - Actualiza el frontmatter de `specs/assignments/ASG-X-NNN-slug.md`: `status: reclamada`, `claimed_by`, `claimed_at`, `resulting_track`.
 - Corre `npm run assignments:sync` — regenera las tablas "Reclamadas / En curso" y "Completadas"
   desde ese frontmatter (cruzado con el `status`/`closed` del track). No edites esas dos tablas a
-  mano: se sobrescriben en el próximo sync y el script es la fuente de verdad desde `fix-065-b-...`
-  (auditoría de integridad de specs/, 2026-07-29).
+  mano: se sobrescriben en el próximo sync.
 
 ### 11. Commit + push automático de la reclamación (sin confirmar — decisión explícita del equipo)
 

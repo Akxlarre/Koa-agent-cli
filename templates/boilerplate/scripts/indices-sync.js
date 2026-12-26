@@ -97,42 +97,103 @@ function extractInterfaces(sourceFile) {
   return names;
 }
 
-function extractSelector(sourceFile) {
-  let selector = null;
-  walkAst(sourceFile, node => {
-    if (!ts.isPropertyAssignment(node)) return;
-    if (node.name?.getText(sourceFile) === 'selector') {
-      selector = node.initializer?.getText(sourceFile)?.replace(/['"]/g, '') ?? null;
-    }
-  });
-  return selector;
+// Lo que declara un archivo sale del AST, no de buscar en el texto: los comentarios de estos
+// archivos traen ejemplos, y el de BaseFacade figuraba en el índice como un `ProductosFacade` real.
+
+function hasModifier(node, kind) {
+  return ts.canHaveModifiers(node) && (ts.getModifiers(node) ?? []).some(m => m.kind === kind);
 }
 
-function extractSignalInputsOutputs(content) {
+/** Las declaraciones exportadas del archivo, en orden: `{ name, node }`. */
+function exportedDeclarations(sourceFile) {
+  return sourceFile.statements
+    .filter(st => hasModifier(st, ts.SyntaxKind.ExportKeyword))
+    .flatMap(st => (ts.isVariableStatement(st) ? [...st.declarationList.declarations] : [st]))
+    .filter(node => node.name)
+    .map(node => ({ name: node.name.getText(sourceFile), node }));
+}
+
+/** La primera clase exportada; las abstractas también cuentan. */
+function exportedClass(sourceFile) {
+  return exportedDeclarations(sourceFile).find(d => ts.isClassDeclaration(d.node)) ?? null;
+}
+
+/** Las opciones de `@Component({…})`, `@Directive({…})` o `@Pipe({…})`: nombre → nodo del valor. */
+function decoratorOptions(sourceFile, decoratorName) {
+  for (const { node } of exportedDeclarations(sourceFile)) {
+    for (const decorator of ts.canHaveDecorators(node) ? ts.getDecorators(node) ?? [] : []) {
+      const call = decorator.expression;
+      if (!ts.isCallExpression(call) || call.expression.getText(sourceFile) !== decoratorName) continue;
+      const options = call.arguments[0];
+      if (!options || !ts.isObjectLiteralExpression(options)) return {};
+      return Object.fromEntries(options.properties
+        .filter(ts.isPropertyAssignment)
+        .map(p => [p.name.getText(sourceFile), p.initializer]));
+    }
+  }
+  return {};
+}
+
+function textOf(node) {
+  return node && ts.isStringLiteralLike(node) ? node.text : null;
+}
+
+/** Los miembros de la clase que se usan desde afuera. */
+function publicMembers(classNode, sourceFile) {
+  return classNode.members.filter(m => m.name && !ts.isPrivateIdentifier(m.name)
+    && !hasModifier(m, ts.SyntaxKind.PrivateKeyword)
+    && !hasModifier(m, ts.SyntaxKind.ProtectedKeyword)
+    && !hasModifier(m, ts.SyntaxKind.StaticKeyword))
+    .map(node => ({ name: node.name.getText(sourceFile), node }));
+}
+
+/** `input()`, `input.required()`, `model()` y `output()`, con el nombre que ve la plantilla. */
+function extractSignalInputsOutputs(sourceFile) {
   const inputs  = [];
   const outputs = [];
-  const inRe  = /(\w+)\s*=\s*input[^(]*\(/g;
-  const outRe = /(\w+)\s*=\s*output[^(]*\(/g;
-  let m;
-  while ((m = inRe.exec(content))  !== null) inputs.push(m[1]);
-  while ((m = outRe.exec(content)) !== null) outputs.push(m[1]);
+  const declared = exportedClass(sourceFile);
+  for (const { name, node } of declared ? publicMembers(declared.node, sourceFile) : []) {
+    if (!ts.isPropertyDeclaration(node) || !node.initializer || !ts.isCallExpression(node.initializer)) continue;
+    const kind = node.initializer.expression.getText(sourceFile).replace(/\.required$/, '');
+    const options = node.initializer.arguments.find(ts.isObjectLiteralExpression);
+    const alias = options?.properties
+      .filter(ts.isPropertyAssignment)
+      .find(p => p.name.getText(sourceFile) === 'alias');
+    const publicName = textOf(alias?.initializer) ?? name;
+    if (kind === 'input' || kind === 'model') inputs.push(publicName);
+    if (kind === 'model') outputs.push(`${publicName}Change`);
+    if (kind === 'output' || kind === 'outputFromObservable') outputs.push(publicName);
+  }
   return { inputs, outputs };
 }
 
-function extractInjected(content) {
-  const deps = [];
-  const re = /inject\s*\(\s*(\w+)\s*\)/g;
-  let m;
-  while ((m = re.exec(content)) !== null) deps.push(m[1]);
-  return [...new Set(deps)];
+/** Lo que el archivo pide con `inject(X)`, con o sin opciones. */
+function extractInjected(sourceFile) {
+  const deps = new Set();
+  walkAst(sourceFile, node => {
+    if (!ts.isCallExpression(node) || node.expression.getText(sourceFile) !== 'inject') return;
+    const token = node.arguments[0];
+    if (token && ts.isIdentifier(token)) deps.add(token.text);
+  });
+  return [...deps];
 }
 
-function extractPublicSignals(content) {
+/** Lo que un Facade ofrece: signals de solo lectura, métodos, y de qué clase hereda el resto. */
+function extractFacadeApi(sourceFile) {
+  const declared = exportedClass(sourceFile);
+  if (!declared) return { signals: [], methods: [], base: null };
   const signals = [];
-  const re = /public\s+readonly\s+(\w+)\s*=/g;
-  let m;
-  while ((m = re.exec(content)) !== null) signals.push(m[1]);
-  return signals;
+  const methods = [];
+  for (const { name, node } of publicMembers(declared.node, sourceFile)) {
+    if (ts.isMethodDeclaration(node)) methods.push(name);
+    if (ts.isPropertyDeclaration(node) && node.initializer && ts.isCallExpression(node.initializer)) {
+      const call = node.initializer.expression.getText(sourceFile);
+      if (/^(signal|computed|toSignal|linkedSignal)$|\.asReadonly$/.test(call)) signals.push(name);
+    }
+  }
+  const parent = declared.node.heritageClauses
+    ?.find(h => h.token === ts.SyntaxKind.ExtendsKeyword)?.types[0]?.expression.getText(sourceFile);
+  return { signals, methods, base: parent ?? null };
 }
 
 /**
@@ -227,8 +288,8 @@ function collectComponents(cache, prevResults) {
       if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
       const src = content ?? fs.readFileSync(filePath, 'utf-8');
       const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
-      const selector = extractSelector(sf);
-      const { inputs, outputs } = extractSignalInputsOutputs(src);
+      const selector = textOf(decoratorOptions(sf, 'Component').selector);
+      const { inputs, outputs } = extractSignalInputsOutputs(sf);
       results.push({ selector: selector ?? path.basename(filePath, '.component.ts'), inputs, outputs, filePath: relPath });
     } catch { /* skip unparseable */ }
   }
@@ -249,9 +310,9 @@ function collectServices(cache, prevResults) {
       const { content, changed } = readIfChanged(filePath, cache);
       if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
       const src = content ?? fs.readFileSync(filePath, 'utf-8');
-      const classMatch = src.match(/export\s+class\s+(\w+)/);
-      const className = classMatch?.[1] ?? path.basename(filePath, '.ts');
-      results.push({ className, deps: extractInjected(src), filePath: relPath });
+      const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
+      const className = exportedClass(sf)?.name ?? path.basename(filePath, '.ts');
+      results.push({ className, deps: extractInjected(sf), filePath: relPath });
     } catch { /* skip */ }
   }
   if (skipped > 0) process.stdout.write(dim(` (${skipped} cached)`));
@@ -270,9 +331,9 @@ function collectFacades(cache, prevResults) {
       const { content, changed } = readIfChanged(filePath, cache);
       if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
       const src = content ?? fs.readFileSync(filePath, 'utf-8');
-      const classMatch = src.match(/export\s+class\s+(\w+)/);
-      const className = classMatch?.[1] ?? path.basename(filePath, '.ts');
-      results.push({ className, deps: extractInjected(src), signals: extractPublicSignals(src), filePath: relPath });
+      const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
+      const className = exportedClass(sf)?.name ?? path.basename(filePath, '.ts');
+      results.push({ className, deps: extractInjected(sf), ...extractFacadeApi(sf), filePath: relPath });
     } catch { /* skip */ }
   }
   if (skipped > 0) process.stdout.write(dim(` (${skipped} cached)`));
@@ -380,11 +441,10 @@ function collectDirectives(cache, prevResults) {
       const { content, changed } = readIfChanged(filePath, cache);
       if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
       const src = content ?? fs.readFileSync(filePath, 'utf-8');
-      const classMatch = src.match(/export\s+(?:class\s+(\w+)|const\s+(\w+))/);
-      const className = classMatch?.[1] ?? classMatch?.[2] ?? path.basename(filePath, '.directive.ts');
-      const selectorMatch = src.match(/selector\s*:\s*['"]([^'"]+)['"]/);
-      const selector = selectorMatch?.[1] ?? null;
-      const { inputs, outputs } = extractSignalInputsOutputs(src);
+      const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
+      const className = exportedClass(sf)?.name ?? path.basename(filePath, '.directive.ts');
+      const selector = textOf(decoratorOptions(sf, 'Directive').selector);
+      const { inputs, outputs } = extractSignalInputsOutputs(sf);
       results.push({ className, selector, inputs, outputs, filePath: relPath });
     } catch { /* skip */ }
   }
@@ -404,14 +464,16 @@ function collectGuards(cache, prevResults) {
       const { content, changed } = readIfChanged(filePath, cache);
       if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
       const src = content ?? fs.readFileSync(filePath, 'utf-8');
-      // Guards can be classes or arrow functions / const functions
-      const nameMatch = src.match(/export\s+(?:class\s+(\w+)|(?:const|function)\s+(\w+))/);
-      const name = nameMatch?.[1] ?? nameMatch?.[2] ?? path.basename(filePath, '.guard.ts');
-      const deps = extractInjected(src);
-      // Detect CanActivateFn vs CanDeactivateFn
-      const type = /CanDeactivate/.test(src) ? 'CanDeactivateFn'
-        : /CanMatch/.test(src) ? 'CanMatchFn'
-        : 'CanActivateFn';
+      const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
+      const deps = extractInjected(sf);
+      // El guard es lo que declara un `Can…Fn`: la constante, o la función que lo devuelve
+      // (`roleGuard('admin')`). Al lado puede haber funciones de apoyo exportadas.
+      const declared = exportedDeclarations(sf)
+        .map(d => ({ name: d.name, type: /^Can\w+Fn/.exec(d.node.type?.getText(sf) ?? '')?.[0] }));
+      const guard = declared.find(d => d.type) ?? declared.find(d => /guard$/i.test(d.name)) ?? declared[0];
+      const name = guard?.name ?? path.basename(filePath, '.guard.ts');
+      const type = guard?.type
+        ?? (/CanDeactivate/.test(src) ? 'CanDeactivateFn' : /CanMatch/.test(src) ? 'CanMatchFn' : 'CanActivateFn');
       results.push({ name, deps, type, filePath: relPath });
     } catch { /* skip */ }
   }
@@ -431,13 +493,8 @@ function collectUtils(cache, prevResults) {
       const { content, changed } = readIfChanged(filePath, cache);
       if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
       const src = content ?? fs.readFileSync(filePath, 'utf-8');
-      const exports = [];
-      const re = /export\s+(?:(?:async\s+)?function\s+(\w+)|const\s+(\w+)|class\s+(\w+)|type\s+(\w+)|interface\s+(\w+))/g;
-      let m;
-      while ((m = re.exec(src)) !== null) {
-        const name = m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5];
-        if (name) exports.push(name);
-      }
+      const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
+      const exports = [...new Set(exportedDeclarations(sf).map(d => d.name))];
       if (exports.length === 0) continue;
       results.push({ filePath: relPath, exports });
     } catch { /* skip */ }
@@ -459,11 +516,11 @@ function collectPipes(cache, prevResults) {
       const { content, changed } = readIfChanged(filePath, cache);
       if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
       const src = content ?? fs.readFileSync(filePath, 'utf-8');
-      const classMatch = src.match(/export\s+class\s+(\w+)/);
-      const className = classMatch?.[1] ?? path.basename(filePath, '.pipe.ts');
-      const nameMatch = src.match(/name\s*:\s*['"]([^'"]+)['"]/);
-      const pipeName = nameMatch?.[1] ?? null;
-      const pure = !/pure\s*:\s*false/.test(src);
+      const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
+      const className = exportedClass(sf)?.name ?? path.basename(filePath, '.pipe.ts');
+      const options = decoratorOptions(sf, 'Pipe');
+      const pipeName = textOf(options.name);
+      const pure = options.pure?.kind !== ts.SyntaxKind.FalseKeyword;
       results.push({ pipeName, className, pure, filePath: relPath });
     } catch { /* skip */ }
   }
@@ -612,8 +669,8 @@ function collectStyles() {
       //   .clase {                          → selector simple
       //   .clase,                           → primera línea de un selector por coma
       //   .clase /* comentario */ {         → con comentario inline antes de la llave
-      // Antes exigía `^\.clase\s*\{` estricto, así que el alias `.overline, .kpi-label {…}`
-      // de fix-078-b hacía DESAPARECER ambas clases del índice sin ningún error visible.
+      // Con `^\.clase\s*\{` estricto, un alias `.micro-label, .kpi-label {…}` hacía
+      // DESAPARECER ambas clases del índice sin ningún error visible.
       const clsMatch = line.match(CLASS_LINE);
       if (clsMatch && !clsMatch[1].startsWith('.p-')) {
         semanticClasses.push({ name: clsMatch[1], file: 'src/styles/tokens/_variables.scss' });
@@ -812,7 +869,7 @@ function collectUsageMap(cache, prevResults, sharedComponents, directiveItems, f
         }
 
         // Injected facades and services
-        const injected = extractInjected(src);
+        const injected = extractInjected(ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true));
         const facadeHits = [];
         const serviceHits = [];
         for (const dep of injected) {
@@ -884,11 +941,12 @@ function generateServicesTable(items) {
 
 function generateFacadesTable(items) {
   if (items.length === 0) return '_Sin facades auto-detectadas aún._\n';
-  const header = '| Clase | Dependencias | Signals expuestos | Archivo |\n|-------|-------------|------------------|---------|';
+  const header = '| Clase | Signals | Métodos | Dependencias | Archivo |\n|-------|---------|---------|--------------|---------|';
+  const list = (names) => (names.length > 0 ? names.map(n => `\`${n}\``).join(', ') : '—');
   const rows = items.map(f => {
-    const deps = f.deps.length    > 0 ? f.deps.map(d => `\`${d}\``).join(', ') : '—';
-    const sigs = f.signals.length > 0 ? f.signals.map(s => `\`${s}\``).join(', ') : '—';
-    return `| \`${f.className}\` | ${deps} | ${sigs} | \`${f.filePath}\` |`;
+    const own = f.signals.length > 0 || !f.base ? list(f.signals) : null;
+    const sigs = [own, f.base && `los de \`${f.base}\``].filter(Boolean).join(' + ');
+    return `| \`${f.className}\` | ${sigs} | ${list(f.methods)} | ${list(f.deps)} | \`${f.filePath}\` |`;
   });
   return header + '\n' + rows.join('\n') + '\n';
 }
@@ -1025,7 +1083,7 @@ function generateStylesContent(data) {
       'bento-media':   'Celda de media (imagen/video)',
       'bento-card':    'Alias visual de celda con card',
     };
-    // Alias dimensionales legacy (ASG-b-057 / fix-084-b): 0 usos reales en src/app
+    // Alias dimensionales legacy: 0 usos reales en src/app
     // hoy — la convención semántica ya ganó en la práctica. Se documentan acá para
     // que la tabla auto-generada no siga presentando ambas formas como equivalentes.
     const legacyOf = {

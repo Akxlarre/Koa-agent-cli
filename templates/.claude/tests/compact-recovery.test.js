@@ -68,6 +68,15 @@ describe('COMPACT RECOVERY', () => {
     assert.ok(!r.stdout.includes('EJEMPLO-LARGO-OCULTO'));
   });
 
+  test('HUE-050: de lo que corta vuelve el nombre — los Facades del proyecto estan ahi', () => {
+    const root = makeProject();
+    fs.writeFileSync(
+      path.join(root, 'indices', 'FACADES.md'),
+      '# FACADES\n<!-- DETAIL:BEGIN -->\n| Clase | Signals |\n|---|---|\n| `PedidosFacade` | `data` |\n'
+    );
+    assert.match(runHook(root).stdout, /También existen: `PedidosFacade`/);
+  });
+
   test('re-inyecta solo las casillas pendientes del task-spec', () => {
     const root = makeProject();
     fs.writeFileSync(

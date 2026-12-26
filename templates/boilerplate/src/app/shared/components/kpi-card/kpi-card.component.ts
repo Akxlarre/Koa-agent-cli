@@ -1,6 +1,18 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  LOCALE_ID,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import type gsap from 'gsap';
 import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { formatCount } from '@core/utils/number-format.utils';
 import { IconComponent } from '../icon/icon.component';
 import { SkeletonBlockComponent } from '../skeleton-block/skeleton-block.component';
 
@@ -10,8 +22,10 @@ import { SkeletonBlockComponent } from '../skeleton-block/skeleton-block.compone
  * Dumb component que combina .kpi-value + .micro-label + trend indicator + animateCounter().
  * Úsalo dentro de un bento-grid para construir dashboards de nivel premium.
  *
- * La animación del contador va de 0 al valor final en 1.2s (power2.out).
- * Respeta `prefers-reduced-motion` automáticamente.
+ * El contador va de 0 al valor en 1.2s (power2.out), y del valor anterior al nuevo cuando los datos
+ * se actualizan. Respeta `prefers-reduced-motion` automáticamente.
+ *
+ * El número se escribe en el formato del idioma (`LOCALE_ID`), con un decimal si los tiene.
  *
  * @example
  * <!-- KPI básico -->
@@ -37,11 +51,6 @@ import { SkeletonBlockComponent } from '../skeleton-block/skeleton-block.compone
  *   [trend]="-3.1"
  *   [accent]="true"
  * />
- *
- * NOTA: La animación de counter usa Math.round() internamente.
- * Para valores con decimales significativos (ej: "4.7%"), pasa el valor
- * como entero × 10 y ajusta el sufijo, o usa el campo suffix directamente
- * en combinación con el display del template.
  */
 @Component({
   selector: 'app-kpi-card',
@@ -72,7 +81,9 @@ import { SkeletonBlockComponent } from '../skeleton-block/skeleton-block.compone
             {{ prefix() }}
           </span>
         }
-        <span #valueEl>{{ value() }}</span>
+        <!-- Con [textContent] y no con llaves: el contador reemplaza el texto, y Angular seguiría
+             escribiendo en el nodo que ya no está. -->
+        <span #valueEl [textContent]="displayValue()"></span>
         @if (suffix()) {
           <span class="text-2xl font-semibold" style="color: var(--text-secondary)">
             {{ suffix() }}
@@ -135,6 +146,10 @@ export class KpiCardComponent {
    */
   readonly loading = input<boolean>(false);
 
+  private readonly locale = inject(LOCALE_ID);
+
+  protected readonly displayValue = computed(() => formatCount(this.value(), this.locale));
+
   // ── Señales derivadas del trend ───────────────────────────────────────────
 
   protected readonly trendIcon = computed(() =>
@@ -148,15 +163,15 @@ export class KpiCardComponent {
   protected readonly trendDisplay = computed(() => {
     const t = this.trend() ?? 0;
     const sign = t >= 0 ? '+' : '';
-    const abs = Math.abs(t);
-    return `${sign}${abs % 1 === 0 ? abs.toFixed(0) : abs.toFixed(1)}%`;
+    return `${sign}${formatCount(Math.abs(t), this.locale)}%`;
   });
 
   protected readonly trendAriaLabel = computed(() => {
     const t = this.trend();
     if (t === undefined) return null;
     const dir = t >= 0 ? 'incremento' : 'descenso';
-    return `${dir} de ${Math.abs(t).toFixed(1)}%${this.trendLabel() ? ' ' + this.trendLabel() : ''}`;
+    const amount = formatCount(Math.abs(t), this.locale);
+    return `${dir} de ${amount}%${this.trendLabel() ? ' ' + this.trendLabel() : ''}`;
   });
 
   // ── GSAP counter ──────────────────────────────────────────────────────────
@@ -165,8 +180,8 @@ export class KpiCardComponent {
   private readonly valueEl = viewChild<ElementRef<HTMLElement>>('valueEl');
   private readonly gsap = inject(GsapAnimationsService);
 
-  /** Evita re-animar el contador en cada cambio de detección. */
-  private hasAnimated = false;
+  /** El último valor que se mostró: desde ahí cuenta la próxima actualización. */
+  private shown = 0;
 
   /**
    * El tween del contador. Se guarda para poder matarlo: anima un objeto plano
@@ -176,19 +191,16 @@ export class KpiCardComponent {
   private counterTween: gsap.core.Tween | null = null;
 
   constructor() {
-    // El effect se re-ejecuta cuando el span aparece al pasar de loading→cargado.
-    // GsapAnimationsService.animateCounter() respeta prefers-reduced-motion.
-    effect(() => {
+    // Corre cuando el span aparece (loading→cargado) y cada vez que cambia el valor. Después del
+    // render, para que la animación pise lo que escribió el template y no al revés.
+    // El sufijo va fuera del span animado, por eso acá es ''.
+    afterRenderEffect(() => {
       const el = this.valueEl();
-      if (!el || this.hasAnimated) return;
-      this.hasAnimated = true;
-      this.counterTween = this.gsap.animateCounter(
-        el.nativeElement,
-        this.value(),
-        // El suffix se omite aquí porque se renderiza fuera del span animado.
-        // Esto evita duplicar el sufijo durante la animación.
-        ''
-      );
+      if (!el) return;
+      const value = this.value();
+      this.counterTween?.kill();
+      this.counterTween = this.gsap.animateCounter(el.nativeElement, value, '', this.shown);
+      this.shown = value;
     });
 
     inject(DestroyRef).onDestroy(() => this.counterTween?.kill());

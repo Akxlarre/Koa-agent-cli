@@ -57,9 +57,9 @@
     />
   } @empty {
     <!-- Primera carga: el skeleton es INTERNO de app-kpi-card, no un componente aparte -->
-    <app-kpi-card class="bento-square" [loading]="true" />
-    <app-kpi-card class="bento-square" [loading]="true" />
-    <app-kpi-card class="bento-square" [loading]="true" />
+    <app-kpi-card class="bento-square" label="Ventas" [value]="0" [loading]="true" />
+    <app-kpi-card class="bento-square" label="Ventas" [value]="0" [loading]="true" />
+    <app-kpi-card class="bento-square" label="Ventas" [value]="0" [loading]="true" />
   }
 
   <!-- Actividad / tabla reciente -->
@@ -344,9 +344,9 @@
     @for (kpi of facade.kpis(); track kpi.id) {
       <app-kpi-card class="bento-square" [value]="kpi.value" [label]="kpi.label" [trend]="kpi.trend" />
     } @empty {
-      <app-kpi-card class="bento-square" [loading]="true" />
-      <app-kpi-card class="bento-square" [loading]="true" />
-      <app-kpi-card class="bento-square" [loading]="true" />
+      <app-kpi-card class="bento-square" label="Ventas" [value]="0" [loading]="true" />
+      <app-kpi-card class="bento-square" label="Ventas" [value]="0" [loading]="true" />
+      <app-kpi-card class="bento-square" label="Ventas" [value]="0" [loading]="true" />
     }
   </div>
 
@@ -438,50 +438,53 @@
 
   <!-- Hero fullwidth de bienvenida -->
   <header class="surface-hero p-12 text-center flex flex-col items-center gap-4">
-    <app-icon name="rocket" [size]="48" style="color: var(--color-primary-text)" />
-    <h1 class="text-3xl font-bold" style="color: var(--color-primary-text)">
-      Configura tu cuenta
-    </h1>
-    <p class="opacity-80" style="color: var(--color-primary-text)">
-      Solo {{ totalSteps }} pasos para empezar.
-    </p>
+    <app-icon name="rocket" [size]="48" />
+    <h1 class="text-3xl font-bold">Configura tu cuenta</h1>
+    <p>Solo 3 pasos para empezar.</p>
   </header>
 
   <!-- Wizard de pasos -->
   <main class="page-narrow py-12">
-    <p-stepper [(activeStep)]="activeStep">
+    <p-stepper [value]="1" [linear]="true">
+      <p-step-list>
+        <p-step [value]="1">Tu negocio</p-step>
+        <p-step [value]="2">Tu equipo</p-step>
+        <p-step [value]="3">Listo</p-step>
+      </p-step-list>
 
-      <p-stepperPanel header="Tu negocio">
-        <ng-template pTemplate="content" let-nextCallback="nextCallback">
-          <div class="flex flex-col gap-4">
-            <!-- campos paso 1 -->
-            <div class="flex justify-end">
-              <button class="btn-primary" (click)="nextCallback.emit()">
+      <!-- Cada panel va en su ng-template #content: sin él no muestra nada -->
+      <p-step-panels>
+        <p-step-panel [value]="1">
+          <ng-template #content let-activateCallback="activateCallback">
+            <div class="flex flex-col gap-4">
+              <!-- campos paso 1 -->
+              <button type="button" class="btn-primary self-end" (click)="activateCallback(2)">
                 Siguiente
                 <app-icon name="arrow-right" [size]="16" />
               </button>
             </div>
-          </div>
-        </ng-template>
-      </p-stepperPanel>
+          </ng-template>
+        </p-step-panel>
 
-      <p-stepperPanel header="Tu equipo">
-        <!-- paso 2 -->
-      </p-stepperPanel>
+        <p-step-panel [value]="2">
+          <ng-template #content let-activateCallback="activateCallback">
+            <!-- paso 2 -->
+          </ng-template>
+        </p-step-panel>
 
-      <p-stepperPanel header="Listo">
-        <ng-template pTemplate="content">
-          <div class="text-center flex flex-col items-center gap-6 py-8">
-            <app-icon name="check-circle" [size]="64" style="color: var(--ds-brand)" />
-            <h2 class="text-2xl font-semibold text-text-primary">Todo listo</h2>
-            <button class="btn-primary" routerLink="/app/dashboard">
-              Ir al dashboard
-              <app-icon name="arrow-right" [size]="16" />
-            </button>
-          </div>
-        </ng-template>
-      </p-stepperPanel>
-
+        <p-step-panel [value]="3">
+          <ng-template #content>
+            <div class="text-center flex flex-col items-center gap-6 py-8">
+              <app-icon name="check-circle" [size]="64" class="text-brand" />
+              <h2 class="text-2xl font-semibold text-text-primary">Todo listo</h2>
+              <a class="btn-primary" routerLink="/app/dashboard">
+                Ir al dashboard
+                <app-icon name="arrow-right" [size]="16" />
+              </a>
+            </div>
+          </ng-template>
+        </p-step-panel>
+      </p-step-panels>
     </p-stepper>
   </main>
 

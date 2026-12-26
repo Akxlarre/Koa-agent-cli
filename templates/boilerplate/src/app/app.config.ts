@@ -1,4 +1,10 @@
-import { ApplicationConfig, ErrorHandler, LOCALE_ID, importProvidersFrom } from "@angular/core";
+import {
+  ApplicationConfig,
+  ErrorHandler,
+  LOCALE_ID,
+  importProvidersFrom,
+  provideAppInitializer,
+} from "@angular/core";
 import { registerLocaleData } from "@angular/common";
 import localeEs from "@angular/common/locales/es";
 
@@ -12,7 +18,6 @@ import {
 } from "@angular/router";
 import { provideAnimationsAsync } from "@angular/platform-browser/animations/async";
 import { providePrimeNG } from "primeng/config";
-import Aura from "@primeng/themes/aura";
 import { MessageService, ConfirmationService } from "primeng/api";
 import {
   LucideAngularModule,
@@ -90,7 +95,9 @@ import {
 
 import { routes } from "./app.routes";
 import { provideCoreAuth } from "@core/auth/provide-core-auth";
+import { PRIMENG_CONFIG } from "@core/config/primeng.config";
 import { GlobalErrorHandler } from "@core/errors/global-error-handler";
+import { paintColorMode, readColorMode } from "@core/utils/color-mode.utils";
 
 /**
  * Configuración principal de la aplicación.
@@ -102,17 +109,11 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withComponentInputBinding(), withViewTransitions()),
     provideAnimationsAsync(),
-    providePrimeNG({
-      theme: {
-        preset: Aura,
-        options: {
-          darkModeSelector: ".fake-dark-mode",
-          cssLayer: {
-            name: "primeng",
-            order: "tailwind-base, primeng, tailwind-utilities",
-          },
-        },
-      },
+    providePrimeNG(PRIMENG_CONFIG),
+    // El login también respeta el modo oscuro. ThemeService llega recién con la barra lateral, y
+    // crearlo acá sumaría GSAP (142 kB) a la primera carga.
+    provideAppInitializer(() => {
+      paintColorMode(readColorMode());
     }),
     provideCoreAuth(),
     { provide: LOCALE_ID, useValue: "es" },

@@ -44,25 +44,32 @@ export const PARES_CANONICOS = [
   { fg: '--state-success', sobre: '--state-success-bg' },
   { fg: '--state-warning', sobre: '--state-warning-bg' },
   { fg: '--state-error', sobre: '--state-error-bg' },
+  { fg: '--state-info', sobre: '--state-info-bg' },
 
   // Estados sobre superficie plana: así se usan en `.micro-label--warning`
   { fg: '--state-success', sobre: '--bg-surface' },
   { fg: '--state-warning', sobre: '--bg-surface' },
   { fg: '--state-error', sobre: '--bg-surface' },
+  { fg: '--state-info', sobre: '--bg-surface' },
 
   // Botón primario
   { fg: '--btn-primary-text', sobre: '--btn-primary-bg' },
+  { fg: '--btn-primary-text', sobre: '--btn-primary-bg-hover' },
 
   // Marca con texto: text-brand, badge-brand y bg-brand (--color-brand del @theme)
   { fg: '--brand-strong', sobre: '--bg-base' },
   { fg: '--brand-strong', sobre: '--bg-surface' },
   { fg: '--brand-strong', sobre: '--color-primary-muted' },
   { fg: '--brand-strong-text', sobre: '--brand-strong' },
+  { fg: '--color-primary-text', sobre: '--gradient-primary' },
+  { fg: '--color-primary-text', sobre: '--gradient-hero' },
+  { fg: '--color-primary-text', sobre: '--hero-bg' },
 
   // Botones semánticos: btn-secondary (texto de marca sobre transparente → sobre
   // la superficie), btn-danger-solid y btn-neutral.
   { fg: '--btn-secondary-text', sobre: '--bg-surface' },
   { fg: '--btn-danger-solid-text', sobre: '--btn-danger-solid-bg' },
+  { fg: '--btn-danger-solid-text', sobre: '--btn-danger-solid-bg-hover' },
   { fg: '--btn-danger-ghost-text', sobre: '--btn-danger-ghost-bg' },
   { fg: '--btn-neutral-text', sobre: '--btn-neutral-bg' },
 ];
@@ -110,12 +117,21 @@ export function leerDeclaraciones(cuerpo) {
 
 /**
  * Resuelve un token hasta un color literal, siguiendo cadenas de `var()`.
- * Devuelve `null` si no se llega a un color (p. ej. un `color-mix` que no sabemos evaluar).
+ * Devuelve `null` si no se llega a un color. De `color-mix` sabe oscurecer o aclarar un token, que
+ * es como el design system deriva fondos de la marca.
  */
 export function resolver(token, decls, saltos = 0) {
   if (saltos > 10) return null; // ciclo entre tokens
   const valor = decls.get(token);
   if (!valor) return null;
+
+  const mezcla = valor.match(
+    /^color-mix\(\s*in srgb\s*,\s*var\((--[\w-]+)\)\s+([\d.]+)%\s*,\s*(black|white)\s*\)$/,
+  );
+  if (mezcla) {
+    const color = resolver(mezcla[1], decls, saltos + 1);
+    return color && componer({ ...color, a: Number(mezcla[2]) / 100 }, aRgb(mezcla[3]));
+  }
 
   const m = valor.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/);
   if (m) {
@@ -125,6 +141,20 @@ export function resolver(token, decls, saltos = 0) {
   }
 
   return aRgb(valor);
+}
+
+/**
+ * Los colores de un fondo: uno, o cada parada si es un degradado. El texto se apoya sobre todas.
+ * Una parada que no se puede resolver invalida el fondo: medir solo las otras daría un «pasa» falso.
+ */
+export function coloresDe(token, decls) {
+  const valor = decls.get(token) ?? '';
+  const paradas = /gradient\(/.test(valor)
+    ? [...valor.matchAll(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|var\(\s*(--[\w-]+)\s*\)/gi)].map((m) =>
+        m[1] ? resolver(m[1], decls) : aRgb(m[0]),
+      )
+    : [resolver(token, decls)];
+  return paradas.every(Boolean) ? paradas : [];
 }
 
 /** Convierte `#rgb`, `#rrggbb`, `rgb()` o `rgba()` a `{r,g,b,a}`. Devuelve null si no puede. */
@@ -211,16 +241,19 @@ export function verificarPares(temas, pares = PARES_CANONICOS) {
 
     for (const par of pares) {
       const fgCrudo = resolver(par.fg, decls);
-      const bgCrudo = resolver(par.sobre, decls);
+      const fondos = coloresDe(par.sobre, decls);
 
-      if (!fgCrudo || !bgCrudo) {
+      if (!fgCrudo || fondos.length === 0) {
         sinResolver.push({ tema, ...par });
         continue;
       }
 
-      const bg = componer(bgCrudo, base);
-      const fg = componer(fgCrudo, bg);
-      const ratio = contrasteDe(fg, bg);
+      const ratio = Math.min(
+        ...fondos.map((fondo) => {
+          const bg = componer(fondo, base);
+          return contrasteDe(componer(fgCrudo, bg), bg);
+        }),
+      );
       const minimo = par.grande ? AA_TEXTO_GRANDE : AA_TEXTO_NORMAL;
       revisados++;
 

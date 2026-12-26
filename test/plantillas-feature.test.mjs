@@ -144,6 +144,13 @@ describe('un proyecto de una versión anterior se entera de qué le falta', () =
     assert.deepEqual(piezasQueFaltan(APP, escritos), []);
   });
 
+  test('borrar pregunta antes, y avisa si el proyecto no tiene quien muestre la pregunta', () => {
+    const pagina = FEATURE_TEMPLATES['smart-page'];
+    assert.match(pagina, /await this\.confirmModal\.confirm\([\s\S]+if \(\w+\) await this\.facade\.eliminar\(id\)/);
+    const faltan = piezasQueFaltan(path.join(APP, 'no-existe'), [{ dest: 'x.ts', contenido: pagina }]);
+    assert.ok(faltan.some((p) => p.archivo === 'app.component.ts' && p.simbolos.includes('ConfirmModalComponent')));
+  });
+
   test('sin las piezas, nombra el archivo y lo que le falta', () => {
     const viejo = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-viejo-'));
     try {

@@ -1,12 +1,8 @@
 /**
- * a11y-guardrails.js — Primer guardrail de accesibilidad del proyecto (fix-079-b / ASG-b-054).
+ * a11y-guardrails.js — Accesibilidad que se puede comprobar leyendo el template.
  *
- * Hasta este track había 8 reglas ARCH vigilando higiene de color/clases y CERO vigilando
- * accesibilidad — la deuda de a11y se estimaba de oído ("2 archivos conocidos") en vez de
- * medirse. Auditoría real: 94 botones icon-only sin nombre accesible en 41 archivos (92 tras
- * descartar 2 falsos positivos con `pButton label="..."`, que ya tienen nombre vía PrimeNG),
- * más **2 adicionales** que el heurístico inicial no vio (ver nota de `stripControlFlow`
- * abajo) — total real: 94 instancias, 92+2, todas resueltas en este mismo track.
+ * Por qué existe: en un proyecto real la deuda se estimaba de oído («2 archivos conocidos») y
+ * al medirla eran 94 botones de solo ícono sin nombre accesible, en 41 archivos.
  *
  *   ARCH-20  findIconOnlyButtonsWithoutLabel — <button> con <app-icon>, sin texto visible,
  *            sin aria-label, sin [title] ni pButton label="..." → sin nombre accesible.

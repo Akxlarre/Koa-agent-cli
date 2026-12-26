@@ -8,14 +8,14 @@
      SCSS (_variables.scss)  → Design tokens, layouts, mixins
      Tailwind (este archivo) → Utility classes para composición rápida
    
-   Layer order (definido en PrimeNG config):
-     tailwind-base → primeng → tailwind-utilities
+   Orden de capas: theme → base → primeng → components → utilities
+     (dónde entra PrimeNG se define en core/config/primeng.config.ts)
    ============================================================ */
 
-@import "tailwindcss";
+/* Solo `src/`. Por su cuenta, Tailwind lee también docs/ y .claude/, y genera las clases que las
+   reglas ponen como ejemplo de lo que no se usa. */
+@import "tailwindcss" source(none);
 @source ".";
-@source "./app/**/*.ts";
-@source "./app/**/*.html";
 
 /* ── @theme: Mapeo de Design System → Tailwind ────────────── */
 /* Extiende las utilidades de Tailwind con los tokens del
@@ -121,13 +121,6 @@
   --ease-spring: var(--ease-spring);
   --ease-out: var(--ease-out);
   --ease-in: var(--ease-in);
-}
-
-/* ── Disable Preflight ─────────────────────────────────────── */
-/* PrimeNG tiene su propio reset. Preflight de Tailwind conflictuaría
-   con botones, headings, y tablas de PrimeNG. Desactivamos. */
-@layer base {
-  /* Tailwind base layer vacío — design system ya aplica reset via body styles */
 }
 
 /* ── @utility: Botones del Design System ─────────────────── */

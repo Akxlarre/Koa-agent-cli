@@ -52,7 +52,7 @@ export function isPillWhitelisted(relPath) {
 }
 
 // Opening tag completo (nombre + atributos), no solo el class="..." — necesario para
-// el refinamiento fix-083-b: distinguir un <button> interactivo de una pill real.
+// distinguir un <button> interactivo de una pill real.
 const OPENING_TAG_RE = /<(\w[\w-]*)\b([^>]*)>/g;
 
 export function findAdhocPills(content) {
@@ -70,10 +70,8 @@ export function findAdhocPills(content) {
     // Círculo de tamaño fijo con padding raro: igual lo dejamos pasar solo si
     // tiene w- Y h- (avatar/dot), que no es un pill de contenido.
     if (FIXED_CIRCLE_RE.test(attr) && /(?:^|\s)h-(?:\d|\[)/.test(attr)) continue;
-    // Refinamiento fix-083-b (ASG-b-058): <button> con (click) es un control
-    // interactivo (filtro, toggle), no un badge de estado — 6 falsos positivos
-    // confirmados entre fix-043-m/044-m (asistencia-clase-b-content,
-    // public-context-banner ×2, entre otros). Un badge de estado real es <span>.
+    // <button> con (click) es un control interactivo (filtro, toggle), no un badge de
+    // estado: eran falsos positivos. Un badge de estado real es <span>.
     if (tagName === 'button' && /\(click\)\s*=/.test(attrsRaw)) continue;
     hits.push(attr.trim().slice(0, 90));
   }
@@ -157,16 +155,15 @@ export function findArbitraryTextSizes(content) {
 
 // ── ARCH-19: clusters tipográficos ad-hoc ────────────────────────────────────
 // Recomposición a mano de un rol tipográfico que YA tiene clase semántica.
-// fix-078-b encontró 221 overlines escritos a mano en 25 variantes distintas
-// (14 archivos mezclaban varias entre sí) + 166 títulos de ítem en 2 pesos.
+// En un proyecto real aparecieron 221 micro-labels escritos a mano en 25 variantes
+// distintas (14 archivos mezclaban varias entre sí) + 166 títulos de ítem en 2 pesos.
 //
 // La causa raíz no fue falta de clase, sino una restricción de alcance mal puesta:
 // `.kpi-label` (que ES el overline) estaba documentada como "SOLO datos numéricos",
 // así que quien necesitaba un micro-label fuera de un KPI lo recomponía.
 //
-// NOTA: el detector marca también la familia `text-2xs` del overline, que fix-078-b
-// dejó deliberadamente sin migrar (subirla a `.overline` cambiaría 10px→12px, un
-// cambio de densidad visible en tablas). Entran al baseline como deuda conocida.
+// NOTA: el detector marca también la familia `text-2xs`. Pasarla a `.micro-label` cambia
+// 10px→12px, que en una tabla densa se nota: si no se migra, queda en el baseline.
 
 const UPPERCASE_RE = /(?:^|\s)(?:[\w-]+:)?uppercase(?=\s|$)/;
 const MUTED_RE = /(?:^|\s)(?:[\w-]+:)?text-text-muted(?=\s|$|\/)/;

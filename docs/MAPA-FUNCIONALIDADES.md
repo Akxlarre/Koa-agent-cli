@@ -105,7 +105,7 @@ installer nunca copia archivos; ui nunca toca el FS; preflight nunca instala nad
                            · primeng(condicional) · gsap(SIEMPRE) · supabase(condicional)
                            · vitest + @analogjs (dev) · playwright/ngrx (condicionales)
 8. copyTemplates()         todo templates/ excepto boilerplate*/ y adapters/
-9. injectBoilerplate()     src/ + scripts/ + 9 parches de configuración
+9. injectBoilerplate()     src/ + scripts/ + 8 parches de configuración
 10. rename tmp → final     ← el scaffold es ATÓMICO: se renombra recién al final
 11. writeBlueprintJson()   MERGE, no reemplazo
 12. printSuccess()
@@ -113,7 +113,7 @@ installer nunca copia archivos; ui nunca toca el FS; preflight nunca instala nad
 
 Si algo falla en los pasos 6-11, el `koa-tmp-*` se borra completo y no queda basura.
 
-### Los 9 parches de `injectBoilerplate()`
+### Los 8 parches de `injectBoilerplate()`
 
 | # | Archivo | Qué se parchea | Por qué |
 |---|---|---|---|
@@ -121,11 +121,10 @@ Si algo falla en los pasos 6-11, el `koa-tmp-*` se borra completo y no queda bas
 | 2 | `tsconfig.json` | Path aliases `@core/*`, `@shared/*`, `@features/*`, `@layout/*` | — |
 | 3 | `angular.json` | `src/tailwind.css` en styles · `inlineCritical: false` · target `test` con Vitest · `fileReplacements` de producción | Sin `fileReplacements`, un build prod sale con creds de dev |
 | 4 | `src/index.html` | Meta CSP + preconnect de Google Fonts | Incluye `localhost:54321` porque el proyecto nace apuntando a Supabase local |
-| 5 | `app.config.ts` | `providePrimeNG` + preset Aura + `cssLayer` ordenado con Tailwind | Solo si `stack.primeng` |
-| 6 | `playwright.config.ts` + `e2e/` | Solo si `--with-e2e` | — |
-| 7 | `core/state/` | NgRx Signal Store, solo si `--with-ngrx-signals` | — |
-| 8 | `app.config.ts` | `withViewTransitions()`, solo si **no** hay GSAP | Las dos vías de transición son mutuamente excluyentes |
-| 9 | `package.json` | ~25 scripts (`test:*`, `typecheck`, `lint:arch*`, `claude:*`, `supabase:*`, `indices:sync`) | Es la superficie que consumen los hooks y los subagentes |
+| 5 | `playwright.config.ts` + `e2e/` | Solo si `--with-e2e` | — |
+| 6 | `core/state/` | NgRx Signal Store, solo si `--with-ngrx-signals` | — |
+| 7 | `app.config.ts` | `withViewTransitions()`, solo si **no** hay GSAP | Las dos vías de transición son mutuamente excluyentes |
+| 8 | `package.json` | ~25 scripts (`test:*`, `typecheck`, `lint:arch*`, `claude:*`, `supabase:*`, `indices:sync`) | Es la superficie que consumen los hooks y los subagentes |
 
 ## 1.4 Quién es dueño de qué (re-runs y upgrades)
 

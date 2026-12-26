@@ -209,66 +209,63 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
 
 ## 6. Estructura de Drawer con formulario
 
+`<app-drawer-form>` trae la superficie, el cuerpo con scroll y el pie fijo.
+
 ```html
-<div class="flex-1 flex flex-col min-h-0 bg-surface">
-  <form [formGroup]="form" class="flex-1 flex flex-col min-h-0" (ngSubmit)="onSubmit()">
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+  <app-drawer-form [maxWidthRem]="36">
+    <div class="flex flex-col gap-6">
 
-    <!-- ── Body scrolleable ── -->
-    <div class="flex-1 overflow-y-auto px-6 py-8">
-      <div class="flex flex-col gap-6 max-w-xl mx-auto">
-
-        <!-- Info banner (opcional) -->
-        <div class="flex items-start gap-3 rounded-lg p-3"
-             style="background: color-mix(in srgb, var(--ds-brand) 6%, transparent);
-                    border: 1px solid color-mix(in srgb, var(--ds-brand) 20%, transparent);">
-          <app-icon name="info" [size]="16" color="var(--ds-brand)" />
-          <p class="text-xs leading-relaxed text-brand">
-            Texto informativo del contexto del formulario.
-          </p>
-        </div>
-
-        <!-- Sección 1 -->
-        <h3 class="section-title">Datos principales</h3>
-        <div class="flex flex-col gap-4 mb-2">
-          <div class="flex flex-col gap-1.5">
-            <label class="field-label" for="nombre">Nombre *</label>
-            <input id="nombre" type="text" class="field-input"
-                   [class.field-input--invalid]="isInvalid('nombre')"
-                   formControlName="nombre" placeholder="Ej: Juan" />
-            @if (isInvalid('nombre')) {
-              <span class="field-error" role="alert">
-                <app-icon name="alert-circle" [size]="12" />
-                El nombre es obligatorio (mínimo 2 caracteres).
-              </span>
-            }
-          </div>
-
-          <!-- Par de campos -->
-          <div class="grid grid-cols-2 gap-4">
-            <div class="flex flex-col gap-1.5">
-              <label class="field-label" for="precio">Precio *</label>
-              <p-inputNumber inputId="precio" formControlName="precio" placeholder="0"
-                             inputStyleClass="w-full field-input" />
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <label class="field-label" for="stock">Stock</label>
-              <p-inputNumber inputId="stock" formControlName="stock" placeholder="0"
-                             inputStyleClass="w-full field-input" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Error global del formulario -->
-        @if (errorMsg()) {
-          <p-message severity="error" [text]="errorMsg()!" class="w-full" />
-        }
-
+      <!-- Info banner (opcional) -->
+      <div class="flex items-start gap-3 rounded-lg p-3"
+           style="background: color-mix(in srgb, var(--ds-brand) 6%, transparent);
+                  border: 1px solid color-mix(in srgb, var(--ds-brand) 20%, transparent);">
+        <app-icon name="info" [size]="16" color="var(--ds-brand)" />
+        <p class="text-xs leading-relaxed text-brand">
+          Texto informativo del contexto del formulario.
+        </p>
       </div>
+
+      <!-- Sección 1 -->
+      <h3 class="section-title">Datos principales</h3>
+      <div class="flex flex-col gap-4 mb-2">
+        <div class="flex flex-col gap-1.5">
+          <label class="field-label" for="nombre">Nombre *</label>
+          <input id="nombre" type="text" class="field-input"
+                 [class.field-input--invalid]="isInvalid('nombre')"
+                 formControlName="nombre" placeholder="Ej: Juan" />
+          @if (isInvalid('nombre')) {
+            <span class="field-error" role="alert">
+              <app-icon name="alert-circle" [size]="12" />
+              El nombre es obligatorio (mínimo 2 caracteres).
+            </span>
+          }
+        </div>
+
+        <!-- Par de campos -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label class="field-label" for="precio">Precio *</label>
+            <p-inputNumber inputId="precio" formControlName="precio" placeholder="0"
+                           inputStyleClass="w-full field-input" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="field-label" for="stock">Stock</label>
+            <p-inputNumber inputId="stock" formControlName="stock" placeholder="0"
+                           inputStyleClass="w-full field-input" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Error global del formulario -->
+      @if (errorMsg()) {
+        <p-message severity="error" [text]="errorMsg()!" class="w-full" />
+      }
+
     </div>
 
-    <!-- ── Footer fijo ── -->
-    <div class="shrink-0 px-6 py-4 border-t bg-surface flex items-center justify-end gap-3"
-         style="border-color: var(--border-subtle);">
+    <!-- ── Footer fijo: directo dentro de app-drawer-form, con los @if adentro ── -->
+    <ng-container ngProjectAs="[drawer-form-footer]">
       <button type="button" class="btn-secondary" (click)="onCancel()">
         Cancelar
       </button>
@@ -282,10 +279,9 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
           Guardar
         }
       </button>
-    </div>
-
-  </form>
-</div>
+    </ng-container>
+  </app-drawer-form>
+</form>
 ```
 
 ---

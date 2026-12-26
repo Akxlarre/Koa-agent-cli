@@ -13,7 +13,9 @@ import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@an
  *
  * El contenido del formulario (secciones + campos con `.field-*`/`.section-title`)
  * se proyecta en el slot por defecto. Los botones de acción se proyectan en el
- * footer usando `ngProjectAs="[drawer-form-footer]"`.
+ * footer usando `ngProjectAs="[drawer-form-footer]"`. Ese `ng-container` va directo dentro de
+ * `<app-drawer-form>`, con los `@if` adentro: dentro de un `@if` con algo más, Angular manda los
+ * botones al cuerpo sin avisar.
  *
  * @example
  * ```html

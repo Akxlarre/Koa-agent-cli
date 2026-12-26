@@ -7,6 +7,10 @@ import {
   input,
 } from '@angular/core';
 
+/** Los paneles de PrimeNG se dibujan en el `<body>`: elegir una opción de ahí no es salir. */
+const PRIMENG_PANELS =
+  '.p-overlay, .p-datepicker-panel, .p-popover, .p-menu-overlay, .p-tieredmenu-overlay';
+
 /**
  * Emite `clickOutside` cuando el usuario hace clic fuera del elemento host.
  * Útil para cerrar panels, dropdowns y menús custom sin depender de PrimeNG.
@@ -14,12 +18,17 @@ import {
  * Soporta activación condicional con `clickOutsideEnabled` para evitar
  * registrar listeners cuando el panel está cerrado.
  *
+ * Si el botón que abre el panel está fuera del host, pásalo en `clickOutsideExclude`: sin eso, el
+ * clic que quiere cerrar lo cierra y el botón lo vuelve a abrir.
+ *
  * @example
+ * <button type="button" data-export-toggle (click)="open.set(!open())">Exportar</button>
  * <div
- *   class="notifications-panel card"
- *   [appClickOutside]
- *   [clickOutsideEnabled]="panelOpen()"
- *   (clickOutside)="panelOpen.set(false)"
+ *   class="card"
+ *   appClickOutside
+ *   clickOutsideExclude="[data-export-toggle]"
+ *   [clickOutsideEnabled]="open()"
+ *   (clickOutside)="open.set(false)"
  * ></div>
  */
 @Directive({
@@ -33,15 +42,18 @@ export class ClickOutsideDirective {
   /** Activa o desactiva el listener. Pasar `panelOpen()` para no escuchar en cerrado. */
   readonly clickOutsideEnabled = input<boolean>(true);
 
+  /** Selector CSS de lo que tampoco cuenta como «afuera». */
+  readonly clickOutsideExclude = input<string>('');
+
   /** Emite cuando se detecta un clic fuera del host. */
   readonly clickOutside = output<void>();
 
   private readonly listener = (event: MouseEvent) => {
     if (!this.clickOutsideEnabled()) return;
-    const target = event.target as Node;
-    if (!this.el.nativeElement.contains(target)) {
-      this.clickOutside.emit();
-    }
+    const target = event.target as Element;
+    if (this.el.nativeElement.contains(target)) return;
+    const inside = [PRIMENG_PANELS, this.clickOutsideExclude()].filter(Boolean).join(', ');
+    if (!target.closest(inside)) this.clickOutside.emit();
   };
 
   constructor() {

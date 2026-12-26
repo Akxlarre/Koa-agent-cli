@@ -1,8 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 
 /**
- * Proporciona el contenedor donde se renderizan los modales para que cubran
- * todo el viewport (incl. topbar). El MainLayout registra el contenedor.
+ * Dónde pone `[appModalOverlay]` los modales abiertos. Sin nada registrado es el `<body>`, que sirve
+ * para casi todo; `setContainer()` es para un layout que tiene su propio elemento para eso.
  */
 @Injectable({
   providedIn: 'root',
@@ -10,7 +10,7 @@ import { Injectable, signal } from '@angular/core';
 export class ModalOverlayService {
   private _container = signal<HTMLElement | null>(null);
 
-  /** Contenedor donde se mueven los modales abiertos. */
+  /** Contenedor registrado, o `null` para usar el `<body>`. */
   readonly container = this._container.asReadonly();
 
   setContainer(container: HTMLElement): void {

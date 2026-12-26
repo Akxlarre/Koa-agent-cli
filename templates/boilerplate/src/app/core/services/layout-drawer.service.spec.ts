@@ -70,6 +70,15 @@ describe('LayoutDrawerService', () => {
     expect(service.inputs()).toEqual({ id: 'lista' });
   });
 
+  it('cada open() es otro panel, y back() vuelve al mismo de antes', () => {
+    service.open(StubPanel, 'Ana', undefined, [], { id: 'ana' });
+    const first = service.panelId();
+    service.open(StubPanel, 'Luis', undefined, [], { id: 'luis' });
+    expect(service.panelId()).not.toBe(first);
+    service.back();
+    expect(service.panelId()).toBe(first);
+  });
+
   it('abrir de cero no arrastra los inputs de la sesión anterior', () => {
     service.open(StubPanel, 'Detalle', undefined, [], { id: 'abc' });
     service.close();
@@ -143,12 +152,33 @@ describe('LayoutDrawerService', () => {
       expect(service.isOpen()).toBe(false);
     });
 
-    it('abrir otro componente descarta la pregunta del anterior', async () => {
+    it('abrir otro encima pregunta: si dice que no, queda el que estaba', async () => {
       service.open(StubPanel, 'X');
-      service.setCloseGuard(() => false);
+      service.setCloseGuard(() => Promise.resolve(false));
       service.open(StubPanel, 'Otro');
+      await vi.waitFor(() => expect(service.canGoBack()).toBe(false));
+      expect(service.title()).toBe('X');
+    });
+
+    it('si dice que sí, entra el otro y la pregunta del anterior ya no cuenta', async () => {
+      service.open(StubPanel, 'X');
+      const guard = vi.fn(() => true);
+      service.setCloseGuard(guard);
+      service.open(StubPanel, 'Otro');
+      await vi.waitFor(() => expect(service.title()).toBe('Otro'));
       await service.requestClose();
       expect(service.isOpen()).toBe(false);
+      expect(guard).toHaveBeenCalledTimes(1);
+    });
+
+    it('requestBack() pregunta, back() no', async () => {
+      service.open(StubPanel, 'Lista');
+      service.open(StubPanel, 'Detalle');
+      service.setCloseGuard(() => false);
+      await service.requestBack();
+      expect(service.title()).toBe('Detalle');
+      service.back();
+      expect(service.title()).toBe('Lista');
     });
 
     it('back() descarta la pregunta: el componente restaurado registra la suya', async () => {

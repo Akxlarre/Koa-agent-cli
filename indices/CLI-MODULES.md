@@ -61,7 +61,7 @@ payload, que corren en el layout de un proyecto generado (ver `TEMPLATES-REGISTR
 | `test/antigravity-bridge.test.mjs` | Puente de Antigravity contra los hooks reales, y el scaffold con `.agents/`: en verde para ARCH-35 (AC6), toda regla con un `trigger:` válido y las `always_on` dentro del presupuesto |
 | `test/scaffolder.test.mjs` | Precedencia de copia: el CLI corrido dentro de una carpeta con trabajo del usuario no lo pisa (`CLI_OWNED` vs. lo que se preserva) |
 | `test/gitignore.test.mjs` | Qué se commitea en un proyecto generado, preguntándole a git: proyecto nuevo, Inject Only en carpeta vacía y sobre un repo ajeno (`HUE-039`) |
-| `test/patch-contract.test.mjs` | Los 9 parches sobre la salida de `ng new`. Los tres requeridos paran el CLI si el archivo no está (`HUE-022`) |
+| `test/patch-contract.test.mjs` | Los parches sobre la salida de `ng new`. Los tres requeridos paran el CLI si el archivo no está (`HUE-022`) |
 | `test/jsonc.test.mjs` | `parseJsonc` respeta strings: un `tsconfig.json` con `$schema` no pierde los path aliases (`HUE-020`) |
 | `test/templates-sql.test.mjs` | Las migraciones que viajan al proyecto cumplen las reglas RLS que el propio linter emite |
 | `test/generador-callado.test.mjs` | El generador de features no escribe sobre archivos existentes |

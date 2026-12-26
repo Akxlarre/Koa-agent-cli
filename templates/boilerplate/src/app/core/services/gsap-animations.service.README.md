@@ -12,7 +12,7 @@ Respeta `prefers-reduced-motion` y registra plugins GSAP solo en browser.
 |--------|-------------|
 | `animateBentoGrid(containerEl)` | Entrada stagger de celdas bento |
 | `animateHero(el)` | Entrada hero con blur + scale |
-| `animateCounter(el, target, suffix)` | Contador animado para KPIs |
+| `animateCounter(el, target, suffix?, from?)` | Contador animado para KPIs. `app-kpi-card` ya lo usa. Cuando el valor cambia, `from` es el anterior |
 | `addCardHover(el)` | Hover en cards (sombra, elevación). Usa tokens `--card-shadow`, `--card-shadow-hover`, `--border-default`, `--border-strong` (white-labeling). |
 | `addButtonHover(el)` | Hover en botones |
 | `addPressFeedback(el)` | Feedback press en triggers |

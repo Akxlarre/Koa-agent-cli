@@ -90,7 +90,7 @@ import { KpiCardComponent } from "@shared/components/kpi-card/kpi-card.component
           <div class="flex flex-col gap-1">
             <p
               class="m-0 text-sm font-medium"
-              style="color: rgba(255,255,255,0.7)"
+              style="color: rgba(255,255,255,0.85)"
             >
               {{ today | appDate: "EEEE, d MMMM yyyy" }}
             </p>
@@ -100,7 +100,7 @@ import { KpiCardComponent } from "@shared/components/kpi-card/kpi-card.component
             >
               Hola, {{ userName() }}
             </h1>
-            <p class="m-0 text-base" style="color: rgba(255,255,255,0.8)">
+            <p class="m-0 text-base" style="color: rgba(255,255,255,0.85)">
               Aquí tienes el resumen de hoy.
             </p>
           </div>
@@ -108,7 +108,7 @@ import { KpiCardComponent } from "@shared/components/kpi-card/kpi-card.component
           <!-- Indicador de sistema activo -->
           <div
             class="indicator-live text-sm flex-shrink-0 rounded-full px-3 py-1"
-            style="background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.9)"
+            style="background: rgba(255,255,255,0.12); color: var(--color-primary-text)"
           >
             Sistema activo
           </div>
@@ -118,7 +118,7 @@ import { KpiCardComponent } from "@shared/components/kpi-card/kpi-card.component
         <div class="flex items-center gap-3 flex-wrap">
           <button
             class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold border-none cursor-pointer transition-all duration-200"
-            style="background: rgba(255,255,255,0.2); color: var(--color-primary-text); backdrop-filter: blur(8px)"
+            style="background: rgba(255,255,255,0.12); color: var(--color-primary-text)"
             data-llm-action="open-new-report"
           >
             <app-icon name="plus" [size]="14" />
@@ -126,7 +126,7 @@ import { KpiCardComponent } from "@shared/components/kpi-card/kpi-card.component
           </button>
           <button
             class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium border-none cursor-pointer"
-            style="background: transparent; color: rgba(255,255,255,0.75)"
+            style="background: transparent; color: rgba(255,255,255,0.85)"
             data-llm-action="view-all-reports"
           >
             Ver todos los informes
@@ -173,8 +173,7 @@ import { KpiCardComponent } from "@shared/components/kpi-card/kpi-card.component
             </h2>
           </div>
           <button
-            class="text-xs font-medium cursor-pointer border-none bg-transparent p-0"
-            style="color: var(--color-primary)"
+            class="text-xs font-medium text-brand cursor-pointer border-none bg-transparent p-0"
             data-llm-action="view-all-activity"
           >
             Ver todo
@@ -336,7 +335,7 @@ export class DashboardComponent implements AfterViewInit {
     {
       id: "conversion",
       label: "Tasa de conversión",
-      value: 4, // 4.7% — animateCounter usa Math.round()
+      value: 4.7,
       suffix: "%",
       trend: -0.3,
       trendLabel: "vs. mes anterior",

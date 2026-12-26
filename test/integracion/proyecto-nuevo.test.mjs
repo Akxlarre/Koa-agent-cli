@@ -17,6 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { revisarEjemplos } from './ejemplos-docs.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const NOMBRE = 'proyecto-nuevo';
@@ -121,6 +122,12 @@ describe('UN PROYECTO RECIÉN CREADO PASA SUS PROPIOS CHEQUEOS (HUE-040)', () =>
         assert.notEqual(con, antes, 'app.routes.ts ya no tiene la marca donde van las rutas');
         fs.writeFileSync(rutas, con);
         fs.writeFileSync(path.join(proyecto, 'src', 'app', 'features', 'contactos', 'doble-envio.spec.ts'), DOBLE_ENVIO);
+    });
+
+    test('los ejemplos de la documentación usan piezas e inputs que existen', () => {
+        const { revisados, errores } = revisarEjemplos(proyecto);
+        assert.ok(revisados > 50, `solo ${revisados}: no está leyendo la documentación`);
+        assert.deepEqual(errores, []);
     });
 
     test('cada script pasa en el proyecto sano y falla con un defecto adentro', () => {

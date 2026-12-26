@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  LOCALE_ID,
   OnDestroy,
   computed,
   effect,
@@ -23,6 +24,7 @@ import {
   chipVariant,
   getSparklinePoints,
   kpiBgTint,
+  kpiDisplay,
   kpiValueColor,
   sparklineColor,
   trendColor,
@@ -96,10 +98,10 @@ import type {
       /* ── Solid brand-dark hero ────────────────────────────────────
          surface-hero provee el token cascade (texto/botones blancos).
          hero-card sobreescribe solo el background con brand oscuro sólido
-         (~sky-700). Sin gradiente: más limpio, más "app", menos "landing".
+         (--hero-bg). Sin gradiente: más limpio, más "app", menos "landing".
       ─────────────────────────────────────────────────────────── */
       .hero-card {
-        background: color-mix(in srgb, var(--ds-brand) 80%, black);
+        background: var(--hero-bg);
         box-shadow: var(--shadow-md);
         transition:
           transform var(--duration-fast, 150ms) ease,
@@ -605,7 +607,7 @@ import type {
                           class="text-lg font-semibold leading-none"
                           [style.color]="getKpiValueColor(kpi)"
                         >
-                          {{ kpi.prefix ?? '' }}{{ kpi.value }}{{ kpi.suffix ?? '' }}
+                          {{ kpi.prefix ?? '' }}{{ getKpiDisplay(kpi) }}{{ kpi.suffix ?? '' }}
                         </span>
                         @if (kpi.trend !== undefined && kpi.trend !== 0) {
                           <span
@@ -645,7 +647,7 @@ import type {
                       </p>
                       <div class="flex items-baseline gap-1.5 flex-wrap">
                         <span class="text-lg font-semibold text-text-primary leading-none">
-                          {{ kpi.prefix ?? '' }}{{ kpi.value }}{{ kpi.suffix ?? '' }}
+                          {{ kpi.prefix ?? '' }}{{ getKpiDisplay(kpi) }}{{ kpi.suffix ?? '' }}
                         </span>
                         @if (kpi.trend !== undefined && kpi.trend !== 0) {
                           <span
@@ -958,6 +960,7 @@ import type {
 })
 export class SectionHeroComponent implements AfterViewInit, OnDestroy {
   private readonly gsap = inject(GsapAnimationsService);
+  private readonly locale = inject(LOCALE_ID);
   private readonly hostEl = inject(ElementRef<HTMLElement>);
 
   /** Id de la acción cuyo menú desplegable está abierto (null = ninguno). */
@@ -1129,30 +1132,13 @@ export class SectionHeroComponent implements AfterViewInit, OnDestroy {
   }
 
   // ── Puentes al template ─────────────────────────────────────────────────────
-  // La lógica está en `section-hero.tokens.ts`. Estos métodos existen solo
+  // La lógica está en `section-hero.tokens.ts`. Estos miembros existen solo
   // porque el template no puede llamar una función importada (INC-008).
-
-  getTrendColor(trend: number): string {
-    return trendColor(trend);
-  }
-
-  getTrendDisplay(trend: number): string {
-    return trendDisplay(trend);
-  }
-
-  getSparklineColor(kpi: SectionHeroKpi): string {
-    return sparklineColor(kpi);
-  }
-
-  getKpiValueColor(kpi: SectionHeroKpi): string {
-    return kpiValueColor(kpi);
-  }
-
-  getKpiBgTint(kpi: SectionHeroKpi): string {
-    return kpiBgTint(kpi);
-  }
-
-  getSparklinePoints(data: number[], w = 40, h = 20): string {
-    return getSparklinePoints(data, w, h);
-  }
+  protected readonly getTrendColor = trendColor;
+  protected readonly getSparklineColor = sparklineColor;
+  protected readonly getSparklinePoints = getSparklinePoints;
+  protected readonly getKpiValueColor = kpiValueColor;
+  protected readonly getKpiBgTint = kpiBgTint;
+  protected readonly getKpiDisplay = (kpi: SectionHeroKpi) => kpiDisplay(kpi, this.locale);
+  protected readonly getTrendDisplay = (trend: number) => trendDisplay(trend, this.locale);
 }

@@ -5,7 +5,6 @@ import { AuthFacade } from "@core/services/auth.facade";
 import { BreadcrumbService } from "@core/services/breadcrumb.service";
 import { LayoutService } from "@core/services/layout.service";
 import { NotificationsService } from "@core/services/notifications.service";
-import { ThemeService } from "@core/services/theme.service";
 import { Button } from "primeng/button";
 import { Avatar } from "primeng/avatar";
 import { Menu } from "primeng/menu";
@@ -16,7 +15,7 @@ import { IconComponent } from "@shared/components/icon/icon.component";
 /**
  * TopbarComponent — barra superior de la aplicación.
  *
- * Smart component: inyecta LayoutService, AuthFacade, NotificationsService, ThemeService.
+ * Smart component: inyecta LayoutService, AuthFacade y NotificationsService.
  *
  * TODOs para extender:
  * - Añadir overlay/panel de notificaciones al pulsar el botón de campana
@@ -113,9 +112,9 @@ import { IconComponent } from "@shared/components/icon/icon.component";
             data-llm-action="open-user-profile-menu"
             (onClick)="menu.toggle($event)"
           >
-            <p-avatar [label]="user.initials" shape="circle" size="normal" />
+            <p-avatar [label]="user.initials" shape="circle" size="normal" aria-hidden="true" />
           </p-button>
-          <p-menu #menu [model]="userMenu" [popup]="true" appendTo="body">
+          <p-menu #menu [model]="userMenu" [popup]="true">
             <ng-template #item let-item>
               <a class="p-menu-item-link">
                 <app-icon [name]="item.icon" [size]="16" [ariaHidden]="true" />
@@ -133,7 +132,6 @@ export class TopbarComponent {
   protected readonly layout = inject(LayoutService);
   protected readonly auth = inject(AuthFacade);
   protected readonly notifications = inject(NotificationsService);
-  protected readonly theme = inject(ThemeService);
   protected readonly breadcrumb = inject(BreadcrumbService);
 
   protected readonly userMenu: MenuItem[] = [

@@ -1,3 +1,4 @@
+import { formatCount } from '@core/utils/number-format.utils';
 import { getSparklinePoints } from '@core/utils/sparkline.utils';
 import type { SectionHeroChip, SectionHeroKpi } from '@core/models/section-hero.model';
 
@@ -38,8 +39,13 @@ export function trendColor(trend: number): string {
 }
 
 /** El valor sin signo: la dirección la comunica el color y el ícono, no un «-». */
-export function trendDisplay(trend: number): string {
-  return String(Math.abs(trend));
+export function trendDisplay(trend: number, locale: string): string {
+  return formatCount(Math.abs(trend), locale);
+}
+
+/** Un número se escribe en el formato del idioma; un texto ya viene armado por quien lo pasó. */
+export function kpiDisplay(kpi: SectionHeroKpi, locale: string): string {
+  return typeof kpi.value === 'number' ? formatCount(kpi.value, locale) : kpi.value;
 }
 
 /** El color explícito del KPI gana; si no hay, lo decide la tendencia. */

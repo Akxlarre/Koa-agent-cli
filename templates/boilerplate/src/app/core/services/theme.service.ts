@@ -1,9 +1,15 @@
 import { Injectable, inject, signal, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import {
+    type ColorMode,
+    paintColorMode,
+    readColorMode,
+    storeColorMode,
+} from '@core/utils/color-mode.utils';
 import { GsapAnimationsService } from './gsap-animations.service';
 import { ToastService } from './toast.service';
 
-export type ColorMode = 'light' | 'dark' | 'system';
+export type { ColorMode };
 
 /**
  * ThemeService - Gestión de modo claro/oscuro
@@ -30,8 +36,6 @@ export class ThemeService {
     private gsap = inject(GsapAnimationsService);
     private toast = inject(ToastService);
 
-    private readonly STORAGE_KEY_MODE = 'app-color-mode';
-
     /** Si el modo oscuro está activo */
     readonly darkMode = signal<boolean>(false);
 
@@ -57,38 +61,21 @@ export class ThemeService {
 
     // ─── Modo Oscuro / Claro ─────────────────────────────────────────────────
 
+    /** El arranque ya aplicó el modo guardado (app.config.ts); acá se pone al día el estado. */
     private initializeDarkMode(): void {
         if (!isPlatformBrowser(this.platformId)) return;
 
-        const saved = this.loadFromStorage(this.STORAGE_KEY_MODE);
-        let isDark: boolean;
-
-        if (saved === 'system') {
-            this.syncWithSystem.set(true);
-            isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            this.applyDarkModeToDOM(isDark);
-            this.darkMode.set(isDark);
-            this.setupSystemPreferenceListener();
-        } else if (saved === 'dark') {
-            isDark = true;
-            this.applyDarkModeToDOM(isDark);
-            this.darkMode.set(isDark);
-        } else {
-            isDark = false;
-            this.applyDarkModeToDOM(isDark);
-            this.darkMode.set(isDark);
-        }
+        const mode = readColorMode();
+        this.syncWithSystem.set(mode === 'system');
+        this.darkMode.set(paintColorMode(mode));
+        if (mode === 'system') this.setupSystemPreferenceListener();
     }
 
     private setupSystemPreferenceListener(): void {
         if (!isPlatformBrowser(this.platformId)) return;
         this.removeSystemPreferenceListener();
         const mq = window.matchMedia('(prefers-color-scheme: dark)');
-        const handler = () => {
-            const isDark = mq.matches;
-            this.darkMode.set(isDark);
-            this.applyDarkModeToDOM(isDark);
-        };
+        const handler = () => this.darkMode.set(paintColorMode('system'));
         mq.addEventListener('change', handler);
         this.systemPreferenceListener = () => mq.removeEventListener('change', handler);
     }
@@ -129,22 +116,11 @@ export class ThemeService {
     }
 
     private applyColorMode(mode: ColorMode): void {
-        if (mode === 'system') {
-            this.removeSystemPreferenceListener();
-            this.syncWithSystem.set(true);
-            const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            this.darkMode.set(isDark);
-            this.applyDarkModeToDOM(isDark);
-            this.saveToStorage(this.STORAGE_KEY_MODE, 'system');
-            this.setupSystemPreferenceListener();
-        } else {
-            this.removeSystemPreferenceListener();
-            this.syncWithSystem.set(false);
-            const isDark = mode === 'dark';
-            this.darkMode.set(isDark);
-            this.applyDarkModeToDOM(isDark);
-            this.saveToStorage(this.STORAGE_KEY_MODE, mode);
-        }
+        this.removeSystemPreferenceListener();
+        this.syncWithSystem.set(mode === 'system');
+        this.darkMode.set(paintColorMode(mode));
+        storeColorMode(mode);
+        if (mode === 'system') this.setupSystemPreferenceListener();
     }
 
     /**
@@ -173,31 +149,5 @@ export class ThemeService {
               ? 'Modo oscuro activado'
               : 'Modo claro activado';
         this.toast.info(msg);
-    }
-
-    private applyDarkModeToDOM(isDark: boolean): void {
-        if (!isPlatformBrowser(this.platformId)) return;
-        if (isDark) {
-            document.documentElement.setAttribute('data-mode', 'dark');
-        } else {
-            document.documentElement.removeAttribute('data-mode');
-        }
-    }
-
-    // ─── Utilidades ──────────────────────────────────────────────────────────
-
-    private loadFromStorage(key: string): string | null {
-        if (!isPlatformBrowser(this.platformId)) return null;
-        const value = localStorage.getItem(key);
-        // SEC: whitelist — nunca confiar ciegamente en valores de localStorage.
-        // Si alguien inyecta un valor arbitrario (vía XSS previo u otro script),
-        // el fallback 'null' hace que el tema vuelva a 'light' de forma segura.
-        const VALID_MODES: ReadonlySet<string> = new Set(['light', 'dark', 'system']);
-        return value !== null && VALID_MODES.has(value) ? value : null;
-    }
-
-    private saveToStorage(key: string, value: string): void {
-        if (!isPlatformBrowser(this.platformId)) return;
-        localStorage.setItem(key, value);
     }
 }

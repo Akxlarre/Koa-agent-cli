@@ -58,11 +58,9 @@ check(
 );
 check('whitelist: components/badge/', isPillWhitelisted('src\\app\\shared\\components\\badge\\badge.component.ts'));
 check('whitelist: task-status-badge', isPillWhitelisted('src/app/shared/components/task-status-badge/task-status-badge.component.ts'));
-check('no-whitelist: página cualquiera', !isPillWhitelisted('src/app/features/admin/pagos/admin-pagos.component.ts'));
+check('no-whitelist: página cualquiera', !isPillWhitelisted('src/app/features/pagos/pagos.component.ts'));
 
-// ── ARCH-15 refinamiento fix-083-b: <button> con (click) NO es una pill ──────
-// 3 falsos positivos reales confirmados (asistencia-clase-b-content,
-// public-context-banner ×2) antes de este refinamiento.
+// ── ARCH-15: <button> con (click) NO es una pill ─────────────────────────────
 check(
   '<button> con (click) y forma de pill → NO se marca (es un filtro/toggle)',
   findAdhocPills(
@@ -177,7 +175,7 @@ check(
     .length === 1,
 );
 check(
-  'overline familia text-2xs también entra (deuda conocida de fix-078-b)',
+  'overline familia text-2xs también entra (si no se migra, va al baseline)',
   findAdhocTypography(`<p class="text-2xs font-bold uppercase tracking-wider text-text-muted">`)
     .length === 1,
 );

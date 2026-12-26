@@ -132,7 +132,7 @@ Superficies especiales:
 - Métodos disponibles:
   - `animateBentoGrid(containerEl)` — stagger de celdas
   - `animateHero(el)` — entrada con blur + scale
-  - `animateCounter(el, target, suffix)` — contador KPI (usar con `.kpi-value`)
+  - `animateCounter(el, target, suffix?, from?)` — contador KPI (usar con `.kpi-value`; `app-kpi-card` ya lo trae)
   - `addCardHover(el)` — sombra elevada en hover
   - `animateThemeChange(onSwap)` — transición de tema
   - `animatePageEnter(el)` / `animatePageLeave(el, onComplete)` — route transitions

@@ -30,9 +30,19 @@ interface ConfirmConfig {
 }
 ```
 
-El componente que renderiza el modal muestra el campo cuando `config().reason` existe y
-deshabilita confirmar mientras `reasonValid()` sea `false`. `accept()` tampoco resuelve con
-un motivo inválido: el botón deshabilitado es UX, no la garantía.
+`accept()` no resuelve con un motivo inválido: el botón deshabilitado es UX, no la garantía.
+
+### Ejemplo
+
+```typescript
+const ok = await this.confirm.confirm({
+  title: '¿Eliminar este contacto?',
+  message: 'No se puede deshacer.',
+  severity: 'danger',
+  confirmLabel: 'Eliminar',
+});
+if (ok) await this.facade.eliminar(id);
+```
 
 ## Cuándo usarlo
 
@@ -42,9 +52,9 @@ un motivo inválido: el botón deshabilitado es UX, no la garantía.
 
 ## Cuándo no usarlo
 
-- Para modales genéricos con contenido custom → `app-modal`
+- Para un modal con contenido propio → `p-dialog`
 - Para alertas informativas → `app-alert-card` o PrimeNG Message
 
 ## Dependencias
 
-- Ninguna. El host `app-confirm-modal` debe estar en el layout para renderizar el modal.
+- Ninguna. Lo muestra `app-confirm-modal`, que ya está en `AppComponent`.

@@ -190,7 +190,7 @@
   --state-error-bg: #fef2f2;
   --state-error-border: #fecaca;
 
-  --state-info: #0284c7;
+  --state-info: #0369a1;
   --state-info-bg: #f0f9ff;
   --state-info-border: #bae6fd;
 
@@ -212,14 +212,16 @@
   --accent-glow: rgba(14, 165, 233, 0.15);
   --shadow-focus: 0 0 0 3px rgba(14, 165, 233, 0.08);
 
-  /* Gradientes */
-  --gradient-primary: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+  /* Fondos de marca con texto blanco encima, iguales en los dos temas. ARCH-25 mide el
+     contraste contra cada color del degradado. */
+  --gradient-primary: linear-gradient(135deg, #0369a1 0%, #4f46e5 100%);
   --gradient-hero: linear-gradient(
     135deg,
-    #0ea5e9 0%,
-    #6366f1 50%,
-    #8b5cf6 100%
+    #0369a1 0%,
+    #4f46e5 50%,
+    #7c3aed 100%
   );
+  --hero-bg: color-mix(in srgb, var(--ds-brand) 65%, black);
   --gradient-subtle: linear-gradient(
     135deg,
     rgba(14, 165, 233, 0.06) 0%,
@@ -463,13 +465,6 @@
   --btn-primary-bg-hover: var(--color-primary-hover);
   --btn-primary-text: #09090b;
 
-  --gradient-primary: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
-  --gradient-hero: linear-gradient(
-    135deg,
-    #38bdf8 0%,
-    #818cf8 50%,
-    #a78bfa 100%
-  );
   --gradient-subtle: linear-gradient(
     135deg,
     rgba(56, 189, 248, 0.12) 0%,

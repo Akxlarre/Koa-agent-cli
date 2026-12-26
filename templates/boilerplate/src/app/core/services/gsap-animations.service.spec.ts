@@ -171,3 +171,51 @@ describe("GsapAnimationsService.animateScrollReveal (browser)", () => {
   });
 });
 
+describe("GsapAnimationsService — panel del layout", () => {
+  let service: GsapAnimationsService;
+  let host: HTMLElement;
+  let backdrop: HTMLElement;
+  const width = window.innerWidth;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({});
+    service = TestBed.inject(GsapAnimationsService);
+    host = document.createElement("div");
+    host.innerHTML = "<div data-drawer-backdrop></div><div data-drawer-panel></div>";
+    backdrop = host.firstElementChild as HTMLElement;
+    document.body.append(host);
+  });
+  afterEach(() => {
+    window.innerWidth = width;
+    document.body.className = "";
+    host.remove();
+  });
+
+  it("al achicar la ventana pasa a pantalla completa, y al agrandarla vuelve", () => {
+    window.innerWidth = 1600;
+    service.placeLayoutDrawer(host, backdrop, 520);
+    expect([host.style.position, host.style.width]).toEqual(["relative", "520px"]);
+
+    window.innerWidth = 390;
+    service.placeLayoutDrawer(host, backdrop, 520);
+    expect([host.style.position, host.style.width]).toEqual(["fixed", "100%"]);
+    expect(document.body.classList.contains("layout-drawer-open")).toBe(true);
+
+    window.innerWidth = 1600;
+    service.placeLayoutDrawer(host, backdrop, 520);
+    expect([host.style.position, host.style.width, host.style.height]).toEqual(["relative", "520px", ""]);
+    expect(document.body.classList.contains("layout-drawer-open")).toBe(false);
+  });
+
+  it.each([390, 1600])("reabrirlo a mitad de la salida la detiene (%i px)", async (innerWidth) => {
+    vi.spyOn(service as unknown as { shouldAnimate(): boolean }, "shouldAnimate").mockReturnValue(true);
+    window.innerWidth = innerWidth;
+    const onLeft = vi.fn();
+    service.placeLayoutDrawer(host, backdrop);
+    service.animateLayoutDrawerLeave(host, backdrop, onLeft);
+    service.placeLayoutDrawer(host, backdrop);
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    expect(onLeft).not.toHaveBeenCalled();
+    expect(host.style.display).not.toBe("none");
+  });
+});

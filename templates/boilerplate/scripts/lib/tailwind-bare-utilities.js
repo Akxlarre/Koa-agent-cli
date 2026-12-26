@@ -1,14 +1,14 @@
 /**
  * tailwind-bare-utilities.js — ARCH-22: colisión de nombre con utilidad "bare" de Tailwind.
  *
- * Caso real que motivó esta regla (fix-115-b): el DS definía `.overline` como micro-label
+ * Caso real que motivó esta regla: el DS definía `.overline` como micro-label
  * tipográfico. Tailwind CSS v4 escanea el contenido (`@source`) y, al ver el literal
  * `"overline"` como class en 141 lugares, generaba su PROPIA regla dentro de
  * `@layer utilities` — `overline` es también una utilidad nativa de Tailwind
  * (`text-decoration-line: overline`, familia `underline`/`overline`/`line-through`).
  * Como esa regla y la del DS no comparten ninguna propiedad CSS, ambas se aplicaban a la
  * vez: el texto quedaba con el estilo correcto de micro-label Y ADEMÁS con una línea física
- * dibujada encima. Renombrado a `.micro-label` (fix-115-b).
+ * dibujada encima. Renombrado a `.micro-label`.
  *
  * Esta regla evita que el próximo nombre de clase del DS repita el mismo error: falla si
  * una clase definida en un archivo de `src/styles/` coincide EXACTAMENTE con una utilidad
@@ -187,7 +187,7 @@ if (isMain) {
     console.error('🚨 Clases del DS que colisionan con una utilidad bare de Tailwind:');
     collisions.forEach((c) => console.error(`   .${c}`));
     console.error(
-      '\nRenombrá la clase a un nombre compuesto (ej. .micro-label en vez de .overline, fix-115-b).',
+      '\nRenombrá la clase a un nombre compuesto (ej. .micro-label en vez de .overline).',
     );
   }
 

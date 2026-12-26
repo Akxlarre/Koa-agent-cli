@@ -40,6 +40,15 @@ describe('LayoutDrawerFacadeService', () => {
     expect(service.actions().length).toBe(1);
   });
 
+  it('setBadge() y back() delegan en el service', () => {
+    facade.open(StubPanel, 'Lista');
+    facade.open(StubPanel, 'Alta');
+    facade.setBadge('Paso 2 de 6');
+    expect([facade.badge(), facade.canGoBack()]).toEqual(['Paso 2 de 6', true]);
+    facade.back();
+    expect([facade.title(), facade.badge(), facade.canGoBack()]).toEqual(['Lista', null, false]);
+  });
+
   it('NO re-expone clear() — es responsabilidad del componente del drawer', () => {
     // El facade es la superficie que ve la UI. clear() destruye la vista y solo
     // debe llamarlo el componente del drawer cuando GSAP terminó la salida.

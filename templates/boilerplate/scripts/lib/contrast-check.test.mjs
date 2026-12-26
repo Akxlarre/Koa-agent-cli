@@ -125,6 +125,11 @@ test('un ciclo entre tokens no cuelga el linter', () => {
   assert.equal(resolver('--a', d), null);
 });
 
+test('evalúa un token oscurecido con color-mix', () => {
+  const d = leerDeclaraciones('--marca: #c80000; --fondo: color-mix(in srgb, var(--marca) 50%, black);');
+  assert.deepEqual(resolver('--fondo', d), { r: 100, g: 0, b: 0, a: 1 });
+});
+
 test('un token que no existe devuelve null', () => {
   assert.equal(resolver('--fantasma', leerDeclaraciones('--x: #fff;')), null);
 });
@@ -161,8 +166,28 @@ test('el texto grande pasa con 3.0', () => {
   assert.equal(verificarPares({ claro: decls }, [{ ...par, grande: true }]).fallas.length, 0);
 });
 
+test('sobre un degradado manda el color donde peor se lee', () => {
+  // El caso real: blanco sobre el degradado de marca, ilegible en la punta celeste.
+  const par = { fg: '--texto', sobre: '--fondo' };
+  const con = (fondo) => ({ claro: leerDeclaraciones(`--bg-base: #fff; --celeste: #0ea5e9; --texto: #ffffff; --fondo: ${fondo};`) });
+
+  const { fallas } = verificarPares(con('linear-gradient(135deg, #0369a1 0%, var(--celeste) 100%)'), [par]);
+  assert.equal(fallas.length, 1);
+  assert.equal(fallas[0].ratio, 2.77);
+
+  assert.equal(verificarPares(con('linear-gradient(135deg, #0369a1 0%, #4f46e5 100%)'), [par]).fallas.length, 0);
+});
+
+test('un degradado con un color que no se puede leer no cuenta como revisado', () => {
+  const temas = { claro: leerDeclaraciones('--bg-base: #fff; --t: #fff; --f: linear-gradient(90deg, #000, var(--nada));') };
+  const { revisados, sinResolver } = verificarPares(temas, [{ fg: '--t', sobre: '--f' }]);
+
+  assert.equal(revisados, 0);
+  assert.equal(sinResolver.length, 1);
+});
+
 test('un par que no se puede resolver se reporta aparte, no como falla', () => {
-  // color-mix() no se evalúa. Reportarlo como fallo sería un falso positivo;
+  // Este color-mix() no se evalúa. Reportarlo como fallo sería un falso positivo;
   // callarlo sería esconder que ese par no lo verifica nadie.
   const temas = {
     claro: leerDeclaraciones('--bg-base: #fff; --raro: color-mix(in srgb, red 50%, blue); --text-primary: #000;'),

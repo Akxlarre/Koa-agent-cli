@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '@core/guards/auth.guard';
+import { drawerChangesGuard } from '@core/guards/drawer-changes.guard';
 import { guestGuard } from '@core/guards/guest.guard';
 import { passwordRecoveryGuard } from '@core/guards/password-recovery.guard';
 // import { roleGuard } from '@core/guards/role.guard'; // ← usar para rutas por rol
@@ -40,6 +41,7 @@ export const routes: Routes = [
   {
     path: 'app',
     canActivate: [authGuard],
+    canActivateChild: [drawerChangesGuard],
     loadComponent: () =>
       import('./layout/app-shell.component').then((m) => m.AppShellComponent),
     children: [

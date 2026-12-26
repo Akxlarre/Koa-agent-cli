@@ -553,9 +553,9 @@ function analyzeTypeScript(filePath) {
     }
 
     // ── Regla 2: Sin inject(*Service) en componentes vista ──────────────────
-    // Servicios de infraestructura permitidos en componentes (no son Facades pero
-    // son parte del design system y no acceden a datos externos directamente).
-    const ALLOWED_SERVICES_IN_COMPONENTS = ['GsapAnimationsService'];
+    // Los que solo actúan sobre la pantalla (animar, avisar, preguntar) sí se pueden
+    // inyectar: no leen ni guardan datos, así que no se saltan al Facade.
+    const ALLOWED_SERVICES_IN_COMPONENTS = ['GsapAnimationsService', 'ToastService', 'ConfirmModalService'];
 
     if (isViewComponent) {
         walkAst(sourceFile, node => {

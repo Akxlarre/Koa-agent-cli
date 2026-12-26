@@ -17,12 +17,13 @@ Servicios estructurales compartidos que proveen funcionalidades base, autenticac
 | `LayoutService` | Estado responsive del sidebar drawer en mobile (`sidebarOpen` signal) | `core/services/layout.service.ts` | — | ✅ Estable |
 | `MenuConfigService` | Items de navegación del sidebar (`NavItem[]` — interfaz propia). `icon` es nombre Lucide kebab-case. Personalizar por proyecto agregando `NavItem` a la lista. | `core/services/menu-config.service.ts` | — | ✅ Estable |
 | `NotificationsService` | Estado signal de notificaciones en-app con filtros y `unreadCount` computed | `core/services/notifications.service.ts` | — | ✅ Estable |
-| `SearchPanelService` | Estado signal del panel de búsqueda global (open/close/toggle) para `[appSearchShortcut]` | `core/services/search-panel.service.ts` | — | ✅ Estable |
+| `SearchPanelService` | Estado signal del panel de búsqueda global (`isOpen`, open/close/toggle) para `[appSearchShortcut]`. El panel lo hace el proyecto | `core/services/search-panel.service.ts` | — | ✅ Estable |
+| `ErrorSanitizerService` | Lo usa `GlobalErrorHandler` para el error que nadie atrapó. En un `catch` propio va `toSafeDbMessage()` | `core/services/error-sanitizer.service.ts` | — | ✅ Estable |
 | `BreadcrumbService` | Breadcrumb reactivo; soporta menús planos y jerárquicos; deriva el trail desde `MenuConfigService` | `core/services/breadcrumb.service.ts` | Router, MenuConfigService | ✅ Estable |
-| `ConfirmModalService` | Modal de confirmación imperativo con patrón `confirm() → Promise<boolean>`; `confirmWithReason() → Promise<string \| null>` con motivo obligatorio (`reason`, `setReason()`, `reasonValid`); sin dependencia de PrimeNG | `core/services/confirm-modal.service.ts` | — | ✅ Estable |
-| `LayoutDrawerService` / `LayoutDrawerFacadeService` | Panel lateral del shell: `open(component, title, icon?, actions?, inputs?, width?)` con pila (`back()`), `setCloseGuard()` + `requestClose()` (la X, el backdrop y Escape preguntan antes de descartar), `close()` sin pregunta. La UI usa la facade | `core/services/layout-drawer.service.ts`, `layout-drawer.facade.service.ts` | — | ✅ Estable |
+| `ConfirmModalService` | Preguntar antes de borrar o descartar: `await confirm({ title, message, severity, confirmLabel })` → `true`/`false`; `confirmWithReason()` pide además un motivo. El diálogo ya está puesto en la app | `core/services/confirm-modal.service.ts` | — | ✅ Estable |
+| `LayoutDrawerService` / `LayoutDrawerFacadeService` | Panel lateral del shell: `open(component, title, icon?, actions?, inputs?, width?)`; un segundo `open()` se apila y `back()` vuelve. Con `setCloseGuard()`, cerrar, abrir otro o cambiar de pantalla pregunta antes de descartar; `close()` no pregunta. `setBadge()` pone una etiqueta junto al título. Se cierra al cambiar de ruta: ábrelo después de navegar. La UI usa la facade | `core/services/layout-drawer.service.ts`, `layout-drawer.facade.service.ts` | — | ✅ Estable |
 | `PageService` | La página del navegador: `openFresh(url)` carga una pantalla desde cero (sin nada en memoria), `absoluteUrl(url)`, `openedFromAuthLink` | `core/services/page.service.ts` | — | ✅ Estable |
-| `ModalOverlayService` | Teleporta modales al overlay container (z-index > topbar) | `core/services/modal-overlay.service.ts` | — | ✅ Estable |
+| `ModalOverlayService` | El contenedor donde `[appModalOverlay]` pone los modales; no hace falta usarlo directo | `core/services/modal-overlay.service.ts` | — | ✅ Estable |
 
 ## 2. Facades & Feature-Specific State
 Servicios que median entre la UI (`features/`) y las APIs de datos (`SupabaseService`/`HttpClient`). Manejan el estado del dominio (`toSignal()`).
@@ -40,11 +41,21 @@ Funciones puras sin estado ni dependencias Angular. Importar desde `@core/utils`
 | `db-error.utils` | `assertReadOk()`, `assertWriteOk({ requireRows })`, `toSafeDbMessage()`, `DbError`, `NoRowsAffectedError` — supabase-js no lanza: envolver toda query | `core/utils/db-error.utils.ts` | ✅ Estable |
 | `paged-fetch.utils` | `fetchAllPages()` — PostgREST trunca en 1.000 filas sin avisar | `core/utils/paged-fetch.utils.ts` | ✅ Estable |
 | `layout-drawer-size.utils` | `isLayoutDrawerMobile()`, `layoutDrawerDesktopWidth(viewport, override?)` — 45 % con piso de 400 px, pantalla completa bajo 768 | `core/utils/layout-drawer-size.utils.ts` | ✅ Estable |
+| `request-guard.utils` | `createRequestGuard()` — descarta la respuesta vieja cuando se pidió otra después. `BaseFacade` ya lo hace solo | `core/utils/request-guard.utils.ts` | ✅ Estable |
+| `search-filter.utils` | `filterBySearch(items, query, getFields)`, `matchesSearch()`, `normalizeSearchText()` — buscar «jose» encuentra «José» | `core/utils/search-filter.utils.ts` | ✅ Estable |
 | `table-sort.utils` | `sortRows()`, `nextSort()` (asc → desc → por defecto), `toggleSortDirection()`, `ariaSortOf()`, `sortIconOf()`, `textSortKey()`, `dateSortKey()` — sin dato al final, empates estables, collator de `APP_LOCALE` | `core/utils/table-sort.utils.ts` | ✅ Estable |
 | `focus-trap.utils` | `focusableWithin()`, `initialFocusTarget()`, `trapTabTarget()` — los usa `[appModalFocus]` | `core/utils/focus-trap.utils.ts` | ✅ Estable |
 | `password-policy.utils` | `evaluatePassword(password, { name, email, identifiers })` → `{ requirements, valid, strength }`, `passwordStrengthLabel()`, `PASSWORD_MIN_LENGTH` (10, igual que `supabase/config.toml`) | `core/utils/password-policy.utils.ts` | ✅ Estable |
 | `auth-errors.utils` | `mapAuthError()` — el mensaje para la persona ante un error de Supabase Auth. `AuthFacade` ya lo aplica | `core/utils/auth-errors.utils.ts` | ✅ Estable |
 | `auth-notices.utils` | `authLinkNotice()`, `authNoticeText()` — por qué alguien llegó al login sin pedirlo (`?aviso=`) | `core/utils/auth-notices.utils.ts` | ✅ Estable |
+| `name.utils` | `validateName()`, `stripInvalidNameChars()` | `core/utils/name.utils.ts` | ✅ Estable |
+| `phone.utils` | `DIAL_CODES`, `validatePhone()`, `normalizePhone()` (E.164) — los usa `app-phone-input` | `core/utils/phone.utils.ts` | ✅ Estable |
+| `number-format.utils` | `formatCount(value, locale)` — 24819 → «24.819» | `core/utils/number-format.utils.ts` | ✅ Estable |
+| `percentage.utils` | `roundPercentagesTo100()` — porcentajes enteros que suman 100 | `core/utils/percentage.utils.ts` | ✅ Estable |
+| `sparkline.utils` | `getSparklinePoints(data, w?, h?)` — los puntos de un `<polyline>` | `core/utils/sparkline.utils.ts` | ✅ Estable |
+| `layout-tier.utils` | `widthToTier()`, `sliceByBudget()`, `visibleWithLoadMore()` — cuántas filas mostrar según el ancho | `core/utils/layout-tier.utils.ts` | ✅ Estable |
+| `subnav-tier.utils` | `pickSubnavTier()`, `fitsEqualColumns()` — lo que decide `app-tabs` cuando no entra | `core/utils/subnav-tier.utils.ts` | ✅ Estable |
+| `color-mode.utils` | `readColorMode()`, `storeColorMode()`, `paintColorMode()` — para la UI está `ThemeService` | `core/utils/color-mode.utils.ts` | ✅ Estable |
 | `date.utils` | `capitalize()` | `core/utils/date.utils.ts` | ✅ Estable |
 | `validation.utils` | `validateEmail()` | `core/utils/validation.utils.ts` | ✅ Estable |
 | Barrel | `export *` de todos los utils | `core/utils/index.ts` | ✅ Estable |

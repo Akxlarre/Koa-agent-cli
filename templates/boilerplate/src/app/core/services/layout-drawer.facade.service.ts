@@ -17,8 +17,13 @@ export class LayoutDrawerFacadeService {
     readonly title = this.layoutDrawer.title;
     readonly icon = this.layoutDrawer.icon;
     readonly actions = this.layoutDrawer.actions;
+    readonly badge = this.layoutDrawer.badge;
+    readonly canGoBack = this.layoutDrawer.canGoBack;
 
     /**
+     * Abre un panel. Si ya había uno, queda debajo y se vuelve a él con «Volver»; si ese tenía
+     * una pregunta de cierre, se hace antes.
+     *
      * @param inputs Valores para los `input()` del componente, por nombre. Es lo
      *               que permite abrir el detalle de un registro concreto.
      * @param width  Ancho fijo en px (escritorio). Sin él, el 45 % del viewport.
@@ -35,8 +40,9 @@ export class LayoutDrawerFacadeService {
     }
 
     /**
-     * Pregunta antes de un cierre del usuario (X, backdrop, Escape), ej. «¿descartar
-     * los cambios?». `null` la quita. Se descarta sola al cambiar de componente.
+     * Pregunta antes de que el usuario saque el panel de la vista (X, backdrop, Escape,
+     * «Volver», otro panel encima o ir a otra pantalla), ej. «¿descartar los cambios?».
+     * `null` la quita. Se descarta sola al cambiar de panel.
      */
     setCloseGuard(guard: LayoutDrawerCloseGuard | null): void {
         this.layoutDrawer.setCloseGuard(guard);
@@ -51,6 +57,17 @@ export class LayoutDrawerFacadeService {
         this.layoutDrawer.setActions(actions);
     }
 
+    /** Texto corto en el header, ej. "Paso 2 de 6"; `null` lo quita. */
+    setBadge(badge: string | null): void {
+        this.layoutDrawer.setBadge(badge);
+    }
+
+    /** Vuelve al panel de abajo, sin preguntar: ej. el de encima guardó y termina. */
+    back(): void {
+        this.layoutDrawer.back();
+    }
+
+    /** Cierra sin preguntar. */
     close(): void {
         this.layoutDrawer.close();
     }

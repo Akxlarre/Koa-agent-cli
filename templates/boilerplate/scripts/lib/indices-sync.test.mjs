@@ -2,6 +2,7 @@
  * indices-sync.test.mjs — el auto-indexer, corrido de verdad sobre un proyecto mínimo.
  *
  * HUE-036: STORES.md figuraba entre los auto-generados y el script no lo escribía.
+ * HUE-051: los nombres salían de buscar en el texto, y los ejemplos de los comentarios contaban.
  */
 
 import { test, describe, afterEach } from 'node:test';
@@ -107,5 +108,89 @@ describe('STORES.md sale de core/state/', () => {
     fs.rmSync(path.join(raiz, 'src/app/core/state/pedidos.store.ts'));
     indexar(raiz);
     assert.doesNotMatch(leer(raiz, 'indices/STORES.md'), /PedidosStore/);
+  });
+});
+
+describe('los nombres salen del código, no de sus comentarios', () => {
+  const indice = (titulo) => `# ${titulo}\n<!-- AUTO-GENERATED:BEGIN -->\n<!-- AUTO-GENERATED:END -->\n`;
+
+  test('un ejemplo en el comentario de la clase base no figura como un Facade', () => {
+    const raiz = proyecto({
+      'indices/FACADES.md': indice('Facades'),
+      'src/app/core/facades/base.facade.ts': `
+        /**
+         * Uso:
+         * export class ProductosFacade extends BaseFacade<Producto[]> {
+         *   private repo = inject(ProductosRepository);
+         * }
+         */
+        export abstract class BaseFacade<T> {
+          protected readonly _data = signal<T | null>(null);
+          readonly data = this._data.asReadonly();
+          readonly hasData = computed(() => this._data() !== null);
+          protected abstract fetchData(): Promise<T>;
+          async initialize(): Promise<void> {}
+        }`,
+    });
+    indexar(raiz);
+
+    const md = leer(raiz, 'indices/FACADES.md');
+    assert.doesNotMatch(md, /ProductosFacade|ProductosRepository/);
+    assert.ok(md.includes('| `BaseFacade` | `data`, `hasData` | `initialize` | — '), md);
+  });
+
+  test('de un Facade dice qué se puede leer, qué se puede hacer y de quién hereda', () => {
+    const raiz = proyecto({
+      'indices/FACADES.md': indice('Facades'),
+      'src/app/core/facades/pedidos.facade.ts': `
+        export class PedidosFacade extends BaseFacade<Pedido[]> {
+          private repo = inject(PedidosRepository);
+          private readonly aviso = inject<Aviso>(Aviso, { optional: true });
+          private readonly _filtro = signal('');
+          readonly filtro = this._filtro.asReadonly();
+          protected override async fetchData() { return this.repo.findAll(); }
+          async anular(id: string): Promise<boolean> { return true; }
+        }`,
+    });
+    indexar(raiz);
+    assert.ok(leer(raiz, 'indices/FACADES.md').includes(
+      '| `PedidosFacade` | `filtro` + los de `BaseFacade` | `anular` | `PedidosRepository`, `Aviso` |'),
+    leer(raiz, 'indices/FACADES.md'));
+  });
+
+  test('un componente lleva el nombre que se escribe en la plantilla, con model() y alias', () => {
+    const raiz = proyecto({
+      'indices/COMPONENTS.md': indice('Componentes'),
+      'src/app/shared/components/precio/precio.component.ts': `
+        const CONSULTA = { selector: 'otra-cosa' };
+        /** <app-precio [viejo]="1" />  viejo = input() */
+        @Component({ selector: 'app-precio', template: '<input (focus)="x = input()" />' })
+        export class PrecioComponent {
+          readonly monto = input.required<number>();
+          readonly moneda = input('CLP', { alias: 'en' });
+          readonly abierto = model(false);
+          readonly guardado = output<void>();
+          protected readonly interno = input(0);
+        }`,
+    });
+    indexar(raiz);
+    assert.ok(leer(raiz, 'indices/COMPONENTS.md').includes(
+      '| `app-precio` | `monto`, `en`, `abierto` | `abiertoChange`, `guardado` |'),
+    leer(raiz, 'indices/COMPONENTS.md'));
+  });
+
+  test('de un guard, el guard y su tipo; no la función de apoyo que exporta al lado', () => {
+    const raiz = proyecto({
+      'indices/GUARDS.md': indice('Guards'),
+      'src/app/core/guards/sesion.guard.ts': `
+        export function volverAlLogin(): UrlTree { return inject(Router).parseUrl('/login'); }
+        export const sesionGuard: CanActivateChildFn = () => volverAlLogin();`,
+      'src/app/core/guards/rol.guard.ts': `
+        export function rolGuard(...roles: string[]): CanMatchFn { return () => true; }`,
+    });
+    indexar(raiz);
+    const md = leer(raiz, 'indices/GUARDS.md');
+    assert.ok(md.includes('| `sesionGuard` | `CanActivateChildFn` | `Router` |'), md);
+    assert.ok(md.includes('| `rolGuard` | `CanMatchFn` | — |'), md);
   });
 });

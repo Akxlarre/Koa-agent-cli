@@ -147,7 +147,7 @@ export class FixtureComponent {}
 
   'ARCH-22': {
     // `.grid` es también una utilidad nativa de Tailwind: las dos reglas se
-    // suman en vez de reemplazarse. Es el caso de `.overline` (fix-115-b).
+    // suman en vez de reemplazarse. Es el caso de `.overline`.
     // Los dos bloques de tema van para no hacer hablar a ARCH-25, que avisa si faltan.
     ruta: 'src/styles/tokens/_variables.scss',
     contenido: `:root {\n  --bg-base: #ffffff;\n}\n\n[data-mode='dark'] {\n  --bg-base: #111111;\n}\n\n.grid {\n  display: block;\n}\n`,
@@ -237,9 +237,9 @@ export class FixtureComponent {}
   },
 
   'ARCH-02': {
-    // Un componente vista inyectando un *Service directo. `GsapAnimationsService`
-    // está en la allowlist y `*FacadeService` queda fuera por sufijo: el fixture
-    // usa un nombre que no es ninguno de los dos.
+    // Un componente vista inyectando un *Service directo. Los de pantalla (animar,
+    // avisar, preguntar) están en la allowlist y `*FacadeService` queda fuera por
+    // sufijo: el fixture usa un nombre que no es ninguno de los dos.
     ruta: 'src/app/features/fixture.component.ts',
     contenido: `import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { PedidosService } from '@core/services/pedidos.service';

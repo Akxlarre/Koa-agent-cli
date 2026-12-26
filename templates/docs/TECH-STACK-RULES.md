@@ -11,7 +11,7 @@
 
 <a id="arch-02"></a>
 ### ARCH-02: Facade-only injection (en componentes vista)
-- Prohibido inyectar `*Service` directo en `*.component.ts` de `features/` y `shared/` (excepto servicios de infraestructura explícitos).
+- Prohibido inyectar `*Service` directo en `*.component.ts` de `features/` y `shared/`, salvo los que solo actúan sobre la pantalla: `GsapAnimationsService` (animar), `ToastService` (avisar) y `ConfirmModalService` (preguntar).
 - Solución: inyecta un `*FacadeService` y deja los services internos en `core/`.
 
 <a id="arch-03"></a>

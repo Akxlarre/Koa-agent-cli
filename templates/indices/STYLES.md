@@ -42,7 +42,7 @@
 
 | Archivo | Responsabilidad | Ubicación | Estado |
 |---------|----------------|-----------|--------|
-| `_primeng-overrides.scss` | Mapeo de tokens PrimeNG al Design System: toast, button, avatar, badge, table, stepper, datepicker, select, skeleton, breadcrumb, menu y fixes de dark mode. Cero colores hardcodeados; todo vía `var(--*)`. | `styles/vendors/_primeng-overrides.scss` | ✅ Estable |
+| `_primeng-overrides.scss` | Conecta las variables `--p-*` de PrimeNG con los tokens de `_variables.scss`: con las base (marca, texto, campos, paneles) cambian todos los componentes en los dos temas. Cero colores hardcodeados. Un nombre que no existe lo detecta `npx vitest run primeng.config`. | `styles/vendors/_primeng-overrides.scss` | ✅ Estable |
 
 ## Vocabulario de clases semánticas (`_variables.scss`)
 
@@ -102,7 +102,7 @@ la necesidad se resuelve con lo que ya hay.
 | Concepto | Clases/Selectores | Propósito |
 |----------|-------------------|-----------|
 | Scroll locks | `body.layout-drawer-open`, `body.modal-open` | Bloqueo de scroll en drawer mobile y modales |
-| Modal overlay | `.modal-overlay__wrapper` | Posicionamiento fijo del overlay de modales (z-index > topbar) |
+| Modal overlay | `.modal-overlay__wrapper` | Donde `[appModalOverlay]` pone los modales: por encima de la barra superior y por debajo de los paneles de PrimeNG |
 
 <!-- DETAIL:BEGIN -->
 ## Reglas de Uso

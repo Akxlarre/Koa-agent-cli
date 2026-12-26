@@ -25,7 +25,7 @@ git apply docs/auditoria/parches/01-guards-y-review.patch
 | `03-contradicciones` | Una sola versión donde había dos. Incluye `generate feature` | 38 archivos |
 | `04-texto-fechado` | Mayúsculas, solemnidad e historia de incidentes | 37 archivos |
 
-Las cuatro suites pasan después de cada parche: CLI 168, hooks 1096, guardrails 281 y las 44 reglas provocadas.
+Las cuatro suites pasan después de cada parche: CLI 168, hooks 1096, guardrails 284 y las 44 reglas provocadas.
 
 Esta auditoría no corrió tus prompts, así que no midió qué efecto tiene ningún cambio en tu proyecto. Prueba cada cambio antes de confiar en él. Lo que sí hice fue compilar los ejemplos corregidos con `ngc`, ejecutar los guards y generar, construir y probar una feature con el parche 03.
 

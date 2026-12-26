@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index 0a42766..32503f9 100644
+index a407539..6e5b306 100644
 --- a/README.md
 +++ b/README.md
 @@ -398,7 +398,7 @@ project (it checks for `blueprint.json` first):
@@ -12,7 +12,7 @@ index 0a42766..32503f9 100644
  repository, facade with optimistic updates, and colocated Vitest specs. It never overwrites a
  file that already exists.
 diff --git a/indices/CLI-MODULES.md b/indices/CLI-MODULES.md
-index 4735b27..2097207 100644
+index ac68d6c..a2cda7e 100644
 --- a/indices/CLI-MODULES.md
 +++ b/indices/CLI-MODULES.md
 @@ -27,7 +27,7 @@

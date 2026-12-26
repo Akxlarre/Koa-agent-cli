@@ -212,6 +212,12 @@ salía en 2 en cada cierre, y correr el script que pedía no lo apagaba (`HUE-03
 `ANTI-PATTERNS.md`. Antes de commitear un componente o facade nuevo sigue haciendo falta
 `npm run indices:sync`, porque `spec-diff-check` mira el índice en ese momento.
 
+**Nadie más le pide al agente que edite los índices a mano.** El encabezado de ocho de ellos
+seguía ordenando «DEBE usar sus herramientas de escritura para agregar…» —el de `COMPONENTS.md`,
+además, en cada sesión: lo inyecta Session Start—, y lo mismo repetían dos reglas, una skill, la
+tabla de `/plan` y tres mensajes de los hooks. Ahora dicen para qué sirve el índice y quién lo
+regenera.
+
 **`STORES.md` se genera de verdad.** Figuraba entre los 13 automáticos y ningún script lo
 escribía; ahora lista los `signalStore()` de `core/state/` con su estado, sus computed y sus
 métodos (`HUE-036`).

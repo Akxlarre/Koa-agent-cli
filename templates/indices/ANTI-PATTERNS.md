@@ -149,7 +149,7 @@ documentado porque el razonamiento importa más que la regla.
   tabla a cualquier usuario autenticado. Se pasa de inaccesible a totalmente
   abierta en un solo commit, y ambos extremos compilan.
 - **Sí**: toda tabla nueva lleva RLS **y** políticas explícitas por operación,
-  acotadas al dueño del dato o al rol. Documentadas en `indices/DATABASE.md`.
+  acotadas al dueño del dato o al rol. Se leen en `indices/DATABASE.md`.
 
 Qué lo vigila ahora:
 

@@ -3,7 +3,7 @@
 
 # Registro de Estilos & Design System
 
-> **Regla de Actualización:** El Agente debe consultar esta tabla ANTES de crear estilos nuevos. Si ya existe una clase o token que resuelve la necesidad, **reutilizar**. Añadir a esta tabla cada vez que se cree un archivo de estilos nuevo.
+> Antes de crear un estilo, busca aquí si ya hay una clase o un token que lo resuelva, y **reutilízalo**. El inventario lo regenera `npm run indices:sync`, que un hook corre al terminar cada respuesta: no agregues filas a mano.
 
 ## Design Tokens
 

@@ -46,9 +46,9 @@ coincidan.
 [Que ya existe y se usa tal cual, en vez de recrearlo]
 
 ## Artefactos afectados
-| Archivo | Cambio | Indice a actualizar |
-|---------|--------|---------------------|
-| `src/app/features/...` | Crear / Modificar / Eliminar | COMPONENTS.md |
+| Archivo | Cambio |
+|---------|--------|
+| `src/app/features/...` | Crear / Modificar / Eliminar |
 
 ## Reglas que aplican
 [Lista de reglas relevantes: ARCH-01, A11Y-01, VISUAL-03, etc.]

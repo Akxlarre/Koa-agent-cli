@@ -100,10 +100,9 @@ if (missing.length > 0) {
   process.stderr.write(
     '\u{1F4CB} SPEC-DIFF-CHECK: Tienes artefactos sin registrar en los índices:\n' +
     missing.join('\n') +
-    '\n\nActualiza los índices antes de commitear:\n' +
-    '  - npm run indices:sync (auto-detecta via AST)\n' +
-    '  - O edita manualmente los .md en indices/\n' +
-    '  - Luego vuelve a ejecutar git commit'
+    '\n\nSincroniza los índices antes de commitear:\n' +
+    '  1. npm run indices:sync (los detecta via AST)\n' +
+    '  2. Vuelve a ejecutar git commit'
   );
   process.exit(2);
 }

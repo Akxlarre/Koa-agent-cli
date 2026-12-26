@@ -3,7 +3,7 @@
 
 # Registro de Base de Datos (Supabase)
 
-> **Regla de Actualización (OBLIGATORIA):** El Agente DEBE usar sus herramientas de escritura de archivos para definir nuevas tablas en la lista de abajo cada vez que genere migraciones en `supabase/migrations/`. La documentación del RLS y FDs debe ser estricta.
+> **Antes de escribir una query o una migración, mira aquí el esquema efectivo:** columnas, FKs y policies salen de `supabase/migrations/`. El inventario lo regenera `npm run indices:sync`, que un hook corre al terminar cada respuesta: no agregues filas a mano.
 >
 > **Spec Header en migraciones:** Toda migración nueva DEBE incluir un bloque de especificación al inicio:
 > ```sql

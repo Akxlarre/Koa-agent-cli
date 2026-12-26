@@ -384,8 +384,7 @@ process.stdin.on('end', () => {
           '     inaccesible incluso para tu propia app.\n' +
           '     Agrega al menos una politica por operacion que necesites:\n' +
           '       CREATE POLICY "tabla_select_own" ON public.tabla\n' +
-          '         FOR SELECT USING (auth.uid() = user_id);\n' +
-          '     Documenta las politicas en indices/DATABASE.md.'
+          '         FOR SELECT USING (auth.uid() = user_id);'
         );
 
       // [SEC-RLS-02] `USING (true)` en una policy de escritura deja la tabla
@@ -567,7 +566,7 @@ process.stdin.on('end', () => {
         'MIGRACION SQL — reglas completas en: database.md (auto-cargada).',
         'Naming: YYYYMMDDHHMMSS_dominio_tipo_descripcion.sql',
         'Idempotente: CREATE TABLE IF NOT EXISTS. SIEMPRE: ALTER TABLE x ENABLE ROW LEVEL SECURITY;',
-        'Documenta la tabla nueva en indices/DATABASE.md.'
+        'Esquema actual: indices/DATABASE.md (lo regenera npm run indices:sync, no lo edites a mano).'
       );
     }
 
@@ -610,7 +609,7 @@ process.stdin.on('end', () => {
     // --- Directivas ---
     if (normalizedPath.includes('core/directives/') && normalizedPath.endsWith('.ts')) {
       contextParts.push(
-        'DIRECTIVA (core/directives/) — documentar en indices/DIRECTIVES.md.',
+        'DIRECTIVA (core/directives/) — antes de crearla, busca en indices/DIRECTIVES.md si ya existe.',
         'Usar host bindings, inject() para DI.'
       );
     }

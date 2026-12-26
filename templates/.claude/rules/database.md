@@ -17,16 +17,11 @@ paths:
 - **NUNCA** alterar la BD desde el Dashboard de Supabase manualmente
 - Los scripts deben ser idempotentes (`CREATE TABLE IF NOT EXISTS`, etc.)
 
-## Documentación obligatoria
-
-- Toda tabla nueva → agregar en `indices/DATABASE.md`
-- Incluir columnas clave y políticas RLS en la documentación
-
 ## RLS (Row Level Security)
 
 - **SIEMPRE** activar RLS en tablas nuevas: `ALTER TABLE x ENABLE ROW LEVEL SECURITY;`
 - **SIEMPRE** definir al menos una policy en la misma migración que crea la tabla.
-- Documentar cada policy en `indices/DATABASE.md`: quién puede SELECT, INSERT, UPDATE, DELETE
+- Columnas, FKs y policies de cada tabla se leen en `indices/DATABASE.md`: `npm run indices:sync` lo regenera desde las migraciones
 - Usar funciones helper si hay lógica de ownership compleja
 
 ### Activar RLS sin policies deja la tabla inaccesible

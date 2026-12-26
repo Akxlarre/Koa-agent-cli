@@ -3,7 +3,7 @@
 
 # Registro de Pipes
 
-> **Regla de Actualización:** El Agente debe sugerir adiciones a esta tabla usando `<memory_update>` cada vez que cree un pipe nuevo.
+> Antes de crear un pipe, busca aquí si ya existe. El inventario lo regenera `npm run indices:sync`, que un hook corre al terminar cada respuesta: no agregues filas a mano.
 
 ## Pipes de Formateo
 

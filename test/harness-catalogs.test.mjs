@@ -57,6 +57,17 @@ test('ARCH-46: cada regla, antipatrón y skill del payload tiene su fila de alca
   assert.deepEqual(findScopeGaps([...new Set(piezas)], tabla), { missing: [], stale: [], invalid: [] });
 });
 
+test('DUP-003: ningún índice que regenera el script le pide al agente que lo llene a mano', () => {
+  const dir = path.join(T, 'indices');
+  const contradicen = fs.readdirSync(dir)
+    .map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])
+    .filter(([, md]) => md.includes('<!-- AUTO-GENERATED:BEGIN -->'))
+    // Solo el encabezado: es lo que Session Start inyecta en cada sesión.
+    .filter(([, md]) => /DEBE (usar sus herramientas|registrar|agregar)|<memory_update>/.test(md.split('AUTO-GENERATED:BEGIN')[0]))
+    .map(([f]) => f);
+  assert.deepEqual(contradicen, []);
+});
+
 test('ARCH-36: ninguna guía, skill o doc del payload trae una credencial escrita', () => {
   const TEXTO = /\.(?:md|mdc|ts|js|cjs|json|html|sql|toml)$/;
   const hallazgos = [];

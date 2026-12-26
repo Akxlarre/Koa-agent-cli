@@ -3476,6 +3476,12 @@ y un test lo fijó como correcto («segundo Stop: sigue avisando, el trabajo sig
 El reparto de `DUP-003` no cambia en lo que importa: el script sigue siendo la autoridad. Lo que
 cambia es quién lo corre. `index-syncer` queda para lo que el AST no deduce.
 
+**Quedaba texto que pedía lo contrario.** Ocho encabezados de `indices/` ordenaban al agente
+llenar las tablas a mano (el de `COMPONENTS.md` se inyecta en cada sesión), y lo repetían
+`component-selection.md`, `database.md`, la skill `supabase-data-model`, la tabla de `/plan` y tres
+mensajes de hooks. Se reescribieron, y `test/harness-catalogs.test.mjs` falla si un índice que
+regenera el script vuelve a pedirlo.
+
 **Estado:** resuelto
 
 ---

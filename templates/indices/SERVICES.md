@@ -3,7 +3,7 @@
 
 # Registro de Servicios
 
-> **Regla de Actualización (OBLIGATORIA):** El Agente DEBE usar sus herramientas de sistema (escritura de archivos) para registrar el servicio en la tabla correspondiente al crearlo. Solo si el entorno no los soporta, usa el bloque `<memory_update>` para el humano.
+> Antes de crear un servicio o una util, busca aquí si ya existe. El inventario lo regenera `npm run indices:sync`, que un hook corre al terminar cada respuesta: no agregues filas a mano.
 
 ## 1. Core & Utility Services
 Servicios estructurales compartidos que proveen funcionalidades base, autenticación o UI interactions globales.

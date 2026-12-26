@@ -3,8 +3,8 @@
 
 # Registro de Componentes (Atomic Design)
 
-> **Regla de Actualización (CRÍTICA - SINGLE SOURCE OF TRUTH):** El Agente DEBE usar sus herramientas de sistema (escritura de archivos) para agregar incondicionalmente todos los nuevos componentes creados a estas tablas. 
-> Esta tabla es tu ÚNICA fuente de la verdad para conocer qué átomos y moléculas existen. Antes de crear un componente UI, verifica aquí si ya existe uno que resuelva el problema. Si ignoras mantener esta tabla actualizada, fallarás en la tarea gravemente por provocar duplicación de código e inconsistencia de UI.
+> **Antes de crear un componente de UI, busca aquí si ya existe uno que resuelva el problema.** Un duplicado
+> se nota tarde: dos versiones de lo mismo que se arreglan por separado. El inventario lo regenera `npm run indices:sync`, que un hook corre al terminar cada respuesta: no agregues filas a mano.
 
 ## Átomos (Atoms)
 *Elementos UI básicos e indivisibles (botones, inputs, badges).*

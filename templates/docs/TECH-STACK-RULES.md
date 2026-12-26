@@ -167,7 +167,7 @@ Antes de crear un componente presentacional, consulta en este orden:
 
 ## 4. Base de Datos & Base de Trabajo (Supabase Migrations)
 - Todo esquema DDL va en la carpeta `supabase/migrations/` (Naming convention: `YYYYMMDDHHMMSS_<dominio>_<tipo>_<descripcion>.sql`).
-- SIEMPRE documentar en `indices/DATABASE.md` cada nueva tabla y su política de Row Level Security (RLS).
+- Las tablas, sus columnas y sus políticas de Row Level Security (RLS) se leen en `indices/DATABASE.md`; `npm run indices:sync` lo regenera desde las migraciones.
 - Si usas Supabase realtime, actualiza tus servicios usando RxJS `Observable` -> `toSignal()`.
 
 ## 5. Estilos & Motion (Tailwind v4 + SCSS + View Transitions)

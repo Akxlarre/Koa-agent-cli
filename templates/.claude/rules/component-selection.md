@@ -20,7 +20,7 @@ paths:
    → NO: Paso 3.
 
 3. ¿Se usara en 3+ features diferentes?
-   → SI: Crealo en shared/components/. Actualiza indices/COMPONENTS.md.
+   → SI: Crealo en shared/components/ y corre `npm run indices:sync`.
    → NO: Crealo como componente local en features/X/components/.
 ```
 

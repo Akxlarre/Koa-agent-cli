@@ -22,13 +22,12 @@ paths:
 - Añadir tablas, columnas, índices o políticas RLS
 - Implementar servicios Angular que consulten Supabase
 - Configurar Realtime subscriptions
-- Documentar cambios en el modelo de datos en `indices/DATABASE.md`
 
 ## Referencias del proyecto
 
 | Recurso | Ubicación |
 |---|---|
-| Índice de tablas | `indices/DATABASE.md` |
+| Esquema efectivo (tablas, FKs, policies) | `indices/DATABASE.md`, regenerado por `npm run indices:sync` |
 | SupabaseService | `src/app/core/services/supabase.service.ts` |
 | Migraciones | `supabase/migrations/` |
 
@@ -95,4 +94,4 @@ ngOnDestroy(): void {
 - [ ] Policy INSERT definida con `WITH CHECK`
 - [ ] Policy UPDATE definida
 - [ ] Policy DELETE definida (o bloqueada explícitamente)
-- [ ] Documentada en `indices/DATABASE.md`
+- [ ] `npm run indices:sync` corrido: la tabla figura en `indices/DATABASE.md`

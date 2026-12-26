@@ -3,7 +3,7 @@
 
 # Registro de Modelos (DTO & UI)
 
-> **Regla de Actualización (OBLIGATORIA):** El Agente DEBE registrar todo modelo nuevo en la tabla correspondiente (`dto/` o `ui/`). Antes de crear un modelo, verificar aquí si ya existe uno que resuelva la necesidad. Ver reglas completas en `.claude/rules/models.md`.
+> Antes de crear un modelo, busca aquí si ya existe uno que sirva. El inventario lo regenera `npm run indices:sync`, que un hook corre al terminar cada respuesta: no agregues filas a mano. Reglas completas en `.claude/rules/models.md`.
 
 ## DTO (Data Transfer Objects — mapean tablas de Supabase)
 

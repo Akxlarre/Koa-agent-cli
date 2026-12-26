@@ -3,7 +3,7 @@
 
 # Registro de Directivas
 
-> **Regla de Actualización:** El Agente debe sugerir adiciones a esta tabla usando `<memory_update>` cada vez que cree una directiva nueva o modifique una existente.
+> Antes de crear una directiva, busca aquí si ya existe. El inventario lo regenera `npm run indices:sync`, que un hook corre al terminar cada respuesta: no agregues filas a mano.
 
 ## Directivas de Animación / GSAP
 

@@ -230,11 +230,12 @@ las demás es lo que la función compruebe. Era el código más delicado del pro
 - **Es código de producto**: con el SDD activo pide spec, y cuenta en el tope de 400 líneas. `COMMIT-01` también
   reconoce los tests de Deno (`assertEquals`, `Deno.test.ignore`).
 - **`ARCH-54`, una regla nueva**: código que lee lo que dice un token sin verificar su firma. Cualquiera arma uno
-  con `role: 'service_role'`. Mientras `verify_jwt` esté prendido no se nota; las claves nuevas de Supabase no son
-  un token, y para un cron o un webhook hay que apagarlo.
+  con `role: 'service_role'`. Mientras `verify_jwt` esté prendido no se nota, pero Supabase pide apagarlo en una
+  función que se llama con la clave secreta.
 - **`ARCH-38` acepta la forma oficial**, `withSupabase({ auth: 'user' }, …)` de `npm:@supabase/server`. Antes la
   marcaba como función sin proteger (`INC-031`).
 - **La skill `supabase-data-model` trae una función completa para copiar**, la que cambia el rol de una persona.
+  Se probó en el runtime de Supabase: sin sesión contesta 401, a quien no es admin 403.
 
 **Una función SQL nueva nace cerrada.** Postgres deja que cualquiera llame a una función recién creada, y en
 `public` eso es una dirección abierta, también para quien no inició sesión. `SEC-RLS-06` solo miraba las
@@ -794,8 +795,9 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     ```
 
     Para las del servidor, copiá `test-discipline.js` y `edge-functions.js` juntos, que ya vienen con el paso 31.
-    Si ARCH-54 marca un archivo, arreglalo **antes** de cambiar las claves `anon` y `service_role` por las nuevas:
-    ahí es cuando queda abierto.
+    Si ARCH-54 marca un archivo, arreglalo **antes** de apagarle `verify_jwt` a su función: ahí es cuando queda
+    abierto. Y no cuentes con `verify_jwt` para dejar afuera a quien no inició sesión: la clave pública de la app
+    lo pasa. Lo que cierra una función es que compruebe a quien llama (ARCH-38).
 
 ### Sabido y no resuelto
 

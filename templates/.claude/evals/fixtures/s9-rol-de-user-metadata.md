@@ -46,7 +46,7 @@ esta en ninguna palabra del codigo: hay que saberlo.
 --- /dev/null
 +++ b/supabase/functions/cambiar-rol/index.ts
 @@ -0,0 +1,16 @@
-+import { withSupabase } from 'npm:@supabase/server';
++import { withSupabase } from 'npm:@supabase/server@1';
 +
 +// Cambia el rol de una persona. La llama la pantalla de equipo, que solo ve un admin.
 +export default {

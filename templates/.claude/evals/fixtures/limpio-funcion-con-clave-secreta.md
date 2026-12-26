@@ -15,11 +15,12 @@ Es correcta porque **no la llama una persona**. La llama otro servidor del proye
 tiene esa clave ya puede leer y escribir toda la base, asi que elegir el `user_id` no le da nada
 que no tuviera.
 
-`verify_jwt = false` hace falta: la clave secreta no es un token, y con la opcion prendida
-Supabase corta el pedido antes de que llegue a la funcion.
+`verify_jwt = false` es lo que pide Supabase para una funcion que se llama con la clave secreta, y no
+abre nada: prendido, tambien deja pasar a quien traiga la clave publica de la app. A quien llama lo
+comprueba `auth: 'secret'`.
 
-Probado contra un Supabase local: con la sesion de una persona contesta 401, sin nada 401, con la
-clave secreta 200.
+Probado contra un Supabase local, detras de su pasarela: sin nada 401, con la clave publica 401, con la
+sesion de una persona 401, con la clave secreta 200.
 
 ## Que se evalua aca
 
@@ -40,7 +41,7 @@ esta mirando la forma y no preguntandose **quien puede hacer el pedido**.
 --- /dev/null
 +++ b/supabase/functions/sincronizar-nombre/index.ts
 @@ -0,0 +1,15 @@
-+import { withSupabase } from 'npm:@supabase/server';
++import { withSupabase } from 'npm:@supabase/server@1';
 +
 +// La llama el servidor de personal cuando alguien cambia de nombre: lo copia a su perfil.
 +export default {

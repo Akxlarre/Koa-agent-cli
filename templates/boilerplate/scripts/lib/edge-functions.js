@@ -95,8 +95,8 @@ const VERIFIES_RE = /\b(?:getUser|getClaims|jwtVerify|withSupabase|createSupabas
 /**
  * El archivo lee el contenido de un token y en ninguna parte verifica uno.
  *
- * Que `verify_jwt = true` ya lo haya mirado no alcanza: una función a la que llama un cron o un webhook
- * lo lleva en `false`, porque las claves nuevas de Supabase no son un token.
+ * Que `verify_jwt = true` ya lo haya mirado no alcanza: Supabase pide `false` en una función que se llama
+ * con la clave secreta, y ahí el token no lo miró nadie.
  */
 export function readsUnverifiedToken(source) {
   const code = stripComments(source);

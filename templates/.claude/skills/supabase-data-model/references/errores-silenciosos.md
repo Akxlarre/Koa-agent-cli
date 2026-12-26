@@ -78,12 +78,12 @@ La consulta va en una función `SECURITY DEFINER` de `private`.
 
 - `functions.invoke()` no lanza con un 4xx: `data` llega en `null` y `error.message` es genérico. El
   mensaje de tu función está en `await error.context.json()`.
-- `verify_jwt` no dice quién llama: deja pasar a cualquiera con sesión y, en un proyecto con las claves
-  antiguas, también la clave pública de la app. A la persona la comprueba `withSupabase({ auth: 'user' }, …)`
-  o `auth.getUser(token)`. El modelo está en la skill, «Una edge function».
+- `verify_jwt` no dice quién llama: deja pasar a cualquiera que traiga la clave pública de la app, con sesión o
+  sin ella. A la persona la comprueba `withSupabase({ auth: 'user' }, …)` o `auth.getUser(token)`. El modelo
+  está en la skill, «Una edge function».
 - **401 `INVALID_JWT` con una sesión buena**: el proyecto firma con el secreto antiguo (HS256) y `'user'` solo
-  acepta claves asimétricas. **401 al llamarla desde un cron con la clave secreta**: falta
-  `verify_jwt = false` en `config.toml`; la clave secreta no es un token.
+  acepta claves asimétricas. **401 al llamarla con la clave secreta**: va en la cabecera `apikey`, no en
+  `Authorization`.
 - Leer lo que dice un token sin verificar su firma no prueba nada: cualquiera arma uno con
   `role: 'service_role'` (ARCH-54). Con `verify_jwt` apagado, esa función queda abierta.
 - Con la clave de servicio no hay RLS. La función comprueba que lo que le piden pertenece a quien lo pide,

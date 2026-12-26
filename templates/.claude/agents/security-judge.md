@@ -129,7 +129,7 @@ No son hallazgos, y marcarlos es ruido:
 - Un id del cuerpo consultado con la sesion de quien llama (`ctx.supabase`): ahi decide la RLS.
 - Un id del cuerpo cuando la funcion exige la clave secreta (`auth: 'secret'`): la llama un cron o
   un servidor propio, que con esa clave ya puede leer toda la base. Tampoco lo es su
-  `verify_jwt = false`, que con esa clave hace falta.
+  `verify_jwt = false`, que es lo que Supabase pide con esa clave.
 
 ## La regla del camino de explotacion
 

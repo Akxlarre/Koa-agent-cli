@@ -78,7 +78,7 @@ que la función compruebe. `@supabase/server` es el paquete oficial, comprueba q
 
 ```typescript
 // supabase/functions/cambiar-rol/index.ts
-import { withSupabase } from 'npm:@supabase/server';
+import { withSupabase } from 'npm:@supabase/server@1';
 
 export default {
   fetch: withSupabase({ auth: 'user' }, async (req, ctx) => {

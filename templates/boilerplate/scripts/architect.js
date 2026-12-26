@@ -216,12 +216,12 @@ const RULES = {
     'ARCH-38': {
         name: 'Edge function that does not check its caller',
         doc: 'docs/HOOKS-SYSTEM.md',
-        fix: "Comprueba a quien llama: `withSupabase({ auth: 'user' }, …)` de npm:@supabase/server ('secret' para un cron o un webhook tuyo), o un guard de supabase/functions/_shared/ (un módulo *auth*, *authz* o *guard*). 'none' y 'publishable' dejan pasar a cualquiera. Si la función valida de otra forma o no toca datos, decláralo con su motivo en edgeFunctions.withoutSharedGuard de scripts/lib/qa-guardrails.allowlist.json.",
+        fix: "Comprueba a quien llama: `withSupabase({ auth: 'user' }, …)` de npm:@supabase/server ('secret' para un cron o un webhook tuyo), o un guard de supabase/functions/_shared/ (un módulo *auth*, *authz* o *guard*). 'none', 'publishable' y `verify_jwt` a secas dejan pasar a cualquiera. Si la función valida de otra forma o no toca datos, decláralo con su motivo en edgeFunctions.withoutSharedGuard de scripts/lib/qa-guardrails.allowlist.json.",
     },
     'ARCH-54': {
         name: 'Token read without verifying its signature',
         doc: 'docs/HOOKS-SYSTEM.md',
-        fix: "Leer un token no prueba quién lo mandó: cualquiera arma uno con el `role` que quiera. Una persona: `withSupabase({ auth: 'user' }, …)` de npm:@supabase/server, o `auth.getUser(token)`. Un cron o un webhook tuyo: `auth: 'secret'`, que compara la clave secreta. No cuentes con que `verify_jwt` ya lo miró: con las claves nuevas de Supabase hay que apagarlo. Si lo verifica otro archivo, decláralo con su motivo en edgeFunctions.unverifiedToken de scripts/lib/qa-guardrails.allowlist.json.",
+        fix: "Leer un token no prueba quién lo mandó: cualquiera arma uno con el `role` que quiera. Una persona: `withSupabase({ auth: 'user' }, …)` de npm:@supabase/server, o `auth.getUser(token)`. Un cron o un webhook tuyo: `auth: 'secret'`, que compara la clave secreta. No cuentes con que `verify_jwt` ya lo miró: Supabase pide apagarlo en una función que se llama con la clave secreta. Si lo verifica otro archivo, decláralo con su motivo en edgeFunctions.unverifiedToken de scripts/lib/qa-guardrails.allowlist.json.",
     },
     'ARCH-39': {
         name: 'Permission migration without an SQL test',

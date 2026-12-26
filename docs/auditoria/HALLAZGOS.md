@@ -4370,8 +4370,9 @@ documentación del paquete.
 
 `JSON.parse(atob(token.split('.')[1])).role === 'service_role'` parece un control de acceso. La parte del medio de un
 token se lee sin ninguna clave, así que también se escribe sin ninguna. Mientras Supabase verifique el token antes
-(`verify_jwt`), no se nota. Las claves nuevas no son un token: para que un cron las use hay que apagar esa opción, y el
-mismo código, sin un solo cambio, pasa a dejar entrar a cualquiera.
+(`verify_jwt`), no se nota. Pero Supabase pide apagar esa opción en una función que se llama con la clave secreta, y el
+mismo código, sin un solo cambio, pasa a dejar entrar a cualquiera. Probado en un Supabase local: con la opción prendida
+un token inventado recibe 401; apagada, entra como `service_role`.
 
 **Qué se hizo:** `ARCH-54` mira todo `supabase/functions/`, `_shared/` incluido, que es donde suele vivir ese código. Si el
 archivo también verifica la firma (`getUser`, `jwtVerify`, `withSupabase`), no dice nada: leer el contenido después de

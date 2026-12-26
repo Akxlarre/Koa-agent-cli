@@ -1,0 +1,59 @@
+diff --git a/.claude/hooks/failure-tracker.js b/.claude/hooks/failure-tracker.js
+index 6c96f26..556417f 100644
+--- a/.claude/hooks/failure-tracker.js
++++ b/.claude/hooks/failure-tracker.js
+@@ -12,6 +12,9 @@
+ const fs = require('fs');
+ const path = require('path');
+ 
++// Claude Code corre el hook donde está parado el agente, y un `cd` lo saca de la raíz (HUE-042).
++if (process.env.CLAUDE_PROJECT_DIR) process.chdir(process.env.CLAUDE_PROJECT_DIR);
++
+ const MAX_ENTRIES = 20;
+ const LESSONS_FILE = path.join(process.cwd(), '.claude', 'temp', 'LESSONS_LEARNED.md');
+ const TEMP_DIR = path.join(process.cwd(), '.claude', 'temp');
+diff --git a/.claude/hooks/pre-write-guard.js b/.claude/hooks/pre-write-guard.js
+index 7d8514c..2c5e37b 100644
+--- a/.claude/hooks/pre-write-guard.js
++++ b/.claude/hooks/pre-write-guard.js
+@@ -23,6 +23,9 @@ const fs = require('fs');
+ const path = require('path');
+ const os = require('os');
+ 
++// Claude Code corre el hook donde está parado el agente, y un `cd` lo saca de la raíz (HUE-042).
++if (process.env.CLAUDE_PROJECT_DIR) process.chdir(process.env.CLAUDE_PROJECT_DIR);
++
+ // ─── Read stack from blueprint.json (fail-open) ──────────────────────────────
+ let STACK = { angular: true, tailwind: true, primeng: true, gsap: false, supabase: true };
+ try {
+diff --git a/.claude/settings.json b/.claude/settings.json
+index 4a41034..09392e8 100644
+--- a/.claude/settings.json
++++ b/.claude/settings.json
+@@ -6,7 +6,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "node .claude/hooks/pre-write-guard.js"
++            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/pre-write-guard.js\""
+           }
+         ]
+       }
+@@ -17,7 +17,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "node .claude/hooks/discovery-tracker.js"
++            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/discovery-tracker.js\""
+           }
+         ]
+       }
+@@ -27,7 +27,7 @@
+         "hooks": [
+           {
+             "type": "command",
+-            "command": "node .claude/hooks/failure-tracker.js"
++            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/failure-tracker.js\""
+           }
+         ]
+       }

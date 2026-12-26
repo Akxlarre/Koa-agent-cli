@@ -105,7 +105,8 @@ sus casillas. Si el harness no aguanta auditar al harness, ese ya es el primer h
 | `plantillas/FICHA-B.md` | Plantilla nivel B — copiar a `fichas/<ID>-<nombre>.md` |
 | `fichas/` | Una ficha por unidad, nombrada `<ID>-<slug>.md` (ej: `H-04-pre-write-guard.md`) |
 | `AUDITORIA-PROMPTS-2026-12.md` | Los textos que Koa le entrega al modelo: qué es falso, qué se contradice y qué quedó viejo |
-| `parches/` | Los cuatro cambios que propone esa auditoría, sin aplicar |
+| `parches/0*.patch` | Los cuatro cambios que propone esa auditoría, sin aplicar |
+| `parches/hooks-de-este-repo.patch` | `HUE-042` en el `.claude/` de este repo. Lo aplica una persona |
 | `MEDICION-CAPAS-2026-12.md` | Qué cambia al quitarle a Koa los índices, el texto de las reglas o todo. 16 corridas con el modelo |
 
 ## El modo de fallo a evitar

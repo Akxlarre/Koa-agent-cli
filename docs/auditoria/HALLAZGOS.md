@@ -3660,7 +3660,9 @@ corre desde una subcarpeta todo lo que cablea `settings.json`, y exige que un ho
 raíz.
 
 **Estado:** resuelto en el payload. El harness de este repositorio (`.claude/`) tiene el mismo
-defecto en sus tres hooks; su File Protector reserva ese cambio para una persona.
+defecto en sus tres hooks: desde una subcarpeta, el File Protector deja pasar. Ese mismo guard reserva
+el cambio para una persona, así que queda listo y sin aplicar:
+`git apply docs/auditoria/parches/hooks-de-este-repo.patch`.
 
 ---
 

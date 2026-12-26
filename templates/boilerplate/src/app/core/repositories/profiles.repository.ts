@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from '@core/services/supabase.service';
+import { assertReadOk } from '@core/utils/db-error.utils';
 
 /**
  * Fila de la tabla `profiles` devuelta por Supabase.
@@ -18,26 +19,21 @@ export interface ProfileRow {
  * Es el ÚNICO lugar donde se llama `.db.from('profiles')`.
  * Los Facades de dominio inyectan este repository en vez de SupabaseService directamente.
  *
- * Regla: un método por query. Retorna datos tipados o null (nunca el objeto Supabase raw).
+ * Regla: un método por query. Devuelve datos tipados (nunca el objeto Supabase raw) y lanza si la
+ * query falla.
  */
 @Injectable({ providedIn: 'root' })
 export class ProfilesRepository {
   private client = inject(SupabaseService).db;
 
-  /**
-   * Obtiene el perfil de un usuario por su ID.
-   * Retorna null si no existe o si ocurre un error de BD.
-   */
+  /** El perfil de un usuario, o `null` si no tiene. Si la query falla, lanza. */
   async findById(userId: string): Promise<ProfileRow | null> {
-    try {
-      const { data } = await this.client
+    return assertReadOk(
+      await this.client
         .from('profiles')
         .select('display_name, avatar_url, role')
         .eq('id', userId)
-        .maybeSingle();
-      return data ?? null;
-    } catch {
-      return null;
-    }
+        .maybeSingle(),
+    );
   }
 }

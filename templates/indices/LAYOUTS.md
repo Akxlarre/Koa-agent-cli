@@ -269,7 +269,8 @@
 ### `auth`
 
 ```html
-<!-- Split 50/50. Para forgot/reset: usar variante centrada sin hero lateral -->
+<!-- Split 50/50, para rediseñar el login. El que trae el proyecto es centrado y ya resuelve los tres
+     modos: features/auth/login/login.component.ts -->
 <div class="min-h-screen grid grid-cols-2">
 
   <!-- Hero lateral de marca -->
@@ -290,9 +291,9 @@
         <p class="text-sm text-text-muted mt-1">Ingresa tus credenciales</p>
       </div>
 
-      @if (authService.error()) {
+      @if (errorMsg()) {
         <app-alert-card severity="error" title="Error de autenticación">
-          {{ authService.error() }}
+          {{ errorMsg() }}
         </app-alert-card>
       }
 
@@ -305,12 +306,12 @@
           <input pInputText id="password" formControlName="password" type="password" />
           <label for="password">Contraseña</label>
         </p-floatLabel>
-        <p-button type="submit" label="Ingresar" [loading]="authService.isLoading()" styleClass="btn-primary w-full" />
+        <p-button type="submit" label="Ingresar" [loading]="loading()" styleClass="btn-primary w-full" />
       </form>
 
       <p class="text-sm text-center text-text-muted">
         ¿No tienes cuenta?
-        <a routerLink="/registro" class="text-text-primary underline">Regístrate</a>
+        <button type="button" class="text-text-primary underline" (click)="switchMode('register')">Regístrate</button>
       </p>
 
     </div>

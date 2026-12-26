@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '@core/guards/auth.guard';
 import { guestGuard } from '@core/guards/guest.guard';
+import { passwordRecoveryGuard } from '@core/guards/password-recovery.guard';
 // import { roleGuard } from '@core/guards/role.guard'; // ← usar para rutas por rol
 
 /**
@@ -24,6 +25,15 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     loadComponent: () =>
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+  },
+  // La abre el enlace del correo de «recuperar contraseña»
+  {
+    path: 'reset-password',
+    canActivate: [passwordRecoveryGuard],
+    loadComponent: () =>
+      import('./features/auth/reset-password/reset-password.component').then(
+        (m) => m.ResetPasswordComponent,
+      ),
   },
 
   // Rutas protegidas — envueltas en el layout AppShell

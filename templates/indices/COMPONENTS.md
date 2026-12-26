@@ -70,7 +70,7 @@
 |------------|------|-----------|-----------|--------|
 | `AppShellComponent` | Smart | Layout principal: sidebar + topbar + router-outlet | `layout/app-shell.component.ts` | ✅ Estable |
 | `SidebarComponent` | Smart | Sidebar de navegación con pill hovers, theme toggle y avatar | `layout/sidebar.component.ts` | ✅ Estable |
-| `TopbarComponent` | Smart | Barra superior con badge de notificaciones y menú de usuario | `layout/topbar.component.ts` | ✅ Estable |
+| `TopbarComponent` | Smart | Barra superior con badge de notificaciones y menú de usuario (cerrar sesión) | `layout/topbar.component.ts` | ✅ Estable |
 
 ## Páginas / Vistas (Pages)
 *Smart components enrutables que consumen Facades.*
@@ -78,7 +78,8 @@
 | Ruta / Componente | Facades | Ubicación | Estado |
 |-------------------|---------|-----------|----|
 | `/app/dashboard` — `DashboardComponent` | `AuthFacade`, `GsapAnimationsService` | `features/dashboard/dashboard.component.ts` | ✅ Estable (datos estáticos — conectar Facade) |
-| `/login` — `LoginComponent` | `AuthService` | `features/auth/login.component.ts` | ✅ Estable |
+| `/login` — `LoginComponent` | `AuthFacade` | `features/auth/login/login.component.ts` | ✅ Estable |
+| `/reset-password` — `ResetPasswordComponent` | `AuthFacade` | `features/auth/reset-password/reset-password.component.ts` | ✅ Estable |
 | `/**` — `NotFoundComponent` | — | `features/not-found/not-found.component.ts` | ✅ Estable |
 
 <!-- DETAIL:BEGIN -->

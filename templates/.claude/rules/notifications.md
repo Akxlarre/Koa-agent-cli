@@ -37,5 +37,5 @@ El proyecto trae la capa 1 y, para la 2, `NotificationsService` con datos de eje
 
 `NotificationsFacade` se suscribe al canal `user-notifications` con filtro `recipient_id=eq.{dbId}`.
 - Se inicializa en `AppShellComponent` via `initialize()`
-- Se dispone al logout via `dispose()`
+- No hay que desuscribirlo al salir: cerrar sesión recarga la página
 - Es idempotente: llamar `initialize()` múltiples veces es seguro

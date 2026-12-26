@@ -8,7 +8,9 @@ import { NotificationsService } from "@core/services/notifications.service";
 import { ThemeService } from "@core/services/theme.service";
 import { Button } from "primeng/button";
 import { Avatar } from "primeng/avatar";
+import { Menu } from "primeng/menu";
 import { BadgeModule } from "primeng/badge";
+import type { MenuItem } from "primeng/api";
 import { IconComponent } from "@shared/components/icon/icon.component";
 
 /**
@@ -18,13 +20,13 @@ import { IconComponent } from "@shared/components/icon/icon.component";
  *
  * TODOs para extender:
  * - Añadir overlay/panel de notificaciones al pulsar el botón de campana
- * - Añadir menú de usuario (p-menu) al pulsar el avatar
+ * - Sumar opciones al menú de usuario (perfil, ajustes) en `userMenu`
  */
 @Component({
   selector: "app-topbar",
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Button, Avatar, BadgeModule, IconComponent],
+  imports: [RouterLink, Button, Avatar, BadgeModule, IconComponent, Menu],
   template: `
     <header
       class="sticky top-0 z-10 flex h-[56px] items-center gap-4 border-b border-border-subtle bg-surface px-6 shadow-[var(--shadow-layout-topbar)]"
@@ -101,17 +103,26 @@ import { IconComponent } from "@shared/components/icon/icon.component";
           }
         </div>
 
-        <!-- Avatar de usuario -->
+        <!-- Menú de usuario -->
         @if (auth.currentUser(); as user) {
           <p-button
             [text]="true"
             [rounded]="true"
             severity="secondary"
-            [ariaLabel]="'Perfil de ' + user.name"
+            [ariaLabel]="'Menú de ' + user.name"
             data-llm-action="open-user-profile-menu"
+            (onClick)="menu.toggle($event)"
           >
             <p-avatar [label]="user.initials" shape="circle" size="normal" />
           </p-button>
+          <p-menu #menu [model]="userMenu" [popup]="true" appendTo="body">
+            <ng-template #item let-item>
+              <a class="p-menu-item-link">
+                <app-icon [name]="item.icon" [size]="16" [ariaHidden]="true" />
+                <span>{{ item.label }}</span>
+              </a>
+            </ng-template>
+          </p-menu>
         }
       </div>
     </header>
@@ -124,4 +135,8 @@ export class TopbarComponent {
   protected readonly notifications = inject(NotificationsService);
   protected readonly theme = inject(ThemeService);
   protected readonly breadcrumb = inject(BreadcrumbService);
+
+  protected readonly userMenu: MenuItem[] = [
+    { label: "Cerrar sesión", icon: "log-out", command: () => void this.auth.logout() },
+  ];
 }

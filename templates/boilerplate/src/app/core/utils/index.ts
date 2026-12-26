@@ -1,5 +1,6 @@
 export * from './app-time.utils';
 export * from './auth-errors.utils';
+export * from './auth-notices.utils';
 export * from './date.utils';
 export * from './db-error.utils';
 export * from './focus-trap.utils';

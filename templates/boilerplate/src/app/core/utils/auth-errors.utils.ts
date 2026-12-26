@@ -1,69 +1,57 @@
+import { PASSWORD_MIN_LENGTH } from './password-policy.utils';
+
+/** Forma mínima de un error de Supabase Auth. */
+interface AuthErrorLike {
+  name?: string;
+  code?: string;
+  message?: string;
+}
+
+const WEAK_PASSWORD = `Esa contraseña es muy débil. Usa al menos ${PASSWORD_MIN_LENGTH} caracteres, con letras y números.`;
+const TOO_MANY_ATTEMPTS = 'Demasiados intentos. Espera unos minutos y vuelve a intentar.';
+
 /**
- * Mapea errores de Supabase (GoTrue) a mensajes amigables en español.
+ * Mensajes por código. Supabase recomienda distinguir los errores por `code`: el texto cambia entre
+ * versiones. Lista completa: https://supabase.com/docs/guides/auth/debugging/error-codes
  */
-export function mapAuthError(error: any): string {
-  if (!error) return 'Ocurrió un error de autenticación.';
+const BY_CODE: Record<string, string> = {
+  invalid_credentials: 'Correo o contraseña incorrectos.',
+  email_not_confirmed: 'Debes confirmar tu correo electrónico antes de iniciar sesión.',
+  email_exists: 'Este correo ya está registrado.',
+  user_already_exists: 'Este correo ya está registrado.',
+  email_address_invalid: 'Ese correo no es válido.',
+  weak_password: WEAK_PASSWORD,
+  same_password: 'La nueva contraseña debe ser diferente a la anterior.',
+  over_request_rate_limit: TOO_MANY_ATTEMPTS,
+  over_email_send_rate_limit: TOO_MANY_ATTEMPTS,
+  signup_disabled: 'El registro está cerrado.',
+  user_banned: 'Tu cuenta está desactivada. Contacta al administrador.',
+  session_not_found: 'Tu sesión terminó. Inicia sesión de nuevo.',
+};
 
-  const message = error.message || '';
+/** Segunda línea: errores sin código. Se compara contra el texto crudo, nunca se muestra. */
+const BY_TEXT: ReadonlyArray<readonly [RegExp, string]> = [
+  // Sin red, supabase-js envuelve la falla de `fetch`. El texto depende del navegador.
+  [
+    /AuthRetryableFetchError|failed to fetch|fetch failed|networkerror|load failed/i,
+    'Sin conexión a internet. Verifica tu red e intenta de nuevo.',
+  ],
+  [/invalid login credentials/i, BY_CODE['invalid_credentials']],
+  [/missing email or phone/i, 'Por favor, ingresa tu correo electrónico.'],
+  [/email not confirmed/i, BY_CODE['email_not_confirmed']],
+  [/user already registered/i, BY_CODE['user_already_exists']],
+  [/password should (be at least|contain)/i, WEAK_PASSWORD],
+  [/should be different from the old password/i, BY_CODE['same_password']],
+  [/rate limit/i, TOO_MANY_ATTEMPTS],
+  [/database error saving new user/i, 'Error al guardar el usuario. Por favor, contacta a soporte.'],
+];
 
-  // Errores de red (sin conexión a internet). El SDK de Supabase envuelve los
-  // fallos de fetch en AuthRetryableFetchError, con mensajes que varían según
-  // navegador/entorno ("Failed to fetch", "fetch failed", "NetworkError", "Load failed").
-  if (
-    error.name === 'AuthRetryableFetchError' ||
-    message.includes('Failed to fetch') ||
-    message.includes('fetch failed') ||
-    message.includes('NetworkError') ||
-    message.includes('Load failed')
-  ) {
-    return 'Sin conexión a internet. Verifica tu red e intenta de nuevo.';
-  }
+/** Traduce un error de Supabase Auth a un mensaje para la persona. Nunca incluye el texto original. */
+export function mapAuthError(error: AuthErrorLike | null | undefined): string {
+  const { name = '', code = '', message = '' } = error ?? {};
+  const known = BY_CODE[code] ?? BY_TEXT.find(([re]) => re.test(`${name} ${message}`))?.[1];
+  if (known) return known;
 
-  // Errores comunes de Supabase Auth
-  if (message.includes('Invalid login credentials')) {
-    return 'Correo o contraseña incorrectos.';
-  }
-
-  if (message.includes('missing email or phone')) {
-    return 'Por favor, ingresa tu correo electrónico.';
-  }
-
-  if (message.includes('Email not confirmed')) {
-    return 'Debes confirmar tu correo electrónico antes de iniciar sesión.';
-  }
-
-  if (message.includes('User not found')) {
-    return 'No se encontró ningún usuario con ese correo.';
-  }
-
-  if (message.includes('User already registered')) {
-    return 'Este correo ya está registrado.';
-  }
-
-  if (message.includes('Password should be at least 6 characters')) {
-    return 'La contraseña debe tener al menos 6 caracteres.';
-  }
-
-  if (message.includes('Rate limit exceeded')) {
-    return 'Demasiados intentos. Por favor, intenta de nuevo más tarde.';
-  }
-
-  if (message.includes('New password should be different from the old password')) {
-    return 'La nueva contraseña debe ser diferente a la anterior.';
-  }
-
-  if (message.includes('Database error saving new user')) {
-    return 'Error al guardar el usuario. Por favor, contacta a soporte.';
-  }
-
-  // Si no se reconoce el error, devolver una traducción genérica o el mensaje original
-  // si estamos en desarrollo, pero en este caso mejor algo seguro para el usuario.
-  console.warn('Unhandled Auth Error:', message);
-
-  // Algunos errores específicos de la lógica de negocio del proyecto
-  if (message.includes('Password updated but login flag failed')) {
-    return 'Contraseña actualizada, pero hubo un error al sincronizar. Por favor, contacta al administrador.';
-  }
-
+  console.warn('Unhandled Auth Error:', code, message);
   return 'Error de autenticación. Por favor, verifica tus datos e intenta de nuevo.';
 }

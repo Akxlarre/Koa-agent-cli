@@ -21,6 +21,7 @@ Servicios estructurales compartidos que proveen funcionalidades base, autenticac
 | `BreadcrumbService` | Breadcrumb reactivo; soporta menús planos y jerárquicos; deriva el trail desde `MenuConfigService` | `core/services/breadcrumb.service.ts` | Router, MenuConfigService | ✅ Estable |
 | `ConfirmModalService` | Modal de confirmación imperativo con patrón `confirm() → Promise<boolean>`; `confirmWithReason() → Promise<string \| null>` con motivo obligatorio (`reason`, `setReason()`, `reasonValid`); sin dependencia de PrimeNG | `core/services/confirm-modal.service.ts` | — | ✅ Estable |
 | `LayoutDrawerService` / `LayoutDrawerFacadeService` | Panel lateral del shell: `open(component, title, icon?, actions?, inputs?, width?)` con pila (`back()`), `setCloseGuard()` + `requestClose()` (la X, el backdrop y Escape preguntan antes de descartar), `close()` sin pregunta. La UI usa la facade | `core/services/layout-drawer.service.ts`, `layout-drawer.facade.service.ts` | — | ✅ Estable |
+| `PageService` | La página del navegador: `openFresh(url)` carga una pantalla desde cero (sin nada en memoria), `absoluteUrl(url)`, `openedFromAuthLink` | `core/services/page.service.ts` | — | ✅ Estable |
 | `ModalOverlayService` | Teleporta modales al overlay container (z-index > topbar) | `core/services/modal-overlay.service.ts` | — | ✅ Estable |
 
 ## 2. Facades & Feature-Specific State
@@ -28,7 +29,7 @@ Servicios que median entre la UI (`features/`) y las APIs de datos (`SupabaseSer
 
 | Facade | Manejo de Dominio | Ubicación (File Path) | Dependencias | Estado |
 |--------|-------------------|-----------------------|--------------|--------|
-| `AuthFacade` | Autenticación con Supabase; expone `currentUser`, `isAuthenticated`, `login()`, `logout()`, `whenReady` | `core/services/auth.facade.ts` | SupabaseService, Router | ✅ Estable |
+| `AuthFacade` | La sesión: `currentUser`, `isAuthenticated`, `sessionError`, `passwordRecovery`, `whenReady`, `login()`, `signUp()`, `logout()`, `resetPasswordForEmail()`, `completePasswordRecovery()`. Salir recarga la página: los demás Facades no necesitan limpiarse | `core/services/auth.facade.ts` | SupabaseService, ProfilesRepository, PageService, Router | ✅ Estable |
 
 ## 3. Pure Utilities
 Funciones puras sin estado ni dependencias Angular. Importar desde `@core/utils`.
@@ -42,6 +43,8 @@ Funciones puras sin estado ni dependencias Angular. Importar desde `@core/utils`
 | `table-sort.utils` | `sortRows()`, `nextSort()` (asc → desc → por defecto), `toggleSortDirection()`, `ariaSortOf()`, `sortIconOf()`, `textSortKey()`, `dateSortKey()` — sin dato al final, empates estables, collator de `APP_LOCALE` | `core/utils/table-sort.utils.ts` | ✅ Estable |
 | `focus-trap.utils` | `focusableWithin()`, `initialFocusTarget()`, `trapTabTarget()` — los usa `[appModalFocus]` | `core/utils/focus-trap.utils.ts` | ✅ Estable |
 | `password-policy.utils` | `evaluatePassword(password, { name, email, identifiers })` → `{ requirements, valid, strength }`, `passwordStrengthLabel()`, `PASSWORD_MIN_LENGTH` (10, igual que `supabase/config.toml`) | `core/utils/password-policy.utils.ts` | ✅ Estable |
+| `auth-errors.utils` | `mapAuthError()` — el mensaje para la persona ante un error de Supabase Auth. `AuthFacade` ya lo aplica | `core/utils/auth-errors.utils.ts` | ✅ Estable |
+| `auth-notices.utils` | `authLinkNotice()`, `authNoticeText()` — por qué alguien llegó al login sin pedirlo (`?aviso=`) | `core/utils/auth-notices.utils.ts` | ✅ Estable |
 | `date.utils` | `capitalize()` | `core/utils/date.utils.ts` | ✅ Estable |
 | `validation.utils` | `validateEmail()` | `core/utils/validation.utils.ts` | ✅ Estable |
 | Barrel | `export *` de todos los utils | `core/utils/index.ts` | ✅ Estable |

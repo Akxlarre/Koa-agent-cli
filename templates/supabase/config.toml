@@ -50,8 +50,11 @@ enabled = false
 
 [auth]
 enabled = true
-site_url = "http://127.0.0.1:4200"
-additional_redirect_urls = ["http://localhost:4200"]
+# La dirección en la que se abre la app: `ng serve` usa localhost. Los enlaces de los correos vuelven
+# solo a esta y a las de abajo; `/**` acepta cualquier pantalla. En el proyecto hospedado se fija en el
+# dashboard (Authentication → URL Configuration): este archivo es solo local.
+site_url = "http://localhost:4200"
+additional_redirect_urls = ["http://127.0.0.1:4200/**"]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10

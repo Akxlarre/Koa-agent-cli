@@ -1,152 +1,270 @@
-import { TestBed } from "@angular/core/testing";
-import { provideRouter, Router } from "@angular/router";
-import { vi } from "vitest";
-import type { User } from "@core/models/user.model";
-import { AuthFacade } from "./auth.facade";
-import { SupabaseService } from "./supabase.service";
-import { ProfilesRepository } from "@core/repositories/profiles.repository";
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { vi } from 'vitest';
+import type { AuthChangeEvent } from '@supabase/supabase-js';
+import { ProfilesRepository } from '@core/repositories/profiles.repository';
+import { AuthFacade } from './auth.facade';
+import { PageService } from './page.service';
+import { SupabaseService } from './supabase.service';
 
-describe("AuthFacade", () => {
-  let service: AuthFacade;
-  let router: Router;
-  let supabaseSpy: {
-    getUser: ReturnType<typeof vi.fn>;
-    signIn: ReturnType<typeof vi.fn>;
-    signUp: ReturnType<typeof vi.fn>;
-    signOut: ReturnType<typeof vi.fn>;
-    resetPasswordForEmail: ReturnType<typeof vi.fn>;
-    onAuthStateChange: ReturnType<typeof vi.fn>;
-  };
-  let profilesRepoSpy: { findById: ReturnType<typeof vi.fn> };
+const ANA = { id: 'ana', email: 'ana@ejemplo.com' };
+const LUIS = { id: 'luis', email: 'luis@ejemplo.com' };
 
-  beforeEach(() => {
-    supabaseSpy = {
-      getUser: vi.fn().mockResolvedValue({ data: { user: null } }),
-      signIn: vi.fn().mockResolvedValue({ error: null }),
-      signUp: vi.fn().mockResolvedValue({ data: null, error: null }),
-      signOut: vi.fn().mockResolvedValue({ error: null }),
-      resetPasswordForEmail: vi.fn().mockResolvedValue({ error: null }),
-      onAuthStateChange: vi.fn().mockReturnValue({
-        data: { subscription: { unsubscribe: () => {} } },
+describe('AuthFacade', () => {
+  let emit: (event: AuthChangeEvent, user?: typeof ANA) => void;
+  let supabase: Record<string, ReturnType<typeof vi.fn>>;
+  let findById: ReturnType<typeof vi.fn>;
+  let page: { openFresh: ReturnType<typeof vi.fn>; openedFromAuthLink: boolean };
+
+  /** Cada llamada equivale a cargar la página: `sessionStorage` queda, la memoria no. */
+  function loadPage(options: { openedFromAuthLink?: boolean } = {}): AuthFacade {
+    TestBed.resetTestingModule();
+    supabase = {
+      onAuthStateChange: vi.fn((listener) => {
+        emit = (event, user) => listener(event, user ? { user } : null);
       }),
+      signIn: vi.fn(async () => ({ data: { user: ANA }, error: null })),
+      signUp: vi.fn(async () => ({ data: { user: ANA, session: null }, error: null })),
+      signOut: vi.fn(async () => ({ error: null })),
+      resetPasswordForEmail: vi.fn(async () => ({ error: null })),
+      updatePassword: vi.fn(async () => ({ error: null })),
     };
-
-    profilesRepoSpy = {
-      findById: vi.fn().mockResolvedValue(null),
-    };
-
+    findById = vi.fn(async () => ({ display_name: 'Ana Rojas', avatar_url: null, role: 'admin' }));
+    page = { openFresh: vi.fn(), openedFromAuthLink: options.openedFromAuthLink ?? false };
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: SupabaseService, useValue: supabaseSpy },
-        { provide: ProfilesRepository, useValue: profilesRepoSpy },
+        { provide: SupabaseService, useValue: supabase },
+        { provide: ProfilesRepository, useValue: { findById } },
+        {
+          provide: PageService,
+          useValue: { ...page, absoluteUrl: (url: string) => `https://app.test${url}` },
+        },
       ],
     });
+    return TestBed.inject(AuthFacade);
+  }
 
-    service = TestBed.inject(AuthFacade);
-    router = TestBed.inject(Router);
-  });
+  beforeEach(() => sessionStorage.clear());
+  afterEach(() => vi.useRealTimers());
 
-  it("should be created", () => {
-    expect(service).toBeTruthy();
-  });
-
-  it("currentUser should start as null", () => {
-    expect(service.currentUser()).toBeNull();
-  });
-
-  it("isAuthenticated should be false when no user is set", () => {
-    expect(service.isAuthenticated()).toBe(false);
-  });
-
-  it("setUser() should update currentUser signal", () => {
-    const user: User = {
-      id: "u1",
-      name: "Test User",
-      email: "test@example.com",
-      role: "member",
-      initials: "TU",
-    };
-    service.setUser(user);
-    expect(service.currentUser()).toEqual(user);
-  });
-
-  it("setUser() should make isAuthenticated return true", () => {
-    const user: User = {
-      id: "u1",
-      name: "Test",
-      email: "test@example.com",
-      role: "member",
-      initials: "T",
-    };
-    service.setUser(user);
-    expect(service.isAuthenticated()).toBe(true);
-  });
-
-  it("setUser(null) should clear user and set isAuthenticated to false", () => {
-    const user: User = {
-      id: "u1",
-      name: "Test",
-      email: "test@example.com",
-      role: "member",
-      initials: "T",
-    };
-    service.setUser(user);
-    service.setUser(null);
-    expect(service.currentUser()).toBeNull();
-    expect(service.isAuthenticated()).toBe(false);
-  });
-
-  it("logout() should clear the current user", async () => {
-    const user: User = {
-      id: "u1",
-      name: "Test",
-      email: "test@example.com",
-      role: "member",
-      initials: "T",
-    };
-    service.setUser(user);
-    await service.logout();
-    expect(service.currentUser()).toBeNull();
-  });
-
-  it("logout() should navigate to '/'", async () => {
-    const navigateSpy = vi.spyOn(router, "navigate");
-    await service.logout();
-    expect(navigateSpy).toHaveBeenCalledWith(["/"]);
-  });
-
-  it("login() should call supabase.signIn with the given credentials", async () => {
-    await service.login("user@example.com", "password123");
-    expect(supabaseSpy.signIn).toHaveBeenCalledWith(
-      "user@example.com",
-      "password123",
-    );
-  });
-
-  it("login() should return null error on success", async () => {
-    supabaseSpy.signIn.mockResolvedValue({ error: null });
-    const result = await service.login("user@example.com", "correct");
-    expect(result.error).toBeNull();
-  });
-
-  it("login() should return an Error instance on failure", async () => {
-    supabaseSpy.signIn.mockResolvedValue({
-      error: new Error("Invalid credentials"),
+  describe('al arrancar', () => {
+    it('sin sesión guardada, queda lista y sin usuario', async () => {
+      const auth = loadPage();
+      emit('INITIAL_SESSION');
+      await auth.whenReady;
+      expect(auth.isAuthenticated()).toBe(false);
+      expect(auth.sessionError()).toBeNull();
     });
-    const result = await service.login("user@example.com", "wrong");
-    expect(result.error).toBeInstanceOf(Error);
-    expect(result.error?.message).toBe("Invalid credentials");
+
+    it('con sesión, whenReady espera al perfil: los guards ya ven el rol', async () => {
+      const auth = loadPage();
+      emit('INITIAL_SESSION', ANA);
+      await auth.whenReady;
+      expect(auth.currentUser()).toEqual({
+        id: 'ana',
+        name: 'Ana Rojas',
+        email: 'ana@ejemplo.com',
+        role: 'admin',
+        initials: 'AR',
+        avatarUrl: undefined,
+      });
+    });
+
+    it('sin perfil, usa los datos de la cuenta y el rol con menos permisos', async () => {
+      const auth = loadPage();
+      findById.mockResolvedValue(null);
+      emit('INITIAL_SESSION', ANA);
+      await auth.whenReady;
+      expect(auth.currentUser()).toMatchObject({ name: 'ana', role: 'member' });
+    });
+
+    it('si el perfil no carga, no entra como `member`: dice que no se pudo cargar', async () => {
+      const auth = loadPage();
+      findById.mockRejectedValue(new Error('Failed to fetch'));
+      emit('INITIAL_SESSION', ANA);
+      await auth.whenReady;
+      expect(auth.isAuthenticated()).toBe(false);
+      expect(auth.sessionError()).toContain('Revisa tu conexión');
+    });
+
+    it('si Supabase no responde, whenReady no cuelga a los guards', async () => {
+      vi.useFakeTimers();
+      const auth = loadPage();
+      await vi.advanceTimersByTimeAsync(10_000);
+      await expect(auth.whenReady).resolves.toBeUndefined();
+      expect(auth.sessionError()).not.toBeNull();
+    });
+
+    it('una sesión que llega tarde entra igual y borra el error', async () => {
+      vi.useFakeTimers();
+      const auth = loadPage();
+      await vi.advanceTimersByTimeAsync(10_000);
+      emit('TOKEN_REFRESHED', ANA);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(auth.isAuthenticated()).toBe(true);
+      expect(auth.sessionError()).toBeNull();
+    });
   });
 
-  it("resetPasswordForEmail() should call supabase.resetPasswordForEmail", async () => {
-    await service.resetPasswordForEmail("user@example.com");
-    expect(supabaseSpy.resetPasswordForEmail).toHaveBeenCalledWith(
-      "user@example.com",
-    );
+  describe('cuando la sesión cambia', () => {
+    async function signedInAs(user: typeof ANA): Promise<AuthFacade> {
+      const auth = loadPage();
+      emit('INITIAL_SESSION', user);
+      await auth.whenReady;
+      return auth;
+    }
+
+    it('volver a la pestaña no recarga el perfil ni cambia el usuario', async () => {
+      const auth = await signedInAs(ANA);
+      const user = auth.currentUser();
+      emit('SIGNED_IN', ANA);
+      expect(findById).toHaveBeenCalledTimes(1);
+      expect(auth.currentUser()).toBe(user);
+    });
+
+    it('otra cuenta en otra pestaña abre la app de nuevo, sin los datos de la anterior', async () => {
+      const auth = await signedInAs(ANA);
+      emit('SIGNED_IN', LUIS);
+      expect(page.openFresh).toHaveBeenCalledWith('/app');
+      expect(auth.currentUser()?.id).toBe('ana');
+    });
+
+    it('si la sesión termina sin que nadie salga, lleva al login y dice por qué', async () => {
+      await signedInAs(ANA);
+      emit('SIGNED_OUT');
+      expect(page.openFresh).toHaveBeenCalledWith('/login?aviso=sesion-terminada');
+    });
+
+    it('sin nadie adentro, un SIGNED_OUT no recarga nada', async () => {
+      loadPage();
+      emit('SIGNED_OUT');
+      expect(page.openFresh).not.toHaveBeenCalled();
+    });
+
+    it('si la sesión termina mientras carga el perfil, no entra', async () => {
+      const auth = loadPage();
+      emit('INITIAL_SESSION', ANA);
+      emit('SIGNED_OUT');
+      await auth.whenReady;
+      expect(auth.isAuthenticated()).toBe(false);
+    });
   });
 
-  it("whenReady should resolve after getUser() completes", async () => {
-    await expect(service.whenReady).resolves.toBeUndefined();
+  describe('login()', () => {
+    it('no termina hasta tener el perfil, y lo pide una sola vez', async () => {
+      const auth = loadPage();
+      supabase['signIn'].mockImplementation(async () => {
+        emit('SIGNED_IN', ANA);
+        return { data: { user: ANA }, error: null };
+      });
+      expect(await auth.login('ana@ejemplo.com', 'clave')).toEqual({ error: null });
+      expect(auth.currentUser()?.role).toBe('admin');
+      expect(findById).toHaveBeenCalledTimes(1);
+    });
+
+    it('devuelve un mensaje para la persona, no el de Supabase', async () => {
+      const auth = loadPage();
+      supabase['signIn'].mockResolvedValue({
+        data: { user: null },
+        error: { code: 'invalid_credentials', message: 'Invalid login credentials' },
+      });
+      const { error } = await auth.login('ana@ejemplo.com', 'mal');
+      expect(error?.message).toBe('Correo o contraseña incorrectos.');
+    });
+
+    it('si el perfil no carga, lo dice en vez de devolver éxito', async () => {
+      const auth = loadPage();
+      findById.mockRejectedValue(new Error('Failed to fetch'));
+      const { error } = await auth.login('ana@ejemplo.com', 'clave');
+      expect(error).not.toBeNull();
+    });
+  });
+
+  describe('logout()', () => {
+    it('cierra la sesión y abre el login con la memoria limpia', async () => {
+      const auth = loadPage();
+      supabase['signOut'].mockImplementation(async () => {
+        emit('SIGNED_OUT');
+        return { error: null };
+      });
+      emit('INITIAL_SESSION', ANA);
+      await auth.whenReady;
+
+      await auth.logout();
+      expect(page.openFresh.mock.calls).toEqual([['/login']]);
+    });
+
+    it('no se queda esperando a un servidor que no responde', async () => {
+      vi.useFakeTimers();
+      const auth = loadPage();
+      supabase['signOut'].mockReturnValue(new Promise(() => {}));
+      void auth.logout();
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(page.openFresh).toHaveBeenCalledWith('/login');
+    });
+  });
+
+  describe('recuperar contraseña', () => {
+    async function openRecoveryLink(): Promise<AuthFacade> {
+      const auth = loadPage({ openedFromAuthLink: true });
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      emit('INITIAL_SESSION', ANA);
+      emit('PASSWORD_RECOVERY', ANA);
+      await auth.whenReady;
+      return auth;
+    }
+
+    it('el correo lleva a la pantalla que pide la contraseña nueva', async () => {
+      await loadPage().resetPasswordForEmail('ana@ejemplo.com');
+      expect(supabase['resetPasswordForEmail']).toHaveBeenCalledWith(
+        'ana@ejemplo.com',
+        'https://app.test/reset-password',
+      );
+    });
+
+    it('el enlace abre esa pantalla y queda pendiente', async () => {
+      const auth = await openRecoveryLink();
+      expect(auth.passwordRecovery()).toBe(true);
+      expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/reset-password']);
+    });
+
+    it('recargar la página no la da por hecha', async () => {
+      await openRecoveryLink();
+      const auth = loadPage();
+      emit('INITIAL_SESSION', ANA);
+      expect(auth.passwordRecovery()).toBe(true);
+    });
+
+    it('si al recargar la sesión es de otra cuenta, no se la pide', async () => {
+      await openRecoveryLink();
+      const auth = loadPage();
+      emit('INITIAL_SESSION', LUIS);
+      expect(auth.passwordRecovery()).toBe(false);
+    });
+
+    it('las otras pestañas no cambian de pantalla', () => {
+      const auth = loadPage();
+      emit('PASSWORD_RECOVERY', ANA);
+      expect(auth.passwordRecovery()).toBe(false);
+    });
+
+    it('termina al guardar la nueva, también para la próxima carga', async () => {
+      const auth = await openRecoveryLink();
+      expect(await auth.completePasswordRecovery('una-clave-nueva-1')).toEqual({ error: null });
+      expect(auth.passwordRecovery()).toBe(false);
+
+      const reloaded = loadPage();
+      emit('INITIAL_SESSION', ANA);
+      expect(reloaded.passwordRecovery()).toBe(false);
+    });
+
+    it('si Supabase la rechaza, sigue pendiente y dice qué falló', async () => {
+      const auth = await openRecoveryLink();
+      supabase['updatePassword'].mockResolvedValue({ error: { code: 'same_password' } });
+      const { error } = await auth.completePasswordRecovery('la-misma-de-antes-1');
+      expect(error?.message).toContain('diferente');
+      expect(auth.passwordRecovery()).toBe(true);
+    });
   });
 });

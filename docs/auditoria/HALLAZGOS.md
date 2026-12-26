@@ -164,6 +164,8 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-045` | S2 | `G-06` (`scaffolder.js`) | Inject Only pisaba `.claude/settings.local.json`: los permisos que la persona había aprobado, en un archivo que suele estar fuera de git | resuelto · se siembra una vez y después es de la persona |
 | `HUE-046` | **S1** | `L-06` (`base.facade.ts`) | `BaseFacade` mostraba el dato equivocado en cinco casos: error que no se borra, respuesta vieja que pisa a la nueva, refresco caído sin aviso, «no hay nada» con la carga en camino y filas de la sede anterior | resuelto · numera las cargas, retira lo que contesta otra consulta y avisa del refresco fallido |
 | `HUE-047` | **S1** | `G-08`, `R-05` (`swr-pattern.md`) | Lo que escribe `generate feature`, y el patrón de escrituras que enseña la regla, perdían cambios: lo creado desaparecía, lo eliminado volvía, un borrado que RLS rechazó decía «eliminado» y un doble clic guardaba dos veces | resuelto · toda escritura termina refrescando, y la integración compila y prueba una feature de cada tipo |
+| `HUE-048` | **S1** | `L-06` (`auth.interceptor.ts`) | El interceptor agregaba el token de la sesión a todas las peticiones de `HttpClient`, también a las de terceros | resuelto · va solo a la app, a Supabase y a los orígenes declarados |
+| `HUE-049` | **S1** | `L-06` (`auth.facade.ts`, `login`, `topbar`) | La sesión estaba a medias: recuperar la contraseña no dejaba cambiarla, no había cómo salir, una sesión vencida seguía en pantalla y un perfil que no cargaba volvía `member` a un administrador | resuelto · 22 casos recorridos en un navegador con el cliente real de Supabase |
 
 ---
 
@@ -3841,5 +3843,59 @@ pide `database.md`. El formulario tiene su propio `isSaving`. El código sale co
 
 **Qué cambia para un proyecto viejo:** lo generado usa piezas que puede no tener. El CLI las nombra al
 terminar y dice de dónde copiarlas, en vez de dejar que falle la compilación.
+
+**Estado:** resuelto
+
+---
+
+## HUE-048 · El token de la sesión viajaba a cualquier sitio
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `L-06` (`auth.interceptor.ts`) · **Contexto:** B
+
+`authInterceptor` agregaba `Authorization: Bearer <token>` a toda petición de `HttpClient`, sin mirar a
+dónde iba. El README lo presentaba como la ventaja: «si conectas una API externa, necesitas el token
+inyectado». Con ese token cualquiera actúa como la persona, con sus permisos de RLS, hasta que vence.
+Alcanzaba con que un proyecto consultara un servicio de terceros con `HttpClient`.
+
+**Cómo apareció:** al leer el interceptor para rehacer la sesión.
+
+**Qué se hizo:** el token va a la propia app, a `environment.supabase.url` y a los orígenes declarados en
+`provideCoreAuth({ tokenOrigins })`. Se compara el origen completo, así que ni un subdominio, ni un
+dominio parecido, ni el mismo sin cifrar lo reciben.
+
+**Qué cambia para un proyecto viejo:** si llama a otra API propia, tiene que declararla. Si no, esa API
+responde 401.
+
+**Estado:** resuelto
+
+---
+
+## HUE-049 · La sesión estaba a medias
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `L-06` (`auth.facade.ts`, `login`, `topbar`) · **Contexto:** B
+
+Medido en un navegador, con el cliente real de Supabase contra un servidor de prueba:
+
+| Qué pasa | Qué hacía la app generada |
+|---|---|
+| Abre el enlace de «recuperar contraseña» | Entraba directo, sin pedir una nueva |
+| Quiere salir | No había botón: ningún componente llamaba a `logout()` |
+| La sesión vence o se cierra en otra pestaña | Seguía mostrando la pantalla, sin usuario |
+| Un administrador recarga y el perfil no carga | Quedaba como `member`, sin aviso |
+| Entra otra cuenta en otra pestaña | Cambiaba el nombre, pero los Facades guardaban los datos de la anterior |
+| Su contraseña tiene 7 caracteres | El login la rechazaba sin consultar al servidor |
+| Pidió una pantalla sin sesión | El login lo llevaba siempre al inicio |
+
+**Cómo apareció:** Autoescuela los fue resolviendo uno por uno, y al compararla se vio que Koa los
+seguía generando.
+
+**Qué se hizo:** todo cambio de sesión entra por `onAuthStateChange`. Salir, o descubrir otra cuenta,
+carga la página de nuevo: los Facades son singletons y es lo único que garantiza que ninguno conserve
+datos. El perfil que no se pudo leer es un error, no un rol. Hay pantalla de contraseña nueva y menú de
+usuario, con sus tests.
+
+**Qué se vio solo en el navegador:** después de salir, «Atrás» traía la página de la memoria con los
+datos a la vista. El navegador recortado que usan las pruebas no guarda páginas en memoria, así que
+pasaba en verde; con el completo falló.
 
 **Estado:** resuelto

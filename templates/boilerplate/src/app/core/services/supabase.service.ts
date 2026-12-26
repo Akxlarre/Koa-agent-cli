@@ -1,5 +1,10 @@
 import { Injectable } from "@angular/core";
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import {
+  createClient,
+  type AuthChangeEvent,
+  type Session,
+  type SupabaseClient,
+} from "@supabase/supabase-js";
 import { environment } from "../../../environments/environment";
 
 @Injectable({
@@ -29,7 +34,7 @@ export class SupabaseService {
    * Solo para uso en AuthFacade — las Facades de dominio no necesitan este método.
    */
   onAuthStateChange(
-    callback: Parameters<SupabaseClient["auth"]["onAuthStateChange"]>[0],
+    callback: (event: AuthChangeEvent, session: Session | null) => void,
   ) {
     return this.supabase.auth.onAuthStateChange(callback);
   }
@@ -48,8 +53,13 @@ export class SupabaseService {
     return await this.supabase.auth.signInWithPassword({ email, password });
   }
 
+  /**
+   * Cierra la sesión de este equipo. Con `local`, supabase-js (2.119 o más) la borra antes de
+   * llamar al servidor, así que sirve también sin red. Su valor por defecto, `global`, cierra
+   * además las de todos los otros equipos de la persona.
+   */
   async signOut() {
-    return await this.supabase.auth.signOut();
+    return await this.supabase.auth.signOut({ scope: "local" });
   }
 
   async getUser() {
@@ -66,7 +76,13 @@ export class SupabaseService {
     return await this.supabase.auth.refreshSession();
   }
 
-  async resetPasswordForEmail(email: string) {
-    return await this.supabase.auth.resetPasswordForEmail(email);
+  /** `redirectTo`: la pantalla que abre el enlace del correo. */
+  async resetPasswordForEmail(email: string, redirectTo: string) {
+    return await this.supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  }
+
+  /** Cambia la contraseña de la sesión actual. Supabase cierra las otras sesiones de la cuenta. */
+  async updatePassword(password: string) {
+    return await this.supabase.auth.updateUser({ password });
   }
 }

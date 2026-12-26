@@ -38,6 +38,17 @@ la lista que decide si hace falta el juez de seguridad. Ahora el diff lo arma
 `.claude/scripts/review-diff.js`, con los archivos nuevos adentro y sin tocar tu stage. **Llega con
 Inject Only.**
 
+**El token de la sesión viajaba a cualquier sitio.** El interceptor agregaba `Authorization` a todas
+las peticiones de `HttpClient`, también a las de terceros: el servicio de mapas, el de facturación, el
+que fuera. Con ese token se puede actuar como la persona hasta que vence. Ahora va solo a tu app, a
+Supabase y a los orígenes que declares en `provideCoreAuth({ tokenOrigins: [...] })`. **No llega con
+Inject Only**: copiá `auth.interceptor.ts` y `provide-core-auth.ts` (paso 26). Si llamás a otra API
+tuya, declarala o va a empezar a responder 401 (`HUE-048`).
+
+**«Recuperar contraseña» no dejaba cambiarla.** El enlace del correo iniciaba la sesión y abría la app,
+sin pedir una contraseña nueva. Tampoco había forma de cerrar sesión desde la pantalla. El detalle está
+en «La sesión» más abajo, y cómo traerlo, en el paso 26 (`HUE-049`).
+
 **Se entrega por slices, no por capas.** `tasks.md` tiene un bloque `## Slice` por AC: test
 en rojo commiteado solo, lo mínimo para el verde, `verify` en el navegador, `/review` de su
 diff, commit. El orden por dependencias sigue, pero **dentro** del slice. `plan.md` trae una
@@ -124,6 +135,30 @@ generado y tu proyecto no tiene, y de dónde copiarlas. También deja el código
 
 **`ARCH-43` ya no marca el Realtime que enseña la regla.** Ampliar `initialize()` llamando a
 `super.initialize()` cuenta como tener SWR (`INC-029`). `ARCH-42` acepta `queryKey()`.
+
+### La sesión: entrar, salir y recuperar la contraseña
+
+**Recuperar la contraseña funciona de punta a punta.** El enlace abre `/reset-password`, que pide la
+nueva con los mismos requisitos del registro. Hasta que se guarda no se puede entrar a la app, aunque
+se recargue la página. Un enlace vencido lo explica y ofrece pedir otro.
+
+**Hay «Cerrar sesión».** Está en el menú del avatar. Funciona sin red, cierra solo la sesión de ese
+equipo y vuelve a cargar la página, para que la cuenta siguiente no encuentre datos de la anterior ni
+con «Atrás». Un Facade nuevo no necesita limpiarse al salir.
+
+**Los cambios que pasan en otro lado se notan.** Si la sesión termina —se venció o alguien salió en
+otra pestaña—, la app vuelve al login y dice por qué. Antes seguía mostrando la pantalla. Si en otra
+pestaña entra otra cuenta, esta se carga de nuevo con los datos de esa cuenta.
+
+**Un corte de red ya no le quita los permisos a un administrador.** Si no se podía leer el perfil, la
+persona entraba como `member`, sin aviso. Ahora el login dice que no se pudo cargar la sesión.
+
+**El login vuelve a la pantalla que se había pedido** y deja entrar con contraseñas de menos de 8
+caracteres, que son las de cuentas creadas antes de la política. La política se exige al crear la
+cuenta. Los mensajes de error ya no dicen si un correo tiene cuenta.
+
+`signOut()` ahora usa `scope: 'local'`. Si necesitás «cerrar sesión en todos mis equipos», llamá a
+Supabase con `scope: 'global'`.
 
 ### Botones completos, área táctil y transiciones que animaban todo
 
@@ -462,6 +497,15 @@ métodos (`HUE-036`).
     `assertWriteOk(… .select('id'), { requireRows: true })`. En los formularios de `generate feature`,
     cambiá `facade.isLoading()` por una signal `isSaving` propia. El ejemplo completo está en
     `swr-pattern.md`, o generá una feature de prueba y copiá de ahí.
+26. Para la sesión, corré `npm install @supabase/supabase-js@^2.119` (antes, cerrar sesión sin red la
+    dejaba guardada) y copiá con sus specs: `core/services/{auth.facade,page.service,supabase.service}.ts`,
+    `core/repositories/profiles.repository.ts`, `core/guards/`, `core/interceptors/auth.interceptor.ts`,
+    `core/auth/`, `core/utils/{auth-errors,auth-notices}.utils.ts` y `features/auth/`. Sumá la ruta
+    `reset-password` a `app.routes.ts`, el menú del avatar a `topbar.component.ts` y la línea de
+    `auth-notices.utils` a `core/utils/index.ts`. En Supabase, poné la dirección de tu app en
+    Authentication → URL Configuration → Site URL, y en local en `site_url` de `supabase/config.toml`:
+    si no coincide, el enlace de recuperar no abre la pantalla. Si solo querés lo urgente, copiá
+    `auth.interceptor.ts` y `provide-core-auth.ts`, y declará tus otras API en `tokenOrigins`.
 
 ---
 

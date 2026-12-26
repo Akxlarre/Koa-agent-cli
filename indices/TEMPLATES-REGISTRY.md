@@ -27,7 +27,7 @@
 |---|---|---|
 | `templates/.claude/CLAUDE.md` | `.claude/CLAUDE.md` | Instrucciones del agente para el proyecto Angular. Contiene `{{PROJECT_NAME}}` y `{{BLUEPRINT_VERSION}}`. |
 | `templates/.claude/settings.json` | `.claude/settings.json` | Cableado de hooks. **9 eventos**: SessionStart (con matcher `startup\|resume\|clear\|fork`), UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, PostCompact, SessionEnd, SubagentStop, Stop. **19 hooks cableados**. `settings.test.js` verifica que cada comando apunte a un archivo que existe y que el evento sea real, y `raiz.test.js` los corre todos desde una subcarpeta. |
-| `templates/.claude/settings.local.json` | `.claude/settings.local.json` | Permisos de desarrollo pre-configurados. |
+| `templates/.claude/settings.local.json` | `.claude/settings.local.json` | Permisos de desarrollo pre-configurados. Se siembra una vez: ahí guarda Claude Code lo que aprueba cada persona, e Inject Only no lo pisa. |
 | `templates/.claude/author.local.json.example` | `.claude/author.local.json.example` | Plantilla del código de autor (una letra) para la capa multi-dev del SDD. Se copia a `author.local.json`, que va gitignored. |
 | `templates/.claude/commands/` | `.claude/commands/` | 13 slash commands del SDD: `/backlog` (historias de una línea, sin spec), `/spec-*` (5), `/fix-*` (2), `/hotfix`, `/hotfix-close`, `/assign-*` (3). |
 | `templates/.claude/hooks/` | `.claude/hooks/` | 20 archivos: 18 cableados en settings.json (incl. `sdd/`, `harness-gate.js` y `commit-guard.js`; el 19º comando cableado es `.claude/scripts/post-edit.js`), `context-enrichment-guard.js` opt-in (no cableado), y `validators/validate-file-contains.js` invocado por skills (ver tabla de hooks abajo). |

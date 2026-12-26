@@ -73,6 +73,22 @@ test('docs/PATTERNS.md y docs/HARNESS-SCOPE.md: el CLI los siembra y después so
     assert.equal(read(existente, 'docs/GUIDE.md'), 'GUIA v7', 'el resto de docs/ sigue siendo del CLI');
 });
 
+test('settings.local.json: el CLI lo siembra y después es de la persona (HUE-045)', () => {
+    const tmpl = makeTemplates();
+    write(tmpl, '.claude/settings.json', 'CABLEADO v7');
+    write(tmpl, '.claude/settings.local.json', 'permisos sugeridos');
+    const nuevo = mkdtemp();
+    copyTemplates(tmpl, nuevo, 'proyecto');
+    assert.equal(read(nuevo, '.claude/settings.local.json'), 'permisos sugeridos');
+
+    const existente = mkdtemp();
+    write(existente, '.claude/settings.json', 'CABLEADO v6');
+    write(existente, '.claude/settings.local.json', 'permisos que aprobó la persona');
+    copyTemplates(tmpl, existente, 'proyecto');
+    assert.equal(read(existente, '.claude/settings.local.json'), 'permisos que aprobó la persona');
+    assert.equal(read(existente, '.claude/settings.json'), 'CABLEADO v7', 'el cableado de hooks sigue siendo del CLI');
+});
+
 test('preserva el contexto capturado en vez de pisarlo con skeletons', () => {
     const tmpl = makeTemplates();
     const target = mkdtemp();

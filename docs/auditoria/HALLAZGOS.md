@@ -159,6 +159,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-042` | **S1** | `H-00` (`settings.json`), todos los hooks | Un `cd` del agente apagaba los 19 hooks por el resto de la sesión, sin que nadie se enterara | resuelto · la ruta del script sale de `CLAUDE_PROJECT_DIR` y cada hook busca la raíz del proyecto antes que nada |
 | `HUE-043` | S2 | `H-07` (`bash-guard.js`) | Bash Guard solo reconoce un destino que diga `src/app/`: `cd src/app && cat > core/x.ts` escribe código sin que ningún guard lo vea | abierto |
 | `HUE-044` | **S1** | `K-01` (`/plan`), `validate-file-contains.js` | `/plan` y `/review` escribían en `.claude/temp/`, donde Claude Code pide permiso siempre: sin nadie que apruebe, el plan se pierde y su validador frena el cierre nueve veces | resuelto · lo que escribe el agente va en `tmp/`, y el validador avisa una vez por problema |
+| `HUE-045` | S2 | `G-06` (`scaffolder.js`) | Inject Only pisaba `.claude/settings.local.json`: los permisos que la persona había aprobado, en un archivo que suele estar fuera de git | resuelto · se siembra una vez y después es de la persona |
 
 ---
 
@@ -3717,5 +3718,24 @@ dentro de la misma cadena de cierres, y el próximo pedido lo vuelve a exigir.
 
 **Qué queda igual a propósito:** `/eval-jueces` guarda su base en `.claude/evals/`, y crear o editar
 reglas, skills y hooks también pide permiso. Son cambios al harness y los aprueba una persona.
+
+**Estado:** resuelto
+
+---
+
+## HUE-045 · Inject Only borraba los permisos de cada persona
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`scaffolder.js`) · **Contexto:** A
+
+`.claude/` es del CLI y se sobrescribe entero. Pero `settings.local.json` no es harness: cuando alguien
+elige «permitir siempre», Claude Code lo anota ahí. Como suele estar ignorado por git, lo que se pisaba
+no se podía recuperar.
+
+Apareció al revisar qué permisos reparte Koa, a raíz de `HUE-044`. La migración de `HUE-042` y `HUE-044`
+recomienda correr Inject Only, así que iba a pasarle a cualquiera que la siguiera.
+
+**Qué se hizo:** entra en `PROJECT_OWNED_FILES`, con `docs/PATTERNS.md` y `docs/HARNESS-SCOPE.md`: el
+CLI lo crea si falta y después no lo toca. `settings.json`, que es el cableado de los hooks, se sigue
+sobrescribiendo.
 
 **Estado:** resuelto

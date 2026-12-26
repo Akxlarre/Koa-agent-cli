@@ -299,6 +299,9 @@ métodos (`HUE-036`).
 - **El código nace con el formato del proyecto.** 109 de los 153 archivos de `src/` no cumplían el
   `.prettierrc`, así que el primer cambio reescribía el archivo entero: el diff se llenaba de
   comillas y la edición siguiente del agente no encontraba su texto.
+- **Inject Only borraba los permisos que habías aprobado.** Pisaba `.claude/settings.local.json`,
+  donde Claude Code los guarda, y ese archivo suele estar fuera de git. Ahora solo lo crea si falta
+  (`HUE-045`).
 - **`lint:arch` veía una contraseña en la caché de los índices.** Pasaba solo mientras el proyecto
   no tenía git: ARCH-36 recorría también `.claude/temp/`.
 - **Los íconos se registran en `LucideAngularModule.pick()`.** Reglas, skills y comentarios

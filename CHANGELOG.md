@@ -63,6 +63,11 @@ recortados dentro de un cajón y los textos estaban en inglés. **No llega con I
 esperaba la respuesta de `confirm()` esperaba para siempre. Las pantallas de `generate feature` borraban
 sin preguntar. Y `app-kpi-card` se quedaba en la primera cifra aunque el dato cambiara (`HUE-054`, paso 28).
 
+**`text-gray-500` nunca estuvo bloqueado.** Es el ejemplo de lo prohibido en las guías, y ni el guard ni
+el linter tenían los grises en su lista. Tampoco un borde de un solo lado, un trazo o un `divide-*`. Ahora
+sí. **Llega con Inject Only** para lo que se escriba de ahí en más; para lo que ya está, el linter del paso
+35 (`HUE-064`).
+
 **Se entrega por slices, no por capas.** `tasks.md` tiene un bloque `## Slice` por AC: test
 en rojo commiteado solo, lo mínimo para el verde, `verify` en el navegador, `/review` de su
 diff, commit. El orden por dependencias sigue, pero **dentro** del slice. `plan.md` trae una
@@ -115,15 +120,14 @@ nuevas en el linter, con fixture en la provocación: **ARCH-32** (código y temp
 sin `timeZone`, getters locales, el pipe `date`, `slice: 0 : 10`) y **ARCH-33** (migraciones:
 `CURRENT_DATE`, `now()::date`, `LOCALTIMESTAMP`, `timestamp` sin zona). Las excepciones —una
 duración entre dos instantes no es una fecha— van a `date-discipline.allowlist.json` con su
-justificación. La regla que lo explica es `.claude/rules/dates.md`: **17 reglas, 9 mecanizadas**.
+justificación. La regla que lo explica es `.claude/rules/dates.md`.
 
 **Identificadores en inglés en `core/utils/`.** `ErrorDeBd` → `DbError` y
 `mensajeSeguroDeBd` → `toSafeDbMessage`. `date.utils` pierde `toISODate()` y `formatDate()`:
 eran exactamente los dos patrones que ARCH-32 bloquea.
 
 Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
-`MessageService`); ARCH-29 a ARCH-31 quedan reservados para los guardrails que vienen
-(rol de `shared/`, composición de card, colores opacos).
+`MessageService`); ARCH-29 a ARCH-31 no se usan.
 
 ### Pantallas que mostraban el dato equivocado
 
@@ -255,6 +259,27 @@ copiaba la que tenía más a mano. Ahora todas dicen lo mismo (`INC-030`).
 - **Contraste.** ARCH-25 mide también el texto sobre un degradado: el de la marca no llegaba con blanco
   encima, así que ahora es más oscuro. `--state-info` y los grises del texto también se ajustaron.
 - **El iPhone ya no agranda la página al tocar un campo.**
+
+### Seis reglas para pantallas y código
+
+Salen de comparar Koa con una app real que creció con él (`DEC-012`). El mensaje de cada una trae el
+arreglo:
+
+| Regla | Qué encuentra |
+|---|---|
+| `ARCH-08` · guard | Todo color de la paleta de Tailwind, ahora también los grises, en `.ts`, `.html` y estilos |
+| `ARCH-48` | Código que se salta el sanitizador de Angular. Lo que guardó una persona correría como código en la sesión de otra |
+| `ARCH-50` · trinquete | Un color fijo, como `bg-white` o `bg-[#ff0000]`: en modo oscuro deja texto claro sobre blanco |
+| `ARCH-51` | `effect()` dentro de un Facade, que vive toda la sesión y no se apaga nunca |
+| `ARCH-52` | Dos `<ng-content>` iguales en un template. Angular llena solo el último, y la otra rama queda vacía |
+| `ARCH-53` · trinquete | Una tarjeta armada a mano en vez de `.card`. En esa app había 40, en 32 combinaciones de borde, radio y sombra |
+
+Las dos con trinquete aceptan lo que ya tenés y frenan lo que se sume. Koa mismo tenía cuatro casos, en el
+login, en la contraseña nueva y en el panel de formularios.
+
+**La guía a la que manda un bloqueo ahora habla de ese bloqueo.** `facades.md`, `swr-pattern.md` y
+`notifications.md` decían «nada la bloquea», y tres reglas mandaban ahí. Son 12 guías con un mecanismo
+detrás y 5 que son un acuerdo, y un test cruza las dos direcciones (`HUE-065`).
 
 ### Botones completos, área táctil y transiciones que animaban todo
 
@@ -659,12 +684,11 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     `core/facades/dashboard.facade.ts` y `core/models/ui/dashboard.model.ts`, y borrá su entrada de
     `appLike.exceptions`: una excepción que ya no hace falta frena el linter. Las features que generaste
     siguen andando; para darles el acabado nuevo, generá una de prueba y copiá de ahí.
-31. Para el linter y los índices, copiá `scripts/architect.js`, `scripts/indices-sync.js` y, de
-    `scripts/lib/`, `a11y-guardrails`, `bento-fill-rows`, `class-discipline`, `contrast-check`,
-    `provocacion`, `tailwind-bare-utilities` y `theme-tokens` (`.js`), más
-    `bento-classes.allowlist.json`. ARCH-25 puede marcar tu degradado de marca: oscurecelo hasta que el
-    blanco se lea. Terminá con `npm run indices:sync`. `indices/LAYOUTS.md` no se pisa: si no lo
-    editaste, copiá el nuevo.
+31. Para el linter y los índices, copiá todos los `.js` y `.mjs` de `scripts/` y de `scripts/lib/`:
+    reemplazan las copias sueltas de los pasos anteriores. Los `.json` de `scripts/lib/` son tus
+    excepciones: no los pises, sumales lo que les falte (`bento-classes.allowlist.json` trae clases nuevas).
+    ARCH-25 puede marcar tu degradado de marca: oscurecelo hasta que el blanco se lea. Terminá con
+    `npm run indices:sync`. `indices/LAYOUTS.md` no se pisa: si no lo editaste, copiá el nuevo.
 32. Los perfiles, **antes que todo lo demás**. Creá una migración nueva, por ejemplo
     `supabase/migrations/20261226120000_auth_profiles_privados.sql`, con esto. Sirve en un proyecto de
     Supabase viejo o nuevo y se puede correr dos veces. Probala con `npx supabase migration up`, y después
@@ -719,12 +743,20 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     tengan su `GRANT`. Copiá `templates/supabase/gitignore.template` como `supabase/.gitignore`. En
     `package.json`, `supabase:diff` pasa a ser `supabase db diff`, y se suma
     `"supabase:test": "supabase test db"`.
-34. Las reglas nuevas: además de lo del paso 31, copiá de `scripts/lib/` `sql-schema`, `sql-permissions`,
-    `versioned-credentials` y `rules-budget` (`.js`), y `scripts/set-env.js`. En
-    `qa-guardrails.allowlist.json` agregá `sqlPermissions`, como el del boilerplate, con `after` en tu
-    última migración: las reglas miran de ahí en adelante. Para lo anterior, corré una vez
-    `npx supabase issues --type security`. Si activaste Realtime para una tabla desde el panel, ARCH-49 la
-    va a marcar: escribilo en una migración, con el bloque que trae la skill `supabase-data-model`.
+34. Las reglas de la base llegan con el paso 31. En `qa-guardrails.allowlist.json` agregá `sqlPermissions`,
+    como el del boilerplate, con `after` en tu última migración: las reglas miran de ahí en adelante. Para lo
+    anterior, corré una vez `npx supabase issues --type security`. Si activaste Realtime para una tabla desde
+    el panel, ARCH-49 la va a marcar: escribilo en una migración, con el bloque que trae la skill
+    `supabase-data-model`.
+35. Las reglas de pantallas y código también llegan con el paso 31. En `qa-guardrails.allowlist.json`
+    agregá `sanitizer`, como el del boilerplate, y declará ahí cada archivo que se salte el sanitizador a
+    propósito, con su motivo. Después:
+    - Los grises pasan a tokens: `text-gray-500` es `text-text-muted`, `bg-gray-100` es `bg-subtle` y
+      `border-gray-200` es `border-border-subtle`.
+    - El `effect()` de un Facade va al constructor de la pantalla. Con dos `<ng-content>` iguales, dejá uno
+      dentro de un `<ng-template>` y dibujalo donde haga falta con `[ngTemplateOutlet]`.
+    - Cuando solo queden ARCH-50 y ARCH-53, registrá una vez lo que ya tenés:
+      `npm run lint:arch -- --update-ds-baseline`. De ahí en adelante se frena lo que se sume.
 
 ### Sabido y no resuelto
 

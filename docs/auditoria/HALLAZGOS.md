@@ -183,6 +183,9 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-062` | **S1** | `H-07` (`bash-guard`) | El Approval Gate no veía el mismo comando dentro de un script de npm, ni los de la CLI 3 que cambian el proyecto alojado | resuelto · `lib/approval-gate.js`, con sus tests |
 | `HUE-063` | S3 | `H-12` (`failure-tracker`), `H-14` (`hotfix-autoclose`) | Los hooks escribían la fecha de UTC: en América, desde la tarde, la del día siguiente | resuelto · `lib/fecha.js` |
 | `DEC-011` | S2 | `S-01` (linter), `H-04` (guard) | `SEC-RLS-01` a `03` miran si hay policies, no lo que las rodea: permisos, funciones con los del dueño, vistas y Realtime | resuelto · cinco reglas sobre el acumulado de las migraciones |
+| `HUE-064` | S2 | `S-01` (linter), `H-04` (guard) | Los grises de Tailwind, que son el ejemplo de lo prohibido en las guías, no los frenaba nadie. La regla estaba escrita cuatro veces, y las copias ya no decían lo mismo | resuelto · una definición por árbol, comparada con el Tailwind instalado |
+| `HUE-065` | S3 | `R-02` (`facades.md`), `R-05` (`swr-pattern.md`), `notifications.md` | Tres guías decían «nada la bloquea», y había reglas que mandaban ahí | resuelto · el test cruza las dos direcciones |
+| `DEC-012` | S2 | `S-01` (linter) | Lo que se ve mal o corre donde no debe sin que falle el build: colores fijos, cards a mano, el sanitizador salteado, un efecto en un singleton y contenido repetido | resuelto · `ARCH-48` y `ARCH-50` a `53` |
 
 ---
 
@@ -4233,5 +4236,65 @@ migraciones en orden, que ya armaba `sql-schema.js` para el índice de la base. 
 se pueden decidir con un archivo a la vista (`04`, `05` y `07`); para las otras hay que ver el conjunto. Se
 probaron sobre un proyecto real con más de trescientas migraciones, y sus falsas alarmas se corrigieron en
 el parser. `sqlPermissions.after` permite adoptarlas sin arreglar primero todo lo anterior.
+
+**Estado:** resuelto
+
+---
+
+## HUE-064 · Los grises de Tailwind no los frenaba nadie
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `S-01` (`architect.js`), `H-04` (`pre-write-guard`) · **Contexto:** B
+
+`text-gray-500` es el ejemplo de lo prohibido en `architecture.md` y en `visual-tokens.md`. `ARCH-08` estaba
+escrita cuatro veces, dos en el linter y dos en el guard. Una ya se había quedado atrás (en `.scss` no veía
+los degradados) y a las cuatro les faltaban los grises: `gray`, `slate`, `zinc`, `neutral` y `stone`. Tampoco
+miraban un borde de un solo lado (`border-t-red-500`), un `divide-*`, un trazo o una sombra. Y un componente
+con el template adentro salía reportado dos veces.
+
+**Qué se hizo:** una definición para el linter (`scripts/lib/hardcoded-colors.js`) y su par en CommonJS para
+el guard (`hooks/lib/colores.js`); un test exige que digan lo mismo. En un proyecto generado, otro la compara
+con el Tailwind instalado: sus 26 familias, las 51 utilidades que reciben un color, y ninguna falsa alarma en
+las más de 8.000 clases que no son de color. Si una versión nueva trae otra familia, ese test lo dice.
+
+**Estado:** resuelto
+
+---
+
+## HUE-065 · La guía a la que mandaba un bloqueo decía que nada bloqueaba
+
+- **Tipo / severidad:** `HUE` · S3 · **Unidad:** `R-02` (`facades.md`), `R-05` (`swr-pattern.md`), `notifications.md` · **Contexto:** B
+
+`HUE-027` hizo que cada guía declarara si la respalda un mecanismo, y su test lo mira desde la guía: ¿el
+código que cita lo emite alguien? Nadie miraba desde el bloqueo. `ARCH-42` manda a `facades.md`, `ARCH-43` a
+`swr-pattern.md` y `ARCH-28` a `notifications.md`, y las tres decían `social`: quien llegaba con un bloqueo
+leía que nada la bloquea.
+
+**Qué se hizo:** la partición real es 12 y 5. El test nuevo saca de `RULES` y del texto de cada bloqueo del
+guard a qué guía mandan, y exige que esa guía nombre el código en su frontmatter.
+
+**Estado:** resuelto
+
+---
+
+## DEC-012 · Lo que se ve mal o corre donde no debe, sin que falle el build
+
+- **Tipo / severidad:** `DEC` · S2 · **Unidad:** `S-01` (linter) · **Contexto:** B
+
+Salen de una app real que creció con el harness. Cada una compila, pasa los tests y se descubre mirando la
+pantalla, o no se descubre:
+
+- **`ARCH-48`** — `bypassSecurityTrust*`, `innerHTML =` desde TypeScript, `document.write`. Se declara con su
+  motivo en `sanitizer.exempt`. `srcdoc` en un `<iframe sandbox>` sin scripts pasa: es la forma correcta de
+  mostrar un HTML ajeno.
+- **`ARCH-50`** — blanco, negro o un valor crudo. Con trinquete, porque a veces es lo correcto: el papel de un
+  PDF es blanco. Un velo (`bg-black/50`) y lo que solo se imprime no cuentan.
+- **`ARCH-51`** — `effect()` en un Facade. Ya estaba prohibido en `facades.md`, y nada lo miraba.
+- **`ARCH-52`** — dos `<ng-content>` iguales. Se probó con la versión de Angular del proyecto: el contenido
+  va al último, y la rama del primero queda vacía.
+- **`ARCH-53`** — `bg-surface` + borde + radio, que es `.card` escrita a mano. En esa app había 40 en 32
+  combinaciones: cuatro radios, tres sombras, cuatro rellenos. También con trinquete.
+
+Quedaron afuera a propósito los colores en hexadecimal dentro de un `.scss` o de un gráfico, que tienen
+demasiados usos legítimos, y los recuadros punteados, que son un estado vacío y no una card.
 
 **Estado:** resuelto

@@ -20,7 +20,7 @@ import { ConfirmModalComponent } from './layout/confirm-modal.component';
     <router-outlet />
     <p-toast
       position="bottom-right"
-      [breakpoints]="{ '768px': { width: '100%', right: '0', left: '0' } }"
+      [breakpoints]="{ '768px': { width: 'auto', right: '1rem', left: '1rem' } }"
     />
     <app-confirm-modal />
   `,

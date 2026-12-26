@@ -52,7 +52,7 @@ Si está `DOWN`, pedir al usuario que lance `ng serve` (no lanzarlo tú en foreg
 | Acción | Llamada correcta |
 |---|---|
 | Navegar | `browser_navigate({ url })` |
-| Esperar texto | `browser_wait_for({ text: "Dashboard" })` |
+| Esperar texto | `browser_wait_for({ text: "Actividad reciente" })` |
 | Esperar tiempo | `browser_wait_for({ time: 1.5 })` — **segundos**, no ms |
 | Captura | `browser_take_screenshot({ filename: "x.png", type: "png", scale: "css" })` — `type` y `scale` son **requeridos** |
 | Consola | `browser_console_messages({ level: "warning" })` — `level` es **requerido** |
@@ -254,11 +254,12 @@ Ver `.claude/rules/visual-patterns.md` § _Patrón App-like_. Correr **a 1280×8
 browser_evaluate({ function: `() => {
   const grid = document.querySelector('[class*="bento-grid--fill-screen"]');
   if (!grid) return { applies: false };
-  const doc = document.documentElement;
+  // En el marco scrollea la hoja del contenido, no el documento.
+  const page = grid.closest('[apppagescroll]') ?? document.documentElement;
   return {
     applies: true,
     variant: [...grid.classList].find(c => c.startsWith('bento-grid--fill-screen')),
-    documentScrolls: doc.scrollHeight > doc.clientHeight + 1,   // debe ser false en lg+
+    pageScrolls: page.scrollHeight > page.clientHeight + 1,   // debe ser false en lg+
     fills: [...document.querySelectorAll('.bento-fill')].map(el => ({
       cls: el.className.slice(0, 60),
       scrollsInternally: el.scrollHeight > el.clientHeight + 1,
@@ -270,12 +271,12 @@ browser_evaluate({ function: `() => {
 }` })
 ```
 
-**Falla si:** `documentScrolls === true` en desktop (el documento no debe scrollear),
+**Falla si:** `pageScrolls === true` en desktop (scrollea el panel, no la página),
 o `inlineContainViolation > 0` (el canon vive en `.bento-fill`, **prohibido** inline — ver `visual-patterns.md`).
 
 Luego verificar el **switch por contenedor, no por viewport**: si la página tiene drawer/panel
 lateral, abrirlo y confirmar que las columnas **se apilan** aunque el viewport siga en lg
-(el switch sale de `LayoutService.tier()`, nunca de `lg:` de Tailwind).
+(el switch sale de `@2xl:` o de `LayoutService.tier()`, nunca de `lg:` de Tailwind).
 
 ### 6 — Overflow horizontal y hover recortado
 
@@ -320,7 +321,7 @@ browser_take_screenshot({ filename: "verify-mobile.png", type: "png", scale: "cs
 browser_resize({ width: 1280, height: 800 })   // restaurar SIEMPRE
 ```
 
-En móvil el scroll nativo **debe** volver (`documentScrolls === true` es correcto aquí).
+En móvil la página **debe** scrollear entera (`pageScrolls === true` es correcto aquí).
 
 ---
 

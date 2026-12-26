@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Component } from '@angular/core';
+import { vi } from 'vitest';
+import { ConfirmModalService } from './confirm-modal.service';
 import { LayoutDrawerFacadeService } from './layout-drawer.facade.service';
 import { LayoutDrawerService } from './layout-drawer.service';
 
@@ -69,5 +71,30 @@ describe('LayoutDrawerFacadeService', () => {
   it('open() pasa el ancho fijo al service', () => {
     facade.open(StubPanel, 'X', undefined, undefined, undefined, 480);
     expect(service.width()).toBe(480);
+  });
+
+  describe('guardUnsavedChanges()', () => {
+    it('sin cambios, cierra sin preguntar', async () => {
+      const confirm = vi.spyOn(TestBed.inject(ConfirmModalService), 'confirm');
+      facade.open(StubPanel, 'Editar');
+      facade.guardUnsavedChanges(() => false);
+      await facade.requestClose();
+      expect(confirm).not.toHaveBeenCalled();
+      expect(facade.isOpen()).toBe(false);
+    });
+
+    it('con cambios, pregunta: «Seguir editando» lo deja abierto y «Descartar» lo cierra', async () => {
+      const confirm = vi.spyOn(TestBed.inject(ConfirmModalService), 'confirm');
+      facade.open(StubPanel, 'Editar');
+      facade.guardUnsavedChanges(() => true);
+
+      confirm.mockResolvedValue(false);
+      await facade.requestClose();
+      expect(facade.isOpen()).toBe(true);
+
+      confirm.mockResolvedValue(true);
+      await facade.requestClose();
+      expect(facade.isOpen()).toBe(false);
+    });
   });
 });

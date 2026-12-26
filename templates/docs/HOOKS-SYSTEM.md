@@ -90,7 +90,7 @@ ronda entera y llegaba después de que el agente ya había decidido qué hacer.
 
 | Hook | Evento | Qué inyecta |
 |---|---|---|
-| `session-start.js` | SessionStart | Índices core (Quick Reference), objetivo de `context/brief.md`, pendientes del último task-spec |
+| `session-start.js` | SessionStart | Índices core (Quick Reference; de lo que no entra, el nombre), objetivo de `context/brief.md`, pendientes del último task-spec |
 | `prompt-context.js` | UserPromptSubmit | El "Out of scope" del brief y las casillas abiertas del spec |
 
 **Session Start levanta el Discovery Gate.** Escribe el mismo flag que
@@ -359,8 +359,9 @@ aplicarla: informa el comando exacto y espera. `supabase start`, `migration new`
   vista es legítimo, y es justo el commit del test en rojo de cada slice); agregar tests
   nuevos o casos nuevos a un spec existente; el primer commit del repo; y los merges,
   rebases y cherry-picks, que traen trabajo ya hecho. Para el tamaño no cuentan tests,
-  docs, índices, config ni los tipos que genera `supabase gen types`. El tope está puesto
-  para que un `generate feature` entero (~250 líneas sin sus specs) entre con aire.
+  docs, índices, config ni los tipos que genera `supabase gen types`. Un `generate feature`
+  entra entero, salvo el listado (~450 líneas sin sus specs): va en dos commits, los datos y la
+  pantalla, y el generador lo dice al terminar.
 
   Qué entra en el commit se calcula **antes** de que el comando corra: en
   `git add -A && git commit` todavía no hay nada stageado cuando el hook mira. Por eso
@@ -389,7 +390,7 @@ de markup no auditarían nada.
 | Regla | Qué detecta | Método |
 |---|---|---|
 | ARCH-01 | `@supabase/supabase-js` en UI | AST (import declaration) |
-| ARCH-02 | `inject(*Service)` en componentes vista | AST (call expression) |
+| ARCH-02 | `inject(*Service)` en componentes de `features/` y `shared/`, salvo `ToastService`, `ConfirmModalService` y `GsapAnimationsService` | AST (call expression) |
 | ARCH-03 | Falta `.spec.ts` para facades/services de `core/` | File existence |
 | ARCH-04 | Falta OnPush | AST (decorator) |
 | ARCH-05 | `@angular/animations` | AST (import declaration) |

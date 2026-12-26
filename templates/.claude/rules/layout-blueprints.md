@@ -7,10 +7,10 @@ paths:
 
 # Layout Blueprints — Arquetipos de Página
 
-Antes de estructurar cualquier feature page, **identifica su arquetipo**.
-El arquetipo determina el hero, la grilla y los componentes obligatorios.
+Antes de estructurar una pantalla, **identifica su arquetipo**: dice qué va en la cabecera y qué va
+en el panel. El marco que comparten está en `screen-contract.md`.
 
-> Skeletons HTML completos: `indices/LAYOUTS.md`
+> De dónde partir en cada caso, y los esqueletos HTML: `indices/LAYOUTS.md`
 
 ## Árbol de selección (OBLIGATORIO)
 
@@ -18,39 +18,43 @@ El arquetipo determina el hero, la grilla y los componentes obligatorios.
 ¿Qué propósito tiene la página?
 │
 ├── Resumen / inicio / overview          → dashboard
-├── Índice de entidades (tabla)          → list
-├── Ficha detalle de 1 entidad           → detail
+├── Índice de entidades                  → list
+├── Ficha detalle de 1 registro          → detail
 ├── Formulario crear / editar            → form
 ├── Login / registro / auth              → auth
 ├── Gráficos / reportes / métricas       → analytics
-├── Configuración / ajustes / perfil     → settings
+├── Configuración de la app              → settings
 └── Primer uso / wizard / setup          → onboarding
 ```
 
 **PROHIBIDO** inventar un layout si algún arquetipo aplica.
 
----
+## Qué lleva cada uno
 
-## Tabla de restricciones por arquetipo
+| Arquetipo | Cabecera (`app-section-hero`, `slim`) | Panel que llena |
+|---|---|---|
+| `dashboard` | Hasta 4 `kpis` | Lo último que pasó, o lo que falta hacer |
+| `list` | La acción «Agregar …» | Arriba, buscador, filtros y cuántos hay. Abajo, filas; `p-table` si se comparan columnas |
+| `detail` | `backRoute`, el nombre y sus acciones | Los datos en un `<dl>`. Con más de un tema, dos paneles: `data-col-span="8"` y `"4"` |
+| `analytics` | `kpis` y, adentro, el selector de período | Un gráfico por pestaña, y la misma información en una tabla |
+| `settings` | Solo el título | Una pestaña por tema, una fila por ajuste |
 
-| Arquetipo | `.surface-hero` | Hero / Header | Grid | Componentes obligatorios | Prohibiciones |
-|-----------|:-:|---|---|---|---|
-| `dashboard` | ✅ | `.bento-hero.surface-hero` | `.bento-grid [appBentoGridLayout]` | `app-kpi-card` (≥3), `app-empty-state` en actividad | No más de 1 `.card-accent` |
-| `list` | ❌ | `.page-header` plano (título + CTA) | Columna simple | `p-table` con `emptymessage`, `app-empty-state` | No `.surface-hero`, no bento-grid |
-| `detail` | ❌ | `.card.card-accent` (nombre + acciones) | `grid grid-cols-3 gap-6` (main 2 + aside 1) | `app-drawer` para edición, `app-alert-card` si hay warning | No `.surface-hero` |
-| `form` | ❌ | Breadcrumb + título plano | `.page-narrow` (centrado, 1 col) | PrimeNG inputs, `app-alert-card` para errores server | No hero visual, no bento-grid |
-| `auth` | ✅ | Split 50/50: hero izquierdo + form derecho | `grid grid-cols-2 min-h-screen` | `app-alert-card` para errores de auth | No sidebar, no tablas |
-| `analytics` | ❌ | Strip de KPIs (bento-grid sin hero-section) | `.bento-grid` + `grid grid-cols-2` charts | `app-kpi-card` (3-4), `p-table` drill-down | No `.surface-hero` |
-| `settings` | ❌ | Título plano (sin visual) | `grid grid-cols-4` (nav 1 + content 3) | `p-menu` nav lateral, panels `.card` por sección | No hero, no bento-grid |
-| `onboarding` | ✅ | `.surface-hero` fullwidth (logo + tagline) | `.page-narrow` centrado | `p-stepper` para pasos | No sidebar, no tablas |
+Los otros tres no llevan ese marco:
 
----
+- **`form`** no es una pantalla: es un `app-drawer-form` en el panel lateral. Las dos excepciones, en
+  `screen-contract.md`.
+- **`auth`** va antes del marco: una tarjeta centrada, sin menú.
+- **`onboarding`** es una columna (`.page-narrow`) con la portada —`app-section-hero` sin `density`— y
+  un `p-stepper`.
 
 ## Reglas transversales (aplican a todos los arquetipos)
 
-- **`.card-accent`**: máximo 1 por vista. En `dashboard` lo cumple el `.bento-hero`. En `detail` es el header de entidad.
-- **`app-empty-state`**: SIEMPRE presente en estados vacíos. En tablas, dentro de `ng-template pTemplate="emptymessage"`.
-- **`app-kpi-card`**: obligatorio en `dashboard` y `analytics`. Mientras carga, `[loading]="true"`: el skeleton es interno, no hay `app-kpi-card-skeleton`.
-- **`app-drawer`**: preferido para edición inline en `detail`. Evitar navegar a `/edit` salvo formularios complejos.
-- **`.surface-hero`**: solo en `dashboard`, `auth`, `onboarding`. El texto SIEMPRE en `var(--color-primary-text)`.
+- **¿Ficha o panel lateral?** Una ficha tiene su propia dirección: se comparte, se abre desde otra
+  pantalla y vuelve con «Atrás». Para mirar un dato sin perder la lista, el panel lateral.
+- **`.surface-hero`**: la portada. Una por vista, y solo para dar la bienvenida: donde se trabaja,
+  `density="slim"`.
+- **`app-kpi-card`**: una cifra dentro de un panel. Las de la pantalla van en `kpis`, en la cabecera.
+- **`app-empty-state`**: siempre que no haya nada para mostrar. La lista vacía invita a agregar; el
+  filtro que no encontró nada, a limpiarlo. Son dos textos distintos.
+- **`.card-accent`**: máximo 1 por vista.
 - **Iconos**: `<app-icon name="..." />` en todos. PROHIBIDO emojis o SVG inline.

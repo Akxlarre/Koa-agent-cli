@@ -44,7 +44,8 @@ Ya usan los colores y medidas del proyecto (`_primeng-overrides.scss`).
 
 | Componente | Por que es custom |
 |------------|-------------------|
-| `app-kpi-card` | KPI con animacion GSAP de contador + trend indicator. No existe en PrimeNG. |
+| `app-section-hero` | Cabecera de toda pantalla: titulo, acciones y KPIs. Con `density="slim"`. |
+| `app-kpi-card` | Una cifra dentro de un panel, con contador animado y tendencia. |
 | `app-empty-state` | Estado vacio unificado con icono + accion. PrimeNG no tiene equivalente. |
 | `app-alert-card` | Alerta inline con barra de severidad + accion. Diferente de `p-message`. |
 | `ConfirmModalService` | Preguntar antes de borrar o descartar: `await confirm({…})`. En lugar de `p-confirmDialog`. |
@@ -64,7 +65,6 @@ Ya usan los colores y medidas del proyecto (`_primeng-overrides.scss`).
 | Boton ghost | `btn-ghost` | Idem |
 | KPI numero grande | `.kpi-value` | Ya lo usa `app-kpi-card` |
 | KPI etiqueta | `.micro-label` | Idem |
-| Banner hero | `.surface-hero` | Clase CSS, no componente |
 | Overlay glass | `.surface-glass` | Clase CSS, no componente |
 
 ## Prohibiciones

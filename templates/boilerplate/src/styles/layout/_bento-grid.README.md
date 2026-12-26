@@ -2,7 +2,45 @@
 
 Sistema de layout tipo bento basado en CSS Grid con arquitectura de 3 capas.
 
-## Quick Start
+## Una pantalla: cabecera y panel que llena
+
+Es como se arma toda pantalla del marco. En escritorio la página entra justa en la ventana y scrollea
+el panel; en una ventana angosta cada celda mide su contenido y scrollea la página.
+
+```html
+<section class="bento-grid bento-grid--fill-screen" aria-label="Pedidos" appBentoReveal appBentoGridLayout>
+  <app-section-hero density="slim" title="Pedidos" [kpis]="kpis()" />
+
+  <div class="bento-banner bento-fill card flex flex-col overflow-hidden p-0">
+    <div class="shrink-0 border-b border-border-subtle px-4 py-3">…filtros…</div>
+    <ul class="min-h-0 flex-1 overflow-y-auto">…</ul>
+  </div>
+</section>
+```
+
+| Modificador | Filas |
+|---|---|
+| `--fill-screen` | La cabecera y una que llena |
+| `--fill-screen-2` | La cabecera y dos que llenan |
+| `--fill-screen-kpi` | La cabecera, una que mide su contenido y una que llena |
+
+- `.bento-fill` va en la celda que llena, y adentro algo con `overflow-y-auto`.
+- Toda celda es `.bento-banner`. `.bento-hero`, `.bento-tall` y `.bento-feature` ocupan dos filas y
+  acá se superponen sin avisar (ARCH-23). Para dos paneles en la misma fila, `data-col-span`:
+
+```html
+<div class="bento-banner bento-fill card" data-col-span="8">…</div>
+<div class="bento-banner bento-fill card" data-col-span="4">…</div>
+```
+
+- El alto sale solo (`100cqh`, lo que queda libre en la hoja del contenido) y el margen lo pone
+  `AppShellComponent`: no agregues `padding` ni un `calc(100vh - …)`.
+
+La pantalla completa, con carga, error y lista vacía: `features/dashboard/dashboard.component.ts`.
+
+## Una vitrina: celdas de distinto tamaño
+
+Para una página de bienvenida o de muestra, que se recorre entera:
 
 ```html
 <section appBentoGridLayout class="bento-grid">

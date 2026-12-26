@@ -340,51 +340,6 @@ export class GsapAnimationsService {
   }
 
   /**
-   * Transición de cambio de tema — swap inmediato.
-   *
-   * El cambio visual suave se delega a CSS transitions en body:
-   *   transition: background-color, color, border-color (220ms)
-   *
-   * No se usa View Transitions API para tema porque:
-   * - CSS transitions ya proveen suavidad suficiente
-   * - Es más robusto cross-browser
-   * - Evita glitches en toggles rápidos
-   *
-   * @param onSwap - Callback que aplica el cambio de tema (data-mode, signals, etc.)
-   * @param _origin - No usado. Mantenido por compatibilidad con ThemeService.
-   */
-  animateThemeChange(onSwap: () => void, _origin?: { x: number; y: number }): Promise<void> {
-    onSwap();
-    return Promise.resolve();
-  }
-
-  /**
-   * Animación del icono sol/luna al cambiar tema — feedback inmediato.
-   * Scale bounce + rotación solo en el SVG del icono (no en el botón/gradiente).
-   * @param btnOrContainer - Botón o contenedor que envuelve el icono
-   */
-  animateThemeToggleIcon(btnOrContainer: HTMLElement): void {
-    if (!this.shouldAnimate()) return;
-
-    const iconEl = btnOrContainer.querySelector('svg') ?? btnOrContainer;
-    if (iconEl === btnOrContainer) return; // No animar el botón completo
-
-    gsap.fromTo(
-      iconEl,
-      { scale: 1, rotation: 0 },
-      {
-        scale: 1.2,
-        rotation: 180,
-        duration: 0.18,
-        ease: 'power2.out',
-        yoyo: true,
-        repeat: 1,
-        clearProps: 'transform',
-      },
-    );
-  }
-
-  /**
    * Page route transition — salida
    * Variante híbrido premium: rápida (180ms), hacia arriba (-6px)
    * @param el - Elemento de la página
@@ -830,7 +785,6 @@ export class GsapAnimationsService {
         width: '100%',
         height: '100%',
         display: 'block', // 'flex' was causing inner elements to stack
-        borderLeft: 'none',
         zIndex: 60,
         overflow: 'hidden',
       });
@@ -841,7 +795,6 @@ export class GsapAnimationsService {
         width: layoutDrawerDesktopWidth(window.innerWidth, widthOverride),
         display: 'flex',
         flexDirection: 'column',
-        borderLeft: '1px solid var(--border-subtle)',
         overflow: 'hidden',
       });
     }
@@ -1596,7 +1549,7 @@ export class GsapAnimationsService {
     // empuja el layout), la posición queda vieja y, si el usuario no scrollea, el
     // elemento se queda en opacity 0 para siempre. El observer mide la intersección
     // real de forma continua y resuelve solo los contenedores con scroll interno
-    // (`<main>` del shell) sin configurar un scroller.
+    // (la hoja del contenido) sin configurar un scroller.
     const observer = new IntersectionObserver(
       (entries) => {
         // Un mismo lote puede traer varios avisos del elemento («no visible» mientras

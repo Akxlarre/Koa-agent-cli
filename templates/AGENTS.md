@@ -170,8 +170,10 @@ export class ExampleFacade {
 
 ### Layout
 
-- Container: `.bento-grid` + directive `[appBentoGridLayout]`
-- Children: `.bento-square`, `.bento-wide`, `.bento-tall`, `.bento-feature`, `.bento-hero`
+- Every routed page: `.bento-grid.bento-grid--fill-screen` holding `<app-section-hero density="slim">` (title, actions, KPIs) and one `.bento-banner.bento-fill` panel that scrolls inside. Start from `src/app/features/dashboard/dashboard.component.ts`
+- The shell already sets the page margins and the available height (`100cqh`): no page padding, no `100vh` math
+- Forms open in the side drawer: `LayoutDrawerFacadeService.open()` + `<app-drawer-form>`
+- Free-form showcase page only: `.bento-square`, `.bento-wide`, `.bento-tall`, `.bento-feature`, `.bento-hero`
 - Only **ONE** `.card-accent` per bento section
 - Cards: `.card` (base), `.card-accent` (branded top border), `.card-tinted` (KPI highlight)
 
@@ -183,8 +185,9 @@ export class ExampleFacade {
 
 ### Animations
 
+- A screen's entry is `appBentoReveal` on its `.bento-grid`, with or without GSAP
 - Without GSAP: CSS `.animate-fade-in-up`, `.animate-stagger` + `withViewTransitions()` in router
-- With GSAP: `GsapAnimationsService` in `ngAfterViewInit` — methods: `animateBentoGrid()`, `animateHero()`, `animateCounter()`, `addCardHover()`
+- With GSAP: `GsapAnimationsService` in `ngAfterViewInit` — methods: `animateHero()`, `animateCounter()`, `addCardHover()`
 - **NEVER** use `@angular/animations` or `@keyframes` for view entry animations
 - Always `clearProps: 'transform'` after movement animations
 - Always respect `prefers-reduced-motion`

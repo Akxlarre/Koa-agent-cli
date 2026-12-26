@@ -19,11 +19,12 @@
 
 | Arquetipo | Cuándo | Referencia | Regla | Guard |
 |---|---|---|---|---|
-| Pantalla app-like con KPIs | Página enrutable con hero, fila de KPIs y una celda que crece y scrollea por dentro. Es el default de una app de gestión | Sin pantalla de referencia en el boilerplate: el esqueleto está en `.claude/rules/visual-patterns.md` §Patrón App-like. Reemplaza esta celda por tu primera pantalla real | `visual-patterns.md`, `screen-contract.md` | ARCH-23; ARCH-47 con el preset `b2b-app` |
-| Vitrina bento | Un panel de bienvenida o de muestra, con celdas de tamaños distintos y scroll de página | `src/app/features/dashboard/dashboard.component.ts` | `visual-system.md` | Ninguno (con el preset `b2b-app` va declarado en `appLike.exceptions`) |
+| Pantalla app-like | Toda página enrutable: la cabecera con sus KPIs y un panel que crece y scrollea por dentro | `src/app/features/dashboard/dashboard.component.ts` | `screen-contract.md`, `visual-patterns.md` | ARCH-23; ARCH-47 con el preset `b2b-app` |
+| Lista y ficha de una entidad | Los registros de una tabla, y la página de uno | Las crea `npx create-koa-agent generate feature <dominio>`, con `--type detail` la ficha. Reemplaza esta celda por la primera del proyecto | `screen-contract.md`, `indices/LAYOUTS.md` | ARCH-23; ARCH-47 con el preset `b2b-app` |
+| Vitrina bento | Un panel de bienvenida o de muestra, con celdas de tamaños distintos y scroll de página | Sin referencia en el boilerplate: las celdas están en `src/styles/layout/_bento-grid.README.md` | `visual-system.md` | ARCH-21 (con el preset `b2b-app` va declarada en `appLike.exceptions`) |
 | Estado de error de carga | Toda pantalla que lee datos: se retira lo visible y se ofrece reintentar, o se mantiene con aviso | `src/app/shared/components/error-state/error-state.component.ts` | `swr-pattern.md` | Ninguno |
 | Estado de carga | Skeleton dentro del mismo componente, con la forma del contenido final | `src/app/shared/components/skeleton-block/skeleton-block.component.ts` | `visual-system.md` | ARCH-07 (sin `@keyframes` de componente) |
-| Formulario de pantalla completa | Autenticación o un alta que no cabe en un drawer | `src/app/features/auth/login/login.component.ts` | Skill `form-ux` | ARCH-24 (clusters de input ad-hoc) |
+| Formulario de pantalla completa | Autenticación, o la revisión contra un documento que tiene que verse al lado | `src/app/features/auth/login/login.component.ts` | Skill `form-ux` | ARCH-24 (clusters de input ad-hoc) |
 
 ## Componentes
 
@@ -31,7 +32,7 @@
 |---|---|---|---|---|
 | Componente presentacional (Dumb) | Cualquier caller podría usarlo pasándole datos planos por `input()` | `src/app/shared/components/kpi-card/kpi-card.component.ts` | `architecture.md` §Smart vs Dumb | ARCH-44 |
 | Drawer o modal de dominio (organismo) | Se abre con `LayoutDrawerFacadeService.open()` y no puede recibir `input()` | Sin referencia en el boilerplate: Koa no trae dominio. El primero se declara en `scripts/lib/shared-organisms.allowlist.json` con su motivo | `architecture.md` §Smart vs Dumb | ARCH-44 |
-| Formulario en drawer | Alta o edición corta sin salir de la lista | `src/app/shared/components/drawer-form/drawer-form.component.ts` | Skill `form-ux` | Ninguno |
+| Formulario en drawer | Todo formulario: el alta y la edición, sin salir de la pantalla | `src/app/layout/account-drawer.component.ts` (la pestaña «Contraseña»). Uno nuevo, con sus tests: `npx create-koa-agent generate feature <dominio> --type form` | Skill `form-ux` | ARCH-24 (clusters de input ad-hoc) |
 | Botón con operación asíncrona | Guardar, enviar: deshabilitado y anunciado mientras corre | `src/app/shared/components/async-btn/async-btn.component.ts` | `a11y-spec.md` | A11Y-03 |
 
 ## Datos

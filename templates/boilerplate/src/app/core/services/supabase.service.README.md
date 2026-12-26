@@ -10,7 +10,7 @@ El único cliente de Supabase de la app. Lo usan los Repositories (datos) y `Aut
 |---------|-------------|
 | `db` | El cliente, para las queries. **Solo en Repositories** (`core/repositories/`). |
 | `onAuthStateChange(callback)` | Eventos de sesión. Solo para `AuthFacade`. |
-| `signUp()`, `signIn()`, `resetPasswordForEmail()`, `updatePassword()` | Cuentas. Los usa `AuthFacade`, que traduce sus errores. |
+| `signUp()`, `signIn()`, `resetPasswordForEmail()`, `checkPassword()`, `updatePassword()` | Cuentas. Los usa `AuthFacade`, que traduce sus errores. |
 | `signOut()` | Cierra la sesión de este equipo, también sin red. Las de otros equipos siguen abiertas. |
 | `getSession()`, `refreshSession()` | El token, para `authInterceptor`. |
 | `getUser()` | El usuario confirmado por el servidor. |

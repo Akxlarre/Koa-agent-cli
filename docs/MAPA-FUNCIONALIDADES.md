@@ -57,8 +57,8 @@ existe para convertir *guidelines* en *guardrails*.
 
 | Flag | Efecto | Default |
 |---|---|---|
-| `--no-supabase` | Sin `@supabase/supabase-js` ni `supabase init` | activo |
-| `--no-primeng` | Sin PrimeNG ni el provider en `app.config.ts` | activo |
+| `--no-supabase` | No instala `@supabase/supabase-js` ni corre `supabase init` ⚠️ | activo |
+| `--no-primeng` | No instala PrimeNG ⚠️ | activo |
 | `--with-gsap` | GSAP para transiciones de página (en vez de View Transitions) | off |
 | `--with-ngrx-signals` | `@ngrx/signals` + boilerplate `core/state/` | off |
 | `--with-e2e` | `@playwright/test` + `e2e/` + `playwright.config.ts` | off |
@@ -66,6 +66,9 @@ existe para convertir *guidelines* en *guardrails*.
 | `--preset b2b-app` | App de gestión: toda página de `features/` llena la ventana (ARCH-47). También se pregunta en el prompt; se guarda en `blueprint.json` → `presets` | off |
 | `--with-antigravity` | `.agents/`: los mismos hooks de `.claude/settings.json` vía puente, más espejo de rules/skills (ARCH-35) | off |
 
+> ⚠️ En un proyecto nuevo estos dos dejan una app que no compila: el boilerplate importa las dos
+> librerías igual. Abierto, ver `HUE-053` en `docs/auditoria/HALLAZGOS.md`.
+>
 > Los flags se combinan con `koa-config.json` del cwd (`resolveStack()`).
 > Los booleanos de *desactivación* usan AND, los de *activación* usan OR.
 > Solo se leen claves de una allowlist — nunca se hace spread del objeto crudo.
@@ -82,7 +85,7 @@ bin/index.js ─────────────── orquesta. Sin lógica
    │        └─▶ lib/runner.js ── spawn puro (NPM/NPX, shell=true solo en Windows)
    ├─▶ lib/scaffolder.js ─── SOLO filesystem: copiar, parchear, blueprint.json
    ├─▶ lib/generator.js ──── subcomando `generate feature`
-   │        └─▶ lib/feature-templates.js ── 11 plantillas de código (strings puros)
+   │        └─▶ lib/feature-templates.js ── 10 plantillas de código (strings puros)
    ├─▶ lib/prompts.js ────── SOLO inquirer y los modos de TEST_MODE. Sin FS ni spawn.
    └─▶ lib/ui.js ─────────── SOLO chalk. Banner + próximos pasos.
 ```
@@ -166,13 +169,19 @@ la siguiente (skill `sdd`).
 
 | `--type` | Archivos | Qué genera |
 |---|---|---|
-| `list` (default) | 7 | repository + facade + smart-page (bento-grid) + dumb-card + skeleton + 2 specs |
-| `detail` | 5 | repository + facade-detail + smart-page-detail (grid 2/3 + aside) + 2 specs |
-| `form` | 5 | repository + facade + smart-page-form (`.page-narrow`) + 2 specs |
+| `list` (default) | 6 | repository + facade + página con buscador + formulario + 2 specs |
+| `detail` | 6 | repository + facade de un registro + ficha con su ruta + formulario + 2 specs |
+| `form` | 5 | repository + facade + formulario, para abrirlo desde otra pantalla + 2 specs |
 
-Nomenclatura derivada de un solo input: `productos` → `{{domain}}=productos`,
-`{{Domain}}=Producto`, `{{Domains}}=Productos`. Verifica conflictos **antes** de escribir
-nada — o escribe todo, o no escribe ninguno.
+Las dos páginas siguen `screen-contract.md`: `app-section-hero` y un panel que llena la ventana,
+con carga, error y vacío resueltos. El formulario se abre en el panel lateral, que pregunta antes
+de descartar lo que no se guardó.
+
+Nomenclatura derivada de un solo input: `mis-productos` → `{{domain}}=mis-productos`,
+`{{Domain}}=MisProducto`, `{{Domains}}=MisProductos`, `{{table}}=mis_productos`, y para los
+textos `{{plural}}=mis productos` y `{{singular}}=mis producto` (se corrige con `--singular`).
+Verifica conflictos **antes** de escribir nada — o escribe todo, o no escribe ninguno. Por eso
+`list` y `detail` del mismo dominio no se pueden generar juntos: comparten tres nombres de archivo.
 
 ---
 

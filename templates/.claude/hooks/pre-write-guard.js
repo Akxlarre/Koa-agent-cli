@@ -490,14 +490,15 @@ process.stdin.on('end', () => {
         contextParts.push(
           'SMART component (features/) — reglas completas en: architecture.md + visual-tokens.md + visual-patterns.md.',
           'Componentes disponibles en shared/ (no recrear):',
-          '  <app-kpi-card [value] label [trend] /> | <app-empty-state message /> | <app-alert-card title />',
-          '  <app-drawer [isOpen] title /> | <app-icon name="kebab-case" [size]="20" /> | <app-skeleton-block variant />',
+          '  <app-section-hero density="slim" title [kpis] [actions] /> (la cabecera de toda pantalla)',
+          '  <app-empty-state message /> | <app-error-state message (retry) /> | <app-alert-card title /> | <app-tabs [tabs] [activeId] />',
+          '  <app-drawer-form> (todo formulario, en el panel lateral) | <app-icon name="kebab-case" [size]="20" /> | <app-skeleton-block variant />',
           'Clases de boton: btn-primary | btn-secondary | btn-ghost (definidas en tailwind.css).',
           'Toast: inject(ToastService) → toast.success() / toast.error(). NUNCA inject(MessageService).',
           ...(STACK.gsap
             ? ['Animaciones: GsapAnimationsService como campo (inject), llamado desde ngAfterViewInit.']
             : ['Animaciones: CSS transitions (.animate-fade-in-up) o View Transitions API.']),
-          'Layout: consulta LAYOUTS.md → identifica el arquetipo (dashboard/list/detail/form/auth/analytics/settings/onboarding) antes de estructurar la vista.',
+          'Layout: consulta LAYOUTS.md → identifica el arquetipo (dashboard/list/detail/form/auth/analytics/settings/onboarding) antes de estructurar la vista. Pantalla de referencia: features/dashboard/dashboard.component.ts.',
           'Indices: COMPONENTS.md (que existe) | ANTI-PATTERNS.md (que evitar) | LAYOUTS.md (arquetipo de página).',
           'Skills bajo demanda: angular-component | angular-signals | design-system.',
           '[CONTEXTO] context/brief.md — objetivo de la sesión actual. context/domain.md — entidades del negocio.'

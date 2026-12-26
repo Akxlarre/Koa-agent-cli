@@ -43,7 +43,10 @@ const payload = require('./lib/payload.js');
 const paths = require('./lib/paths.js');
 const { buscarRaiz, entrar } = require('./lib/raiz.js');
 
-/** COMMIT-02. Un `generate feature` entero son ~250 líneas sin sus specs. */
+/**
+ * COMMIT-02. Un `generate feature` entra sin sus specs, salvo el listado (~450 líneas), que va en dos
+ * commits: los datos y la pantalla. Lo dice al terminar.
+ */
 const LIMITE_LINEAS = 400;
 
 const ES_TEST = /\.(?:spec|test)\.[cm]?[jt]sx?$/;

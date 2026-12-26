@@ -12,16 +12,16 @@ Servicios estructurales compartidos que proveen funcionalidades base, autenticac
 |----------|---------------------------|-----------------------|--------------|--------|
 | `SupabaseService` | Cliente Supabase singleton — NO inyectar en UI, solo en Facades/Services | `core/services/supabase.service.ts` | @supabase/supabase-js | ✅ Estable |
 | `ToastService` | Wrapper sobre PrimeNG `MessageService` con `success()`, `error()`, `warning()`, `info()` y duraciones pre-configuradas. NUNCA inyectar MessageService directamente. | `core/services/toast.service.ts` | MessageService (PrimeNG) | ✅ Estable |
-| `ThemeService` | Modo claro/oscuro/sistema con `[data-mode='dark']` en documentElement; persiste en localStorage | `core/services/theme.service.ts` | GsapAnimationsService, ToastService | ✅ Estable |
+| `ThemeService` | Modo claro/oscuro/sistema con `[data-mode='dark']` en documentElement; persiste en localStorage. `toggleColorMode()`, `setColorMode()`, `darkMode`, `mode` | `core/services/theme.service.ts` | — | ✅ Estable |
 | `GsapAnimationsService` | Centraliza TODAS las animaciones GSAP: bento, counters, hover, page enter, reduced-motion | `core/services/gsap-animations.service.ts` | gsap, ScrollTrigger | ✅ Estable |
-| `LayoutService` | Estado responsive del sidebar drawer en mobile (`sidebarOpen` signal) | `core/services/layout.service.ts` | — | ✅ Estable |
-| `MenuConfigService` | Items de navegación del sidebar (`NavItem[]` — interfaz propia). `icon` es nombre Lucide kebab-case. Personalizar por proyecto agregando `NavItem` a la lista. | `core/services/menu-config.service.ts` | — | ✅ Estable |
-| `NotificationsService` | Estado signal de notificaciones en-app con filtros y `unreadCount` computed | `core/services/notifications.service.ts` | — | ✅ Estable |
+| `LayoutService` | Si el menú lateral está abierto (`sidebarOpen`) y cuánto lugar tiene la página (`tier`: `mobile`/`tablet`/`desktop`, medido en `<main>` y no en la ventana) | `core/services/layout.service.ts` | — | ✅ Estable |
+| `MenuConfigService` | Las opciones del menú lateral (`NavItem[]`). Al agregar una pantalla, primero su ruta y después su `NavItem` acá; con `section`, las opciones se agrupan bajo un título | `core/services/menu-config.service.ts` | — | ✅ Estable |
+| `NotificationsService` | Las notificaciones de la campana, con filtros y `unreadCount`. Trae datos de ejemplo | `core/services/notifications.service.ts` | — | ✅ Estable |
 | `SearchPanelService` | Estado signal del panel de búsqueda global (`isOpen`, open/close/toggle) para `[appSearchShortcut]`. El panel lo hace el proyecto | `core/services/search-panel.service.ts` | — | ✅ Estable |
 | `ErrorSanitizerService` | Lo usa `GlobalErrorHandler` para el error que nadie atrapó. En un `catch` propio va `toSafeDbMessage()` | `core/services/error-sanitizer.service.ts` | — | ✅ Estable |
 | `BreadcrumbService` | Breadcrumb reactivo; soporta menús planos y jerárquicos; deriva el trail desde `MenuConfigService` | `core/services/breadcrumb.service.ts` | Router, MenuConfigService | ✅ Estable |
 | `ConfirmModalService` | Preguntar antes de borrar o descartar: `await confirm({ title, message, severity, confirmLabel })` → `true`/`false`; `confirmWithReason()` pide además un motivo. El diálogo ya está puesto en la app | `core/services/confirm-modal.service.ts` | — | ✅ Estable |
-| `LayoutDrawerService` / `LayoutDrawerFacadeService` | Panel lateral del shell: `open(component, title, icon?, actions?, inputs?, width?)`; un segundo `open()` se apila y `back()` vuelve. Con `setCloseGuard()`, cerrar, abrir otro o cambiar de pantalla pregunta antes de descartar; `close()` no pregunta. `setBadge()` pone una etiqueta junto al título. Se cierra al cambiar de ruta: ábrelo después de navegar. La UI usa la facade | `core/services/layout-drawer.service.ts`, `layout-drawer.facade.service.ts` | — | ✅ Estable |
+| `LayoutDrawerService` / `LayoutDrawerFacadeService` | Panel lateral del shell: `open(component, title, icon?, actions?, inputs?, width?)`; un segundo `open()` se apila y `back()` vuelve. En un formulario, `guardUnsavedChanges(() => this.form.dirty)`: cerrar, abrir otro o cambiar de pantalla pregunta antes de descartar; `close()` no pregunta. `setBadge()` pone una etiqueta junto al título. Se cierra al cambiar de ruta: ábrelo después de navegar. La UI usa la facade | `core/services/layout-drawer.service.ts`, `layout-drawer.facade.service.ts` | — | ✅ Estable |
 | `PageService` | La página del navegador: `openFresh(url)` carga una pantalla desde cero (sin nada en memoria), `absoluteUrl(url)`, `openedFromAuthLink` | `core/services/page.service.ts` | — | ✅ Estable |
 | `ModalOverlayService` | El contenedor donde `[appModalOverlay]` pone los modales; no hace falta usarlo directo | `core/services/modal-overlay.service.ts` | — | ✅ Estable |
 
@@ -30,7 +30,7 @@ Servicios que median entre la UI (`features/`) y las APIs de datos (`SupabaseSer
 
 | Facade | Manejo de Dominio | Ubicación (File Path) | Dependencias | Estado |
 |--------|-------------------|-----------------------|--------------|--------|
-| `AuthFacade` | La sesión: `currentUser`, `isAuthenticated`, `sessionError`, `passwordRecovery`, `whenReady`, `login()`, `signUp()`, `logout()`, `resetPasswordForEmail()`, `completePasswordRecovery()`. Salir recarga la página: los demás Facades no necesitan limpiarse | `core/services/auth.facade.ts` | SupabaseService, ProfilesRepository, PageService, Router | ✅ Estable |
+| `AuthFacade` | La sesión: `currentUser`, `isAuthenticated`, `sessionError`, `passwordRecovery`, `whenReady`, `login()`, `signUp()`, `logout()`, `resetPasswordForEmail()`, `completePasswordRecovery()`, `changePassword()`. Salir recarga la página: los demás Facades no necesitan limpiarse | `core/services/auth.facade.ts` | SupabaseService, ProfilesRepository, PageService, Router | ✅ Estable |
 
 ## 3. Pure Utilities
 Funciones puras sin estado ni dependencias Angular. Importar desde `@core/utils`.

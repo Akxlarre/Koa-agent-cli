@@ -13,7 +13,6 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
-import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { fitsEqualColumns, pickSubnavTier, type SubnavTier } from '@core/utils/subnav-tier.utils';
 
@@ -63,8 +62,10 @@ const LOOK: Record<TabVariant, { row: string; tab: string; active: string; idle:
 @Component({
   selector: 'app-tabs',
   standalone: true,
-  imports: [NgTemplateOutlet, FormsModule, SelectModule, BadgeComponent, IconComponent],
+  imports: [NgTemplateOutlet, FormsModule, SelectModule, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // `line` reparte todo el ancho; las otras ocupan el suyo, y así entran al lado de un título.
+  host: { class: 'block min-w-0 max-w-full', '[class.w-full]': 'variant() === "line"' },
   template: `
     <!-- Lo que se ve dentro de una pestaña. Lo usa también la medición: así mide lo mismo. -->
     <ng-template #content let-tab let-tier="tier">
@@ -81,7 +82,7 @@ const LOOK: Record<TabVariant, { row: string; tab: string; active: string; idle:
         >
       }
       @if (tab.count) {
-        <app-badge>{{ tab.count }}</app-badge>
+        <span class="tab-count">{{ tab.count }}</span>
       }
     </ng-template>
 
@@ -146,10 +147,6 @@ const LOOK: Record<TabVariant, { row: string; tab: string; active: string; idle:
   `,
   styles: [
     `
-      :host {
-        display: block;
-        width: 100%;
-      }
       .measure {
         position: absolute;
         left: -9999px;
@@ -229,7 +226,10 @@ export class TabsComponent {
 
   protected onKeydown(event: KeyboardEvent): void {
     const enabled = this.tabs().filter((tab) => !tab.disabled);
-    const from = enabled.findIndex((tab) => tab.id === this.tabStop());
+    // Desde la que tiene el foco, no desde la activa: con la tecla apretada llegan varias pulsaciones
+    // antes de que `activeId` cambie.
+    const focused = this.buttons().findIndex((button) => button.nativeElement === event.target);
+    const from = enabled.indexOf(this.tabs()[focused]);
     const moves: Record<string, number> = {
       ArrowRight: from + 1,
       ArrowLeft: from - 1,

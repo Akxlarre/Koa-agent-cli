@@ -59,7 +59,7 @@ import { SkeletonBlockComponent } from '../skeleton-block/skeleton-block.compone
   imports: [IconComponent, SkeletonBlockComponent],
   template: `
     <div
-      class="card card-tinted flex flex-col gap-2 h-full"
+      class="card card-tinted @container flex flex-col gap-2 h-full"
       [class.card-accent]="accent()"
       [attr.aria-busy]="loading() ? 'true' : null"
       [attr.aria-label]="loading() ? 'Cargando métrica' : null"

@@ -48,7 +48,7 @@ reales, alguien decide mal.
 
 | Estrategia | Cuando usar | Ejemplo |
 |------------|------------|---------|
-| **SWR** | Cualquier Facade con datos que persisten entre navegaciones | Agenda, Dashboard, Alumnos |
+| **SWR** | Cualquier Facade con datos que persisten entre navegaciones | Agenda, Dashboard, Clientes |
 | **SWR + Realtime** | Recursos compartidos con alta contención multi-usuario | Agenda (slots), Notificaciones |
 | **Solo fetch** | Datos que cambian en cada vista y no se revisitan | Detalle de alumno (por `:id`) |
 

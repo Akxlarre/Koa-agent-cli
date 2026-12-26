@@ -40,7 +40,6 @@ export const TAREAS = {
             'skeleton en la primera carga': { esta: /<app-skeleton-block\b/, regla: 'screen-contract.md' },
             'estado vacío': { esta: /<app-empty-state\b/, regla: 'screen-contract.md' },
             'error con reintento': { esta: /<app-error-state\b[^>]*\(retry\)/, regla: 'screen-contract.md' },
-            // `layout-blueprints.md` dice lo contrario para una lista: no es mejor ni peor, es a cuál le hizo caso.
             'hero y pantalla completa': { esta: /<app-section-hero\b[\s\S]*bento-fill|bento-grid--fill-screen/, regla: 'screen-contract.md' },
         },
     },

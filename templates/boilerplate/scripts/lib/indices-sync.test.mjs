@@ -194,3 +194,33 @@ describe('los nombres salen del código, no de sus comentarios', () => {
     assert.ok(md.includes('| `rolGuard` | `CanMatchFn` | — |'), md);
   });
 });
+
+describe('STYLES.md', () => {
+  const raizCon = (scss, plantilla = '') => {
+    const raiz = proyecto({
+      'indices/STYLES.md': '# Estilos\n<!-- AUTO-GENERATED:BEGIN -->\n<!-- AUTO-GENERATED:END -->\n',
+      'src/styles/tokens/_variables.scss': scss,
+      'src/app/features/x/x.component.ts': `@Component({ selector: 'app-x', template: \`${plantilla}\` }) export class XComponent {}`,
+    });
+    indexar(raiz);
+    return leer(raiz, 'indices/STYLES.md');
+  };
+
+  test('de cada token dice su valor en los dos temas, no el último que encuentra', () => {
+    const md = raizCon(
+      `:root {\n  --texto: #111111;\n  --radio: 4px;\n  --sombra:\n    0 1px 2px black,\n    0 2px 4px black;\n}\n` +
+      `[data-mode="dark"] {\n  --texto: #eeeeee;\n}\n.portada {\n  --texto: white;\n}\n`,
+      '<p style="color: var(--texto); border-radius: var(--radio); box-shadow: var(--sombra)"></p>');
+    assert.ok(md.includes('| `--texto` | 1 | `#111111` | `#eeeeee` |'), md);
+    assert.ok(md.includes('| `--radio` | 1 | `4px` | igual |'), md);
+    assert.ok(md.includes('| `--sombra` | 1 | `0 1px 2px black, 0 2px 4px black` | igual |'), md);
+  });
+
+  test('lista también las clases que están dentro de un @layer', () => {
+    const md = raizCon('.suelta {\n  color: red;\n}\n@layer components {\n  .card {\n    padding: 0;\n    .hija {\n      color: red;\n    }\n  }\n}\n',
+      '<div class="card"></div>');
+    assert.ok(md.includes('| `.card` | 1 |'), md);
+    assert.ok(md.includes('| `.suelta` | — |'), md);
+    assert.doesNotMatch(md, /\.hija/);
+  });
+});

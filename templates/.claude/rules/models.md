@@ -56,8 +56,8 @@ import type { AlumnoDto } from '@core/models/dto/alumno.model';  // snake_case, 
 import type { Alumno } from '@core/models/ui/alumno.model';      // camelCase, para la vista
 import { getInitialsFromDisplayName } from '@core/models/user.model';
 
-export class AlumnosFacade extends BaseFacade<Alumno[]> {
-  private repo = inject(AlumnosRepository);
+export class ClientesFacade extends BaseFacade<Cliente[]> {
+  private repo = inject(ClientesRepository);
 
   protected override async fetchData(): Promise<Alumno[]> {
     const filas = await this.repo.findAll();  // el Repository devuelve el DTO crudo

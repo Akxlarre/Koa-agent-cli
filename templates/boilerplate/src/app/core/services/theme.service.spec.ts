@@ -1,115 +1,73 @@
-import { TestBed } from "@angular/core/testing";
-import { vi } from "vitest";
-import { ThemeService } from "./theme.service";
-import { GsapAnimationsService } from "./gsap-animations.service";
-import { ToastService } from "./toast.service";
+import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+import { ThemeService } from './theme.service';
 
-describe("ThemeService", () => {
-  let service: ThemeService;
-  let gsapSpy: { animateThemeChange: ReturnType<typeof vi.fn> };
-  let toastSpy: {
-    success: ReturnType<typeof vi.fn>;
-    error: ReturnType<typeof vi.fn>;
-    warning: ReturnType<typeof vi.fn>;
-    info: ReturnType<typeof vi.fn>;
-  };
+describe('ThemeService', () => {
+  const root = document.documentElement;
 
-  beforeEach(() => {
-    // Ensure clean state before each test
-    localStorage.removeItem("app-color-mode");
-    document.documentElement.removeAttribute("data-mode");
-
-    gsapSpy = {
-      animateThemeChange: vi.fn().mockImplementation((callback) => {
-        callback();
-        return Promise.resolve();
-      }),
+  /** El modo oscuro del equipo, con el aviso de cuando cambia. */
+  function deviceDark(dark: boolean) {
+    let notify = () => {};
+    const query = { matches: dark, addEventListener: (_: string, fn: () => void) => (notify = fn) };
+    vi.spyOn(window, 'matchMedia').mockReturnValue(query as unknown as MediaQueryList);
+    return (next: boolean) => {
+      query.matches = next;
+      notify();
     };
-
-    toastSpy = {
-      success: vi.fn(),
-      error: vi.fn(),
-      warning: vi.fn(),
-      info: vi.fn(),
-    };
-
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: GsapAnimationsService, useValue: gsapSpy },
-        { provide: ToastService, useValue: toastSpy },
-      ],
-    });
-
-    service = TestBed.inject(ThemeService);
-  });
+  }
 
   afterEach(() => {
-    localStorage.removeItem("app-color-mode");
-    document.documentElement.removeAttribute("data-mode");
+    vi.restoreAllMocks();
+    localStorage.removeItem('app-color-mode');
+    root.removeAttribute('data-mode');
   });
 
-  it("should be created", () => {
-    expect(service).toBeTruthy();
+  it('arranca en claro si la persona no eligió nada', () => {
+    const theme = TestBed.inject(ThemeService);
+    expect([theme.mode(), theme.darkMode()]).toEqual(['light', false]);
   });
 
-  it("darkMode should start as false when no preference is saved", () => {
-    expect(service.darkMode()).toBe(false);
+  it('al crearse aplica el modo guardado', () => {
+    localStorage.setItem('app-color-mode', 'dark');
+    expect(TestBed.inject(ThemeService).darkMode()).toBe(true);
+    expect(root.getAttribute('data-mode')).toBe('dark');
   });
 
-  it("isThemeTransitioning should start as false", () => {
-    expect(service.isThemeTransitioning()).toBe(false);
+  it('lo elegido se ve al momento y queda guardado', () => {
+    TestBed.inject(ThemeService).setColorMode('dark');
+    expect(root.getAttribute('data-mode')).toBe('dark');
+    expect(localStorage.getItem('app-color-mode')).toBe('dark');
   });
 
-  it("syncWithSystem should start as false", () => {
-    expect(service.syncWithSystem()).toBe(false);
+  it('en «sistema» sigue al equipo cuando cambia', () => {
+    const setDevice = deviceDark(false);
+    const theme = TestBed.inject(ThemeService);
+    theme.setColorMode('system');
+    expect(theme.darkMode()).toBe(false);
+
+    setDevice(true);
+
+    expect([theme.mode(), theme.darkMode()]).toEqual(['system', true]);
   });
 
-  it("setColorMode('dark') should set darkMode to true", () => {
-    service.setColorMode("dark");
-    expect(service.darkMode()).toBe(true);
+  it('si la persona eligió claro, que el equipo pase a oscuro no cambia nada', () => {
+    const setDevice = deviceDark(false);
+    const theme = TestBed.inject(ThemeService);
+
+    setDevice(true);
+
+    expect(theme.darkMode()).toBe(false);
   });
 
-  it("setColorMode('dark') should apply data-mode='dark' to documentElement", () => {
-    service.setColorMode("dark");
-    expect(document.documentElement.getAttribute("data-mode")).toBe("dark");
-  });
+  it('el botón pasa siempre a lo contrario de lo que se ve', () => {
+    deviceDark(true);
+    const theme = TestBed.inject(ThemeService);
+    theme.setColorMode('system');
 
-  it("setColorMode('light') after dark should revert darkMode to false", async () => {
-    service.setColorMode("dark");
-    // Flush the .finally() microtask so isThemeTransitioning resets
-    await Promise.resolve();
-    service.setColorMode("light");
-    expect(service.darkMode()).toBe(false);
-  });
+    theme.toggleColorMode();
+    expect([theme.mode(), theme.darkMode()]).toEqual(['light', false]);
 
-  it("setColorMode('light') after dark should remove data-mode attribute", async () => {
-    service.setColorMode("dark");
-    await Promise.resolve();
-    service.setColorMode("light");
-    expect(document.documentElement.getAttribute("data-mode")).toBeNull();
-  });
-
-  it("setColorMode('system') should set syncWithSystem to true", async () => {
-    service.setColorMode("dark");
-    await Promise.resolve();
-    service.setColorMode("system");
-    expect(service.syncWithSystem()).toBe(true);
-  });
-
-  it("cycleColorMode() should transition light → dark on first call", () => {
-    service.cycleColorMode();
-    expect(service.darkMode()).toBe(true);
-  });
-
-  it("cycleColorMode() should call animateThemeChange", () => {
-    service.cycleColorMode();
-    expect(gsapSpy.animateThemeChange).toHaveBeenCalled();
-  });
-
-  it("cycleColorMode() while transitioning should be a no-op", () => {
-    // Simulate transitioning state
-    service["isThemeTransitioning"].set(true);
-    service.cycleColorMode();
-    expect(gsapSpy.animateThemeChange).not.toHaveBeenCalled();
+    theme.toggleColorMode();
+    expect([theme.mode(), theme.darkMode()]).toEqual(['dark', true]);
   });
 });

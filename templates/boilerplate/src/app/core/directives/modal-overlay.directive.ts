@@ -5,8 +5,8 @@ import { ModalOverlayService } from '@core/services/modal-overlay.service';
 /**
  * Mientras `appModalOverlay` es `true`, saca el host de la página y lo pone al final del `<body>`.
  *
- * Hace falta porque `<main>` tiene su propia capa: un `fixed inset-0 z-50` escrito en una página queda
- * igual debajo de la barra de arriba y del menú, que son hermanos de `<main>`.
+ * Hace falta porque la hoja del contenido tiene su propia capa: un `fixed inset-0 z-50` escrito en una
+ * página queda igual debajo de la barra de arriba y del menú, que están fuera de ella.
  *
  * Va en un elemento fijo, con el `@if` adentro:
  *

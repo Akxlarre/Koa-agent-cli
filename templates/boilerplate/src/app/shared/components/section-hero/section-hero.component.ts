@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -6,7 +7,6 @@ import {
   LOCALE_ID,
   OnDestroy,
   computed,
-  effect,
   inject,
   input,
   output,
@@ -14,13 +14,19 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AnimateInDirective } from '@core/directives/animate-in.directive';
+import { Menu } from 'primeng/menu';
+
+import type {
+  SectionHeroAction,
+  SectionHeroChip,
+  SectionHeroKpi,
+} from '@core/models/section-hero.model';
 import { GsapAnimationsService } from '@core/services/gsap-animations.service';
-import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
+import { IconComponent } from '@shared/components/icon/icon.component';
 import { SkeletonBlockComponent } from '@shared/components/skeleton-block/skeleton-block.component';
+import { heroMenuModel } from './section-hero.menu';
 import {
-  type ChipVariant,
   chipVariant,
   getSparklinePoints,
   kpiBgTint,
@@ -30,1115 +36,482 @@ import {
   trendColor,
   trendDisplay,
 } from './section-hero.tokens';
-import type {
-  SectionHeroAction,
-  SectionHeroChip,
-  SectionHeroKpi,
-  SectionHeroMenuItem,
-} from '@core/models/section-hero.model';
 
 /**
- * Section Hero — Cabecera de sección reutilizable.
+ * SectionHeroComponent — la cabecera de una pantalla: dónde estás, qué puedes hacer y las cifras que
+ * importan.
  *
- * Experiencia visual única (el canon):
- *   full    → bento-hero (2 filas). Gradient surface-hero: sky→indigo→violet.
- *             Layout vertical: acciones arriba, título anclado al fondo.
- *             Todos los tokens (texto, botones, badges) se adaptan
- *             automáticamente vía cascade desde .surface-hero en _variables.scss.
+ * - `density="slim"`: la de casi todas las pantallas. Una tarjeta baja con el título, las acciones y
+ *   una banda de KPIs (`kpis`). Deja el alto para el contenido.
+ * - `density="full"`: una portada con fondo de marca. Para una bienvenida, no para trabajar.
  *
- * GSAP: animateHero() se dispara en ngAfterViewInit.
+ * Se acomoda al ancho que tiene, no al de la ventana: con el panel lateral abierto pasa a dos líneas.
+ *
+ * Lo que pongas adentro (un filtro, un selector de período) queda a la derecha, antes de las acciones.
+ *
+ * Con `loading`, lo que ya se sabe queda a la vista: el título y las acciones si hay `title`, y el
+ * nombre de cada KPI si ya vienen en `kpis`. En una ficha, deja `title` vacío hasta tener el dato.
+ *
+ * @example
+ * <app-section-hero
+ *   density="slim"
+ *   icon="users"
+ *   title="Clientes"
+ *   subtitle="Los que compraron en los últimos 12 meses"
+ *   [actions]="[{ id: 'nuevo', label: 'Nuevo cliente', icon: 'plus', primary: true }]"
+ *   [kpis]="kpis()"
+ *   (actionClick)="onAction($event)"
+ * />
  */
 @Component({
   selector: 'app-section-hero',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [
-    `
-      :host-context(.force-compact) {
-        .surface-hero {
-          padding: 1.25rem !important;
-          min-height: unset !important;
-          transition: all 0.3s ease !important;
-        }
-
-        /* Top bar: wrap si no hay espacio */
-        .flex.items-start.justify-between.gap-4 {
-          flex-wrap: wrap !important;
-          gap: 0.5rem !important;
-          align-items: flex-start !important;
-        }
-
-        /* Botones de acción: reducir padding para ahorrar espacio */
-        [role='group'] button,
-        [role='group'] a {
-          padding-left: 0.625rem !important;
-          padding-right: 0.625rem !important;
-          font-size: 0.75rem !important;
-          gap: 0.25rem !important;
-        }
-
-        /* Título más pequeño pero legible */
-        h1 {
-          font-size: 1.375rem !important;
-          line-height: 1.2 !important;
-        }
-
-        /* Reducir espaciados internos */
-        .flex.flex-col.gap-3.relative.z-10 {
-          gap: 0.375rem !important;
-        }
-
-        /* Ajustar badge de ícono */
-        .w-12.h-12 {
-          width: 36px !important;
-          height: 36px !important;
-        }
-      }
-
-      /* ── Solid brand-dark hero ────────────────────────────────────
-         surface-hero provee el token cascade (texto/botones blancos).
-         hero-card sobreescribe solo el background con brand oscuro sólido
-         (--hero-bg). Sin gradiente: más limpio, más "app", menos "landing".
-      ─────────────────────────────────────────────────────────── */
-      .hero-card {
-        background: var(--hero-bg);
-        box-shadow: var(--shadow-md);
-        transition:
-          transform var(--duration-fast, 150ms) ease,
-          box-shadow var(--duration-fast, 150ms) ease;
-
-        /* Texto siempre blanco — sin variación entre light/dark mode.
-           Se propaga vía herencia CSS a h1, p, section-eyebrow y chips. */
-        color: var(--color-primary-text);
-        --text-primary: var(--color-primary-text);
-        --text-secondary: var(--color-primary-text);
-        --text-muted: var(--color-primary-text);
-        --color-text-primary: var(--color-primary-text);
-        --color-text-secondary: var(--color-primary-text);
-        --color-text-muted: var(--color-primary-text);
-      }
-
-      .hero-card:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--shadow-lg);
-      }
-
-      /* Direct color lock — bypasses custom-property cascade failures
-         that occur when @layer utilities (Tailwind) or global .section-eyebrow
-         rules resolve --text-secondary before the parent override propagates.
-         Specificity [0,3,0] beats both global classes and Tailwind layers. */
-      .hero-card h1,
-      .hero-card p {
-        color: var(--color-primary-text);
-      }
-
-      :host-context(.force-compact) {
-        .hero-card {
-          padding: 1.25rem !important;
-          min-height: unset !important;
-          transition: all 0.3s ease !important;
-        }
-
-        /* Top bar: stack vertical en móvil para evitar overlaps */
-        .flex.items-start.justify-between.gap-4 {
-          flex-direction: column !important;
-          align-items: stretch !important;
-          gap: 1rem !important;
-        }
-
-        /* Contenedor de botón Volver: ancho completo */
-        .flex-1.min-w-0.flex.items-center {
-          width: 100% !important;
-          flex: none !important;
-        }
-
-        /* Contenedor RIGHT (chips + acciones): shrink-0 + align-items:flex-start
-           (forzado arriba) lo dejaban en su ancho natural (shrink-to-fit), que
-           en modo compacto suele exceder el ancho disponible. El ancestro
-           .overflow-hidden del slim mode recortaba el sobrante en vez de
-           dejarlo bajar de línea. Forzamos ancho completo + shrink habilitado
-           para que el wrap de sus hijos (chips, [role='group']) funcione. */
-        .flex.items-center.gap-2.flex-wrap.shrink-0 {
-          width: 100% !important;
-          flex-shrink: 1 !important;
-        }
-
-        /* Grupo de acciones: alineación izquierda y gap consistente en móvil */
-        [role='group'] {
-          justify-content: flex-start !important;
-          width: 100% !important;
-          gap: 0.5rem !important;
-        }
-
-        /* Botones de acción: consistencia en móvil */
-        [role='group'] button,
-        [role='group'] a {
-          padding-left: 0.75rem !important;
-          padding-right: 0.75rem !important;
-          font-size: 0.75rem !important;
-          min-height: 2.25rem !important;
-          display: inline-flex !important;
-          align-items: center !important;
-        }
-
-        /* Título más pequeño pero legible */
-        h1 {
-          font-size: 1.375rem !important;
-          line-height: 1.2 !important;
-        }
-
-        /* Reducir espaciados internos */
-        .flex.flex-col.gap-3.relative.z-10 {
-          gap: 0.375rem !important;
-        }
-
-        /* Ajustar badge de ícono */
-        .w-12.h-12 {
-          width: 36px !important;
-          height: 36px !important;
-        }
-
-        /* Eliminar el spacer */
-        .flex-1[aria-hidden='true'] {
-          display: none !important;
-        }
-
-        /* ── SLIM MODE OVERRIDES ──
-           Cuando force-compact está activo, ignoramos los estilos "sm" de Tailwind 
-           que asumen que hay espacio por estar en desktop. Forzamos el layout móvil. */
-        .sm\:flex-row {
-          flex-direction: column !important;
-          align-items: stretch !important;
-        }
-        .sm\:items-center {
-          align-items: flex-start !important;
-        }
-        /* Top bar elements */
-        .sm\:gap-3 {
-          gap: 0.5rem !important;
-        }
-        /* KPIs - forzar 2 por fila (45%) y restaurar borde inferior */
-        .sm\:border-b-0 {
-          border-bottom-width: 1px !important;
-        }
-        .sm\:min-w-auto {
-          min-width: 45% !important;
-        }
-      }
-
-      /* ════════════════════════════════════════════════════════════
-         MENÚ DESPLEGABLE DE ACCIÓN (panel flotante del DS)
-         Mismo lenguaje visual que branch-selector / user-panel.
-         OJO: el panel vive dentro de .surface-hero, que reescribe
-         --text-* y --border-* a blanco. Hay que restaurar esos tokens
-         dentro del panel para que el texto sea legible sobre el glass.
-      ════════════════════════════════════════════════════════════ */
-      /* Eleva el stacking context del host (creado por view-transition-name)
-         por encima de las cards hermanas mientras el menú está abierto, para
-         que el panel position:fixed no quede tapado por ellas. */
-      :host(.hero-menu-open) {
-        position: relative;
-        z-index: 1000;
-      }
-
-      .hero-menu__chevron {
-        opacity: 0.7;
-        transition: transform var(--duration-fast) var(--ease-standard);
-      }
-      .hero-menu__chevron--open {
-        transform: rotate(180deg);
-      }
-
-      .hero-menu-panel {
-        position: fixed;
-        z-index: 1000;
-        min-width: 248px;
-        padding: 6px;
-        background: var(--bg-glass-surface);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid var(--border-default);
-        border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-lg);
-        overflow: hidden;
-
-        /* Restaurar tokens que .surface-hero pinta de blanco (modo claro). */
-        --text-primary: #09090b;
-        --text-secondary: #52525b;
-        --text-muted: #a1a1aa;
-        --border-subtle: rgba(9, 9, 11, 0.06);
-        --border-default: rgba(9, 9, 11, 0.12);
-      }
-
-      :host-context([data-mode='dark']) .hero-menu-panel {
-        --text-primary: #f4f4f5;
-        --text-secondary: #a1a1aa;
-        --text-muted: #71717a;
-        --border-subtle: rgba(255, 255, 255, 0.04);
-        --border-default: rgba(255, 255, 255, 0.12);
-      }
-
-      .hero-menu-panel__header {
-        padding: 8px 10px 4px;
-        font-size: var(--text-xs);
-        font-weight: var(--font-semibold);
-        color: var(--text-muted);
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-      }
-      /* Separación entre el segundo grupo y el primero */
-      .hero-menu-panel__header:not(:first-child) {
-        margin-top: 4px;
-        border-top: 1px solid var(--border-subtle);
-        padding-top: 10px;
-      }
-
-      .hero-menu-panel__item {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        width: 100%;
-        padding: 8px 10px;
-        border: none;
-        border-radius: var(--radius-md);
-        background: transparent;
-        color: var(--text-secondary);
-        font-size: var(--text-sm);
-        font-weight: var(--font-medium);
-        font-family: var(--font-body);
-        text-align: left;
-        cursor: pointer;
-        transition: var(--transition-color);
-      }
-      .hero-menu-panel__item:not(:disabled):hover {
-        background: var(--bg-elevated);
-        color: var(--text-primary);
-      }
-
-      .hero-menu-panel__item-icon {
-        flex-shrink: 0;
-        color: var(--text-muted);
-      }
-      .hero-menu-panel__item:hover .hero-menu-panel__item-icon {
-        color: var(--color-primary);
-      }
-
-      .hero-menu-panel__item-body {
-        display: flex;
-        flex-direction: column;
-        gap: 1px;
-        flex: 1;
-        min-width: 0;
-      }
-      .hero-menu-panel__item-label {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .hero-menu-panel__item-hint {
-        font-size: 11px;
-        font-weight: var(--font-normal);
-        color: var(--text-muted);
-        white-space: normal;
-        line-height: 1.3;
-      }
-
-      .hero-menu-panel__item-lock {
-        flex-shrink: 0;
-        color: var(--text-muted);
-      }
-
-      .hero-menu-panel__item--disabled,
-      .hero-menu-panel__item--disabled:hover {
-        background: transparent;
-        color: var(--text-muted);
-        cursor: not-allowed;
-      }
-      .hero-menu-panel__item--disabled:hover .hero-menu-panel__item-icon {
-        color: var(--text-muted);
-      }
-    `,
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    Menu,
+    BadgeComponent,
+    IconComponent,
+    SkeletonBlockComponent,
   ],
   host: {
-    // HOST = único grid item. bento-hero en full, bento-banner en slim.
-    class: 'block min-h-0',
-    '[class.bento-hero]': 'density() === "full"',
+    // El host es la celda del grid y lo que se mide: los `@2xl:` de abajo son su propio ancho.
+    class: '@container min-h-0',
     '[class.bento-banner]': 'density() === "slim"',
-    style: 'view-transition-name: section-hero',
+    '[class.block]': 'density() === "slim"',
+    '[class.bento-hero]': 'density() === "full"',
+    // `grid`: la portada llena la celda, y también el alto que le ponga la pantalla (`min-h-*`).
+    '[class.grid]': 'density() === "full"',
+    // Sin esto, title="…" también sería el globito del navegador sobre toda la cabecera.
     '[attr.title]': 'null',
-    // view-transition-name convierte al host en un stacking context atómico:
-    // las cards hermanas posteriores pintarían sobre el panel position:fixed.
-    // Al abrir el menú elevamos el z-index del host para que su subárbol
-    // (incluido el panel) quede por encima de las cards siguientes.
-    '[class.hero-menu-open]': 'openMenuId() !== null',
   },
-  imports: [IconComponent, BadgeComponent, RouterLink, AnimateInDirective, SkeletonBlockComponent],
   template: `
-    @if (density() === 'slim') {
-      <!-- ── SLIM MODE ─────────────────────────────────────────────
-           Barra compacta: [back] [icon] [eyebrow/title] [chips] [actions]
-           + segunda fila opcional con KPIs + sparklines.
-      ──────────────────────────────────────────────────────────── -->
-      <div
-        #slimRef
-        class="rounded-lg border border-border-subtle bg-surface overflow-hidden"
-        role="region"
-        [attr.aria-label]="title()"
-      >
-        @if (loading()) {
-          <div class="flex items-center gap-3 px-4 py-1.5 min-h-13">
-            <app-skeleton-block variant="circle" width="32px" height="32px" />
-            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
-              <app-skeleton-block variant="text" width="100px" height="11px" />
-              <app-skeleton-block variant="text" width="180px" height="18px" />
-            </div>
-            <app-skeleton-block variant="rect" width="96px" height="32px" />
-          </div>
-          @if (kpis().length || loadingKpiCount() > 0) {
-            <div
-              class="border-t border-border-subtle grid"
-              style="grid-template-columns: repeat(auto-fit, minmax(120px, 1fr))"
-            >
-              @for (i of skeletonKpis(); track i) {
-                <div
-                  class="px-4 py-2.5 border-r border-border-subtle last:border-r-0 flex flex-col gap-1.5"
-                >
-                  <app-skeleton-block variant="text" width="70px" height="10px" />
-                  <app-skeleton-block variant="text" width="50px" height="18px" />
-                </div>
-              }
-            </div>
+    <ng-template #back>
+      @if (backRoute(); as route) {
+        <a
+          [routerLink]="route"
+          class="tap-area inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-medium text-text-secondary no-underline transition-colors hover:text-text-primary"
+          [attr.aria-label]="backAriaLabel()"
+          data-llm-nav="back"
+        >
+          <app-icon name="arrow-left" [size]="14" [ariaHidden]="true" />
+          {{ backLabel() }}
+        </a>
+      } @else if (backClickable()) {
+        <button
+          type="button"
+          class="tap-area inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-xs font-medium text-text-secondary transition-colors hover:text-text-primary"
+          [attr.aria-label]="backAriaLabel()"
+          data-llm-nav="back"
+          (click)="backClicked.emit()"
+        >
+          <app-icon name="arrow-left" [size]="14" [ariaHidden]="true" />
+          {{ backLabel() }}
+        </button>
+      }
+    </ng-template>
+
+    <!-- Lo que la pantalla ponga adentro. Está una sola vez: con dos <ng-content> iguales, Angular lo
+         manda siempre al último. -->
+    <ng-template #extra><ng-content /></ng-template>
+
+    <ng-template #badges>
+      @for (chip of chips(); track chip.label) {
+        <app-badge [variant]="chipVariant(chip)">
+          @if (chip.icon) {
+            <app-icon [name]="chip.icon" [size]="12" [ariaHidden]="true" />
           }
-        } @else {
-          <!-- Fila 1: columna en <sm (LEFT luego RIGHT), fila en sm+.
-               flex-wrap: si LEFT + RIGHT no caben en una fila (muchas acciones/chips),
-               bajan a una segunda línea en vez de aplastarse/superponerse. -->
-          <div
-            class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 px-4 py-3 sm:py-2.5 sm:min-h-15"
+          {{ chip.label }}
+        </app-badge>
+      }
+    </ng-template>
+
+    <ng-template #actionLabel let-action>
+      @if (action.loading) {
+        <app-icon name="loader-circle" [size]="16" [ariaHidden]="true" class="animate-spin" />
+      } @else if (action.icon) {
+        <app-icon [name]="action.icon" [size]="16" [ariaHidden]="true" />
+      }
+      {{ action.label }}
+    </ng-template>
+
+    <ng-template #actionButtons>
+      @for (action of actions(); track action.id) {
+        @if (action.menu) {
+          <button
+            type="button"
+            class="whitespace-nowrap"
+            [class]="actionClass(action)"
+            [disabled]="action.disabled || action.loading"
+            [attr.data-llm-action]="action.id"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="openMenuId() === action.id"
+            (click)="menu.toggle($event)"
           >
-            <!-- LEFT: back | icon | title -->
-            <div class="flex items-center gap-3 min-w-0 flex-1">
-              @if (backRoute()) {
-                <a
-                  [routerLink]="backRoute()"
-                  class="group inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors shrink-0 no-underline whitespace-nowrap"
-                  [attr.aria-label]="'Volver a ' + backLabel()"
-                  data-llm-nav="back"
-                >
-                  <app-icon
-                    name="arrow-left"
-                    [size]="13"
-                    class="transition-transform group-hover:-translate-x-0.5"
-                  />
-                  <span>{{ backLabel() }}</span>
-                </a>
-                <div class="w-px h-5 bg-border-subtle shrink-0" aria-hidden="true"></div>
-              } @else if (backClickable()) {
-                <button
-                  type="button"
-                  class="group inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors shrink-0 whitespace-nowrap border-0 bg-transparent p-0 cursor-pointer"
-                  [attr.aria-label]="'Volver a ' + backLabel()"
-                  data-llm-nav="back"
-                  (click)="backClicked.emit()"
-                >
-                  <app-icon
-                    name="arrow-left"
-                    [size]="13"
-                    class="transition-transform group-hover:-translate-x-0.5"
-                  />
-                  <span>{{ backLabel() }}</span>
-                </button>
-                <div class="w-px h-5 bg-border-subtle shrink-0" aria-hidden="true"></div>
-              }
+            <ng-container
+              [ngTemplateOutlet]="actionLabel"
+              [ngTemplateOutletContext]="{ $implicit: action }"
+            />
+            <app-icon
+              name="chevron-down"
+              [size]="14"
+              [ariaHidden]="true"
+              class="transition-transform"
+              [class.rotate-180]="openMenuId() === action.id"
+            />
+          </button>
+          <p-menu
+            #menu
+            [model]="menus().get(action.id)"
+            [popup]="true"
+            [ariaLabel]="action.label"
+            class="absolute"
+            styleClass="w-64"
+            (onShow)="openMenuId.set(action.id)"
+            (onHide)="onMenuHidden(action.id)"
+          >
+            <ng-template #item let-entry>
+              <a class="p-menu-item-link" [attr.data-llm-action]="entry.actionId">
+                @if (entry.icon) {
+                  <app-icon [name]="entry.icon" [size]="16" [ariaHidden]="true" />
+                }
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate">{{ entry.text }}</span>
+                  @if (entry.hint) {
+                    <span class="block text-xs text-text-muted">{{ entry.hint }}</span>
+                  }
+                </span>
+                @if (entry.disabled) {
+                  <app-icon name="lock" [size]="12" [ariaHidden]="true" />
+                }
+              </a>
+            </ng-template>
+          </p-menu>
+        } @else if (action.route && !action.disabled) {
+          <a
+            [routerLink]="action.route"
+            class="whitespace-nowrap no-underline"
+            [class]="actionClass(action)"
+            [attr.data-llm-nav]="action.id"
+          >
+            <ng-container
+              [ngTemplateOutlet]="actionLabel"
+              [ngTemplateOutletContext]="{ $implicit: action }"
+            />
+          </a>
+        } @else {
+          <button
+            type="button"
+            class="whitespace-nowrap"
+            [class]="actionClass(action)"
+            [disabled]="action.disabled || action.loading"
+            [attr.data-llm-action]="action.id"
+            (click)="actionClick.emit(action.id)"
+          >
+            <ng-container
+              [ngTemplateOutlet]="actionLabel"
+              [ngTemplateOutletContext]="{ $implicit: action }"
+            />
+          </button>
+        }
+      }
+    </ng-template>
 
-              @if (icon()) {
-                <div
-                  class="w-8 h-8 rounded-lg bg-brand/10 border border-brand/20 flex items-center justify-center shrink-0"
-                >
-                  <app-icon [name]="icon()!" [size]="16" class="text-brand" />
-                </div>
-              }
+    <ng-template #kpiBody let-kpi>
+      <span class="min-w-0 flex-1">
+        <span class="micro-label block">{{ kpi.label }}</span>
+        @if (loading()) {
+          <app-skeleton-block class="mt-1.5 block" width="56px" height="18px" />
+        } @else {
+          <span class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span
+              class="text-lg font-semibold leading-none tabular-nums"
+              [style.color]="kpiValueColor(kpi)"
+              >{{ kpi.prefix ?? '' }}{{ kpiDisplay(kpi) }}{{ kpi.suffix ?? '' }}</span
+            >
+            @if (kpi.trend) {
+              <span
+                class="inline-flex items-center gap-1 text-2xs font-medium leading-none"
+                [style.color]="trendColor(kpi.trend)"
+              >
+                <app-icon
+                  [name]="kpi.trend > 0 ? 'trending-up' : 'trending-down'"
+                  [size]="12"
+                  [ariaHidden]="false"
+                  [ariaLabel]="kpi.trend > 0 ? 'Subió' : 'Bajó'"
+                />
+                {{ trendDisplay(kpi.trend) }}{{ kpi.trendSuffix ?? '' }} {{ kpi.trendLabel ?? '' }}
+              </span>
+            }
+            @if (kpi.subValue) {
+              <span class="text-2xs leading-none text-text-muted">{{ kpi.subValue }}</span>
+            }
+          </span>
+        }
+      </span>
+      @if (kpi.sparkline?.length && !loading()) {
+        <svg
+          width="40"
+          height="20"
+          viewBox="0 0 40 20"
+          class="hidden shrink-0 self-center @[15rem]:block"
+          aria-hidden="true"
+        >
+          <polyline
+            [attr.points]="getSparklinePoints(kpi.sparkline)"
+            fill="none"
+            [attr.stroke]="sparklineColor(kpi)"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+        </svg>
+      }
+      @if (kpi.clickable) {
+        <app-icon
+          name="chevron-right"
+          [size]="14"
+          [ariaHidden]="true"
+          class="self-center text-text-muted transition-transform group-hover:translate-x-0.5"
+        />
+      }
+    </ng-template>
 
+    @if (density() === 'slim') {
+      <div class="card overflow-hidden p-0" role="region" [attr.aria-label]="title()">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 @2xl:min-h-16">
+          @if (loading() && !title()) {
+            <div class="flex flex-1 items-center gap-3" role="status" aria-label="Cargando">
+              <app-skeleton-block variant="circle" width="32px" height="32px" />
+              <div class="flex flex-col gap-1.5">
+                <app-skeleton-block variant="text" width="100px" />
+                <app-skeleton-block variant="text" width="180px" />
+              </div>
+            </div>
+          } @else {
+            <!-- Lo de la derecha baja a otra línea solo si el título no entra al lado. -->
+            <div class="flex min-w-0 flex-auto items-center gap-3 @2xl:flex-1 @2xl:basis-72">
+              <ng-container [ngTemplateOutlet]="back" />
+              @if (backRoute() || backClickable()) {
+                <span class="h-5 w-px shrink-0 bg-border-default" aria-hidden="true"></span>
+              }
+              @if (icon(); as name) {
+                <span
+                  class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-brand/20 bg-brand-muted text-brand"
+                >
+                  <app-icon [name]="name" [size]="16" [ariaHidden]="true" />
+                </span>
+              }
               <div class="min-w-0 flex-1">
                 @if (contextLine()) {
-                  <p
-                    class="micro-label m-0 leading-none mb-0.5 truncate"
-                  >
-                    {{ contextLine() }}
-                  </p>
+                  <p class="micro-label truncate">{{ contextLine() }}</p>
                 }
-                <h1 class="item-title m-0 leading-tight line-clamp-2">
-                  {{ title() }}
-                </h1>
+                <h1 class="item-title line-clamp-2">{{ title() }}</h1>
                 @if (subtitle() && !contextLine()) {
-                  <p class="text-2xs text-text-muted m-0 leading-tight truncate">
-                    {{ subtitle() }}
-                  </p>
+                  <p class="truncate text-xs text-text-muted">{{ subtitle() }}</p>
                 }
               </div>
             </div>
 
-            <!-- RIGHT: ng-content | chips | acciones (siempre visibles, flex-wrap en overflow) -->
-            <div class="flex items-center gap-2 flex-wrap shrink-0">
-              <ng-content />
-
-              @if (chips().length) {
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  @for (chip of chips(); track chip.label) {
-                    <app-badge [variant]="chipVariant(chip)" class="whitespace-nowrap">
-                      @if (chip.icon) {
-                        <app-icon [name]="chip.icon" [size]="11" />
-                      }
-                      {{ chip.label }}
-                    </app-badge>
-                  }
-                </div>
-              }
-
-              @if (actions().length) {
-                <div
-                  class="flex items-center gap-2 flex-wrap"
-                  role="group"
-                  aria-label="Acciones principales"
-                >
-                  @for (action of actions(); track action.id) {
-                    @if (action.menu) {
-                      <button
-                        type="button"
-                        [class]="
-                          (action.hiddenOnMobile ? 'hidden sm:inline-flex ' : '') +
-                          (action.primary ? 'btn-primary' : 'btn-secondary')
-                        "
-                        class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
-                        [disabled]="action.disabled ?? false"
-                        [attr.data-llm-action]="action.id"
-                        aria-haspopup="menu"
-                        [attr.aria-expanded]="openMenuId() === action.id"
-                        (click)="toggleMenu(action.id, $event)"
-                      >
-                        @if (action.icon) {
-                          <app-icon
-                            [name]="action.icon"
-                            [size]="15"
-                            [class.animate-spin]="action.loading"
-                          />
-                        }
-                        {{ action.label }}
-                        <app-icon
-                          name="chevron-down"
-                          [size]="13"
-                          class="hero-menu__chevron"
-                          [class.hero-menu__chevron--open]="openMenuId() === action.id"
-                        />
-                      </button>
-                    } @else if (action.route) {
-                      <a
-                        [routerLink]="action.route"
-                        [class]="
-                          (action.hiddenOnMobile ? 'hidden sm:inline-flex ' : '') +
-                          (action.danger
-                            ? 'btn-danger-ghost'
-                            : action.primary
-                              ? 'btn-primary'
-                              : 'btn-secondary')
-                        "
-                        class="no-underline whitespace-nowrap shrink-0"
-                        [attr.data-llm-nav]="action.id"
-                      >
-                        @if (action.icon) {
-                          <app-icon [name]="action.icon" [size]="15" />
-                        }
-                        {{ action.label }}
-                      </a>
-                    } @else {
-                      <button
-                        type="button"
-                        [class]="
-                          (action.hiddenOnMobile ? 'hidden sm:inline-flex ' : '') +
-                          (action.danger
-                            ? 'btn-danger-ghost'
-                            : action.primary
-                              ? 'btn-primary'
-                              : 'btn-secondary')
-                        "
-                        class="whitespace-nowrap shrink-0"
-                        [disabled]="action.disabled ?? false"
-                        [attr.data-llm-action]="action.id"
-                        (click)="onActionClick(action.id)"
-                      >
-                        @if (action.icon) {
-                          <app-icon
-                            [name]="action.icon"
-                            [size]="15"
-                            [class.animate-spin]="action.loading"
-                          />
-                        }
-                        {{ action.label }}
-                      </button>
-                    }
-                  }
-                </div>
-              }
+            <div class="flex min-w-0 flex-wrap items-center gap-2 empty:hidden">
+              <ng-container [ngTemplateOutlet]="extra" />
+              <ng-container [ngTemplateOutlet]="badges" />
+              <ng-container [ngTemplateOutlet]="actionButtons" />
             </div>
-          </div>
-
-          @if (kpis().length) {
-            <!-- Fila 2: KPIs + sparklines -->
-            <div class="border-t border-border-subtle flex flex-wrap">
-              @for (kpi of kpis(); track kpi.id) {
-                @if (kpi.clickable) {
-                  <button
-                    type="button"
-                    class="group px-4 py-2.5 flex items-center gap-3 border-r border-b sm:border-b-0 border-border-subtle flex-1 min-w-[45%] sm:min-w-auto text-left cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                    [style.background]="getKpiBgTint(kpi)"
-                    [attr.data-llm-action]="'kpi-' + kpi.id"
-                    (click)="kpiClick.emit(kpi.id)"
-                  >
-                    <div class="min-w-0 flex-1">
-                      <p
-                        class="micro-label m-0 leading-none mb-1 truncate"
-                      >
-                        {{ kpi.label }}
-                      </p>
-                      <div
-                        class="flex items-baseline gap-1.5 transition-transform duration-200 ease-out group-hover:-translate-y-0.5 flex-wrap"
-                      >
-                        <span
-                          class="text-lg font-semibold leading-none"
-                          [style.color]="getKpiValueColor(kpi)"
-                        >
-                          {{ kpi.prefix ?? '' }}{{ getKpiDisplay(kpi) }}{{ kpi.suffix ?? '' }}
-                        </span>
-                        @if (kpi.trend !== undefined && kpi.trend !== 0) {
-                          <span
-                            class="text-2xs font-medium leading-none"
-                            [style.color]="getTrendColor(kpi.trend)"
-                          >
-                            {{ kpi.trend > 0 ? '▲' : '▼' }} {{ getTrendDisplay(kpi.trend)
-                            }}{{ kpi.trendSuffix ?? ''
-                            }}{{ kpi.trendLabel ? ' ' + kpi.trendLabel : '' }}
-                          </span>
-                        }
-                        @if (kpi.subValue) {
-                          <span
-                            class="text-2xs font-medium text-text-muted leading-none w-full mt-0.5"
-                            >{{ kpi.subValue }}</span
-                          >
-                        }
-                      </div>
-                      <div
-                        class="flex items-center gap-0.5 mt-1 transition-transform duration-200 ease-out delay-75 group-hover:translate-x-1"
-                        [style.color]="getKpiValueColor(kpi)"
-                      >
-                        <span class="text-2xs font-medium leading-none opacity-70">Ver</span>
-                        <app-icon name="arrow-right" [size]="9" />
-                      </div>
-                    </div>
-                  </button>
-                } @else {
-                  <div
-                    class="px-4 py-2.5 flex items-center gap-3 border-r border-b sm:border-b-0 border-border-subtle flex-1 min-w-[45%] sm:min-w-auto"
-                  >
-                    <div class="min-w-0 flex-1">
-                      <p
-                        class="micro-label m-0 leading-none mb-1 truncate"
-                      >
-                        {{ kpi.label }}
-                      </p>
-                      <div class="flex items-baseline gap-1.5 flex-wrap">
-                        <span class="text-lg font-semibold text-text-primary leading-none">
-                          {{ kpi.prefix ?? '' }}{{ getKpiDisplay(kpi) }}{{ kpi.suffix ?? '' }}
-                        </span>
-                        @if (kpi.trend !== undefined && kpi.trend !== 0) {
-                          <span
-                            class="text-2xs font-medium leading-none"
-                            [style.color]="getTrendColor(kpi.trend)"
-                          >
-                            {{ kpi.trend > 0 ? '▲' : '▼' }} {{ getTrendDisplay(kpi.trend)
-                            }}{{ kpi.trendSuffix ?? ''
-                            }}{{ kpi.trendLabel ? ' ' + kpi.trendLabel : '' }}
-                          </span>
-                        }
-                        @if (kpi.subValue) {
-                          <span
-                            class="text-2xs font-medium text-text-muted leading-none w-full mt-0.5"
-                            >{{ kpi.subValue }}</span
-                          >
-                        }
-                      </div>
-                    </div>
-                    @if (kpi.sparkline?.length) {
-                      <svg
-                        width="40"
-                        height="20"
-                        viewBox="0 0 40 20"
-                        aria-hidden="true"
-                        style="flex-shrink:0; opacity:0.65"
-                      >
-                        <polyline
-                          [attr.points]="getSparklinePoints(kpi.sparkline!)"
-                          fill="none"
-                          [attr.stroke]="getSparklineColor(kpi)"
-                          stroke-width="1.5"
-                          stroke-linejoin="round"
-                          stroke-linecap="round"
-                        />
-                      </svg>
-                    }
-                  </div>
-                }
-              }
-            </div>
-          }
-        }
-      </div>
-
-      <!-- Panel del menú — fuera del slimRef para evitar el containing-block
-           de cualquier transform que pudiera tener el wrapper. -->
-      @if (openMenuId()) {
-        <div
-          #menuPanelRef
-          appAnimateIn
-          role="menu"
-          class="hero-menu-panel"
-          [style.top.px]="menuPos()?.top"
-          [style.right.px]="menuPos()?.right"
-          (keydown.escape)="onMenuEscape()"
-        >
-          @for (item of openMenuItems(); track item.id) {
-            @if (item.header) {
-              <div class="hero-menu-panel__header">{{ item.label }}</div>
-            } @else {
-              <button
-                type="button"
-                role="menuitem"
-                class="hero-menu-panel__item"
-                [class.hero-menu-panel__item--disabled]="item.disabled"
-                [disabled]="item.disabled ?? false"
-                [attr.data-llm-action]="item.id"
-                (click)="onMenuItemClick(item)"
-              >
-                @if (item.icon) {
-                  <app-icon [name]="item.icon" [size]="15" class="hero-menu-panel__item-icon" />
-                }
-                <span class="hero-menu-panel__item-body">
-                  <span class="hero-menu-panel__item-label">{{ item.label }}</span>
-                  @if (item.hint) {
-                    <span class="hero-menu-panel__item-hint">{{ item.hint }}</span>
-                  }
-                </span>
-                @if (item.disabled) {
-                  <app-icon name="lock" [size]="12" class="hero-menu-panel__item-lock" />
-                }
-              </button>
-            }
           }
         </div>
-      }
+
+        @if (kpis().length) {
+          <!-- Dos por fila; con lugar, todos en una. El último sin pareja ocupa la fila entera. -->
+          <div
+            class="grid grid-cols-2 border-t border-border-subtle @2xl:auto-cols-fr @2xl:grid-flow-col @2xl:grid-cols-none"
+          >
+            @for (kpi of kpis(); track kpi.id) {
+              @if (kpi.clickable) {
+                <button
+                  type="button"
+                  class="kpi group @container flex cursor-pointer items-start gap-3 px-4 py-2.5 text-left transition-colors last:odd:col-span-2 hover:bg-elevated focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand @2xl:last:odd:col-span-1"
+                  [style.background]="kpiBgTint(kpi)"
+                  [attr.data-llm-action]="'kpi-' + kpi.id"
+                  (click)="kpiClick.emit(kpi.id)"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="kpiBody"
+                    [ngTemplateOutletContext]="{ $implicit: kpi }"
+                  />
+                </button>
+              } @else {
+                <div
+                  class="kpi @container flex items-start gap-3 px-4 py-2.5 last:odd:col-span-2 @2xl:last:odd:col-span-1"
+                  [style.background]="kpiBgTint(kpi)"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="kpiBody"
+                    [ngTemplateOutletContext]="{ $implicit: kpi }"
+                  />
+                </div>
+              }
+            }
+          </div>
+        } @else if (loading() && loadingKpiCount() > 0) {
+          <div
+            class="grid grid-cols-2 border-t border-border-subtle @2xl:auto-cols-fr @2xl:grid-flow-col @2xl:grid-cols-none"
+          >
+            @for (i of skeletonKpis(); track i) {
+              <div class="kpi flex flex-col gap-1.5 px-4 py-2.5">
+                <app-skeleton-block variant="text" width="70px" />
+                <app-skeleton-block width="56px" height="18px" />
+              </div>
+            }
+          </div>
+        }
+      </div>
     } @else {
-      <!-- ── FULL MODE ──────────────────────────────────────────────
-           TOAST-STYLE HERO — Fondo state-info + borde + bar.
-           Sin surface-hero cascade: tokens usan valores base del modo.
-           Misma paleta que el toast de PrimeNG escalada a bento-hero.
-      ──────────────────────────────────────────────────────────── -->
       <div
-        #cardRef
-        class="surface-hero hero-card rounded-lg min-h-full flex flex-col px-5 py-7 md:px-6 md:py-8 gap-3"
+        #cover
+        class="surface-hero hero-card flex flex-col gap-3 rounded-lg p-5 @2xl:px-6 @2xl:py-8"
         role="region"
         [attr.aria-label]="title()"
       >
-        <!-- TOP BAR: navegación atrás (izq) + acciones (der) -->
-        <div class="flex flex-wrap items-start justify-between gap-4 relative z-10">
-          <div class="flex-1 min-w-0 flex flex-wrap items-center gap-4">
-            @if (backRoute()) {
-              <a
-                [routerLink]="backRoute()"
-                class="group inline-flex items-center gap-2 py-1.5 px-3 -ml-1 rounded-xl text-xs font-bold uppercase tracking-widest text-white bg-white/10 border border-white/10 backdrop-blur-md hover:bg-white/20 no-underline transition-all shadow-sm shrink-0 whitespace-nowrap"
-                [attr.aria-label]="'Volver a ' + backLabel()"
-                data-llm-nav="back"
-              >
-                <app-icon
-                  name="arrow-left"
-                  [size]="13"
-                  class="transition-transform group-hover:-translate-x-1"
-                />
-                <span>{{ backLabel() }}</span>
-              </a>
-            } @else if (backClickable()) {
-              <button
-                type="button"
-                class="group inline-flex items-center gap-2 py-1.5 px-3 -ml-1 rounded-xl text-xs font-bold uppercase tracking-widest text-white bg-white/10 border border-white/10 backdrop-blur-md hover:bg-white/20 transition-all shadow-sm shrink-0 whitespace-nowrap"
-                [attr.aria-label]="'Volver a ' + backLabel()"
-                data-llm-nav="back"
-                (click)="backClicked.emit()"
-              >
-                <app-icon
-                  name="arrow-left"
-                  [size]="13"
-                  class="transition-transform group-hover:-translate-x-1"
-                />
-                <span>{{ backLabel() }}</span>
-              </button>
-            }
-            <ng-content />
+        <div class="relative z-10 flex flex-wrap items-start justify-between gap-4">
+          <div class="flex min-w-0 flex-1 flex-wrap items-center gap-4">
+            <ng-container [ngTemplateOutlet]="back" />
+            <ng-container [ngTemplateOutlet]="extra" />
           </div>
-          @if (actions().length) {
-            <div
-              class="flex flex-wrap items-start justify-end gap-2"
-              role="group"
-              aria-label="Acciones principales"
-            >
-              @for (action of actions(); track action.id) {
-                @if (action.menu) {
-                  <button
-                    type="button"
-                    [class]="action.primary ? 'btn-primary' : 'btn-secondary'"
-                    class="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
-                    [disabled]="action.disabled ?? false"
-                    [attr.data-llm-action]="action.id"
-                    aria-haspopup="menu"
-                    [attr.aria-expanded]="openMenuId() === action.id"
-                    (click)="toggleMenu(action.id, $event)"
-                  >
-                    @if (action.icon) {
-                      <app-icon
-                        [name]="action.icon"
-                        [size]="16"
-                        [class.animate-spin]="action.loading"
-                      />
-                    }
-                    {{ action.label }}
-                    <app-icon
-                      name="chevron-down"
-                      [size]="14"
-                      class="hero-menu__chevron"
-                      [class.hero-menu__chevron--open]="openMenuId() === action.id"
-                    />
-                  </button>
-                } @else if (action.route) {
-                  <a
-                    [routerLink]="action.route"
-                    [class]="
-                      action.danger
-                        ? 'btn-danger-ghost'
-                        : action.primary
-                          ? 'btn-primary'
-                          : 'btn-secondary'
-                    "
-                    class="no-underline whitespace-nowrap shrink-0"
-                    [attr.data-llm-nav]="action.id"
-                  >
-                    @if (action.icon) {
-                      <app-icon [name]="action.icon" [size]="16" />
-                    }
-                    {{ action.label }}
-                  </a>
-                } @else {
-                  <button
-                    type="button"
-                    [class]="
-                      action.danger
-                        ? 'btn-danger-ghost'
-                        : action.primary
-                          ? 'btn-primary'
-                          : 'btn-secondary'
-                    "
-                    class="whitespace-nowrap shrink-0"
-                    [disabled]="action.disabled ?? false"
-                    [attr.data-llm-action]="action.id"
-                    (click)="onActionClick(action.id)"
-                  >
-                    @if (action.icon) {
-                      <app-icon
-                        [name]="action.icon"
-                        [size]="16"
-                        [class.animate-spin]="action.loading"
-                      />
-                    }
-                    {{ action.label }}
-                  </button>
-                }
-              }
-            </div>
-          }
+          <div class="flex flex-wrap items-start gap-2 @2xl:justify-end">
+            <ng-container [ngTemplateOutlet]="actionButtons" />
+          </div>
         </div>
 
-        <!-- SPACER: empuja el contenido tipográfico hacia el fondo -->
-        <div class="flex-1" aria-hidden="true"></div>
-
-        <!-- BOTTOM: icon badge → eyebrow → título → subtítulo → chips -->
-        <div class="flex flex-col gap-3 relative z-10">
-          @if (icon()) {
-            <div
-              class="w-12 h-12 rounded-xl bg-brand/10 border border-brand/20 flex items-center justify-center shrink-0"
+        <div class="relative z-10 mt-auto flex flex-col gap-3">
+          @if (icon(); as name) {
+            <span
+              class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 @2xl:size-12"
             >
-              <app-icon [name]="icon()!" [size]="22" class="text-brand" />
-            </div>
+              <app-icon [name]="name" [size]="22" [ariaHidden]="true" />
+            </span>
           }
-
           <div class="flex flex-col gap-2">
             @if (contextLine()) {
-              <p class="section-eyebrow m-0 wrap-break-word">{{ contextLine() }}</p>
+              <p class="section-eyebrow">{{ contextLine() }}</p>
             }
-            <h1
-              class="font-display font-bold leading-tight tracking-tight m-0 text-2xl md:text-plus-4xl"
-            >
+            <h1 class="font-display text-2xl font-bold leading-tight tracking-tight @2xl:text-4xl">
               {{ title() }}
             </h1>
             @if (subtitle()) {
-              <p class="text-sm md:text-base leading-relaxed m-0 max-w-2xl opacity-85">
-                {{ subtitle() }}
-              </p>
+              <p class="max-w-2xl text-sm leading-relaxed">{{ subtitle() }}</p>
             }
           </div>
-
           @if (chips().length) {
-            <div class="flex flex-wrap gap-2">
-              @for (chip of chips(); track chip.label) {
-                <app-badge [variant]="chipVariant(chip)">
-                  <span class="inline-flex items-center gap-1.5">
-                    @if (chip.icon) {
-                      <app-icon [name]="chip.icon" [size]="12" />
-                    }
-                    {{ chip.label }}
-                  </span>
-                </app-badge>
-              }
+            <!-- El fondo de un badge es translúcido en el tema oscuro: acá va sobre una superficie. -->
+            <div class="flex flex-wrap gap-2 *:rounded-full *:bg-surface">
+              <ng-container [ngTemplateOutlet]="badges" />
             </div>
           }
         </div>
       </div>
+    }
+  `,
+  styles: `
+    /* Una línea a la derecha y otra abajo de cada KPI. Las del borde caen fuera de la tarjeta, que
+       recorta: no quedan líneas sueltas con cualquier cantidad de KPIs. */
+    .kpi {
+      box-shadow:
+        1px 0 0 var(--border-subtle),
+        0 1px 0 var(--border-subtle);
+    }
 
-      <!-- ── Panel del menú de acción ──────────────────────────────────────
-         Renderizado FUERA de .hero-card a propósito: el lift de hover de la
-         card (transform) la convierte en containing block del position:fixed
-         y lo recortaría con su overflow. Como hermano del card (hijo del host
-         bento-hero, sin transform/overflow), el fixed siempre resuelve contra
-         el viewport. ──────────────────────────────────────────────────── -->
-      @if (openMenuId()) {
-        <div
-          #menuPanelRef
-          appAnimateIn
-          role="menu"
-          class="hero-menu-panel"
-          [style.top.px]="menuPos()?.top"
-          [style.right.px]="menuPos()?.right"
-          (keydown.escape)="onMenuEscape()"
-        >
-          @for (item of openMenuItems(); track item.id) {
-            @if (item.header) {
-              <div class="hero-menu-panel__header">{{ item.label }}</div>
-            } @else {
-              <button
-                type="button"
-                role="menuitem"
-                class="hero-menu-panel__item"
-                [class.hero-menu-panel__item--disabled]="item.disabled"
-                [disabled]="item.disabled ?? false"
-                [attr.data-llm-action]="item.id"
-                (click)="onMenuItemClick(item)"
-              >
-                @if (item.icon) {
-                  <app-icon [name]="item.icon" [size]="15" class="hero-menu-panel__item-icon" />
-                }
-                <span class="hero-menu-panel__item-body">
-                  <span class="hero-menu-panel__item-label">{{ item.label }}</span>
-                  @if (item.hint) {
-                    <span class="hero-menu-panel__item-hint">{{ item.hint }}</span>
-                  }
-                </span>
-                @if (item.disabled) {
-                  <app-icon name="lock" [size]="12" class="hero-menu-panel__item-lock" />
-                }
-              </button>
-            }
-          }
-        </div>
-      }
+    .hero-card {
+      background: var(--hero-bg);
+      box-shadow: var(--shadow-md);
     }
   `,
 })
 export class SectionHeroComponent implements AfterViewInit, OnDestroy {
   private readonly gsap = inject(GsapAnimationsService);
   private readonly locale = inject(LOCALE_ID);
-  private readonly hostEl = inject(ElementRef<HTMLElement>);
-
-  /** Id de la acción cuyo menú desplegable está abierto (null = ninguno). */
-  protected readonly openMenuId = signal<string | null>(null);
-
-  /** Ítems del menú de la acción actualmente abierta (para el panel raíz único). */
-  protected readonly openMenuItems = computed<SectionHeroMenuItem[]>(() => {
-    const id = this.openMenuId();
-    if (!id) return [];
-    return this.actions().find((a) => a.id === id)?.menu ?? [];
-  });
 
   readonly title = input.required<string>();
   readonly contextLine = input<string>('');
+  /** En `slim` se ve solo si no hay `contextLine`. */
   readonly subtitle = input<string>('');
-  /**
-   * Nombre del ícono Lucide (kebab-case, ej: "car", "graduation-cap").
-   * badge 48px glass (blanco sobre gradient).
-   */
+  /** Ícono Lucide en kebab-case. Tiene que estar registrado en `app.config.ts`. */
   readonly icon = input<string | null>(null);
   readonly chips = input<SectionHeroChip[]>([]);
-  readonly actions = input.required<SectionHeroAction[]>();
-  /** Ruta para el botón "Volver" con label. */
+  readonly actions = input<SectionHeroAction[]>([]);
+  /** Con una ruta, «Volver» es un link. */
   readonly backRoute = input<string | null>(null);
   readonly backLabel = input<string>('Volver');
-  /** Si es false, no se anima al montar. Útil cuando el padre orquesta la entrada (ej: bento-grid). */
+  /** «Volver» sin ruta: emite `backClicked`. Para una vista que se cambia dentro de la misma pantalla. */
+  readonly backClickable = input<boolean>(false);
+  /** La entrada animada de `full`. Con `false`, la anima quien la contiene (`[appBentoReveal]`). */
   readonly animateOnInit = input<boolean>(true);
+  readonly density = input<'full' | 'slim'>('full');
+  /** La banda de cifras. Solo en `slim`. */
+  readonly kpis = input<SectionHeroKpi[]>([]);
+  readonly loading = input<boolean>(false);
+  /** Cuántos KPIs esperar mientras `kpis` está vacío. */
+  readonly loadingKpiCount = input<number>(0);
 
   readonly actionClick = output<string>();
   readonly backClicked = output<void>();
   readonly kpiClick = output<string>();
 
-  /** Muestra el botón "Volver" como <button> (sin ruta). Útil para vistas inline como Papelera. */
-  readonly backClickable = input<boolean>(false);
-  readonly density = input<'full' | 'slim'>('full');
-  readonly kpis = input<SectionHeroKpi[]>([]);
-  readonly loading = input<boolean>(false);
-  readonly loadingKpiCount = input<number>(0);
+  /** La acción que tiene su menú abierto. */
+  protected readonly openMenuId = signal<string | null>(null);
 
-  protected readonly skeletonKpis = computed(() => {
-    const count = this.kpis().length || this.loadingKpiCount();
-    return Array.from({ length: count }, (_, i) => i);
-  });
+  protected readonly menus = computed(
+    () =>
+      new Map(
+        this.actions().map((action) => [
+          action.id,
+          heroMenuModel(action.menu ?? [], (id) => this.actionClick.emit(id)),
+        ]),
+      ),
+  );
 
-  private readonly cardRef = viewChild<ElementRef<HTMLElement>>('cardRef');
-  private readonly slimRef = viewChild<ElementRef<HTMLElement>>('slimRef');
+  protected readonly backAriaLabel = computed(() =>
+    this.backLabel() === 'Volver' ? 'Volver' : `Volver a ${this.backLabel()}`,
+  );
 
-  private hoverCleanup: (() => void) | null = null;
+  protected readonly skeletonKpis = computed(() =>
+    Array.from({ length: this.loadingKpiCount() }, (_, i) => i),
+  );
+
+  private readonly cover = viewChild<ElementRef<HTMLElement>>('cover');
 
   ngAfterViewInit(): void {
-    if (this.density() === 'full') {
-      // animateHero solo en modo full — slim entra por animateBentoGrid del shell.
-      if (this.animateOnInit()) {
-        this.gsap.animateHero(this.cardRef()?.nativeElement);
-      }
-      this.hoverCleanup = this.gsap.addCardHover(this.cardRef()?.nativeElement);
-    } else {
-      this.hoverCleanup = this.gsap.addCardHover(this.slimRef()?.nativeElement);
-    }
-  }
-
-  /**
-   * El chip del hero es un badge de estado: se delega en BadgeComponent en vez
-   * de recomponer la píldora con utilidades sueltas (ARCH-15).
-   *
-   * Los mapeos a tokens del DS viven en `section-hero.tokens.ts` (INC-008): son
-   * puros, se testean sin montar el componente, y acá quedan como un método de
-   * una línea porque un template de Angular solo llama miembros de la clase.
-   * `getChipStyle` y `getChipIconColor` no sobrevivieron a la mudanza: ningún
-   * template las usaba.
-   */
-  protected chipVariant(chip: SectionHeroChip): ChipVariant {
-    return chipVariant(chip);
-  }
-
-  onActionClick(id: string): void {
-    this.actionClick.emit(id);
-  }
-
-  // ── Menú desplegable de acción (panel flotante del DS) ──────────────────────
-
-  protected readonly menuPos = signal<{ top: number; right: number } | null>(null);
-  private readonly menuPanelRef = viewChild<ElementRef<HTMLElement>>('menuPanelRef');
-  private triggerEl: HTMLElement | null = null;
-
-  private readonly outsideListener = (event: MouseEvent): void => {
-    if (this.openMenuId() === null) return;
-    if (this.hostEl.nativeElement.contains(event.target as Node)) return;
-    // Click fuera (mouse): cierra sin robar el foco — el propio click ya movió
-    // el foco a lo que sea que el usuario tocó. Forzarlo de vuelta al trigger
-    // acá sería un secuestro de foco, no una restauración.
-    this.closeMenu();
-  };
-
-  private readonly repositionListener = (): void => this.updateMenuPos();
-
-  constructor() {
-    document.addEventListener('click', this.outsideListener);
-
-    // Foco al primer ítem al abrir (WAI-ARIA menu button pattern). rAF porque
-    // el panel recién se monta este mismo ciclo (@if) — hay que esperar a que
-    // el DOM exista antes de poder enfocarlo.
-    effect(() => {
-      if (this.openMenuId() === null) return;
-      requestAnimationFrame(() => {
-        this.menuPanelRef()
-          ?.nativeElement.querySelector<HTMLElement>('.hero-menu-panel__item:not(:disabled)')
-          ?.focus();
-      });
-    });
-  }
-
-  protected onMenuEscape(): void {
-    this.closeMenu(true);
+    if (this.animateOnInit()) this.gsap.animateHero(this.cover()?.nativeElement);
   }
 
   ngOnDestroy(): void {
-    document.removeEventListener('click', this.outsideListener);
-    this.detachReposition();
-    this.hoverCleanup?.();
-    // `animateHero` dura 0.7s. Navegar antes dejaba el tween corriendo sobre un
-    // nodo ya destruido (AC12, spec 0002).
-    this.gsap.killTweensOf(this.cardRef()?.nativeElement);
-    this.gsap.killTweensOf(this.slimRef()?.nativeElement);
+    // La entrada dura 0.7s: sin esto, al navegar antes sigue corriendo sobre un nodo que ya no está.
+    this.gsap.killTweensOf(this.cover()?.nativeElement);
   }
 
-  protected toggleMenu(id: string, event: MouseEvent): void {
-    event.stopPropagation();
-    if (this.openMenuId() === id) {
-      this.closeMenu();
-      return;
-    }
-    this.triggerEl = event.currentTarget as HTMLElement;
-    this.openMenuId.set(id);
-    this.updateMenuPos();
-    window.addEventListener('scroll', this.repositionListener, true);
-    window.addEventListener('resize', this.repositionListener);
+  protected actionClass(action: SectionHeroAction): string {
+    const look = action.danger
+      ? 'btn-danger-ghost'
+      : action.primary
+        ? 'btn-primary'
+        : 'btn-secondary';
+    return action.hiddenOnMobile ? `${look} hidden @2xl:inline-flex` : look;
   }
 
-  /**
-   * @param restoreFocus Devuelve el foco al botón que abrió el menú. Solo se pide
-   * en cierres iniciados por teclado (Escape) o por selección de un ítem — un
-   * cierre por click-outside NO debe robar el foco de lo que el usuario tocó.
-   */
-  private closeMenu(restoreFocus = false): void {
-    const trigger = this.triggerEl;
-    this.openMenuId.set(null);
-    this.menuPos.set(null);
-    this.triggerEl = null;
-    this.detachReposition();
-    if (restoreFocus) trigger?.focus();
-  }
-
-  private detachReposition(): void {
-    window.removeEventListener('scroll', this.repositionListener, true);
-    window.removeEventListener('resize', this.repositionListener);
-  }
-
-  private updateMenuPos(): void {
-    if (!this.triggerEl) return;
-    const r = this.triggerEl.getBoundingClientRect();
-    this.menuPos.set({ top: r.bottom + 6, right: window.innerWidth - r.right });
-  }
-
-  protected onMenuItemClick(item: SectionHeroMenuItem): void {
-    if (item.disabled || item.header) return;
-    this.closeMenu(true);
-    this.actionClick.emit(item.id);
+  protected onMenuHidden(id: string): void {
+    // El de otra acción puede haberse abierto antes de que este termine de cerrarse.
+    this.openMenuId.update((open) => (open === id ? null : open));
   }
 
   // ── Puentes al template ─────────────────────────────────────────────────────
-  // La lógica está en `section-hero.tokens.ts`. Estos miembros existen solo
-  // porque el template no puede llamar una función importada (INC-008).
-  protected readonly getTrendColor = trendColor;
-  protected readonly getSparklineColor = sparklineColor;
+  // La lógica está en `section-hero.tokens.ts`: un template solo puede llamar miembros de la clase.
+  protected readonly chipVariant = chipVariant;
+  protected readonly trendColor = trendColor;
+  protected readonly sparklineColor = sparklineColor;
   protected readonly getSparklinePoints = getSparklinePoints;
-  protected readonly getKpiValueColor = kpiValueColor;
-  protected readonly getKpiBgTint = kpiBgTint;
-  protected readonly getKpiDisplay = (kpi: SectionHeroKpi) => kpiDisplay(kpi, this.locale);
-  protected readonly getTrendDisplay = (trend: number) => trendDisplay(trend, this.locale);
+  protected readonly kpiValueColor = kpiValueColor;
+  protected readonly kpiBgTint = kpiBgTint;
+  protected readonly kpiDisplay = (kpi: SectionHeroKpi) => kpiDisplay(kpi, this.locale);
+  protected readonly trendDisplay = (trend: number) => trendDisplay(trend, this.locale);
 }

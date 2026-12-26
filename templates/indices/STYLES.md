@@ -15,27 +15,27 @@
 
 | Archivo | Responsabilidad | Ubicación | Estado |
 |---------|----------------|-----------|--------|
-| `tailwind.css` | Capa de utilidades Tailwind v4. Mapea tokens del design system vía `@theme` para clases como `text-text-secondary`, `bg-surface`, `rounded-lg`. Incluye la familia de botones del DS: `btn-primary`, `btn-secondary`, `btn-ghost`, `btn-outline`, `btn-neutral` (cancelar en modales), `btn-danger-solid` / `btn-danger-ghost` (destructiva principal / secundaria) y `btn-success-soft` / `btn-warning-soft`; el modificador `btn-sm` (compone con cualquiera, ya trae `tap-area`) y `tap-area` (44px de alto táctil en `any-pointer: coarse` sin cambiar el tamaño visual — se recorta si un ancestro tiene `overflow` distinto de `visible`). Pisar el tamaño de un `btn-*` con `px-`/`py-`/`text-*` es ARCH-16: usa `btn-sm`. No usa Preflight (PrimeNG tiene su propio reset). | `src/tailwind.css` | ✅ Estable |
+| `tailwind.css` | Capa de utilidades Tailwind v4. Mapea tokens del design system vía `@theme` para clases como `text-text-secondary`, `bg-surface`, `rounded-lg`. Incluye la familia de botones del DS: `btn-primary`, `btn-secondary`, `btn-ghost`, `btn-outline`, `btn-neutral` (cancelar en modales), `btn-danger-solid` / `btn-danger-ghost` (destructiva principal / secundaria), `btn-success-soft` / `btn-warning-soft` y `btn-icon` (solo un ícono, sin fondo: las acciones de una fila; lleva `aria-label`); el modificador `btn-sm` (compone con cualquiera, ya trae `tap-area`) y `tap-area` (44px de alto táctil en `any-pointer: coarse` sin cambiar el tamaño visual — se recorta si un ancestro tiene `overflow` distinto de `visible`). Pisar el tamaño de un `btn-*` con `px-`/`py-`/`text-*` es ARCH-16: usa `btn-sm`. No usa Preflight (PrimeNG tiene su propio reset). | `src/tailwind.css` | ✅ Estable |
 | `postcss.config.json` | Configuración PostCSS para Tailwind v4. **Tiene que ser `.json`**: el builder `@angular/build:application` ignora `.js`/`.mjs`/`.cjs` y Tailwind queda sin procesar sin ningún error visible. | `postcss.config.json` (root) | ✅ Estable |
 
 ## Components
 
 | Archivo | Clases principales | Ubicación | Estado |
 |---------|-------------------|-----------|--------|
-| `_form-fields.scss` | Campos de formulario, globales y sin `@layer`: `.field-label`, `.field-input` (+ `--invalid`, `--valid`), `.field-hint`, `.field-error`, `.field-success`, `.section-title`. Solo tokens del tema. No se redeclaran en el SCSS de un componente (ver skill `form-ux`). | `styles/components/_form-fields.scss` | ✅ Estable |
+| `_form-fields.scss` | Campos de formulario, globales y en `@layer components`: una utilidad al lado les gana (`field-input pl-9`). `.field-label`, `.field-input` (+ `--invalid`, `--valid`), `.field-hint`, `.field-error`, `.field-success`, `.section-title`. Solo tokens del tema. No se redeclaran en el SCSS de un componente (ver skill `form-ux`). | `styles/components/_form-fields.scss` | ✅ Estable |
 
 ## Layout
 
 | Archivo | Clases principales | Ubicación | README | Estado |
 |---------|-------------------|-----------|--------|--------|
 | `_bento-grid.scss` | Proporciones: `.bento-grid`, `.bento-square`, `.bento-wide`, `.bento-tall`, `.bento-feature`, `.bento-hero`, `.bento-banner`, `.bento-card`, `.bento-media` + data-attributes de placement. **App-like**: `.bento-grid--fill-screen`, `--fill-screen-2`, `--fill-screen-kpi`, `--hero-fit`, `--rows-fit` y `.bento-fill`. Responde a `@container layoutmain`, **no** a `@media`. | `styles/layout/_bento-grid.scss` | `_bento-grid.README.md` | ✅ Estable |
-| `_page-shell.scss` | `.page-centered`, `.page-narrow`, `.page-content`, `.page-wide`, `.page-split`, `.page-header`, `.page-section`, `.page-empty` + buffer de `@media (display-mode: fullscreen)` para F11/PWA. | `styles/layout/_page-shell.scss` | `_page-shell.README.md` | ✅ Estable |
+| `_page-shell.scss` | `.page-centered`, `.page-narrow`, `.page-content`, `.page-wide`, `.page-split`, `.page-header`, `.page-section`, `.page-empty`. Para una página fuera del marco, o una columna angosta adentro (`onboarding`). Una pantalla de trabajo no los usa: va en `.bento-grid--fill-screen`. | `styles/layout/_page-shell.scss` | `_page-shell.README.md` | ✅ Estable |
 
 ## Motion
 
 | Archivo | Responsabilidad | Ubicación | README | Estado |
 |---------|----------------|-----------|--------|--------|
-| `_view-transitions.scss` | View Transitions API: navegación (page-out/in asimétrico) + theme switch (reveal circular desde el clic). Requiere `view-transition-name: main-content` en el `<main>` del app-shell. | `styles/motion/_view-transitions.scss` | `_view-transitions.README.md` | ✅ Estable |
+| `_view-transitions.scss` | View Transitions API: la salida y la entrada de cada pantalla. Requiere `view-transition-name: main-content` en la hoja que scrollea, dentro de `AppShellComponent`. | `styles/motion/_view-transitions.scss` | `_view-transitions.README.md` | ✅ Estable |
 | `_animations.scss` | Fallback CSS puro sin JS: `.animate-fade-in-up`, `.animate-fade-in`, `.animate-stagger`. Es global (no estilo de componente), así que sus `@keyframes` están exentos de ARCH-07. | `styles/_animations.scss` | — | ✅ Estable |
 
 ## Vendors
@@ -51,12 +51,13 @@
 
 | Clase | Qué es | Reemplaza a |
 |---|---|---|
-| `.kpi-value` | Número KPI principal | `text-4xl font-bold` |
+| `.kpi-value` | Número KPI principal, dentro de un panel | `text-4xl font-bold` |
 | `.micro-label` | Micro-label uppercase (label de KPI, cabecera de grupo, título de columna) | `text-xs uppercase tracking-* text-text-muted` |
 | `.item-title` | Título de fila / card / ítem de lista | `text-sm font-semibold text-text-primary` |
 | `.section-eyebrow` | Línea de contexto legible antes de un título (sin uppercase) | `text-sm text-text-secondary` |
 | `.badge-count` | Badge numérico superpuesto (notificaciones) | `rounded-full + text-[10px] + px-1` a mano |
-| `.surface-hero` / `.surface-glass` | Jerarquía de superficies | — |
+| `.surface-hero` | La portada de una bienvenida. Resuelve lo que lleva encima: el texto y los `.btn-*` se leen sobre el degradé | `bg-gradient-to-*` + `text-white` |
+| `.surface-glass` | Paneles flotantes | `bg-white/90 backdrop-blur-*` |
 | `.indicator-live` / `.badge-pulse` | Indicadores de actividad | — |
 
 > `.kpi-label` es alias **deprecado** de `.micro-label`. Sigue funcionando; no usar en código nuevo.
@@ -107,8 +108,8 @@ la necesidad se resuelve con lo que ya hay.
 <!-- DETAIL:BEGIN -->
 ## Reglas de Uso
 
-1. **Layouts de página**: usar `.page-centered`, `.page-narrow`, `.page-wide`, etc. — NO crear max-width ad-hoc
-2. **Grids de dashboard**: usar `.bento-grid` con clases de proporción — NO crear grids custom
+1. **Pantallas del marco**: `.bento-grid--fill-screen` con la cabecera y un panel que llena (`indices/LAYOUTS.md`) — NO crear max-width ni márgenes ad-hoc
+2. **Grids de tarjetas**: `.bento-grid` con clases de proporción — NO crear grids custom
 3. **Colores y espaciado**: usar tokens `var(--*)` de `_variables.scss` — NUNCA valores hex/px directos
 4. **Componentes PrimeNG**: los overrides ya están en `_primeng-overrides.scss` — NO sobrescribir en componentes individuales
 5. **Animaciones de página**: usar View Transitions API (`_view-transitions.scss`) — NO crear transiciones de ruta custom

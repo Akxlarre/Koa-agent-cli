@@ -156,7 +156,7 @@ const RULES = {
     'ARCH-23': {
         name: 'Fill-screen bento cell spanning 2 rows',
         doc: '.claude/rules/visual-patterns.md',
-        fix: 'En un grid App-like toda celda hija ocupa UNA fila: usa .bento-banner y anida adentro (KPIs como grid/flex dentro del banner). .bento-hero/.bento-feature/.bento-tall ocupan 2 filas y desbordan el template explícito.',
+        fix: 'En un grid App-like toda celda hija ocupa UNA fila: usa .bento-banner y anida adentro (las cifras van en [kpis] de app-section-hero). .bento-hero/.bento-feature/.bento-tall ocupan 2 filas y desbordan el template explícito.',
     },
     'ARCH-25': {
         name: 'Contrast below WCAG AA',

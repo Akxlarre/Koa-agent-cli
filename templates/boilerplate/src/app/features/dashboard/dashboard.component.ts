@@ -1,457 +1,195 @@
-import {
-  AfterViewInit,
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  computed,
-  inject,
-  signal,
-  viewChild,
-  viewChildren,
-} from "@angular/core";
-import { AppDatePipe } from "@shared/pipes/app-date.pipe";
-import { AuthFacade } from "@core/services/auth.facade";
-import { GsapAnimationsService } from "@core/services/gsap-animations.service";
-import { BentoGridLayoutDirective } from "@core/directives/bento-grid-layout.directive";
-import { CardHoverDirective } from "@core/directives/card-hover.directive";
-import { AnimateInDirective } from "@core/directives/animate-in.directive";
-import { BentoRevealDirective } from "@core/directives/bento-reveal.directive";
-import { IconComponent } from "@shared/components/icon/icon.component";
-import { KpiCardComponent } from "@shared/components/kpi-card/kpi-card.component";
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+
+import type { ActivityKind, ActivityTone } from '@core/models/ui/dashboard.model';
+import type { SectionHeroChip } from '@core/models/section-hero.model';
+import { BentoGridLayoutDirective } from '@core/directives/bento-grid-layout.directive';
+import { BentoRevealDirective } from '@core/directives/bento-reveal.directive';
+import { DashboardFacade } from '@core/facades/dashboard.facade';
+import { AuthFacade } from '@core/services/auth.facade';
+import { formatAppDate } from '@core/utils/app-time.utils';
+import { AlertCardComponent } from '@shared/components/alert-card/alert-card.component';
+import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
+import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
+import { IconComponent } from '@shared/components/icon/icon.component';
+import { SectionHeroComponent } from '@shared/components/section-hero/section-hero.component';
+import { SkeletonBlockComponent } from '@shared/components/skeleton-block/skeleton-block.component';
+import { TabsComponent, type TabOption } from '@shared/components/tabs/tabs.component';
+import { RelativeTimePipe } from '@shared/pipes/relative-time.pipe';
+
+type Filter = 'all' | ActivityKind;
+
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: 'all', label: 'Todo' },
+  { id: 'team', label: 'Equipo' },
+  { id: 'billing', label: 'Pagos' },
+  { id: 'system', label: 'Sistema' },
+];
+
+const TONES: Record<ActivityTone, string> = {
+  neutral: 'bg-subtle text-text-secondary',
+  brand: 'bg-brand-muted text-brand',
+  success: 'bg-success-subtle text-success',
+  warning: 'bg-warning-subtle text-warning',
+  error: 'bg-error-subtle text-error',
+};
 
 /**
- * DashboardComponent — Página principal de la aplicación.
+ * DashboardComponent — la pantalla de inicio, y la referencia de cómo se arma una pantalla:
  *
- * Esta página es la REFERENCIA CANÓNICA del sistema de diseño.
- * Demuestra la composición correcta de todos los patrones del blueprint:
+ * - En escritorio llena la ventana y lo que scrollea es la lista, no la página.
+ * - Arriba, una cabecera baja con las cifras; abajo, un solo panel con sus filtros y sus filas.
+ * - La primera carga, el error, el refresco que falla y la lista vacía se ven cada uno distinto.
  *
- * ┌── Patrones ilustrados ──────────────────────────────────────────────┐
- * │  surface-hero      → bento-hero con gradiente de marca             │
- * │  app-kpi-card      → métricas con contador GSAP animado            │
- * │  indicator-live    → dot pulsante de estado en tiempo real         │
- * │  app-icon          → iconos Lucide (cero emojis)                   │
- * │  appCardHover    → hover GSAP en todas las cards                 │
- * │  [appBentoGridLayout] → grid con FLIP animation en reflow          │
- * │  appBentoReveal    → stagger de entrada sin flash de las celdas    │
- * │  animateHero       → blur + scale en el banner principal           │
- * │  staggerListItems  → entrada escalonada en listas de actividad     │
- * │  skeleton → content → appAnimateIn en transición de carga        │
- * └─────────────────────────────────────────────────────────────────────┘
- *
- * CÓMO ADAPTAR AL PROYECTO:
- * 1. Reemplaza los `kpis` y `activities` estáticos con señales del Facade.
- * 2. Crea un `DashboardFacade` en `core/services/dashboard.facade.ts`.
- * 3. Expón los datos con `toSignal()` y conéctalos a los inputs de los componentes.
- *
- * @example (en app.routes.ts)
- * {
- *   path: 'dashboard',
- *   loadComponent: () =>
- *     import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
- * }
+ * Las cifras y la actividad son de ejemplo: se cambian en `DashboardFacade`.
  */
 @Component({
-  selector: "app-dashboard",
+  selector: 'app-dashboard',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    AppDatePipe,
     BentoGridLayoutDirective,
     BentoRevealDirective,
-    CardHoverDirective,
-    AnimateInDirective,
+    AlertCardComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
     IconComponent,
-    KpiCardComponent,
+    SectionHeroComponent,
+    SkeletonBlockComponent,
+    TabsComponent,
+    RelativeTimePipe,
   ],
   template: `
-    <!-- ═══════════════════════════════════════════════════════════════
-         BENTO GRID — contenedor principal del dashboard
-         [appBentoGridLayout] habilita FLIP animation en reflows
-    ════════════════════════════════════════════════════════════════ -->
     <section
-      #gridEl
-      class="bento-grid"
+      class="bento-grid bento-grid--fill-screen"
+      aria-label="Inicio"
       appBentoReveal
       appBentoGridLayout
-      aria-label="Panel de control"
     >
-      <!-- ── HERO — Banner principal con surface-hero ────────────────
-           surface-hero aplica el gradiente de marca + radial glow.
-           El texto SIEMPRE en var(--color-primary-text) (blanco).
-           Solo UNA surface-hero por vista.
-      ──────────────────────────────────────────────────────────── -->
-      <div
-        #heroEl
-        class="bento-hero surface-hero rounded-2xl p-8 flex flex-col justify-between gap-4"
-        data-llm-nav="dashboard-hero"
-      >
-        <!-- Fila superior: saludo + indicador de estado -->
-        <div class="flex items-start justify-between gap-4">
-          <div class="flex flex-col gap-1">
-            <p
-              class="m-0 text-sm font-medium"
-              style="color: rgba(255,255,255,0.85)"
-            >
-              {{ today | appDate: "EEEE, d MMMM yyyy" }}
-            </p>
-            <h1
-              class="m-0 text-3xl font-bold"
-              style="color: var(--color-primary-text)"
-            >
-              Hola, {{ userName() }}
-            </h1>
-            <p class="m-0 text-base" style="color: rgba(255,255,255,0.85)">
-              Aquí tienes el resumen de hoy.
-            </p>
-          </div>
+      <app-section-hero
+        density="slim"
+        icon="layout-dashboard"
+        [contextLine]="today"
+        [title]="'Hola, ' + userName()"
+        [chips]="chips"
+        [kpis]="facade.data()?.kpis ?? []"
+        [loading]="facade.isLoading()"
+        [loadingKpiCount]="4"
+      />
 
-          <!-- Indicador de sistema activo -->
-          <div
-            class="indicator-live text-sm flex-shrink-0 rounded-full px-3 py-1"
-            style="background: rgba(255,255,255,0.12); color: var(--color-primary-text)"
-          >
-            Sistema activo
-          </div>
-        </div>
-
-        <!-- Fila inferior: acciones rápidas del hero -->
-        <div class="flex items-center gap-3 flex-wrap">
-          <button
-            class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold border-none cursor-pointer transition-all duration-200"
-            style="background: rgba(255,255,255,0.12); color: var(--color-primary-text)"
-            data-llm-action="open-new-report"
-          >
-            <app-icon name="plus" [size]="14" />
-            Nuevo informe
-          </button>
-          <button
-            class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium border-none cursor-pointer"
-            style="background: transparent; color: rgba(255,255,255,0.85)"
-            data-llm-action="view-all-reports"
-          >
-            Ver todos los informes
-            <app-icon name="arrow-right" [size]="14" />
-          </button>
-        </div>
-      </div>
-
-      <!-- ── KPIs — 4 métricas en celdas square ──────────────────────
-           app-kpi-card encapsula: .kpi-value + .micro-label + trend + animateCounter()
-           Solo 1 card-accent por sección bento → va en la primera KPI.
-      ──────────────────────────────────────────────────────────── -->
-      @for (kpi of kpis(); track kpi.id) {
-        <div class="bento-square" appCardHover>
-          <app-kpi-card
-            [label]="kpi.label"
-            [value]="kpi.value"
-            [suffix]="kpi.suffix ?? ''"
-            [prefix]="kpi.prefix ?? ''"
-            [trend]="kpi.trend"
-            [trendLabel]="kpi.trendLabel ?? ''"
-            [accent]="kpi.accent ?? false"
-            [loading]="loading()"
-            appAnimateIn
+      <div class="bento-banner bento-fill card flex flex-col overflow-hidden p-0">
+        <div
+          class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-4 py-3"
+        >
+          <h2 class="item-title">Actividad reciente</h2>
+          <app-tabs
+            variant="segmented"
+            idPrefix="activity"
+            ariaLabel="Filtrar la actividad"
+            [tabs]="tabs()"
+            [activeId]="filter()"
+            (activeIdChange)="filter.set($any($event))"
           />
         </div>
-      }
 
-      <!-- ── FEATURE — Actividad reciente ───────────────────────────
-           bento-feature: 8 columnas de ancho, 2 filas de alto.
-           Lista con stagger GSAP al montar.
-      ──────────────────────────────────────────────────────────── -->
-      <div class="bento-feature card" appCardHover>
-        <!-- Header de sección -->
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center gap-2">
-            <app-icon
-              name="activity"
-              [size]="16"
-              style="color: var(--ds-brand)"
-            />
-            <h2 class="m-0 text-base font-semibold text-text-primary">
-              Actividad reciente
-            </h2>
-          </div>
-          <button
-            class="text-xs font-medium text-brand cursor-pointer border-none bg-transparent p-0"
-            data-llm-action="view-all-activity"
+        @if (facade.refreshFailed()) {
+          <app-alert-card
+            class="m-4 shrink-0"
+            severity="warning"
+            title="Estos datos pueden estar desactualizados"
+            actionLabel="Reintentar"
+            (action)="facade.initialize()"
           >
-            Ver todo
-          </button>
-        </div>
-
-        <!-- Lista de actividad con stagger -->
-        <ul #activityList class="m-0 p-0 list-none flex flex-col gap-1">
-          @for (item of activities(); track item.id) {
-            <li
-              class="flex items-start gap-3 py-2.5 border-b last:border-b-0"
-              style="border-color: var(--border-subtle)"
-            >
-              <!-- Ícono del evento -->
-              <div
-                class="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full"
-                [style.background]="item.iconBg"
-                [style.color]="item.iconColor"
-              >
-                <app-icon [name]="item.icon" [size]="14" />
-              </div>
-
-              <!-- Contenido del evento -->
-              <div class="flex-1 min-w-0">
-                <p class="m-0 text-sm font-medium text-text-primary truncate">
-                  {{ item.title }}
-                </p>
-                <p class="m-0 text-xs text-text-muted">
-                  {{ item.description }}
-                </p>
-              </div>
-
-              <!-- Timestamp -->
-              <span class="flex-shrink-0 text-xs text-text-muted self-center">{{
-                item.time
-              }}</span>
-            </li>
-          }
-        </ul>
-      </div>
-
-      <!-- ── TALL — Acciones rápidas ─────────────────────────────────
-           bento-tall: 3 columnas, 2 filas. Panel de acciones frecuentes.
-      ──────────────────────────────────────────────────────────── -->
-      <div class="bento-tall card flex flex-col gap-3" appCardHover>
-        <div class="flex items-center gap-2 mb-1">
-          <app-icon name="plus" [size]="16" style="color: var(--ds-brand)" />
-          <h2 class="m-0 text-base font-semibold text-text-primary">
-            Acciones rápidas
-          </h2>
-        </div>
-
-        @for (action of quickActions(); track action.id) {
-          <button
-            class="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium cursor-pointer border text-left transition-all duration-150"
-            style="background: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-secondary)"
-            [attr.data-llm-action]="action.llmAction"
-          >
-            <div
-              class="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded-md"
-              [style.background]="action.iconBg"
-              [style.color]="action.iconColor"
-            >
-              <app-icon [name]="action.icon" [size]="14" />
-            </div>
-            {{ action.label }}
-            <app-icon
-              name="chevron-right"
-              [size]="14"
-              class="ml-auto"
-              style="color: var(--text-muted)"
-            />
-          </button>
+            No se pudo cargar la última versión.
+          </app-alert-card>
         }
-      </div>
 
-      <!-- ── WIDE — Estado del sistema ──────────────────────────────
-           bento-wide: ancho completo de media pantalla, 1 fila.
-           Muestra el estado de servicios con indicator-live.
-      ──────────────────────────────────────────────────────────── -->
-      <div
-        class="bento-wide card flex items-center justify-between gap-4"
-        appCardHover
-      >
-        <div class="flex items-center gap-3">
-          <div class="indicator-live text-sm font-medium text-text-secondary">
-            Todos los sistemas operativos
-          </div>
-        </div>
-
-        <div class="flex items-center gap-6 flex-wrap">
-          @for (service of systemStatus(); track service.name) {
-            <div class="flex items-center gap-1.5">
-              <div
-                class="w-2 h-2 rounded-full flex-shrink-0"
-                [style.background]="
-                  service.ok ? 'var(--state-success)' : 'var(--state-error)'
-                "
-              ></div>
-              <span class="text-xs text-text-muted">{{ service.name }}</span>
-            </div>
+        <!-- tabindex: la lista no tiene nada enfocable, y sin él no se podría scrollear con el teclado. -->
+        <div
+          role="tabpanel"
+          tabindex="0"
+          class="flex min-h-0 flex-1 flex-col overflow-y-auto"
+          [id]="'activity-panel-' + filter()"
+          [attr.aria-labelledby]="'activity-tab-' + filter()"
+          [attr.aria-busy]="facade.isLoading() ? 'true' : null"
+        >
+          @if (facade.error(); as message) {
+            <app-error-state class="m-4" [message]="message" (retry)="facade.retryLoad()" />
+          } @else if (!facade.hasData()) {
+            @for (i of skeletonRows; track i) {
+              <div class="flex items-center gap-3 border-b border-border-subtle px-4 py-3">
+                <app-skeleton-block width="36px" height="36px" />
+                <div class="flex flex-1 flex-col gap-1.5">
+                  <app-skeleton-block variant="text" width="35%" />
+                  <app-skeleton-block variant="text" width="55%" />
+                </div>
+              </div>
+            }
+          } @else {
+            <ul>
+              @for (item of visible(); track item.id) {
+                <li class="flex items-center gap-3 border-b border-border-subtle px-4 py-3">
+                  <span
+                    class="flex size-9 shrink-0 items-center justify-center rounded-lg"
+                    [class]="tones[item.tone]"
+                  >
+                    <app-icon [name]="item.icon" [size]="16" />
+                  </span>
+                  <div
+                    class="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 @2xl:flex-row @2xl:items-center @2xl:justify-between"
+                  >
+                    <div class="min-w-0">
+                      <p class="item-title">{{ item.title }}</p>
+                      <p class="text-sm wrap-anywhere text-text-muted">{{ item.description }}</p>
+                    </div>
+                    <time class="shrink-0 text-xs text-text-muted" [attr.datetime]="item.at">
+                      {{ item.at | relativeTime }}
+                    </time>
+                  </div>
+                </li>
+              }
+            </ul>
+            @if (visible().length === 0) {
+              <app-empty-state
+                class="flex-1"
+                icon="activity"
+                message="Todavía no hay actividad"
+                subtitle="Aquí vas a ver lo último que pase en tu cuenta."
+              />
+            }
           }
-        </div>
-
-        <div class="flex-shrink-0 text-xs text-text-muted">
-          Actualizado hace 2 min
         </div>
       </div>
     </section>
   `,
 })
-export class DashboardComponent implements AfterViewInit {
-  // ── Servicios ─────────────────────────────────────────────────────────────
+export class DashboardComponent implements OnInit {
+  protected readonly facade = inject(DashboardFacade);
   private readonly auth = inject(AuthFacade);
-  private readonly gsap = inject(GsapAnimationsService);
 
-  // ── ViewChildren para GSAP ────────────────────────────────────────────────
-  private readonly gridEl =
-    viewChild.required<ElementRef<HTMLElement>>("gridEl");
-  private readonly heroEl =
-    viewChild.required<ElementRef<HTMLElement>>("heroEl");
-  private readonly activityList =
-    viewChild<ElementRef<HTMLElement>>("activityList");
+  // Quítala cuando `DashboardFacade` traiga tus datos.
+  protected readonly chips: SectionHeroChip[] = [{ label: 'Datos de ejemplo', icon: 'info' }];
 
-  // ── Estado ────────────────────────────────────────────────────────────────
-
-  /** true mientras los datos se cargan. Reemplazar con toSignal(facade.loading$). */
-  readonly loading = signal(false);
-
-  readonly today = new Date();
-
-  readonly userName = computed(
-    () => this.auth.currentUser()?.name?.split(" ")[0] ?? "Equipo",
+  protected readonly today = formatAppDate(new Date(), { dateStyle: 'full' });
+  protected readonly userName = computed(
+    () => this.auth.currentUser()?.name?.split(' ')[0] ?? 'Equipo',
   );
 
-  // ── Datos de ejemplo — reemplazar con señales del DashboardFacade ─────────
+  protected readonly filter = signal<Filter>('all');
 
-  /**
-   * KPIs del dashboard.
-   * TODO: Reemplazar con: readonly kpis = toSignal(this.dashboardFacade.kpis$, { initialValue: [] });
-   */
-  readonly kpis = signal([
-    {
-      id: "users",
-      label: "Usuarios totales",
-      value: 24819,
-      trend: 12.4,
-      trendLabel: "vs. mes anterior",
-      accent: true,
-    },
-    {
-      id: "revenue",
-      label: "Ingresos del mes",
-      value: 84320,
-      prefix: "$",
-      trend: 8.1,
-      trendLabel: "vs. mes anterior",
-    },
-    {
-      id: "conversion",
-      label: "Tasa de conversión",
-      value: 4.7,
-      suffix: "%",
-      trend: -0.3,
-      trendLabel: "vs. mes anterior",
-    },
-    {
-      id: "sessions",
-      label: "Sesiones activas",
-      value: 1204,
-      trend: 22.5,
-    },
-  ]);
+  protected readonly tabs = computed<TabOption[]>(() =>
+    FILTERS.map((option) => ({ ...option, count: this.activityOf(option.id).length })),
+  );
+  protected readonly visible = computed(() => this.activityOf(this.filter()));
 
-  readonly activities = signal([
-    {
-      id: "a1",
-      icon: "user",
-      title: "Nuevo usuario registrado",
-      description: "carlos.mendez@empresa.com se unió al plan Pro",
-      time: "hace 5 min",
-      iconBg: "var(--color-primary-muted)",
-      iconColor: "var(--color-primary)",
-    },
-    {
-      id: "a2",
-      icon: "check-circle",
-      title: "Pago procesado correctamente",
-      description: "Factura #1042 por $840 — Plan Enterprise",
-      time: "hace 18 min",
-      iconBg: "var(--state-success-bg)",
-      iconColor: "var(--state-success)",
-    },
-    {
-      id: "a3",
-      icon: "alert-circle",
-      title: "Alerta de uso elevado",
-      description: 'El equipo "Desarrollo" superó el 85% de su cuota',
-      time: "hace 1 h",
-      iconBg: "var(--state-warning-bg)",
-      iconColor: "var(--state-warning)",
-    },
-    {
-      id: "a4",
-      icon: "download",
-      title: "Exportación completada",
-      description: "Reporte mensual de usuarios descargado",
-      time: "hace 2 h",
-      iconBg: "var(--bg-subtle)",
-      iconColor: "var(--text-secondary)",
-    },
-    {
-      id: "a5",
-      icon: "settings",
-      title: "Configuración actualizada",
-      description: "Política de retención de datos ajustada a 90 días",
-      time: "hace 3 h",
-      iconBg: "var(--bg-subtle)",
-      iconColor: "var(--text-secondary)",
-    },
-  ]);
+  protected readonly tones = TONES;
+  protected readonly skeletonRows = [1, 2, 3, 4, 5];
 
-  readonly quickActions = signal([
-    {
-      id: "qa1",
-      icon: "users",
-      label: "Invitar usuario",
-      llmAction: "invite-user",
-      iconBg: "var(--color-primary-muted)",
-      iconColor: "var(--color-primary)",
-    },
-    {
-      id: "qa2",
-      icon: "download",
-      label: "Exportar datos",
-      llmAction: "export-data",
-      iconBg: "var(--bg-subtle)",
-      iconColor: "var(--text-secondary)",
-    },
-    {
-      id: "qa3",
-      icon: "bar-chart-2",
-      label: "Ver analíticas",
-      llmAction: "view-analytics",
-      iconBg: "var(--bg-subtle)",
-      iconColor: "var(--text-secondary)",
-    },
-    {
-      id: "qa4",
-      icon: "settings",
-      label: "Configuración",
-      llmAction: "open-settings",
-      iconBg: "var(--bg-subtle)",
-      iconColor: "var(--text-secondary)",
-    },
-  ]);
+  ngOnInit(): void {
+    this.facade.initialize();
+  }
 
-  readonly systemStatus = signal([
-    { name: "API", ok: true },
-    { name: "Base de datos", ok: true },
-    { name: "Auth", ok: true },
-    { name: "Storage", ok: true },
-    { name: "Realtime", ok: true },
-  ]);
-
-  // ── Animaciones de entrada (GSAP) ─────────────────────────────────────────
-
-  ngAfterViewInit(): void {
-    // 1. Hero — blur + scale (siempre primero, contexto visual inmediato)
-    this.gsap.animateHero(this.heroEl().nativeElement);
-
-    // 2. El stagger del bento lo maneja [appBentoReveal]: acopla el pre-hide
-    //    pre-paint con el reveal, así no hay parpadeo, y registra su cleanup.
-
-    // 3. Lista de actividad — slide desde la izquierda con stagger
-    const list = this.activityList()?.nativeElement;
-    if (list) {
-      this.gsap.staggerListItems(list.querySelectorAll("li"));
-    }
+  private activityOf(filter: Filter) {
+    const activity = this.facade.data()?.activity ?? [];
+    return filter === 'all' ? activity : activity.filter((item) => item.kind === filter);
   }
 }

@@ -70,4 +70,18 @@ describe("SupabaseService", () => {
     expect(result).toBeInstanceOf(Promise);
     result.catch(() => {});
   });
+
+  it("checkPassword() asks the server without replacing the open session", async () => {
+    const openSession = vi.spyOn(service.db.auth, "signInWithPassword");
+    const request = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(Response.json({ error_code: "invalid_credentials" }, { status: 400 }));
+
+    const { error } = await service.checkPassword("ana@ejemplo.com", "mala");
+
+    expect(error?.code).toBe("invalid_credentials");
+    expect(String(request.mock.calls[0][0])).toContain("grant_type=password");
+    expect(openSession).not.toHaveBeenCalled();
+    request.mockRestore();
+  });
 });

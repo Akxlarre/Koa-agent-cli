@@ -34,6 +34,7 @@
 | Directiva | Selector | Propósito | Inputs | Estado |
 |-----------|----------|-----------|--------|--------|
 | `BentoRevealDirective` | `[appBentoReveal]` | Entrada animada de un `.bento-grid`, sin el parpadeo de mostrarlo antes de animar | `skipOpacity: boolean` | ✅ Estable |
+| `PageScrollDirective` | `[appPageScroll]` | El scroll de la página, que en el marco es el de la hoja del contenido: una pantalla nueva empieza arriba y «Atrás» vuelve a donde estaba. Ya está puesta en `AppShellComponent` | — | ✅ Estable |
 | `ScrollContainerDirective` | `[appScrollContainer]` | Caja con scroll propio, para una lista larga dentro de una tarjeta o un drawer | `maxHeight: string` (`65vh`), `scrollX: boolean` | ✅ Estable |
 | `ModalOverlayDirective` | `[appModalOverlay]` | Muestra el modal por encima de todo, también de la barra superior, y lo devuelve a su lugar al cerrar o al salir de la página | `appModalOverlay: boolean` | ✅ Estable |
 | `ModalFocusDirective` | `[appModalFocus]` | Foco del teclado en un modal: lo lleva adentro al abrir (`data-modal-autofocus` o el primero), Tab no sale, lo devuelve al cerrar. Va en el `role="dialog"` dentro del `@if` | — | ✅ Estable |

@@ -398,10 +398,15 @@ project (it checks for `blueprint.json` first):
 npx create-koa-agent generate feature products
 ```
 
-Pick the page type — **list** (bento grid + card/skeleton), **detail** (2/3 + 1/3), or **form**
-(narrow page) — and it writes every layer following the architecture: routable page,
-repository, facade with optimistic updates, and colocated Vitest specs. It never overwrites a
-file that already exists.
+Pick the page type and it writes every layer following the architecture — page, repository,
+facade with optimistic updates, and colocated Vitest specs:
+
+- **list**: a page with search, loading, empty and error states, plus the form to add and edit
+- **detail**: one record on its own route, plus its edit form
+- **form**: just the form, to open from another page
+
+Forms open in the side panel, which asks before dropping unsaved changes. The generator never
+overwrites a file that already exists, and it ends by printing the steps that are left to you.
 
 That's the skeleton of the layers, not a delivery slice. Features are built on it one user
 story at a time, each one usable and reviewed before the next — see the `sdd` skill.

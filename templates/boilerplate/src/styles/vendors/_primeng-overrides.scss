@@ -93,7 +93,10 @@
   --p-focus-ring-width: 2px;
   --p-focus-ring-color: var(--brand-strong);
 
-  /* ── Paneles, menús y diálogos ── */
+  /* ── Paneles, menús y diálogos ──
+     Todo lo que se abre desde un control queda a la misma distancia de él. */
+  --p-anchor-gutter: var(--space-1);
+  --p-popover-gutter: var(--space-1);
   --p-overlay-select-background: var(--bg-surface);
   --p-overlay-select-border-color: var(--border-default);
   --p-overlay-select-shadow: var(--shadow-lg);
@@ -117,6 +120,8 @@
 
   /* ── Botón ── */
   --p-button-border-radius: var(--btn-primary-radius);
+  --p-button-padding-x: var(--btn-primary-padding-x);
+  --p-button-padding-y: var(--btn-primary-padding-y);
   --p-button-label-font-weight: var(--font-semibold);
   --p-button-secondary-background: var(--btn-neutral-bg);
   --p-button-secondary-border-color: var(--btn-neutral-bg);
@@ -140,7 +145,7 @@
   --p-tag-font-weight: var(--font-medium);
   --p-tag-primary-background: var(--color-primary-muted);
   --p-tag-primary-color: var(--brand-strong);
-  --p-tag-secondary-background: var(--bg-subtle);
+  --p-tag-secondary-background: var(--bg-elevated);
   --p-tag-secondary-color: var(--text-secondary);
   --p-tag-success-background: var(--state-success-bg);
   --p-tag-success-color: var(--state-success);
@@ -167,6 +172,12 @@
 
   /* ── Aviso flotante ──
      Va sobre el contenido: el fondo es opaco, no el --state-*-bg translúcido del tema oscuro. */
+  --p-toast-content-padding: var(--space-3) var(--space-4);
+  --p-toast-content-gap: var(--space-3);
+  --p-toast-text-gap: 0.125rem;
+  --p-toast-icon-size: 1rem;
+  --p-toast-summary-font-size: var(--text-sm);
+  --p-toast-detail-font-weight: var(--font-normal);
   --p-toast-success-background: color-mix(in srgb, var(--state-success) 8%, var(--bg-surface));
   --p-toast-success-border-color: var(--state-success-border);
   --p-toast-success-color: var(--state-success);
@@ -184,15 +195,20 @@
   --p-toast-error-color: var(--state-error);
   --p-toast-error-detail-color: var(--text-secondary);
 
-  /* ── Tabla ── */
-  --p-datatable-header-cell-background: var(--bg-base);
+  /* ── Tabla ──
+     Las filas miden lo mismo que las de una lista de la app (px-4 py-3). */
+  --p-datatable-border-color: var(--border-subtle);
+  --p-datatable-header-cell-background: var(--bg-surface);
+  --p-datatable-header-cell-color: var(--text-muted);
+  --p-datatable-header-cell-selected-background: var(--bg-surface);
+  --p-datatable-header-cell-selected-color: var(--brand-strong);
   --p-datatable-row-color: var(--text-secondary);
   --p-datatable-row-hover-background: var(--bg-elevated);
   --p-datatable-row-striped-background: var(--bg-elevated);
-  --p-datatable-header-cell-padding: var(--space-4);
-  --p-datatable-body-cell-padding: var(--space-4);
-  --p-datatable-header-cell-sm-padding: var(--space-3) var(--space-4);
-  --p-datatable-body-cell-sm-padding: var(--space-3) var(--space-4);
+  --p-datatable-header-cell-padding: var(--space-3) var(--space-4);
+  --p-datatable-body-cell-padding: var(--space-3) var(--space-4);
+  --p-datatable-header-cell-sm-padding: var(--space-2) var(--space-4);
+  --p-datatable-body-cell-sm-padding: var(--space-2) var(--space-4);
 
   /* ── Tarjeta, avatar y migas ── */
   --p-card-background: var(--card-bg);
@@ -202,6 +218,25 @@
   --p-avatar-color: var(--brand-strong);
   --p-breadcrumb-background: transparent;
   --p-breadcrumb-padding: 0;
+
+  /* ── Opciones en una fila ── (como <app-tabs variant="segmented">) */
+  --p-selectbutton-border-radius: var(--radius-lg);
+  --p-togglebutton-border-radius: var(--radius-lg);
+  --p-togglebutton-background: var(--bg-subtle);
+  --p-togglebutton-hover-background: var(--bg-subtle);
+  --p-togglebutton-checked-background: var(--bg-subtle);
+  --p-togglebutton-border-color: var(--bg-subtle);
+  --p-togglebutton-checked-border-color: var(--bg-subtle);
+  --p-togglebutton-color: var(--text-muted);
+  --p-togglebutton-hover-color: var(--text-primary);
+  --p-togglebutton-checked-color: var(--text-primary);
+  --p-togglebutton-icon-color: var(--text-muted);
+  --p-togglebutton-icon-hover-color: var(--text-primary);
+  --p-togglebutton-icon-checked-color: var(--text-primary);
+  --p-togglebutton-content-padding: 0.3125rem var(--space-4);
+  --p-togglebutton-content-border-radius: var(--radius-md);
+  --p-togglebutton-content-checked-background: var(--bg-surface);
+  --p-togglebutton-content-checked-shadow: var(--shadow-sm);
 
   /* ── Interruptor ──
      El riel apagado de Aura da 1.5:1 contra el fondo: parece deshabilitado (WCAG 1.4.11 pide 3:1). */
@@ -225,14 +260,111 @@
   line-height: var(--leading-tight);
 }
 
+/* La misma letra que .field-input. Los tamaños `small` y `large` de PrimeNG quedan como son. */
+.p-inputtext:not(.p-inputtext-sm, .p-inputtext-lg),
+.p-textarea:not(.p-textarea-sm, .p-textarea-lg),
+.p-select:not(.p-select-sm, .p-select-lg) .p-select-label,
+.p-multiselect:not(.p-multiselect-sm, .p-multiselect-lg) .p-multiselect-label,
+.p-select-overlay,
+.p-multiselect-overlay,
+.p-autocomplete-overlay {
+  font-size: var(--input-font-size);
+}
+
+.p-datatable,
+.p-stepper,
+.p-togglebutton:not(.p-togglebutton-sm, .p-togglebutton-lg) {
+  font-size: var(--text-sm);
+}
+
+/* Los títulos de columna, como .micro-label. */
+.p-datatable-thead > tr > th {
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* La flecha del orden, en la misma línea que el título. */
+.p-datatable-sortable-column {
+  white-space: nowrap;
+}
+
+.p-datatable-sortable-column p-sorticon {
+  vertical-align: middle;
+}
+
+/* En el celular, menos aire entre columnas; el de los bordes no cambia. */
+@media (max-width: 639px) {
+  .p-datatable-thead > tr > th:not(:first-child),
+  .p-datatable-tbody > tr > td:not(:first-child) {
+    padding-inline-start: var(--space-2);
+  }
+
+  .p-datatable-thead > tr > th:not(:last-child),
+  .p-datatable-tbody > tr > td:not(:last-child) {
+    padding-inline-end: var(--space-2);
+  }
+}
+
+/* Si los pasos no entran, queda a la vista el nombre del actual. Los demás siguen estando para un
+   lector de pantalla. */
+.p-stepper {
+  display: block;
+  container-type: inline-size;
+}
+
+@container (max-width: 28rem) {
+  .p-steplist .p-step:not(.p-step-active) .p-step-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
 .p-card {
   border: 1px solid var(--card-border);
+}
+
+/* El menú hereda el tamaño del texto de la página: va del mismo tamaño que el botón que lo abre. */
+.p-menu {
+  font-size: var(--text-sm);
+}
+
+/* Sin la flecha: PrimeNG la ubica mientras el panel todavía crece, y queda apuntando al botón de al
+   lado. */
+.p-popover::before,
+.p-popover::after {
+  display: none;
+}
+
+/* En el celular, un panel flotante va de lado a lado con el margen de la página. PrimeNG lo alinea con
+   su botón y escribe la posición en línea: quedaba pegado a un borde y con un hueco en el otro. */
+@media (max-width: 639px) {
+  .p-popover {
+    inset-inline: var(--space-4) !important;
+  }
 }
 
 /* ── Aviso flotante: barra con el tiempo que le queda ── */
 .p-toast-message {
   position: relative;
   overflow: hidden;
+}
+
+/* El ícono y la X, a la altura de la primera línea. */
+.p-toast-message-icon {
+  margin-top: 0.15rem;
+}
+
+.p-toast-close-button {
+  right: 0;
+  margin: -0.2rem -0.4rem -0.2rem 0;
+}
+
+/* Un aviso sin detalle igual trae el elemento, y su separación. */
+.p-toast-detail:empty {
+  display: none;
 }
 
 /* Al pasar el mouse, PrimeNG detiene la cuenta y después la empieza de nuevo: la barra también. */

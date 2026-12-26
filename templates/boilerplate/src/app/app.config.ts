@@ -3,6 +3,7 @@ import {
   ErrorHandler,
   LOCALE_ID,
   importProvidersFrom,
+  inject,
   provideAppInitializer,
 } from "@angular/core";
 import { registerLocaleData } from "@angular/common";
@@ -97,7 +98,7 @@ import { routes } from "./app.routes";
 import { provideCoreAuth } from "@core/auth/provide-core-auth";
 import { PRIMENG_CONFIG } from "@core/config/primeng.config";
 import { GlobalErrorHandler } from "@core/errors/global-error-handler";
-import { paintColorMode, readColorMode } from "@core/utils/color-mode.utils";
+import { ThemeService } from "@core/services/theme.service";
 
 /**
  * Configuración principal de la aplicación.
@@ -110,10 +111,9 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding(), withViewTransitions()),
     provideAnimationsAsync(),
     providePrimeNG(PRIMENG_CONFIG),
-    // El login también respeta el modo oscuro. ThemeService llega recién con la barra lateral, y
-    // crearlo acá sumaría GSAP (142 kB) a la primera carga.
+    // Desde el arranque: el login también respeta el modo oscuro.
     provideAppInitializer(() => {
-      paintColorMode(readColorMode());
+      inject(ThemeService);
     }),
     provideCoreAuth(),
     { provide: LOCALE_ID, useValue: "es" },

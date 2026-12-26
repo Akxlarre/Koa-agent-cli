@@ -13,7 +13,6 @@ import { GuardsCheckEnd, Router } from '@angular/router';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { PressFeedbackDirective } from '@core/directives/press-feedback.directive';
-import { CardHoverDirective } from '@core/directives/card-hover.directive';
 import { GsapAnimationsService } from '@core/services/gsap-animations.service';
 import { LayoutDrawerService } from '@core/services/layout-drawer.service';
 
@@ -23,8 +22,7 @@ const withoutQuery = (url: string) => url.split(/[?#]/)[0];
  * LayoutDrawerComponent — panel lateral dinámico del shell.
  *
  * - **Desktop (≥768px):** hermano flex de `<main>` que EMPUJA el contenido en vez
- *   de taparlo. Por eso el bento se compacta (`.force-compact`) mientras está
- *   abierto: el contenido sigue siendo usable con menos ancho.
+ *   de taparlo. La página se reacomoda sola: sus cortes miden `<main>`, no la ventana.
  * - **Mobile (<768px):** fixed a pantalla completa con backdrop, animado en X.
  *
  * El modo depende del ancho de la ventana, y se vuelve a elegir si cambia con el panel
@@ -38,7 +36,7 @@ const withoutQuery = (url: string) => url.split(/[?#]/)[0];
 @Component({
   selector: 'app-layout-drawer',
   standalone: true,
-  imports: [NgComponentOutlet, IconComponent, BadgeComponent, PressFeedbackDirective, CardHoverDirective],
+  imports: [NgComponentOutlet, IconComponent, BadgeComponent, PressFeedbackDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     // Desktop: hermano flex de ancho 0 que GSAP expande (layout-shift).
@@ -63,7 +61,7 @@ const withoutQuery = (url: string) => url.split(/[?#]/)[0];
     <div
       #panel
       data-drawer-panel
-      class="relative z-10 flex h-full w-full flex-col overflow-hidden rounded-tl-2xl border-border-subtle bg-canvas outline-none lg:rounded-tr-2xl lg:border-x lg:border-t"
+      class="relative z-10 flex h-full w-full flex-col overflow-hidden border-border-subtle bg-canvas outline-none md:rounded-t-2xl md:border-x md:border-t"
       style="min-height: 0; will-change: transform;"
       role="dialog"
       tabindex="-1"
@@ -71,8 +69,7 @@ const withoutQuery = (url: string) => url.split(/[?#]/)[0];
     >
       <!-- Header -->
       <header
-        class="z-20 mx-4 mt-4 mb-2 flex shrink-0 flex-row! items-center justify-between gap-4 px-4! py-3! bento-card"
-        appCardHover
+        class="card z-20 mx-4 mt-4 mb-2 flex shrink-0 items-center justify-between gap-4 px-4 py-3"
       >
         <div class="flex min-w-0 flex-1 items-center">
           @if (canGoBack()) {
@@ -87,19 +84,18 @@ const withoutQuery = (url: string) => url.split(/[?#]/)[0];
               <app-icon name="arrow-left" [size]="16" [ariaHidden]="true" />
               <span class="hidden md:inline">Volver</span>
             </button>
-            <div class="mr-3 h-5 w-px shrink-0" style="background-color: var(--border-subtle);"></div>
+            <span class="mr-3 h-5 w-px shrink-0 bg-border-default" aria-hidden="true"></span>
           }
 
           @if (icon(); as nombreIcono) {
             <div
-              class="mr-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-              style="background: var(--color-primary-tint); color: var(--color-primary);"
+              class="mr-3 flex size-8 shrink-0 items-center justify-center rounded-lg border border-brand/20 bg-brand-muted text-brand"
             >
-              <app-icon [name]="nombreIcono" [size]="18" [ariaHidden]="true" />
+              <app-icon [name]="nombreIcono" [size]="16" [ariaHidden]="true" />
             </div>
           }
 
-          <h2 class="m-0 truncate text-base font-semibold text-text-primary">{{ title() }}</h2>
+          <h2 class="truncate text-base font-semibold text-text-primary">{{ title() }}</h2>
 
           @if (badge(); as textoBadge) {
             <app-badge variant="brand" class="ml-3 shrink-0">{{ textoBadge }}</app-badge>
@@ -123,14 +119,14 @@ const withoutQuery = (url: string) => url.split(/[?#]/)[0];
                 </button>
               }
             </div>
-            <div class="mr-3 h-5 w-px shrink-0" style="background-color: var(--border-subtle);"></div>
+            <span class="mr-3 h-5 w-px shrink-0 bg-border-default" aria-hidden="true"></span>
           }
 
           <button
             type="button"
             appPressFeedback
             (click)="close()"
-            class="tap-area flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-none bg-transparent text-text-muted transition-colors hover:bg-subtle hover:text-text-primary"
+            class="btn-icon -mr-2"
             aria-label="Cerrar panel"
           >
             <app-icon name="x" [size]="20" [ariaHidden]="true" />

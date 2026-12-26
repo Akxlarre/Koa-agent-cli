@@ -17,9 +17,15 @@ $bp-lg: 1024px !default;
 
 @layer page-shell {
 
-    /* ── 1. BASE — Todos los shells comparten esto ─────────── */
-    [class^="page-"],
-    [class*=" page-"] {
+    /* ── 1. BASE — Todos los shells comparten esto ───────────
+     El margen es para una página fuera del marco (login, 404). Adentro ya lo
+     pone el marco (AppShellComponent), y sumarlo correría la página.
+     ───────────────────────────────────────────────────────── */
+    .page-centered,
+    .page-narrow,
+    .page-content,
+    .page-wide,
+    .page-split {
         width: 100%;
         min-height: 0;
         padding: var(--space-4);
@@ -31,25 +37,30 @@ $bp-lg: 1024px !default;
         @media (min-width: $bp-lg) {
             padding: var(--space-8);
         }
+
+        @container layoutmain (min-width: 0) {
+            padding: 0;
+        }
     }
 
     /* ── 2. PAGE-CENTERED ──────────────────────────────────────
      Contenido centrado con max-width acotado.
-     Uso: Login, registro, error 404, landing simple.
+     Uso: 404, un aviso solo.
      ───────────────────────────────────────────────────────── */
     .page-centered {
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        min-height: calc(100vh - var(--topbar-height, 64px));
+        /* El alto libre de la hoja; fuera del marco, el de la ventana. */
+        min-height: 100cqh;
         max-width: 480px;
         margin-inline: auto;
     }
 
     /* ── 3. PAGE-NARROW ────────────────────────────────────────
-     Columna estrecha para formularios y configuración.
-     Uso: Perfil, settings, edición de item.
+     Columna estrecha: una cosa a la vez.
+     Uso: los pasos del primer uso.
      ───────────────────────────────────────────────────────── */
     .page-narrow {
         max-width: 640px;
@@ -58,7 +69,7 @@ $bp-lg: 1024px !default;
 
     /* ── 4. PAGE-CONTENT ───────────────────────────────────────
      Columna de contenido estándar con max-width cómodo.
-     Uso: Detalle de artículo, documentación, vistas de lectura.
+     Uso: un texto largo (términos, ayuda).
      ───────────────────────────────────────────────────────── */
     .page-content {
         max-width: 860px;
@@ -67,7 +78,7 @@ $bp-lg: 1024px !default;
 
     /* ── 5. PAGE-WIDE ──────────────────────────────────────────
      Full-width con padding lateral. Sin max-width.
-     Uso: Dashboard con bento grid, tablas, listados amplios.
+     Uso: una hoja para imprimir.
      ───────────────────────────────────────────────────────── */
     .page-wide {
         max-width: 100%;
@@ -75,8 +86,8 @@ $bp-lg: 1024px !default;
 
     /* ── 6. PAGE-SPLIT ─────────────────────────────────────────
      Dos paneles: sidebar de contexto + contenido principal.
-     Uso: Master-detail, inbox, chat.
-     
+     Uso: una lista al lado de lo que se elige.
+
      Mobile: stack vertical (sidebar arriba, contenido abajo)
      Desktop: side-by-side con ratio configurable
      ───────────────────────────────────────────────────────── */
@@ -109,7 +120,7 @@ $bp-lg: 1024px !default;
 
     /* ── 7. PAGE-HEADER ────────────────────────────────────────
      Header de página con título + acciones alineadas.
-     Uso: Encabezado de cualquier vista (dashboard, lista, settings).
+     Uso: una página fuera del marco. Adentro es `<app-section-hero>`.
      ───────────────────────────────────────────────────────── */
     .page-header {
         display: flex;
@@ -166,7 +177,7 @@ $bp-lg: 1024px !default;
     }
 
     /* ── 9. EMPTY STATE ────────────────────────────────────────
-     Estado vacío genérico para cualquier vista sin datos.
+     Solo fuera del marco: adentro es `<app-empty-state>`.
      ───────────────────────────────────────────────────────── */
     .page-empty {
         display: flex;
@@ -195,34 +206,5 @@ $bp-lg: 1024px !default;
         font-size: var(--text-sm);
         max-width: 360px;
         margin: 0;
-    }
-
-    /* ── 10. FULLSCREEN BUFFER ──────────────────────────────────
-       En modo pantalla completa (F11 / PWA) desaparece el chrome del
-       navegador y el shell queda pegado al borde superior de la pantalla.
-       Se recupera ese "aire" desde adentro del sidebar y el topbar, para
-       no romper la continuidad de sus fondos con un margen externo.
-       ───────────────────────────────────────────────────────── */
-    @media (display-mode: fullscreen) {
-
-        /* Sidebar: incrementa su padding superior interno */
-        app-sidebar nav {
-            padding-top: calc(var(--space-4) + var(--space-3)) !important;
-
-            @media (min-width: $bp-lg) {
-                padding-top: calc(var(--space-4) + var(--space-4)) !important;
-            }
-        }
-
-        /* Topbar: incrementa su altura total y añade padding superior */
-        app-topbar header {
-            height: calc(56px + var(--space-3)) !important;
-            padding-top: var(--space-3) !important;
-
-            @media (min-width: $bp-lg) {
-                height: calc(56px + var(--space-4)) !important;
-                padding-top: var(--space-4) !important;
-            }
-        }
     }
 }

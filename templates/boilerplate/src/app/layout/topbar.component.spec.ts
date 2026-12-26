@@ -1,33 +1,104 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Bell, ChevronRight, Home, LogOut, LucideAngularModule, Menu } from 'lucide-angular';
-import { MessageService } from 'primeng/api';
+import {
+  AlertTriangle,
+  Bell,
+  CheckCircle,
+  ChevronRight,
+  Home,
+  Info,
+  LogOut,
+  LucideAngularModule,
+  Menu,
+  Moon,
+  Settings,
+  Sun,
+  User,
+} from 'lucide-angular';
 import { vi } from 'vitest';
 import { AuthFacade } from '@core/services/auth.facade';
+import { LayoutDrawerService } from '@core/services/layout-drawer.service';
+import { ThemeService } from '@core/services/theme.service';
+import { AccountDrawerComponent } from './account-drawer.component';
 import { TopbarComponent } from './topbar.component';
 
 describe('TopbarComponent', () => {
-  it('desde el menú de usuario se puede cerrar la sesión', async () => {
-    const auth = { currentUser: signal({ name: 'Ana Rojas', initials: 'AR' }), logout: vi.fn() };
+  let fixture: ComponentFixture<TopbarComponent>;
+  let host: HTMLElement;
+  let drawer: LayoutDrawerService;
+  const logout = vi.fn();
+
+  beforeEach(async () => {
+    logout.mockClear();
+    const icons = {
+      AlertTriangle,
+      Bell,
+      CheckCircle,
+      ChevronRight,
+      Home,
+      Info,
+      LogOut,
+      Menu,
+      Moon,
+      Settings,
+      Sun,
+      User,
+    };
+    const currentUser = signal({ name: 'Ana Rojas', email: 'ana@ejemplo.com', initials: 'AR' });
     TestBed.configureTestingModule({
-      imports: [
-        TopbarComponent,
-        LucideAngularModule.pick({ Bell, ChevronRight, Home, LogOut, Menu }),
+      imports: [TopbarComponent, LucideAngularModule.pick(icons)],
+      providers: [
+        provideRouter([]),
+        { provide: AuthFacade, useValue: { currentUser, logout } },
       ],
-      providers: [provideRouter([]), MessageService, { provide: AuthFacade, useValue: auth }],
     });
-    const fixture = TestBed.createComponent(TopbarComponent);
-    fixture.detectChanges();
-
-    const avatar = '[data-llm-action="open-user-profile-menu"] button';
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(avatar)!.click();
+    drawer = TestBed.inject(LayoutDrawerService);
+    fixture = TestBed.createComponent(TopbarComponent);
+    host = fixture.nativeElement;
     await fixture.whenStable();
+  });
 
+  const button = (action: string) =>
+    host.querySelector<HTMLButtonElement>(`button[data-llm-action="${action}"]`)!;
+
+  async function chooseFromUserMenu(action: string): Promise<void> {
+    button('open-user-profile-menu').click();
+    await fixture.whenStable();
     // PrimeNG lo dibuja en <body>, fuera del componente.
-    const option = document.querySelector<HTMLElement>('.p-menu .p-menu-item-link')!;
-    expect(option.textContent).toContain('Cerrar sesión');
-    option.click();
-    expect(auth.logout).toHaveBeenCalled();
+    document.querySelector<HTMLElement>(`.p-menu [data-llm-action="${action}"]`)!.click();
+    await fixture.whenStable();
+  }
+
+  it('desde el menú de usuario se puede cerrar la sesión', async () => {
+    await chooseFromUserMenu('sign-out');
+    expect(logout).toHaveBeenCalledOnce();
+  });
+
+  it('«Mi perfil» y «Ajustes» abren la misma cuenta, cada uno en su pestaña', async () => {
+    await chooseFromUserMenu('open-profile');
+    expect(drawer.component()).toBe(AccountDrawerComponent);
+    expect(drawer.inputs()).toEqual({ tab: 'profile' });
+
+    await chooseFromUserMenu('open-settings');
+    expect(drawer.inputs()).toEqual({ tab: 'settings' });
+    expect(drawer.canGoBack()).toBe(false);
+  });
+
+  it('la campana dice cuántas hay sin leer', () => {
+    expect(button('open-notifications-panel').getAttribute('aria-label')).toBe(
+      'Notificaciones: 2 sin leer',
+    );
+  });
+
+  it('el botón del tema dice lo que va a pasar al tocarlo, y es lo que pasa', async () => {
+    TestBed.inject(ThemeService).setColorMode('light');
+    await fixture.whenStable();
+    expect(button('toggle-theme').getAttribute('aria-label')).toBe('Usar el modo oscuro');
+
+    button('toggle-theme').click();
+    await fixture.whenStable();
+    expect(TestBed.inject(ThemeService).darkMode()).toBe(true);
+    expect(button('toggle-theme').getAttribute('aria-label')).toBe('Usar el modo claro');
   });
 });

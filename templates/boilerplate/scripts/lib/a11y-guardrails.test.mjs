@@ -71,6 +71,13 @@ check(
   ).length === 0,
 );
 check(
+  'con contenido que llega de un <ng-template> o de <ng-content> → no cuenta (no se puede saber)',
+  findIconOnlyButtonsWithoutLabel(
+    `<button><ng-container [ngTemplateOutlet]="label" /><app-icon name="chevron-down" /></button>
+     <button><app-icon name="plus" /><ng-content /></button>`,
+  ).length === 0,
+);
+check(
   'botón sin <app-icon> → no cuenta (fuera de alcance de esta regla)',
   findIconOnlyButtonsWithoutLabel(`<button (click)="x()"></button>`).length === 0,
 );

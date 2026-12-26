@@ -22,6 +22,8 @@ const BY_CODE: Record<string, string> = {
   email_address_invalid: 'Ese correo no es válido.',
   weak_password: WEAK_PASSWORD,
   same_password: 'La nueva contraseña debe ser diferente a la anterior.',
+  reauthentication_needed:
+    'Por seguridad, cierra sesión, vuelve a entrar y cambia la contraseña enseguida.',
   over_request_rate_limit: TOO_MANY_ATTEMPTS,
   over_email_send_rate_limit: TOO_MANY_ATTEMPTS,
   signup_disabled: 'El registro está cerrado.',

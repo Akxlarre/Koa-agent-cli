@@ -7,8 +7,7 @@
  *
  * Chequea:
  *   1. Naming     — cada dir de spec/fix/hotfix matchea <tipo>-NNN-<autor>-slug,
- *                    con <autor> en specs/AUTHORS.md. (Encontró fix-086-flota-kpi-en-taller-hero
- *                    sin código de autor — corregido a mano, este check evita que se repita.)
+ *                    con <autor> en specs/AUTHORS.md.
  *   2. Colisiones — dos tracks del MISMO autor con el MISMO número (la numeración
  *                    es independiente por autor, así que esto sí sería un choque real).
  *   3. Refs colgantes — `> refs: ASG-X-NNN` en un fix/hotfix que no existe en

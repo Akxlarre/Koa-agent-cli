@@ -87,16 +87,16 @@ export function findDeadTokenClasses(content, theme) {
 }
 
 /**
- * ARCH-18 (fix-033) — Alias "bare" prohibidos en @theme.
+ * ARCH-18 — Alias "bare" prohibidos en @theme.
  *
  * ARCH-11 solo detecta clases que NO generan CSS. Ese guardrail queda ciego en
  * cuanto alguien agrega un alias como `--color-secondary: var(--text-secondary)`
  * al @theme: la clase "muerta" pasa a ser válida y ARCH-11 deja de marcarla —
- * exactamente el mecanismo que resucitó `text-secondary`/`text-muted` en a4675ee
- * (ver AP-015). Esta función audita la DEFINICIÓN del bridge, no el uso.
+ * así volvieron una vez `text-secondary` y `text-muted`. Esta función audita la
+ * DEFINICIÓN del bridge, no el uso.
  *
  * Prohibidos: alias bare que colisionan con la forma corta ya establecida como
- * muerta por el canon `text-text-*` (fix-030). Los sufijos (--color-border-muted,
+ * muerta por el canon `text-text-*`. Los sufijos (--color-border-muted,
  * --color-brand-muted…) NO están prohibidos — son formas canónicas legítimas.
  */
 const FORBIDDEN_THEME_ALIASES = ['--color-secondary', '--color-muted', '--color-disabled', '--color-primary'];

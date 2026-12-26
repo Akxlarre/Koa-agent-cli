@@ -1,4 +1,5 @@
 import { Injectable, inject, Type } from '@angular/core';
+import { ConfirmModalService } from './confirm-modal.service';
 import { LayoutDrawerService, type LayoutDrawerAction, type LayoutDrawerCloseGuard } from './layout-drawer.service';
 
 /**
@@ -11,6 +12,7 @@ import { LayoutDrawerService, type LayoutDrawerAction, type LayoutDrawerCloseGua
 })
 export class LayoutDrawerFacadeService {
     private readonly layoutDrawer = inject(LayoutDrawerService);
+    private readonly confirmModal = inject(ConfirmModalService);
 
     readonly isOpen = this.layoutDrawer.isOpen;
     readonly component = this.layoutDrawer.component;
@@ -46,6 +48,33 @@ export class LayoutDrawerFacadeService {
      */
     setCloseGuard(guard: LayoutDrawerCloseGuard | null): void {
         this.layoutDrawer.setCloseGuard(guard);
+    }
+
+    /**
+     * Para un formulario: si `hasChanges()`, pregunta antes de descartar lo escrito. Se llama en el
+     * constructor del componente que se abre.
+     *
+     * ```ts
+     * constructor() {
+     *   this.drawer.guardUnsavedChanges(() => this.form.dirty);
+     * }
+     * ```
+     */
+    guardUnsavedChanges(
+        hasChanges: () => boolean,
+        message = 'Lo que escribiste todavía no se guardó.'
+    ): void {
+        this.setCloseGuard(
+            () =>
+                !hasChanges() ||
+                this.confirmModal.confirm({
+                    title: '¿Descartar los cambios?',
+                    message,
+                    severity: 'warn',
+                    confirmLabel: 'Descartar',
+                    cancelLabel: 'Seguir editando'
+                })
+        );
     }
 
     /** Cierre del usuario: respeta la pregunta registrada. */

@@ -73,10 +73,11 @@ export function kpiValueColor(kpi: SectionHeroKpi): string {
 
 /**
  * El tinte de fondo del KPI. Un KPI en cero no se tinta aunque tenga color:
- * «0 errores» no es una alerta.
+ * «0 errores» no es una alerta. Sin tinte es `null` y no `transparent`: escrito
+ * en el elemento, le ganaría al fondo del hover.
  */
-export function kpiBgTint(kpi: SectionHeroKpi): string {
-  if (!(+kpi.value > 0)) return 'transparent';
+export function kpiBgTint(kpi: SectionHeroKpi): string | null {
+  if (!(+kpi.value > 0)) return null;
   switch (kpi.color) {
     case 'error':
       return 'var(--state-error-bg)';
@@ -85,7 +86,7 @@ export function kpiBgTint(kpi: SectionHeroKpi): string {
     case 'success':
       return 'var(--state-success-bg)';
     default:
-      return 'transparent';
+      return null;
   }
 }
 

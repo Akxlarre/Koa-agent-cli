@@ -165,6 +165,24 @@ export class AuthFacade {
     return { error: null };
   }
 
+  /**
+   * Cambia la contraseña con la sesión abierta. Pide la actual: si no, alcanzaría con encontrar un
+   * equipo sin bloquear para quedarse con la cuenta.
+   */
+  async changePassword(current: string, next: string): Promise<{ error: Error | null }> {
+    const email = this._currentUser()?.email;
+    if (!email) return { error: new Error(LOAD_ERROR) };
+
+    const { error: checkError } = await this.supabase.checkPassword(email, current);
+    if (checkError?.code === 'invalid_credentials') {
+      return { error: new Error('La contraseña actual no es correcta.') };
+    }
+    if (checkError) return { error: new Error(mapAuthError(checkError)) };
+
+    const { error } = await this.supabase.updatePassword(next, current);
+    return { error: error ? new Error(mapAuthError(error)) : null };
+  }
+
   /** Cierra la sesión en este equipo, haya o no conexión, y abre el login. */
   async logout(): Promise<void> {
     this.leaving = true;

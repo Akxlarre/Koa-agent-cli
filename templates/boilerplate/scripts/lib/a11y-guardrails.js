@@ -4,10 +4,10 @@
  * Por qué existe: en un proyecto real la deuda se estimaba de oído («2 archivos conocidos») y
  * al medirla eran 94 botones de solo ícono sin nombre accesible, en 41 archivos.
  *
- *   ARCH-20  findIconOnlyButtonsWithoutLabel — <button> con <app-icon>, sin texto visible,
+ *   A11Y-03  findIconOnlyButtonsWithoutLabel — <button> con <app-icon>, sin texto visible,
  *            sin aria-label, sin [title] ni pButton label="..." → sin nombre accesible.
  *
- * A diferencia de ARCH-15/16/17 (ratchets con backlog pre-existente), ARCH-20 arranca en
+ * A diferencia de ARCH-15/16/17 (ratchets con backlog pre-existente), A11Y-03 arranca en
  * CERO y es ERROR duro desde el día uno — no hay backlog legítimo que tolerar en a11y.
  *
  * Micro-suite: `node scripts/lib/a11y-guardrails.test.mjs`
@@ -59,6 +59,9 @@ export function findIconOnlyButtonsWithoutLabel(content) {
     // aparece entre los tags del template estático, así que hay que excluirlo
     // explícitamente (fue un falso positivo real del heurístico inicial).
     if (/\blabel="[^"]+"/.test(block)) continue;
+    // El contenido viene de otro lado (un <ng-template> o quien usa el componente): puede traer el
+    // texto, y desde acá no se sabe.
+    if (/\bngTemplateOutlet\b|<ng-content\b/.test(block)) continue;
 
     const stripped = stripControlFlowSyntax(block)
       .replace(/<[^>]*>/g, ' ')

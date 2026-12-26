@@ -108,10 +108,11 @@ describe("EmptyStateComponent", () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
-  it("action button aria-label should equal actionLabel", () => {
+  it("action button should be named by its visible text", () => {
     fixture.componentRef.setInput("actionLabel", "Invitar usuario");
     fixture.detectChanges();
     const btn = fixture.nativeElement.querySelector("button");
-    expect(btn.getAttribute("aria-label")).toBe("Invitar usuario");
+    expect(btn.textContent?.trim()).toBe("Invitar usuario");
+    expect(btn.hasAttribute("aria-label")).toBe(false);
   });
 });

@@ -4,7 +4,7 @@
 
 Mientras el modal está abierto, lo saca de la página y lo pone al final del `<body>`, para que tape también la barra de arriba y el menú.
 
-Hace falta porque `<main>` tiene su propia capa (por la transición entre páginas): un `fixed inset-0 z-50` escrito en una página queda igual debajo de la barra, que está fuera de `<main>`. No hay `z-index` que lo arregle desde adentro.
+Hace falta porque la hoja del contenido tiene su propia capa (por la transición entre páginas): un `fixed inset-0 z-50` escrito en una página queda igual debajo de la barra, que está fuera de la hoja. No hay `z-index` que lo arregle desde adentro.
 
 ## Selector
 

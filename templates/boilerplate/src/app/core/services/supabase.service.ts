@@ -81,8 +81,29 @@ export class SupabaseService {
     return await this.supabase.auth.resetPasswordForEmail(email, { redirectTo });
   }
 
-  /** Cambia la contraseña de la sesión actual. Supabase cierra las otras sesiones de la cuenta. */
-  async updatePassword(password: string) {
-    return await this.supabase.auth.updateUser({ password });
+  /**
+   * Prueba si es la contraseña de la cuenta. En un cliente aparte: iniciar sesión en el de siempre
+   * reemplazaría la sesión abierta, y con ella el segundo factor ya verificado.
+   */
+  async checkPassword(email: string, password: string) {
+    const probe = createClient(environment.supabase.url, environment.supabase.anonKey, {
+      auth: {
+        storageKey: "password-check",
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    });
+    const { error } = await probe.auth.signInWithPassword({ email, password });
+    if (!error) void probe.auth.signOut({ scope: "local" });
+    return { error };
+  }
+
+  /**
+   * Cambia la contraseña de la sesión actual. Supabase cierra las otras sesiones de la cuenta.
+   * `current` hace falta si el proyecto pide la contraseña actual para cambiarla.
+   */
+  async updatePassword(password: string, current?: string) {
+    return await this.supabase.auth.updateUser({ password, current_password: current });
   }
 }

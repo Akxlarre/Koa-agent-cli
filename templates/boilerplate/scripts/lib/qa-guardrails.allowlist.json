@@ -23,9 +23,7 @@
 
   "appLike": {
     "$exceptions": "Solo con el preset b2b-app (blueprint.json → presets). Página de features/ con una .bento-grid sin modificador de pantalla completa (ARCH-47), y por qué: una grilla interna de una página que ya es app-like, o una pantalla que de verdad necesita scroll de página.",
-    "exceptions": {
-      "src/app/features/dashboard/dashboard.component.ts": "Vitrina del design system que trae el boilerplate (hero de dos filas, celdas tall), no una pantalla de trabajo. Reemplázala por tu primera pantalla real y quita esta entrada."
-    }
+    "exceptions": {}
   },
 
   "facades": {

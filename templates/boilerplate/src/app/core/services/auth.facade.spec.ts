@@ -27,6 +27,7 @@ describe('AuthFacade', () => {
       signUp: vi.fn(async () => ({ data: { user: ANA, session: null }, error: null })),
       signOut: vi.fn(async () => ({ error: null })),
       resetPasswordForEmail: vi.fn(async () => ({ error: null })),
+      checkPassword: vi.fn(async () => ({ error: null })),
       updatePassword: vi.fn(async () => ({ error: null })),
     };
     findById = vi.fn(async () => ({ display_name: 'Ana Rojas', avatar_url: null, role: 'admin' }));
@@ -202,6 +203,39 @@ describe('AuthFacade', () => {
       void auth.logout();
       await vi.advanceTimersByTimeAsync(2_000);
       expect(page.openFresh).toHaveBeenCalledWith('/login');
+    });
+  });
+
+  describe('changePassword()', () => {
+    async function signedIn(): Promise<AuthFacade> {
+      const auth = loadPage();
+      emit('INITIAL_SESSION', ANA);
+      await auth.whenReady;
+      return auth;
+    }
+
+    it('comprueba la actual y después guarda la nueva', async () => {
+      const auth = await signedIn();
+      expect(await auth.changePassword('la-de-antes', 'la-nueva-27')).toEqual({ error: null });
+      expect(supabase['checkPassword']).toHaveBeenCalledWith('ana@ejemplo.com', 'la-de-antes');
+      expect(supabase['updatePassword']).toHaveBeenCalledWith('la-nueva-27', 'la-de-antes');
+    });
+
+    it('si la actual no es esa, lo dice y no cambia nada', async () => {
+      const auth = await signedIn();
+      supabase['checkPassword'].mockResolvedValue({ error: { code: 'invalid_credentials' } });
+      const { error } = await auth.changePassword('mala', 'la-nueva-27');
+      expect(error?.message).toBe('La contraseña actual no es correcta.');
+      expect(supabase['updatePassword']).not.toHaveBeenCalled();
+    });
+
+    it('sin conexión, no culpa a la contraseña', async () => {
+      const auth = await signedIn();
+      const offline = { name: 'AuthRetryableFetchError', message: 'Failed to fetch' };
+      supabase['checkPassword'].mockResolvedValue({ error: offline });
+      const { error } = await auth.changePassword('la-de-antes', 'la-nueva-27');
+      expect(error?.message).not.toContain('contraseña actual');
+      expect(supabase['updatePassword']).not.toHaveBeenCalled();
     });
   });
 

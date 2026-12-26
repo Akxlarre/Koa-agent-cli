@@ -61,6 +61,17 @@ describe('TabsComponent', () => {
     expect(chosen).toHaveLength(4);
   });
 
+  it('con la flecha apretada avanza de a una, aunque la página todavía no haya cambiado', () => {
+    create({ tabs: ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id })) });
+    const right = () =>
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    buttons()[0].focus();
+    right();
+    right();
+    expect(chosen).toEqual(['b', 'c']);
+    expect(focused()).toBe('c');
+  });
+
   it('Tab entra una sola vez al grupo, aunque la activa no exista', () => {
     create();
     expect(buttons().map((button) => button.tabIndex)).toEqual([0, -1, -1]);

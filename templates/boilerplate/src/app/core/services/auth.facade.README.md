@@ -18,6 +18,7 @@ lugar, `onAuthStateChange`: el que hizo esta pantalla, el de otra pestaña y el 
 | `signUp(email, password, options?)` | `Promise<{ data, error }>` | `options.data` puede incluir `display_name`. Sin `data.session`, falta confirmar el correo. |
 | `resetPasswordForEmail(email)` | `Promise<{ error }>` | Envía el enlace que abre `/reset-password`. No dice si el correo tiene cuenta. |
 | `completePasswordRecovery(password)` | `Promise<{ error }>` | Fija la contraseña nueva y termina la recuperación. |
+| `changePassword(current, next)` | `Promise<{ error }>` | Cambia la contraseña de quien está adentro. Comprueba primero la actual: es lo que usa «Mi cuenta». |
 | `logout()` | `Promise<void>` | Cierra la sesión de este equipo y abre `/login` cargando la página de nuevo. |
 | `setUser(user)` | `void` | Para tests. |
 

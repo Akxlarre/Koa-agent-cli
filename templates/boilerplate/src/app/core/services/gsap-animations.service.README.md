@@ -17,8 +17,6 @@ Respeta `prefers-reduced-motion` y registra plugins GSAP solo en browser.
 | `addButtonHover(el)` | Hover en botones |
 | `addPressFeedback(el)` | Feedback press en triggers |
 | `addInteractiveFeedback(el)` | Feedback combinado (hover + press) |
-| `animateThemeChange(onSwap, origin?)` | Cambio de tema. Ejecuta `onSwap` y deja el suavizado a transiciones CSS de colores. `origin` es opcional y actualmente no se usa. |
-| `animateThemeToggleIcon(iconEl)` | Animación del icono sol/luna al cambiar tema |
 | `animatePanelIn(el)` / `animatePanelOut(el)` | Panel overlay |
 | `animateDrawer(drawerEl, open)` | Drawer lateral |
 | `animateToastIn(el)` / `animateToastOut(el)` | Toasts |

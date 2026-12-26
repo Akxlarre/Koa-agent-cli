@@ -108,7 +108,7 @@ En componentes de presentación (`shared/`), **preferir siempre** las clases sem
 |---|---|---|
 | Número KPI grande | `.kpi-value` | `text-4xl font-bold tracking-tight` |
 | Etiqueta de KPI | `.micro-label` | `text-xs text-gray-500 uppercase` |
-| Banner/Hero section | `.surface-hero` | `bg-gradient-to-br from-blue-600 to-purple-600` |
+| Cabecera de una pantalla | `<app-section-hero>` | `bg-gradient-to-br from-blue-600 to-purple-600` |
 | Overlay glass | `.surface-glass` | `bg-white/90 backdrop-blur-md border` |
 | Estado activo/online | `.indicator-live` | `inline-flex gap-2 before:w-2 before:bg-green-500` |
 

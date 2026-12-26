@@ -109,7 +109,7 @@ bg-canvas (página)
               └── bg-subtle (inputs, chips)
 
 Superficies especiales:
-  surface-hero  → gradiente de marca (alta jerarquía)
+  surface-hero  → gradiente de marca (la portada de una bienvenida)
   surface-glass → glass morphism (overlays flotantes)
 ```
 
@@ -134,7 +134,6 @@ Superficies especiales:
   - `animateHero(el)` — entrada con blur + scale
   - `animateCounter(el, target, suffix?, from?)` — contador KPI (usar con `.kpi-value`; `app-kpi-card` ya lo trae)
   - `addCardHover(el)` — sombra elevada en hover
-  - `animateThemeChange(onSwap)` — transición de tema
   - `animatePageEnter(el)` / `animatePageLeave(el, onComplete)` — route transitions
 
 ## Regla 3-2-1 de Marca

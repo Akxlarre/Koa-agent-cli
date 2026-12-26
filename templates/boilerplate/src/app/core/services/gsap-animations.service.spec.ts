@@ -24,18 +24,6 @@ describe("GsapAnimationsService (server context)", () => {
     expect(service.canAnimate()).toBe(false);
   });
 
-  it("animateThemeChange() should invoke the onSwap callback", async () => {
-    let called = false;
-    await service.animateThemeChange(() => {
-      called = true;
-    });
-    expect(called).toBe(true);
-  });
-
-  it("animateThemeChange() should return a resolved Promise", async () => {
-    await expect(service.animateThemeChange(() => {})).resolves.toBeUndefined();
-  });
-
   it("animateCounter() should set textContent directly when not animating", () => {
     const el = document.createElement("span");
     service.animateCounter(el, 42, "%");

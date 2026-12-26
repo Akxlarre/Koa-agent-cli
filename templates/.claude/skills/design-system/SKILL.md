@@ -64,17 +64,22 @@ background: var(--bg-surface);
 
 ## Bento Grid
 
+Toda pantalla del marco parte de acá: la cabecera con sus KPIs y un panel que llena el alto. El
+contrato completo está en `.claude/rules/visual-patterns.md`; la pantalla de referencia es
+`src/app/features/dashboard/dashboard.component.ts`.
+
 ```html
-<section class="bento-grid" appBentoGridLayout aria-label="Panel principal">
-  <div class="bento-hero surface-hero rounded-xl p-8">…</div>
-  @for (kpi of kpis(); track kpi.id) {
-    <app-kpi-card class="bento-square" [label]="kpi.label" [value]="kpi.value" />
-  }
-  <div class="bento-feature card">
-    <!-- contenido -->
+<section class="bento-grid bento-grid--fill-screen" aria-label="Pedidos" appBentoReveal appBentoGridLayout>
+  <app-section-hero density="slim" title="Pedidos" [kpis]="kpis()" [loading]="facade.isLoading()" />
+
+  <div class="bento-banner bento-fill card flex flex-col overflow-hidden p-0">
+    <!-- filtros fijos arriba, lista con scroll propio abajo -->
   </div>
 </section>
 ```
+
+Dentro de `--fill-screen` toda celda es `.bento-banner`: las proporciones son para una vitrina, una
+página de bienvenida o de muestra que se recorre entera.
 
 | Clase | Descripción |
 |---|---|
@@ -82,18 +87,21 @@ background: var(--bg-surface);
 | `bento-wide` | 2x1 ancho |
 | `bento-tall` | 2x2 alto |
 | `bento-feature` | 3x2 bloque grande |
-| `bento-hero` | Full width superior |
+| `bento-hero` | Full width, dos filas: la portada |
 | `bento-banner` | Full width cualquier posición |
 
 **Regla**: Solo 1 `.card-accent` por sección bento.
 
 ## GSAP — Patrones de animación
 
+La entrada de una pantalla ya está resuelta: `appBentoReveal` en el `.bento-grid`. No la llames además
+desde `ngAfterViewInit`. Para lo demás, `GsapAnimationsService`:
+
 ```typescript
+private readonly gsap = inject(GsapAnimationsService);
+
 ngAfterViewInit(): void {
-  const hero = this.host.nativeElement.querySelector<HTMLElement>('.bento-hero');
-  if (hero) this.gsap.animateHero(hero);
-  this.gsap.animateBentoGrid(this.grid().nativeElement);
+  this.gsap.addCardHover(this.card().nativeElement);
 }
 ```
 
@@ -136,6 +144,9 @@ ese `<app-icon>` por primera vez. El linter lo atrapa antes de que llegue a prod
 ## Utilidades Semánticas — Nuevos Constructos
 
 ### KPI — Componente (OBLIGATORIO usar app-kpi-card)
+
+Las cifras de una pantalla van en la cabecera: `[kpis]` de `app-section-hero`. `app-kpi-card` es para
+una cifra dentro de un panel.
 
 ```html
 <!-- CORRECTO: usar el componente pre-construido -->
@@ -264,10 +275,8 @@ lo note. Ver "Skeletons y Estados de Carga" en `visual-patterns.md`.
 ### Superficies
 
 ```html
-<!-- surface-hero → banner principal, hero section -->
-<section class="bento-hero surface-hero rounded-xl p-8">
-  <h1 class="text-3xl font-bold">Bienvenido al Dashboard</h1>
-</section>
+<!-- surface-hero → la portada de una bienvenida. app-section-hero sin density ya la trae -->
+<app-section-hero title="Configura tu cuenta" subtitle="Son tres pasos." />
 
 <!-- surface-glass → overlays, panels flotantes -->
 <div class="surface-glass rounded-lg p-4 fixed top-4 right-4">
@@ -295,7 +304,7 @@ lo note. Ver "Skeletons y Estados de Carga" en `visual-patterns.md`.
 - [ ] 1 solo `.card-accent` por sección
 - [ ] Iconos: `<app-icon>` — cero emojis ni SVG inline
 - [ ] KPIs con `.kpi-value` + `.micro-label` (no text-4xl plano)
-- [ ] GSAP en `ngAfterViewInit` para entrada
+- [ ] La entrada de la pantalla la anima `appBentoReveal`
 - [ ] Funciona en modo claro y oscuro
 - [ ] Contraste WCAG AA (mínimo 4.5:1 en texto normal)
 - [ ] Radios respetan el sistema (`--radius-lg` mínimo en cards)

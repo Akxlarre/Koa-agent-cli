@@ -27,16 +27,13 @@ const { NODE_TEST_CONTEXT, ...entorno } = process.env;
 
 /** Un doble clic en el formulario generado guardaba dos veces. Lo corre el `test:ci` del proyecto. */
 const DOBLE_ENVIO = `import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { ContactosFormComponent } from './contactos-form.component';
 import { ContactosFacade } from '@core/facades/contactos.facade';
 
 it('un doble envío guarda una sola vez', () => {
   const crear = vi.fn(() => new Promise<boolean>(() => {}));
-  TestBed.configureTestingModule({
-    providers: [provideRouter([]), { provide: ContactosFacade, useValue: { crear } }],
-  });
+  TestBed.configureTestingModule({ providers: [{ provide: ContactosFacade, useValue: { crear } }] });
   const fixture = TestBed.createComponent(ContactosFormComponent);
   fixture.detectChanges();
   const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
@@ -117,7 +114,6 @@ describe('UN PROYECTO RECIÉN CREADO PASA SUS PROPIOS CHEQUEOS (HUE-040)', () =>
         const con = antes.replace(/^(\s*)\/\/ TODO: Añade tus feature routes aquí$/m, (_, sangria) => [
             `{ path: 'productos', loadComponent: () => import('./features/productos/productos.component').then((m) => m.ProductosComponent) },`,
             `{ path: 'pedidos/:id', loadComponent: () => import('./features/pedidos/pedidos-detail.component').then((m) => m.PedidosDetailComponent) },`,
-            `{ path: 'contactos/nuevo', loadComponent: () => import('./features/contactos/contactos-form.component').then((m) => m.ContactosFormComponent) },`,
         ].map((l) => sangria + l).join('\n'));
         assert.notEqual(con, antes, 'app.routes.ts ya no tiene la marca donde van las rutas');
         fs.writeFileSync(rutas, con);

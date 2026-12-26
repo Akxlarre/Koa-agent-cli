@@ -34,8 +34,10 @@
 const NO_TERMINAN = /^(start|watch|dev|serve)$|serve|--watch(?!=)|--watch=true|:ui$|:headed$/;
 const NECESITA_AFUERA = /^(supabase|claude|db):/;
 const DESTRUCTIVO = /reset|drop|clean|prune/;
+// Este mismo smoke: correrse a sí mismo no termina nunca (HUE-040).
+const ES_ESTE = /\bsmoke-scripts\.mjs\b/;
 
-/** @typedef {'verificable'|'no-termina'|'externo'|'destructivo'} Clase */
+/** @typedef {'verificable'|'no-termina'|'externo'|'destructivo'|'es-este'} Clase */
 
 /**
  * En qué cajón cae cada script.
@@ -45,6 +47,7 @@ const DESTRUCTIVO = /reset|drop|clean|prune/;
  */
 export function clasificar(nombre, comando) {
   if (DESTRUCTIVO.test(nombre) || DESTRUCTIVO.test(comando)) return 'destructivo';
+  if (ES_ESTE.test(comando)) return 'es-este';
   if (NECESITA_AFUERA.test(nombre)) return 'externo';
   if (NO_TERMINAN.test(nombre) || NO_TERMINAN.test(comando)) return 'no-termina';
   return 'verificable';
@@ -107,6 +110,8 @@ export function comprobacionesHuerfanas(scripts) {
  * este chequeo en el mismo falso negativo que vino a cazar.
  */
 export function contarTests(salida) {
+  // Vitest colorea aunque no escriba en una terminal, y los códigos quedan entre «Tests» y el número.
+  const texto = salida.replace(/\x1b\[[0-9;]*m/g, '');
   const patrones = [
     /Tests\s+(\d+)\s+passed/i,        // Vitest
     /(\d+)\s+passed\s*\|\s*\d+\s+failed/i, // deno test
@@ -114,7 +119,7 @@ export function contarTests(salida) {
     /(\d+)\s+passing/i,               // mocha
   ];
   for (const p of patrones) {
-    const m = salida.match(p);
+    const m = texto.match(p);
     if (m) return Number(m[1]);
   }
   return null;

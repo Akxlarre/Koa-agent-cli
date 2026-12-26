@@ -531,7 +531,7 @@ npm run test:cli          # the generator
 npm run test:hooks        # the harness hooks
 npm run test:guardrails   # the linter's own logic
 npm run test:provocacion  # do the 44 rules fire against their violations?
-npm run test:integracion  # runs `ng new` for real and lints the output
+npm run test:integracion  # creates real projects and runs their own checks
 ```
 
 To run the CLI from source:

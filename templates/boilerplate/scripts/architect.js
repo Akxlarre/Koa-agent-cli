@@ -55,7 +55,7 @@ import {
 import { parsearTemas, verificarPares } from './lib/contrast-check.js';
 import { findShorthandTransitionTokens, findShorthandUtilityUsages } from './lib/transition-shorthand-tokens.js';
 import { MIRRORS as AGENT_MIRRORS, diffMirror, readTree } from './lib/agents-mirror.js';
-import { findCredentialLiterals, isUnitTestFixture, compareCredentialCounts } from './lib/versioned-credentials.js';
+import { findCredentialLiterals, isUnitTestFixture, isLocalState, compareCredentialCounts } from './lib/versioned-credentials.js';
 import {
     countUnitSkips, countFocused, countFixedWaits, countE2eSkips, countVitestExcludedSpecs, compareHygiene,
     findUnguardedFunctions, findStaleGuardExemptions, findUntestedPermissionMigrations,
@@ -1146,7 +1146,7 @@ if (iconsUsed.size > 0) {
         });
         if (git.status === 0 && git.stdout) return git.stdout.split('\n').filter(Boolean);
         return ['docs', '.claude', '.agents', 'specs', 'indices', 'context', 'e2e', '.github', 'supabase', 'src']
-            .flatMap((dir) => walkRel(dir, () => true));
+            .flatMap((dir) => walkRel(dir, (f) => !isLocalState(f)));
     };
     const credentials = {};
     for (const file of versionedFiles()) {

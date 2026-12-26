@@ -154,6 +154,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-037` | **S1** | `G-08` | El listado que escribe `generate feature` no compila, y el spec del repository falla en los tres tipos | resuelto · un test contrasta las plantillas con los componentes, inputs y directivas del boilerplate |
 | `HUE-038` | S2 | `ejecución` | `test:integracion` no está en el CI y tenía un rojo viejo (esperaba 28 reglas; son 44) y un verde falso (la suite de guardrails salía en 0 sin correr) | resuelto · el conteo sale de los fixtures y se exige que hayan corrido tests |
 | `HUE-039` | **S1** | `G-06` (`scaffolder.js`) | El `.gitignore` de Koa no llegaba a ningún proyecto nuevo: `ng new` ya había creado el suyo. `.env`, `context/` y `.claude/temp/` se commiteaban | resuelto · se agrega al de `ng new`, y `.claude/.gitignore` cubre lo del harness |
+| `HUE-040` | **S1** | `G-05` (`installer.js`) | Un proyecto recién creado no podía correr `npm ci` ni instalar otra librería, y no pasaba sus propios chequeos: nadie los había corrido con dependencias instaladas | resuelto · Vitest y NgRx fijados, y una prueba de integración que crea el proyecto y le pasa todo |
 
 ---
 
@@ -3565,5 +3566,31 @@ que se commitea.
 **Qué se hizo:** en un proyecto nuevo se le agrega el bloque de Koa al `.gitignore` de `ng new`;
 `.claude/.gitignore` cubre el estado del harness en los dos modos; y la plantilla dejó de ignorar
 `indices/` y `.mcp.json`. `test/gitignore.test.mjs` le pregunta a git, no al texto.
+
+**Estado:** resuelto
+
+## HUE-040 · Un proyecto nuevo no pasaba sus propios chequeos
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `G-05` (`installer.js`) · **Contexto:** A y B
+
+Apareció al preparar la medición de capas, que necesitaba un proyecto sano como punto de partida.
+La integración usa `--skip-install`, así que nadie había mirado un proyecto con dependencias:
+
+1. `npm ci` y cualquier `npm install` fallaban con `ERESOLVE`. `vitest` iba sin versión, desde el
+   3 de septiembre baja la 5, y `@angular/build` 21 declara `^4.0.8`. El scaffold terminaba bien
+   porque npm fuerza el choque de lo que se pide explícito; el siguiente install no. Con `^4`
+   tampoco alcanza: Vitest 4.1 hace caer a npm 10.9 (`reading 'edgesOut'`).
+2. `--with-ngrx-signals` abortaba el scaffold: `@ngrx/signals` 22 pide Angular 22.
+3. `typecheck` daba seis errores: `vi.fn<[], …>`, la firma vieja, y `pending()`, que es de Jasmine.
+   Con NgRx, uno más: el store de ejemplo usaba `supabase.client`, que no existe.
+4. `test:coverage` pedía `@vitest/coverage-v8`, que nadie instalaba.
+5. Los índices nacían vacíos, y el agente leía que no había utilidades.
+6. Sin git, `ARCH-36` leía `.claude/temp/indices-cache.json` y veía una contraseña. Desde que
+   `sync-check` corre el auto-indexer, eso le pasaba a cualquiera en su primera sesión.
+7. `smoke:scripts` se clasificaba a sí mismo como verificable y no terminaba nunca. Tampoco sabía
+   contar tests cuando Vitest colorea la salida.
+
+**Qué se hizo:** los siete arreglos, y `test/integracion/proyecto-nuevo.test.mjs`, que corre el CLI
+con dependencias, simula una reinstalación y le pasa `smoke:scripts` al resultado.
 
 **Estado:** resuelto

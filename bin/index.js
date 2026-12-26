@@ -12,7 +12,7 @@ import { askWhatToBuild, esFullScaffold, applyAiTools, applyPresets } from '../l
 import { preflight } from '../lib/preflight.js';
 import { printBanner, printSuccess } from '../lib/ui.js';
 import { copyTemplates, injectBoilerplate, writeBlueprintJson } from '../lib/scaffolder.js';
-import { createAngularProject, installDependencies } from '../lib/installer.js';
+import { createAngularProject, installDependencies, syncIndices } from '../lib/installer.js';
 import { runGenerate } from '../lib/generator.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -111,6 +111,7 @@ async function main() {
         }
 
         writeBlueprintJson(targetDir, isFull, stack);
+        if (isFull) await syncIndices(targetDir);
         printSuccess(projectName, isFull, targetDir);
     } catch (err) {
         spinnerBlueprint.fail(chalk.red('Error al inyectar Blueprint'));

@@ -29,6 +29,10 @@ describe('clasificar', () => {
     assert.equal(clasificar('supabase:reset', 'supabase db reset'), 'destructivo');
   });
 
+  test('el smoke no se corre a sí mismo: no terminaría nunca (HUE-040)', () => {
+    assert.equal(clasificar('smoke:scripts', 'node scripts/smoke-scripts.mjs'), 'es-este');
+  });
+
   test('lo desconocido se corre: el default seguro es medir, no saltear', () => {
     assert.equal(clasificar('lint:arch', 'node scripts/lint-arch-wrapper.js'), 'verificable');
     assert.equal(clasificar('inventado', 'node algo.js'), 'verificable');
@@ -38,6 +42,11 @@ describe('clasificar', () => {
 describe('contarTests', () => {
   test('lee la salida de Vitest', () => {
     assert.equal(contarTests('  Test Files  51 passed (51)\n     Tests  516 passed (516)'), 516);
+  });
+
+  test('lee la salida de Vitest con colores', () => {
+    const conColor = '\x1b[2m      Tests \x1b[22m \x1b[1m\x1b[32m510 passed\x1b[39m\x1b[22m\x1b[90m (510)\x1b[39m';
+    assert.equal(contarTests(conColor), 510);
   });
 
   test('lee la salida de deno test', () => {

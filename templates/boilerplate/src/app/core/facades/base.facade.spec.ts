@@ -7,7 +7,7 @@ import { BaseFacade } from './base.facade';
 
 @Injectable({ providedIn: 'root' })
 class TestFacade extends BaseFacade<string[]> {
-  fetchData = vi.fn<[], Promise<string[]>>().mockResolvedValue(['a', 'b', 'c']);
+  fetchData = vi.fn<() => Promise<string[]>>().mockResolvedValue(['a', 'b', 'c']);
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

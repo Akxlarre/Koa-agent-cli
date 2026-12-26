@@ -266,6 +266,20 @@ métodos (`HUE-036`).
   Ahora se le agregan al de `ng new`, y `.claude/.gitignore` cubre el estado del harness también
   en Inject Only. `indices/` y `.mcp.json` dejaron de ignorarse: sin índices, un clon no pasa el
   linter ni el Discovery Gate.
+- **Un proyecto nuevo no podía correr `npm ci` ni instalar otra librería.** Koa instalaba Vitest
+  sin fijar versión. Desde que salió la 5, en septiembre, `@angular/build` 21 —que declara
+  `^4.0.8`— chocaba con ella (`ERESOLVE`): el scaffold terminaba bien y fallaba la siguiente
+  instalación, la del CI incluida. Ahora es `~4.0.18`. Por lo mismo, `--with-ngrx-signals`
+  abortaba el scaffold: bajaba NgRx 22, que pide Angular 22.
+- **Un proyecto nuevo no pasaba sus propios chequeos.** `npm run typecheck` daba seis errores en
+  dos specs del boilerplate (y uno más en el store de ejemplo de NgRx), `test:coverage` fallaba porque faltaba `@vitest/coverage-v8`, y
+  `smoke:scripts` se corría a sí mismo y no terminaba nunca. Una prueba de integración crea un
+  proyecto con dependencias y le pasa todo eso.
+- **Los índices nacen poblados.** Salían con «sin entradas auto-detectadas»: la primera sesión
+  leía que no había utilidades ni directivas, con el boilerplate lleno de ellas. El CLI corre
+  `indices:sync` al terminar.
+- **`lint:arch` veía una contraseña en la caché de los índices.** Pasaba solo mientras el proyecto
+  no tenía git: ARCH-36 recorría también `.claude/temp/`.
 - **Los íconos se registran en `LucideAngularModule.pick()`.** Reglas, skills y comentarios
   mandaban a `provideIcons()`, que `lucide-angular` no tiene. Y las etiquetas de KPI usan
   `.micro-label`: `.kpi-label` es un alias deprecado.
@@ -347,6 +361,12 @@ métodos (`HUE-036`).
     `.claude/.gitignore` llega con Inject Only. Si git ya los seguía:
     `git rm -r --cached .claude/temp .claude/logs .claude/author.local.json`. Y si alguna vez
     commiteaste un `.env`, rotá esas claves: borrarlo no las saca del historial.
+20. Si `npm ci` falla con `ERESOLVE` por `vitest`, corré
+    `npm install -D vitest@~4.0.18 @vitest/coverage-v8@~4.0.18`. Para que `typecheck` pase, cambiá
+    `vi.fn<[], Promise<string[]>>()` por `vi.fn<() => Promise<string[]>>()` en
+    `base.facade.spec.ts`, y `return pending(…)` por `throw new Error(…)` en
+    `notifications.service.spec.ts`. Y copiá `scripts/architect.js` con
+    `scripts/lib/versioned-credentials.js` y `scripts/lib/smoke-scripts.js`.
 
 ---
 

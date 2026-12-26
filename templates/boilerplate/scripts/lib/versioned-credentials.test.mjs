@@ -9,7 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { findCredentialLiterals, isUnitTestFixture, compareCredentialCounts } from './versioned-credentials.js';
+import { findCredentialLiterals, isUnitTestFixture, isLocalState, compareCredentialCounts } from './versioned-credentials.js';
 
 const valor = ['Prueba', '2024', 'x'].join('');
 
@@ -36,6 +36,12 @@ test('los specs unitarios son fixtures; los e2e no', () => {
   assert.equal(isUnitTestFixture('src/app/core/x.spec.ts'), true);
   assert.equal(isUnitTestFixture('supabase/functions/x/index.test.ts'), true);
   assert.equal(isUnitTestFixture('e2e/login.spec.ts'), false);
+});
+
+test('el estado local del harness no es un archivo versionado (HUE-040)', () => {
+  assert.equal(isLocalState('.claude/temp/indices-cache.json'), true);
+  assert.equal(isLocalState('.claude\\temp\\indices-cache.json'), true);
+  assert.equal(isLocalState('.claude/skills/verify/SKILL.md'), false);
 });
 
 test('trinquete: archivo nuevo o una más es regresión; menos es limpieza', () => {

@@ -20,7 +20,7 @@ describe("NotificationsService", () => {
 
   it("markAsRead() should mark the given notification as read", () => {
     const unread = service.notifications().find((n) => !n.read);
-    if (!unread) return pending("No hay notificaciones sin leer en el fixture");
+    if (!unread) throw new Error("El fixture no trae notificaciones sin leer");
 
     service.markAsRead(unread.id);
     const updated = service.notifications().find((n) => n.id === unread.id);
@@ -29,7 +29,7 @@ describe("NotificationsService", () => {
 
   it("markAsRead() should decrement unreadCount by 1", () => {
     const unread = service.notifications().find((n) => !n.read);
-    if (!unread) return pending("No hay notificaciones sin leer en el fixture");
+    if (!unread) throw new Error("El fixture no trae notificaciones sin leer");
 
     const before = service.unreadCount();
     service.markAsRead(unread.id);

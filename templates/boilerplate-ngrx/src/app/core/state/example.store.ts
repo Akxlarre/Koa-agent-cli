@@ -31,7 +31,7 @@ const initialState: ExampleState = {
 
 // ─── Signal Store ─────────────────────────────────────────────────────────────
 // Use when: state is shared between 2+ features OR >5 signals with complex derived state.
-// For simple single-domain state, prefer a Facade in core/services/*.facade.ts
+// For simple single-domain state, prefer a Facade in core/facades/
 
 export const ExampleStore = signalStore(
   { providedIn: 'root' },
@@ -52,7 +52,7 @@ export const ExampleStore = signalStore(
     async loadItems(): Promise<void> {
       patchState(store, { isLoading: true, error: null });
       try {
-        const { data, error } = await supabase.client
+        const { data, error } = await supabase.db
           .from('items')
           .select('*');
         if (error) throw error;

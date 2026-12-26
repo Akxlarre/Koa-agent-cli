@@ -65,6 +65,15 @@ export function isUnitTestFixture(file) {
 }
 
 /**
+ * Estado local del harness, que git ignora siempre. Hace falta decirlo cuando el proyecto todavía
+ * no tiene git y la lista sale de recorrer carpetas: la caché de los índices nombra columnas y
+ * utilidades de contraseñas, y se leía como una credencial (HUE-040).
+ */
+export function isLocalState(file) {
+  return file.replace(/\\/g, '/').startsWith('.claude/temp/');
+}
+
+/**
  * Trinquete por archivo: no puede aparecer una credencial en un archivo nuevo, ni sumarse otra
  * en uno que ya tenía.
  *

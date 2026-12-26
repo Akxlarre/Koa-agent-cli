@@ -227,6 +227,14 @@ describe('HUE-029 — en los adapters las reglas son prosa, y ahora lo dicen', (
       assert.match(txt, /lint:arch/, 'y tiene que decir cómo verificar de verdad');
     });
 
+    test(`${rel} no cuenta reglas ni manda a escribir los índices a mano`, () => {
+      const txt = fs.readFileSync(f, 'utf-8');
+      // Decían «the 28-rule linter» cuando ya eran 55: ese número nadie lo actualiza.
+      assert.ok(!/\b\d+[- ]rules?\b/i.test(txt), 'un número de reglas envejece solo');
+      // Lo que se escribe entre los marcadores desaparece en la próxima corrida del generador.
+      if (/\bSYNC\b/.test(txt)) assert.match(txt, /npm run indices:sync/);
+    });
+
     test(`${rel} no dice que algo se hace cumplir en cada edición`, () => {
       // La frase exacta que había. Es la promesa que el editor no puede cumplir.
       const txt = fs.readFileSync(f, 'utf-8');

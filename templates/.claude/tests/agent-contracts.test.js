@@ -59,6 +59,15 @@ describe('HUE-023 — lo que un subagente promete devolver', () => {
     assert.ok(TODOS.length >= 5, `solo ${TODOS.length} subagentes`);
   });
 
+  test('cada subagente figura en los dos archivos que los enumeran', () => {
+    // El juez de seguridad faltaba en AGENTS.md: un subagente que no se nombra no se llama.
+    const faltan = ['CLAUDE.md', '../AGENTS.md'].flatMap((archivo) => {
+      const texto = fs.readFileSync(path.join(CLAUDE, archivo), 'utf-8');
+      return TODOS.filter((a) => !texto.includes(`\`${a.nombre}\``)).map((a) => `${archivo}: ${a.nombre}`);
+    });
+    assert.deepEqual(faltan, []);
+  });
+
   for (const a of TODOS) {
     test(`${a.archivo} declara un formato de salida`, () => {
       // Es lo único del resumen que un mecanismo puede sostener. Un subagente

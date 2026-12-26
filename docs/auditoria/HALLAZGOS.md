@@ -190,6 +190,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-067` | **S2** | `K-02` (`review`), `security-judge.md`, `H-03` (`spec-gate`) | Las edge functions corren sin RLS y quedaban fuera de todo: ni el juez de seguridad, ni la spec, ni el tope del commit, ni un modelo para copiar | resuelto · con un criterio del juez y dos casos probados |
 | `INC-031` | S3 | `S-01` (linter) | `ARCH-38` marcaba como desprotegida la función escrita con el paquete oficial de Supabase | resuelto · reconoce `withSupabase` y sus modos |
 | `DEC-013` | S2 | `S-01` (linter) | Leer lo que dice un token sin verificar su firma parece una comprobación y no lo es | resuelto · `ARCH-54` |
+| `INC-032` | S3 | `L-04` | Las guías para otros editores contaban 28 reglas, mandaban a escribir los índices a mano y no nombraban a `security-judge` | resuelto · sin el número, con el comando, y un test cruza los subagentes con los archivos que los enumeran |
 
 ---
 
@@ -4375,5 +4376,22 @@ mismo código, sin un solo cambio, pasa a dejar entrar a cualquiera.
 **Qué se hizo:** `ARCH-54` mira todo `supabase/functions/`, `_shared/` incluido, que es donde suele vivir ese código. Si el
 archivo también verifica la firma (`getUser`, `jwtVerify`, `withSupabase`), no dice nada: leer el contenido después de
 verificarlo es normal. Partir el nombre de un archivo por el punto y abrir un base64, tampoco.
+
+**Estado:** resuelto
+
+---
+
+## INC-032 · Las guías para otros editores habían quedado viejas
+
+- **Tipo / severidad:** `INC` · S3 · **Unidad:** `L-04` (adapters) · **Contexto:** B
+
+Los cuatro adapters decían «the 28-rule linter» cuando ya eran 55: el número vivía en un texto que ningún test
+miraba. Los de Cursor y Windsurf cerraban la sesión con «update `indices/*.md`». Desde que los índices salen del
+código, eso es trabajo perdido: lo que se escribe entre los marcadores desaparece en la próxima corrida. Y
+`AGENTS.md` enumeraba cinco subagentes de seis: faltaba `security-judge`.
+
+**Qué se hizo:** el número se fue en vez de corregirse, y el paso de cierre nombra `npm run indices:sync` y los dos
+índices que sí se escriben a mano. `rules-enforcement.test.js` revisa las dos cosas en cada adapter, y
+`agent-contracts.test.js` cruza los subagentes que existen con `CLAUDE.md` y `AGENTS.md`.
 
 **Estado:** resuelto

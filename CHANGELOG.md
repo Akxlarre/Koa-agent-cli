@@ -561,6 +561,9 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
   ramas). Probar en la base local queda libre (`HUE-062`).
 - **Los hooks ponían la fecha de UTC.** En América, un hotfix cerrado a la noche quedaba con la fecha del
   día siguiente (`HUE-063`).
+- **Las guías de Cursor, Windsurf y Copilot habían quedado viejas.** Hablaban de un linter de 28 reglas, que
+  son 55, y las de Cursor y Windsurf mandaban a escribir los índices a mano: `npm run indices:sync` borra lo
+  que se escribe entre sus marcadores. En `AGENTS.md` faltaba el juez de seguridad (`INC-032`).
 - **`lint-arch-wrapper` truncaba el reporte en CI.** `process.exit(1)` cortaba el proceso con
   la salida aún en buffer; ahora usa `process.exitCode`. Y `styles.scss` tenía el `@use` de
   `animations` duplicado.

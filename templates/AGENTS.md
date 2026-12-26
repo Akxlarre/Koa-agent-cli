@@ -257,7 +257,7 @@ When running Claude Code, `.claude/CLAUDE.md` extends this file with:
 - **Circuit Breaker** that stops retry loops after 3 identical blocked writes
 - **Approval Gate** on irreversible database operations
 - **Skills** (`/angular-component`, `/angular-signals`, `/sync-indices`, `/plan`, `/review`)
-- **Subagents** (`discovery-scout`, `arch-auditor`, `index-syncer`, `supabase-schema`, `code-judge`)
+- **Subagents** (`discovery-scout`, `arch-auditor`, `index-syncer`, `supabase-schema`, `code-judge`, `security-judge`)
 - **Automatic index sync** when a response ends
 - **Spec Reflection** that checks the task-spec's done criteria before closing out
 - **Context Guardian** that monitors staleness of `context/` files

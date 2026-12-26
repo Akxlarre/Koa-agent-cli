@@ -1,7 +1,7 @@
 # GitHub Copilot Instructions — {{PROJECT_NAME}}
 
 > **Here the rules are prose, not guardrails.** Koa's harness — the Discovery Gate, the
-> Architect Guard, the 28-rule linter — runs as *Claude Code hooks*, and this editor does
+> Architect Guard, the Approval Gate — runs as *Claude Code hooks*, and this editor does
 > not execute them. Nothing below will **block** you: if you break a rule, the error shows
 > up at build time, at review, or in production.
 >

@@ -1,0 +1,304 @@
+diff --git a/templates/.claude/hooks/lib/guard-rules.js b/templates/.claude/hooks/lib/guard-rules.js
+index 46a5fd0..8c59dd2 100644
+--- a/templates/.claude/hooks/lib/guard-rules.js
++++ b/templates/.claude/hooks/lib/guard-rules.js
+@@ -149,11 +149,11 @@ const GUARD_RULES = {
+   },
+ 
+   'A11Y-01': {
+-    que: '<app-icon> sin aria-label',
++    que: '<app-icon> que no dice si es decorativo o si significa algo',
+     doc: 'docs/TECH-STACK-RULES.md#a11y-01',
+     fixture: {
+       ruta: 'src/app/features/x/x.component.html',
+-      contenido: '<app-icon name="trash" />',
++      contenido: '<app-icon name="trash-2" />',
+     },
+   },
+ 
+diff --git a/templates/.claude/hooks/pre-write-guard.js b/templates/.claude/hooks/pre-write-guard.js
+index 2a55ded..0d3cd55 100644
+--- a/templates/.claude/hooks/pre-write-guard.js
++++ b/templates/.claude/hooks/pre-write-guard.js
+@@ -260,7 +260,8 @@ process.stdin.on('end', () => {
+       if (
+         STACK.supabase &&
+         normalizedPath.includes('.facade.') &&
+-        (/\bclient\.from\s*\(/.test(newContent) || /\bdb\.from\s*\(/.test(newContent))
++        // `\s*`: Prettier parte la cadena y deja `.db` y `.from(` en líneas distintas.
++        /\b(?:client|db)\s*\??\.\s*from\s*\(/.test(newContent)
+       )
+         violations.push(
+           '[ARCH-12] No llamar .db.from() ni .client.from() directamente en un Facade.\n' +
+@@ -302,13 +303,13 @@ process.stdin.on('end', () => {
+ 
+     // --- A11Y checks (solo en templates HTML de src/app/) ---
+     if (normalizedPath.includes('src/app/') && normalizedPath.endsWith('.html')) {
+-      // A11Y-01: <app-icon> sin aria-label standalone (self-closing sin texto hermano)
+-      const iconTagRe = /<app-icon(?![^>]*aria-label)[^>]*\/>/g;
++      // A11Y-01: <app-icon> que no dice si es decorativo o si significa algo
++      const iconTagRe = /<app-icon(?![^>]*(?:aria-label|ariaLabel|\[ariaHidden\]="true"))[^>]*\/>/;
+       if (iconTagRe.test(newContent))
+         violations.push(
+-          '[A11Y-01] <app-icon> sin aria-label detectado.\n' +
+-          '     Si es icono de accion: aniade [attr.aria-label]="Descripcion".\n' +
+-          '     Si hay texto hermano visible, usa ariaHidden="true".\n' +
++          '[A11Y-01] <app-icon> que no dice si es decorativo o si significa algo.\n' +
++          '     Si el boton ya se nombra solo (texto visible o aria-label): [ariaHidden]="true".\n' +
++          '     Si el icono significa algo por si mismo: [ariaHidden]="false" ariaLabel="Descripcion".\n' +
+           '     Ver: .claude/rules/a11y-spec.md'
+         );
+ 
+@@ -496,7 +497,6 @@ process.stdin.on('end', () => {
+             : ['Animaciones: CSS transitions (.animate-fade-in-up) o View Transitions API.']),
+           'Layout: consulta LAYOUTS.md → identifica el arquetipo (dashboard/list/detail/form/auth/analytics/settings/onboarding) antes de estructurar la vista.',
+           'Indices: COMPONENTS.md (que existe) | ANTI-PATTERNS.md (que evitar) | LAYOUTS.md (arquetipo de página).',
+-          '[CONTEXTO] context/domain.md — entidades y reglas de negocio del proyecto.',
+           'Skills bajo demanda: /angular-component | /angular-signals | /design-system.',
+           '[CONTEXTO] context/brief.md — objetivo de la sesión actual. context/domain.md — entidades del negocio.'
+         );
+diff --git a/templates/.claude/hooks/spec-diff-check.js b/templates/.claude/hooks/spec-diff-check.js
+index f0e661f..3f05d42 100644
+--- a/templates/.claude/hooks/spec-diff-check.js
++++ b/templates/.claude/hooks/spec-diff-check.js
+@@ -8,7 +8,7 @@
+  * Flujo:
+  *   1. Lee session-writes.json (archivos fuente modificados esta sesión)
+  *   2. Para cada componente nuevo (shared/components/*.component.ts) → verifica COMPONENTS.md
+- *   3. Para cada facade nueva (core/services/*.facade.ts) → verifica FACADES.md
++ *   3. Para cada facade nueva (core/facades/ y core/services/, *.facade.ts) → verifica FACADES.md
+  *   4. Si falta alguno → exit 2 con instrucción clara
+  *
+  * Exit codes:
+@@ -84,7 +84,8 @@ for (const writtenPath of sessionWrites) {
+ // ─── Verificar facades nuevas ────────────────────────────────────────────
+ for (const writtenPath of sessionWrites) {
+   const norm = writtenPath.replace(/\\/g, '/');
+-  if (!norm.includes('core/services/') || !norm.endsWith('.facade.ts')) continue;
++  if (!/core\/(?:facades|services)\//.test(norm) || !norm.endsWith('.facade.ts')) continue;
++  if (norm.endsWith('/base.facade.ts')) continue; // clase abstracta: el auto-indexer no la lista
+ 
+   const fileName = path.basename(norm, '.facade.ts'); // e.g. "auth"
+   const facadeName = fileName.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join('') + 'Facade';
+diff --git a/templates/.claude/rules/a11y-spec.md b/templates/.claude/rules/a11y-spec.md
+index ba824ef..a060b24 100644
+--- a/templates/.claude/rules/a11y-spec.md
++++ b/templates/.claude/rules/a11y-spec.md
+@@ -13,10 +13,10 @@ El Architect Guard valida estos contratos automáticamente en cada escritura.
+ 
+ ## Contratos obligatorios
+ 
+-### A11Y-01 — `<app-icon>` requiere aria-label si es acción
+-- **PROHIBIDO**: `<app-icon name="trash" />`  
+-- **OBLIGATORIO**: `<app-icon name="trash" [attr.aria-label]="'Eliminar registro'" />`
+-- **Excepción**: si hay texto hermano visible (`<button><app-icon name="plus" /> Agregar</button>`), el aria-label es opcional en el icono
++### A11Y-01 — `<app-icon>` dice si es decorativo o si significa algo
++- Prohibido: `<app-icon name="trash-2" />`
++- Decorativo (el botón ya se nombra con texto visible o `aria-label`): `<app-icon name="plus" [ariaHidden]="true" />`
++- Con significado propio: `<app-icon name="alert-circle" [ariaHidden]="false" ariaLabel="Error de validación" />`
+ 
+ ### A11Y-02 — `<p-table>` requiere caption o aria-label
+ - **PROHIBIDO**: `<p-table [value]="datos()">`  
+@@ -24,8 +24,8 @@ El Architect Guard valida estos contratos automáticamente en cada escritura.
+ 
+ <a id="a11y-03"></a>
+ ### A11Y-03 — botones de solo icono requieren aria-label
+-- **PROHIBIDO**: `<button (click)="borrar()"><app-icon name="trash" /></button>`  
+-- **OBLIGATORIO**: `<button (click)="borrar()" aria-label="Eliminar registro"><app-icon name="trash" /></button>`
++- Prohibido: `<button (click)="borrar()"><app-icon name="trash-2" [ariaHidden]="true" /></button>`
++- Obligatorio: `<button (click)="borrar()" aria-label="Eliminar registro"><app-icon name="trash-2" [ariaHidden]="true" /></button>`
+ 
+ ### `data-llm-action` en botones de mutación — lo emiten `LLM-01` y `LLM-02`
+ - Toda acción que modifica datos (`save`, `delete`, `submit`) debe tener `data-llm-action`.
+diff --git a/templates/.claude/rules/ai-readability.md b/templates/.claude/rules/ai-readability.md
+index 9a0a814..f2f4e66 100644
+--- a/templates/.claude/rules/ai-readability.md
++++ b/templates/.claude/rules/ai-readability.md
+@@ -36,7 +36,7 @@ El Architect Guard **bloquea** writes en `features/` y `shared/` si detecta:
+   data-llm-action="delete-producto"
+   class="btn-ghost"
+ >
+-  <app-icon name="trash-2" [size]="16" ariaHidden="true" />
++  <app-icon name="trash-2" [size]="16" [ariaHidden]="true" />
+ </button>
+ 
+ <!-- ❌ Incorrecto — bloqueado por LLM-01 / LLM-02 -->
+diff --git a/templates/.claude/skills/review/SKILL.md b/templates/.claude/skills/review/SKILL.md
+index 3f700ef..faeda90 100644
+--- a/templates/.claude/skills/review/SKILL.md
++++ b/templates/.claude/skills/review/SKILL.md
+@@ -28,37 +28,32 @@ ninguno aunque toque veinte.
+ 
+ ## Pasos
+ 
+-1. Confirma que hay algo que juzgar:
++1. Arma el diff para el juez, en un indice aparte: `git diff HEAD` no muestra los
++   archivos nuevos, y asi entran sin tocar tu stage.
+ 
+    ```bash
+-   git diff --stat HEAD
++   mkdir -p .claude/temp && (
++     export GIT_INDEX_FILE=.claude/temp/review.index
++     git read-tree HEAD && git add -A -- . ':!.claude/temp' &&
++     git diff --cached HEAD > .claude/temp/review-diff.patch &&
++     git diff --cached --numstat HEAD
++   )
+    ```
+ 
+-   Si no hay cambios, detente y dilo. No revises codigo ya commiteado salvo que
+-   el humano lo pida explicitamente.
++   El diff va a un archivo, no a tu contexto: lo lee el juez en su propia ventana.
++   A ti te queda la lista de archivos con sus lineas. Si el commit va a llevar solo
++   lo que ya esta en stage, usa `git diff --staged` en su lugar.
++
++2. Confirma que hay algo que juzgar. Si la lista sale vacia, detente y dilo. No
++   revises codigo ya commiteado salvo que el humano lo pida explicitamente.
+ 
+    **Se revisa por slice.** Si el diff pasa de ~400 lineas de codigo de producto
+    (sin contar tests ni docs), no es un slice: es varios, y un juez que lee
+    miles de lineas aprueba lo que no llego a mirar. Partilo y revisa cada parte;
+    el `commit-guard` bloquearia ese commit igual (`COMMIT-02`).
+ 
+-2. Deja el diff en un archivo para el juez:
+-
+-   ```bash
+-   mkdir -p .claude/temp && git diff HEAD > .claude/temp/review-diff.patch
+-   ```
+-
+-   Redirigido a archivo, no a tu contexto: el diff completo puede ser enorme y no
+-   necesitas leerlo — lo lee el juez en su propia ventana. Si hay algo en stage,
+-   usa `git diff --staged` en su lugar.
+-
+-3. Clasifica el riesgo del diff con la tabla de arriba:
+-
+-   ```bash
+-   git diff --name-only HEAD
+-   ```
+-
+-   Si aparece cualquier ruta 🔴 (`supabase/migrations/`, auth, guards, `has-role`),
++3. Clasifica el riesgo con la tabla de arriba, mirando las rutas de esa lista. Si
++   aparece cualquier ruta 🔴 (`supabase/migrations/`, auth, guards, `has-role`),
+    el riesgo es alto — aunque sea una sola linea.
+ 
+ 4. Delega en los jueces. Ambos corren con un modelo mas capaz que el generador a
+@@ -84,7 +79,7 @@ ninguno aunque toque veinte.
+    |---|---|
+    | Ambos `APROBADO` | Sigue al commit |
+    | Alguno `APROBADO CON RESERVAS` | Muestra los hallazgos menores al humano y sigue |
+-   | Alguno `RECHAZADO` | Arregla los bloqueantes y vuelve al paso 2 |
++   | Alguno `RECHAZADO` | Arregla los bloqueantes y vuelve al paso 1 |
+ 
+    Un `RECHAZADO` de `security-judge` no se negocia con un `APROBADO` de
+    `code-judge`. Que el diseno este bien no hace segura una policy abierta.
+diff --git a/templates/.claude/tests/pre-write-guard.test.js b/templates/.claude/tests/pre-write-guard.test.js
+index 42e8ade..aac2253 100644
+--- a/templates/.claude/tests/pre-write-guard.test.js
++++ b/templates/.claude/tests/pre-write-guard.test.js
+@@ -209,19 +209,56 @@ describe('ARCHITECT GUARD — Angular', () => {
+   });
+ });
+ 
++describe('ARCHITECT GUARD — ARCH-12', () => {
++  const facade = '/project/src/app/core/facades/ventas.facade.ts';
++  const consultas = {
++    'en una línea': "this.supabase.db.from('ventas').select('*');",
++    'partida, como la deja Prettier': "const { data } = await this.supabase.db\n      .from('ventas')\n      .select('*');",
++    'con client': "await this.supabase.client\n  .from('ventas').select('*');",
++    'con encadenamiento opcional': "await this.supabase.db?.from('ventas').select('*');",
++  };
++  for (const [como, codigo] of Object.entries(consultas)) {
++    test(`bloquea la consulta en un Facade: ${como}`, () => {
++      const r = runHook(makeInput(facade, codigo));
++      assert.equal(r.exitCode, 2);
++      assert.match(r.stderr, /ARCH-12/);
++    });
++  }
++
++  test('deja pasar Array.from y el Repository inyectado', () => {
++    const r = runHook(makeInput(facade, "const ids = Array.from(new Set(filas));\nconst filas = await this.repo.findAll();"));
++    assert.doesNotMatch(r.stderr, /ARCH-12/);
++  });
++});
++
+ describe('ARCHITECT GUARD — A11Y', () => {
+   const htmlPath = '/project/src/app/features/dashboard/dashboard.component.html';
+ 
+-  test('bloquea <app-icon> sin aria-label', () => {
+-    const r = runHook(makeInput(htmlPath, '<app-icon name="trash" />'));
++  test('bloquea <app-icon> que no dice si es decorativo', () => {
++    const r = runHook(makeInput(htmlPath, '<app-icon name="trash-2" />'));
+     assert.equal(r.exitCode, 2);
+-    assert.ok(r.stderr.includes('A11Y-01') || r.stderr.includes('aria-label'));
++    assert.match(r.stderr, /A11Y-01/);
+   });
+ 
+   test('permite <app-icon> con aria-label', () => {
+-    const r = runHook(makeInput(htmlPath, `<app-icon name="trash" [attr.aria-label]="'Eliminar'" />`));
+-    // No debe bloquear por A11Y-01
+-    assert.ok(r.exitCode !== 2 || !r.stderr.includes('A11Y-01'));
++    const r = runHook(makeInput(htmlPath, `<app-icon name="trash-2" [attr.aria-label]="'Eliminar'" />`));
++    assert.doesNotMatch(r.stderr, /A11Y-01/);
++  });
++
++  test('las dos salidas que propone el mensaje desbloquean', () => {
++    // Antes proponía `ariaHidden="true"`, que ni desbloqueaba ni compilaba (TS2322).
++    const { stderr } = runHook(makeInput(htmlPath, '<app-icon name="trash-2" />'));
++    const salidas = stderr.match(/(\[ariaHidden\]="(?:true|false)"(?: ariaLabel="[^"]*")?)/g) ?? [];
++    assert.equal(salidas.length, 2, `el mensaje tiene que mostrar dos salidas:\n${stderr}`);
++    for (const s of salidas) {
++      const r = runHook(makeInput(htmlPath, `<app-icon name="trash-2" ${s} />`));
++      assert.equal(r.exitCode, 0, `${s} sigue bloqueado:\n${r.stderr}`);
++    }
++  });
++
++  test('declararlo semántico sin ponerle nombre sigue bloqueado', () => {
++    const r = runHook(makeInput(htmlPath, '<app-icon name="trash-2" [ariaHidden]="false" />'));
++    assert.equal(r.exitCode, 2);
+   });
+ 
+   test('bloquea <p-table> sin aria-label ni caption', () => {
+diff --git a/templates/.claude/tests/spec-diff-check.test.js b/templates/.claude/tests/spec-diff-check.test.js
+index f752808..107bcc1 100644
+--- a/templates/.claude/tests/spec-diff-check.test.js
++++ b/templates/.claude/tests/spec-diff-check.test.js
+@@ -111,6 +111,23 @@ describe('LA LOGICA DE DETECCION', () => {
+     assert.match(r.stderr, /AuthFacade/);
+   });
+ 
++  test('y tambien donde viven las de dominio: core/facades/', () => {
++    // Solo miraba core/services/, y `generate feature` las crea en core/facades/.
++    conWrites(['src/app/core/facades/ventas.facade.ts']);
++    escribir('indices/FACADES.md', '# FACADES\n\n(vacio)\n');
++    const r = correr('git commit -m "wip"');
++    assert.equal(r.exit, 2);
++    assert.match(r.stderr, /VentasFacade/);
++    escribir('indices/FACADES.md', '# FACADES\n\n| `VentasFacade` | ... |\n');
++    assert.equal(correr('git commit -m "ok"').exit, 0);
++  });
++
++  test('la clase base no es una facade de dominio: no se pide', () => {
++    conWrites(['src/app/core/facades/base.facade.ts']);
++    escribir('indices/FACADES.md', '# FACADES\n');
++    assert.equal(correr('git commit -m "ok"').exit, 0);
++  });
++
+   test('acepta la facade si esta registrada en SERVICES.md en vez de FACADES.md', () => {
+     conWrites(['src/app/core/services/auth.facade.ts']);
+     escribir('indices/FACADES.md', '# FACADES\n');
+diff --git a/templates/docs/TECH-STACK-RULES.md b/templates/docs/TECH-STACK-RULES.md
+index b3c162c..8ac9456 100644
+--- a/templates/docs/TECH-STACK-RULES.md
++++ b/templates/docs/TECH-STACK-RULES.md
+@@ -96,9 +96,9 @@
+ - Lo emite `pre-write-guard`.
+ 
+ <a id="a11y-01"></a>
+-### A11Y-01: `<app-icon>` sin `aria-label`
+-- Un icono de acción sin etiqueta es invisible para un lector de pantalla.
+-- Solución: `[attr.aria-label]="'Descripción'"`. Si hay texto hermano visible que ya lo describe, `ariaHidden="true"`.
++### A11Y-01: `<app-icon>` que no dice si es decorativo o si significa algo
++- Un icono que es lo único que nombra algo, sin etiqueta, es invisible para un lector de pantalla.
++- Solución: `[ariaHidden]="true"` si el botón ya se nombra con texto visible o `aria-label`; `[ariaHidden]="false" ariaLabel="Descripción"` si el icono significa algo por sí mismo.
+ 
+ <a id="a11y-02"></a>
+ ### A11Y-02: `<p-table>` sin `aria-label` ni caption

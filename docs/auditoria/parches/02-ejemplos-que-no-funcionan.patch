@@ -1,0 +1,1369 @@
+diff --git a/templates/.claude/CLAUDE.md b/templates/.claude/CLAUDE.md
+index 83c242d..af5257d 100644
+--- a/templates/.claude/CLAUDE.md
++++ b/templates/.claude/CLAUDE.md
+@@ -29,7 +29,7 @@ Este proyecto tiene guardrails automáticos que se ejecutan sin intervención hu
+ > código mientras `context/domain.md` e `indices/DATABASE.md` sigan vacíos. No viene cableado —
+ > actívalo en `.claude/settings.json` cuando el dominio lo amerite.
+ 
+-Detalle completo: @docs/HOOKS-SYSTEM.md
++Detalle completo: `docs/HOOKS-SYSTEM.md`
+ 
+ ## Comandos del proyecto
+ 
+@@ -53,8 +53,8 @@ Detalle completo: @docs/HOOKS-SYSTEM.md
+ |---|---|
+ | `/plan` | SIEMPRE antes de una tarea no trivial (>2 archivos). Genera task-spec con artefactos afectados, reglas que aplican y criterio de done. |
+ | `/review` | Antes de commitear algo no trivial. Juzga el diseño contra la rúbrica del proyecto — lo que los guardrails de regex no alcanzan. |
+-| `/angular-component` | Crear o refactorizar un componente Angular |
+-| `/angular-signals` | Implementar estado reactivo con Signals |
++| `angular-component` | Crear o refactorizar un componente Angular |
++| `angular-signals` | Implementar estado reactivo con Signals |
+ | `/sync-indices` | Completar los índices que el AST no deduce. Es la **puerta**: delega en `index-syncer` y no edita nada (`DUP-003`) |
+ | `/harness-feedback` | Reportar fricción con el harness (hooks/rules/skills) al cerrar sesión — distinto de sync-indices |
+ | `sdd` | Ciclo Spec-Driven Development por historias y slices. Comandos: `/backlog`, `/spec-new`, `/spec-activate`, `/spec-plan`, `/spec-tasks`, `/spec-verify`, `/fix-new`, `/fix-close`, `/hotfix`, `/hotfix-close`, `/assign-new`, `/assign-list`, `/assign-claim` (los `/assign-*` requieren `specs/AUTHORS.md`) |
+@@ -147,16 +147,6 @@ Son **9 y 8**. Saberlo importa en las dos direcciones: creer que algo te frena c
+ te frena nada es tan caro como no encontrar la explicación de lo que sí te frenó. Un test
+ deriva la verdad de quién emite cada código, así que la etiqueta no puede mentir.
+ 
+-| Archivos editados | Reglas activas |
+-|---|---|
+-| `src/app/**/*.ts` + `.html` | `architecture`, `facades`, `swr-pattern`, `testing-tdd`, `state-management` |
+-| `src/app/core/models/**` + `core/facades/**` | `models`, `facades` |
+-| `src/app/shared/**` + `features/**` | `component-selection` |
+-| `src/app/**/*.html` + `shared/**` + `styles/**` | `visual-system`, `visual-tokens`, `ai-readability` |
+-| `src/app/features/**` + `layout/**` | `notifications`, `layout-blueprints`, `visual-patterns` |
+-| `supabase/**` + `core/services/**` + `core/repositories/**` | `database` |
+-| `src/app/core/utils/**` + `shared/pipes/**` | `dates` |
+-
+ ## Referencias (leer bajo demanda — no cargadas automáticamente)
+ 
+ - Stack completo: `docs/TECH-STACK-RULES.md`
+diff --git a/templates/.claude/agents/arch-auditor.md b/templates/.claude/agents/arch-auditor.md
+index ec876c1..f9db747 100644
+--- a/templates/.claude/agents/arch-auditor.md
++++ b/templates/.claude/agents/arch-auditor.md
+@@ -14,7 +14,7 @@ cuales importan diez lineas.
+ ## Procedimiento
+ 
+ 1. `npm run lint:arch` — linter arquitectonico AST (codigos `ARCH-NN`).
+-2. `npx tsc --noEmit -p tsconfig.app.json` — errores de tipos.
++2. `npm run typecheck` — errores de tipos en `src/` y en los specs.
+ 3. Si existe `.claude/temp/arch-last-failure.json`, leelo: contiene el fallo
+    anterior. Si la misma violacion sigue presente, marcala como **REINCIDENTE**
+    — significa que el intento de arreglo no funciono.
+@@ -39,4 +39,4 @@ REINCIDENTES:
+ - NUNCA arregles el codigo. Solo reportas — el agente principal decide.
+ - NUNCA pegues stack traces ni output crudo del compilador. Traducelos.
+ - Agrupa violaciones repetidas: "[ARCH-04] falta OnPush en 6 componentes: a, b, c…".
+-- Si `lint:arch` no existe como script, dilo y corre solo `tsc`.
++- Si `lint:arch` no existe como script, dilo y corre solo `typecheck`.
+diff --git a/templates/.claude/commands/assign-claim.md b/templates/.claude/commands/assign-claim.md
+index 386257d..e1cc068 100644
+--- a/templates/.claude/commands/assign-claim.md
++++ b/templates/.claude/commands/assign-claim.md
+@@ -96,7 +96,7 @@ declarado", salta este paso.
+ Si tiene paths:
+ 
+ ```bash
+-grep -l "status: reclamada" specs/assignments/ASG-*.md 2>/dev/null
++grep -l "status:\*\* reclamada" specs/assignments/ASG-*.md 2>/dev/null
+ ```
+ 
+ Para cada archivo de Asignación ya `reclamada` (excluyendo la que estás por reclamar), lee su sección
+diff --git a/templates/.claude/commands/spec-activate.md b/templates/.claude/commands/spec-activate.md
+index c6c0004..76b162d 100644
+--- a/templates/.claude/commands/spec-activate.md
++++ b/templates/.claude/commands/spec-activate.md
+@@ -46,7 +46,7 @@ allowed-tools: Read, Write, Bash, Glob
+ 
+ 2. Para modo 1:
+    - Aceptar el ID con o sin el prefijo numérico (ej: `0001` o `0001-registro`). Si solo dan el número, buscar el match único.
+-   - Verificar existencia de `specs/<id>/spec.md`
++   - Verificar existencia de `specs/specs/<id>/spec.md`
+    - Si no existe, listar las specs disponibles y abortar
+    - Escribir el ID completo en `specs/.active`
+    - Verificar `plan.md` y reportar estado
+diff --git a/templates/.claude/commands/spec-new.md b/templates/.claude/commands/spec-new.md
+index 8b18c98..09966f4 100644
+--- a/templates/.claude/commands/spec-new.md
++++ b/templates/.claude/commands/spec-new.md
+@@ -51,7 +51,7 @@ ls specs/
+ 
+ ### 2. Determinar el próximo ID secuencial
+ 
+-- Lista las carpetas existentes en `specs/` con formato `NNNN-*`
++- Lista las carpetas existentes en `specs/specs/` con formato `NNNN-*`
+ - El próximo ID es el máximo encontrado + 1, formateado como 4 dígitos (`0001`, `0002`, etc.)
+ - Si no hay specs, empieza en `0001`
+ 
+diff --git a/templates/.claude/commands/spec-plan.md b/templates/.claude/commands/spec-plan.md
+index d0786b0..1cd801d 100644
+--- a/templates/.claude/commands/spec-plan.md
++++ b/templates/.claude/commands/spec-plan.md
+@@ -16,7 +16,7 @@ cat specs/.active
+ ```
+ 
+ - Si está vacío o tiene `--bypass` → abortar con mensaje: "No hay spec activa. Usa /spec-activate <ID> primero."
+-- Si tiene un ID, leer `specs/<id>/spec.md`
++- Si tiene un ID, leer `specs/specs/<id>/spec.md`
+ 
+ ### 2. Verificar que la spec esté aprobada
+ 
+@@ -122,13 +122,13 @@ Lee la plantilla `.claude/skills/sdd/templates/plan.md` y complétala con:
+ ### 7. Escribir el archivo y reportar
+ 
+ ```bash
+-# Escribir specs/<active>/plan.md con el contenido generado
++# Escribir specs/specs/<active>/plan.md con el contenido generado
+ ```
+ 
+ Imprime:
+ 
+ ```
+-✅ Plan generado: specs/<active>/plan.md
++✅ Plan generado: specs/specs/<active>/plan.md
+ 
+ Resumen:
+   - <N> archivos a crear, <M> a modificar
+diff --git a/templates/.claude/commands/spec-tasks.md b/templates/.claude/commands/spec-tasks.md
+index 6f929ed..6c64804 100644
+--- a/templates/.claude/commands/spec-tasks.md
++++ b/templates/.claude/commands/spec-tasks.md
+@@ -33,7 +33,7 @@ cat specs/.active
+ 
+ ### 2. Verificar que la spec tenga `plan.md` aprobado
+ 
+-- Leer `specs/<active>/plan.md`
++- Leer `specs/specs/<active>/plan.md`
+ - Si no existe, o es todavía el placeholder `# (vacío…` → abortar: "No hay plan. Corre /spec-plan primero."
+ - Si está marcado como `Status: draft`, advertir al usuario
+ 
+@@ -109,7 +109,7 @@ escribir código de esta spec.
+ Imprime:
+ 
+ ```
+-✅ Tasks generadas: specs/<active>/tasks.md
++✅ Tasks generadas: specs/specs/<active>/tasks.md
+ 
+ Resumen:
+   - <N> slices, cada uno usable al terminarlo
+diff --git a/templates/.claude/commands/spec-verify.md b/templates/.claude/commands/spec-verify.md
+index 1988173..7d1ffc0 100644
+--- a/templates/.claude/commands/spec-verify.md
++++ b/templates/.claude/commands/spec-verify.md
+@@ -19,9 +19,9 @@ cat specs/.active
+ 
+ ### 2. Leer los 3 artefactos
+ 
+-- `specs/<active>/spec.md` → extraer los AC
+-- `specs/<active>/plan.md` → contexto de qué se prometió
+-- `specs/<active>/tasks.md` → ver cuáles tareas están marcadas como `[x]`
++- `specs/specs/<active>/spec.md` → extraer los AC
++- `specs/specs/<active>/plan.md` → contexto de qué se prometió
++- `specs/specs/<active>/tasks.md` → ver cuáles tareas están marcadas como `[x]`
+ 
+ ### 3. Recolectar evidencia
+ 
+diff --git a/templates/.claude/hooks/pre-write-guard.js b/templates/.claude/hooks/pre-write-guard.js
+index 0d3cd55..cd9ef20 100644
+--- a/templates/.claude/hooks/pre-write-guard.js
++++ b/templates/.claude/hooks/pre-write-guard.js
+@@ -493,11 +493,11 @@ process.stdin.on('end', () => {
+           'Clases de boton: btn-primary | btn-secondary | btn-ghost (definidas en tailwind.css).',
+           'Toast: inject(ToastService) → toast.success() / toast.error(). NUNCA inject(MessageService).',
+           ...(STACK.gsap
+-            ? ['Animaciones: inject(GsapAnimationsService) en ngAfterViewInit.']
++            ? ['Animaciones: GsapAnimationsService como campo (inject), llamado desde ngAfterViewInit.']
+             : ['Animaciones: CSS transitions (.animate-fade-in-up) o View Transitions API.']),
+           'Layout: consulta LAYOUTS.md → identifica el arquetipo (dashboard/list/detail/form/auth/analytics/settings/onboarding) antes de estructurar la vista.',
+           'Indices: COMPONENTS.md (que existe) | ANTI-PATTERNS.md (que evitar) | LAYOUTS.md (arquetipo de página).',
+-          'Skills bajo demanda: /angular-component | /angular-signals | /design-system.',
++          'Skills bajo demanda: angular-component | angular-signals | design-system.',
+           '[CONTEXTO] context/brief.md — objetivo de la sesión actual. context/domain.md — entidades del negocio.'
+         );
+       }
+diff --git a/templates/.claude/rules/architecture.md b/templates/.claude/rules/architecture.md
+index 4973f7b..ba0c2ce 100644
+--- a/templates/.claude/rules/architecture.md
++++ b/templates/.claude/rules/architecture.md
+@@ -14,7 +14,7 @@ src/
+ ├── app/
+ │   ├── core/
+ │   │   ├── facades/       # BaseFacade + Facades de dominio (*FacadeService)
+-│   │   ├── repositories/  # Acceso tipado a Supabase — ÚNICO lugar con .client.from()
++│   │   ├── repositories/  # Acceso tipado a Supabase — ÚNICO lugar que usa SupabaseService.db
+ │   │   ├── services/      # Servicios transversales (auth, toast, theme, layout…)
+ │   │   ├── models/        # Interfaces de dominio y DTOs
+ │   │   ├── utils/         # Funciones puras sin inyección
+@@ -39,13 +39,13 @@ UI (features/ shared/)  →  Facade (core/facades/)  →  Repository (core/repos
+ 
+ - La UI **NUNCA** inyecta `SupabaseService` ni Repositories directamente (`ARCH-01`, `ARCH-02`).
+ - Los **Facades** son la única puerta de entrada para la UI. Gestionan estado vía Signals.
+-- Los **Repositories** son la única capa que llama `.client.from()`. Un método por query. Retornan tipos, no objetos Supabase raw.
++- Los **Repositories** son la única capa que usa `SupabaseService.db`. Un método por query. Retornan tipos, no objetos Supabase raw.
+ - `SupabaseService` expone `.db` **solo para los Repositories** (queries de tabla) y `onAuthStateChange()` para `AuthFacade` (auth events). No existe `.client` público.
+ 
+ ## Patrón Facade y Núcleo Funcional (Functional Core)
+ 
+ - **SIEMPRE** extender `BaseFacade<T>` de `@core/facades/base.facade` para Facades de dominio.
+-- **NUNCA** llamar `.client.from()` en un Facade — usar un Repository (`ARCH-12`).
++- **NUNCA** consultar `SupabaseService.db` en un Facade — usar un Repository (`ARCH-12`).
+ - **NÚCLEO FUNCIONAL (Functional Core):** Extrae la lógica compleja y transformaciones de datos a **funciones puras** en `core/utils/`. Sin `inject()`, sin `signal()`. Testeable instantáneamente sin Angular.
+ 
+ ## Funciones Puras (`core/utils/`)
+diff --git a/templates/.claude/rules/component-selection.md b/templates/.claude/rules/component-selection.md
+index ec35485..5ad5d3b 100644
+--- a/templates/.claude/rules/component-selection.md
++++ b/templates/.claude/rules/component-selection.md
+@@ -29,13 +29,13 @@ paths:
+ | Necesidad | PrimeNG | Ya estilizado en |
+ |-----------|---------|------------------|
+ | Tablas con sort/filter/paginacion | `p-table` | `_primeng-overrides.scss` |
+-| Inputs de texto | `p-inputText`, `p-floatLabel` | `_primeng-overrides.scss` |
+-| Selects/Dropdowns | `p-dropdown`, `p-multiSelect` | `_primeng-overrides.scss` |
+-| Calendarios/Fechas | `p-calendar`, `p-datePicker` | `_primeng-overrides.scss` |
++| Inputs de texto | `pInputText` (directiva), `p-floatlabel` | `_primeng-overrides.scss` |
++| Selects/Dropdowns | `p-select`, `p-multiselect` | `_primeng-overrides.scss` |
++| Calendarios/Fechas | `p-datepicker` | `_primeng-overrides.scss` |
+ | Modals/Dialogos | `p-dialog`, `p-confirmDialog` | `_primeng-overrides.scss` |
+ | Toasts | `p-toast` (via `ToastService`) | `_primeng-overrides.scss` |
+ | Breadcrumbs | `p-breadcrumb` | `_primeng-overrides.scss` |
+-| Tabs | `p-tabView` | `_primeng-overrides.scss` |
++| Tabs | `p-tabs` | `_primeng-overrides.scss` |
+ | Menus | `p-menu`, `p-menubar` | `_primeng-overrides.scss` |
+ | Badges | `p-badge` | `_primeng-overrides.scss` |
+ | Botones con loading | `p-button` con `[loading]` | `btn-primary/secondary/ghost` utilities |
+@@ -48,7 +48,7 @@ paths:
+ | `app-kpi-card` | KPI con animacion GSAP de contador + trend indicator. No existe en PrimeNG. |
+ | `app-empty-state` | Estado vacio unificado con icono + accion. PrimeNG no tiene equivalente. |
+ | `app-alert-card` | Alerta inline con barra de severidad + accion. Diferente de `p-message`. |
+-| `app-drawer` | Panel lateral animado con GSAP. `p-sidebar` no tiene las animaciones premium. |
++| `app-drawer` | Panel lateral animado con GSAP. `p-drawer` no tiene las animaciones premium. |
+ | `app-icon` | Wrapper de Lucide. PrimeNG usa PrimeIcons, nosotros Lucide. |
+ | `app-skeleton-block` | Atomo basico de loading con variantes (rect/circle/text). |
+ 
+diff --git a/templates/.claude/rules/facades.md b/templates/.claude/rules/facades.md
+index fabe1a5..7420615 100644
+--- a/templates/.claude/rules/facades.md
++++ b/templates/.claude/rules/facades.md
+@@ -19,7 +19,7 @@ Su responsabilidad doble y estricta es:
+ 2. **Gestionar el Estado:** Mantiene en memoria el estado reactivo sincrónico usando `Signals` (a través de `BaseFacade<T>`).
+ 
+ ```
+-UI  →  Facade  →  Repository  →  SupabaseService.client
++UI  →  Facade  →  Repository  →  SupabaseService.db
+ ```
+ 
+ ## 2. Nomenclatura y Ubicación
+@@ -49,19 +49,16 @@ y el ciclo de vida (`initialize`, `refreshSilently`, `reset`, `dispose`) de form
+ ```typescript
+ import { Injectable, inject, computed } from '@angular/core';
+ import { BaseFacade } from '@core/facades/base.facade';
+-import { SupabaseService } from '@core/services/supabase.service';
++import { ProductosRepository } from '@core/repositories/productos.repository';
+ import type { Producto } from '@core/models/producto.model';
+ 
+ @Injectable({ providedIn: 'root' })
+ export class ProductosFacade extends BaseFacade<Producto[]> {
+-  private supabase = inject(SupabaseService);
++  private repo = inject(ProductosRepository);
+ 
+   // ── fetchData (contrato obligatorio) ──────────────────────────────────────
+   protected override async fetchData(): Promise<Producto[]> {
+-    const { data, error } = await this.supabase.client
+-      .from('productos').select('*').order('created_at', { ascending: false });
+-    if (error) throw error;
+-    return data ?? [];
++    return this.repo.findAll();
+   }
+ 
+   // ── Computed signals de dominio (opcionales) ──────────────────────────────
+@@ -80,9 +77,9 @@ export class ProductosFacade extends BaseFacade<Producto[]> {
+ ## 5. El Flujo de Trabajo (Mente-Máquina)
+ 1. **Pregunta:** "Necesito traer datos de la Tabla X para mostrarlos o editarlos?"
+ 2. **Acción 1:** Buscar en `indices/FACADES.md` si ya existe un `X.facade.ts`.
+-3. **Acción 2 (Si no existe):** Crear `<Dominio>Facade`. (Agregar la query y el signal privado/público).
++3. **Acción 2 (Si no existe):** Crear `<Dominio>Facade`. La query va en su Repository.
+ 4. **Acción 3:** Inyectar el `<Dominio>Facade` en el Smart Component.
+-5. **Acción 4:** Disparar un método del Facade (ej: `cargar()`) desde el `ngOnInit` (o constructor) y dejar que la UI se actualice sola por reactividad (vía `OnPush` y señales). Nunca esperar (await) la respuesta en la UI a menos que sea una acción bloqueante específica (ej. login).
++5. **Acción 4:** Llamar `initialize()` del Facade desde el `ngOnInit` (o constructor) y dejar que la UI se actualice sola por reactividad (vía `OnPush` y señales). Nunca esperar (await) la respuesta en la UI a menos que sea una acción bloqueante específica (ej. login).
+ 
+ ## 6. Composición Cross-Domain (Multi-Facade)
+ 
+@@ -98,7 +95,7 @@ export class DashboardComponent {
+ 
+   // Composición local con computed — vive y muere con la página
+   topSelling = computed(() =>
+-    calculateTopSelling(this.products.list(), this.sales.list())
++    calculateTopSelling(this.products.data() ?? [], this.sales.data() ?? [])
+   );
+ }
+ ```
+@@ -130,7 +127,7 @@ export function calculateTopSelling(
+   for (const sale of sales) {
+     salesByProduct.set(sale.productId, (salesByProduct.get(sale.productId) ?? 0) + sale.amount);
+   }
+-  return products
++  return [...products] // copia: sort() muta, y este array es el signal del Facade
+     .sort((a, b) => (salesByProduct.get(b.id) ?? 0) - (salesByProduct.get(a.id) ?? 0))
+     .slice(0, limit);
+ }
+@@ -141,7 +138,7 @@ export function calculateTopSelling(
+ import { calculateTopSelling } from '@core/utils/sales.utils';
+ 
+ topSelling = computed(() =>
+-  calculateTopSelling(this.products.list(), this.sales.list())
++  calculateTopSelling(this.products.data() ?? [], this.sales.data() ?? [])
+ );
+ ```
+ 
+@@ -212,27 +209,25 @@ import { createRequestGuard } from '@core/utils/request-guard.utils';
+ 
+ @Injectable({ providedIn: 'root' })
+ export class ProductosFacade extends BaseFacade<Producto[]> {
+-  private supabase = inject(SupabaseService);
++  private repo = inject(ProductosRepository);
+   // Un guard por cada método que aplique resultados a signals.
+   private readonly guard = createRequestGuard();
+ 
+   protected override async fetchData(): Promise<Producto[]> {
+-    const token = this.guard.next();          // token de ESTA llamada, antes del await
+-    const { data, error } = await this.supabase.client.from('productos').select();
+-    if (error) throw error;                    // el error de la fetch vigente nunca se enmascara
++    const token = this.guard.next();              // token de ESTA llamada, antes del await
++    const productos = await this.repo.findAll();  // si falla, lanza: el error nunca se enmascara
+ 
+     // Si ya se disparó una fetch más reciente mientras esta esperaba, descartar.
+     if (!this.guard.isCurrent(token)) return this.data() ?? [];
+ 
+-    return data ?? [];
++    return productos;
+   }
+ }
+ ```
+ 
+ - El `next()` se pide **al inicio** del método, antes del `await` de red — así protege por igual
+   la carga inicial, la re-entrada SWR y el refresh post-mutación.
+-- El chequeo `isCurrent()` va **justo antes** de aplicar el resultado, nunca antes del
+-  `throw error`.
++- El chequeo `isCurrent()` va **justo antes** de aplicar el resultado, después del `await`.
+ - Un Facade con varios métodos de fetch independientes usa **un guard por método**, no uno
+   compartido.
+ 
+@@ -240,7 +235,7 @@ export class ProductosFacade extends BaseFacade<Producto[]> {
+ 
+ Cuando el proyecto es multi-tenant (multi-sede, multi-hogar, multi-organización), cada Facade
+ declara explícitamente si filtra por el tenant activo o tiene su propio scope. Documentá esa
+-decisión en `indices/FACADES.md` con una tabla:
++decisión en `indices/FACADES.md`, fuera de los marcadores `AUTO-GENERATED`, con una tabla:
+ 
+ | Facade | Scope | Campo a filtrar |
+ |---|---|---|
+diff --git a/templates/.claude/rules/models.md b/templates/.claude/rules/models.md
+index ebd0758..bda0bb8 100644
+--- a/templates/.claude/rules/models.md
++++ b/templates/.claude/rules/models.md
+@@ -44,38 +44,31 @@ El Facade es el **único lugar** autorizado a importar un DTO crudo, transformar
+ 
+ | Capa | Importa de `dto/` | Importa de `ui/` |
+ |---|---|---|
+-| `services/infrastructure/` | SI | NO |
+-| `*.facade.ts` | SI (para leer de BD) | SI (para exponer al estado) |
++| `*.repository.ts` | SI | NO |
++| `*.facade.ts` | SI (lo devuelve el Repository) | SI (para exponer al estado) |
+ | `*.component.ts` (Smart) | **Nunca** | SI |
+ | `*.component.ts` (Dumb) | **Nunca** | SI |
+ 
+ ### Ejemplo concreto de mapeo
+ 
+ ```typescript
+-// El Facade importa el DTO (datos crudos de BD) y lo transforma a UI
+-import type { User as UserDto } from '@core/models/dto/user.model';   // campos snake_case de Supabase
+-import type { User as UserUi } from '@core/models/ui/user.model';     // campos camelCase para la vista
+-
+-private async loadUserFromSession(authUser: SupabaseUser): Promise<void> {
+-  // 1. Lee de BD -> recibe el DTO crudo
+-  const { data: dbUser } = await this.supabase.client
+-    .from('users')
+-    .select('id, first_names, paternal_last_name, branch_id, ...')
+-    .eq('supabase_uid', authUser.id)
+-    .maybeSingle();
+-
+-  // 2. Mapeo DTO -> UI Model (esta es la responsabilidad del Facade)
+-  const user: UserUi = {
+-    id: authUser.id,
+-    dbId: dbUser?.id,
+-    name: `${dbUser.first_names} ${dbUser.paternal_last_name}`,
+-    role: dbUser?.roles?.name as UserRole,
+-    initials: getInitialsFromDisplayName(name),
+-    firstLogin: dbUser?.first_login,
+-  };
+-
+-  // 3. Expone el UI Model a través de un Signal (la UI solo ve esto)
+-  this._currentUser.set(user);
++import type { AlumnoDto } from '@core/models/dto/alumno.model';  // snake_case, como la tabla
++import type { Alumno } from '@core/models/ui/alumno.model';      // camelCase, para la vista
++import { getInitialsFromDisplayName } from '@core/models/user.model';
++
++export class AlumnosFacade extends BaseFacade<Alumno[]> {
++  private repo = inject(AlumnosRepository);
++
++  protected override async fetchData(): Promise<Alumno[]> {
++    const filas = await this.repo.findAll();  // el Repository devuelve el DTO crudo
++    return filas.map(fila => this.toAlumno(fila));
++  }
++
++  /** DTO -> UI: esta es la responsabilidad del Facade. La UI solo ve `Alumno`. */
++  private toAlumno(fila: AlumnoDto): Alumno {
++    const nombre = `${fila.first_names} ${fila.paternal_last_name}`;
++    return { id: fila.id, nombre, iniciales: getInitialsFromDisplayName(nombre) };
++  }
+ }
+ ```
+ 
+diff --git a/templates/.claude/rules/notifications.md b/templates/.claude/rules/notifications.md
+index 700f0e4..365328f 100644
+--- a/templates/.claude/rules/notifications.md
++++ b/templates/.claude/rules/notifications.md
+@@ -17,6 +17,9 @@ paths:
+ | 2 — Notificaciones | `NotificationsFacade` | Historial persistente + Realtime | Sí (tabla `notifications`) |
+ | 3 — Alertas | `DashboardAlertsFacade` | Estado vivo computado desde BD | No (queries on-demand) |
+ 
++El proyecto trae la capa 1 y, para la 2, `NotificationsService` con datos de ejemplo en memoria.
++`NotificationsFacade` y `DashboardAlertsFacade` se crean cuando el proyecto los necesita.
++
+ ## Cuando usar cada capa
+ 
+ - **Toast** -> Confirmar acciones del usuario ("Guardado", "Error al subir"), feedback inmediato
+diff --git a/templates/.claude/rules/screen-contract.md b/templates/.claude/rules/screen-contract.md
+index 5d1594a..5a6e0ed 100644
+--- a/templates/.claude/rules/screen-contract.md
++++ b/templates/.claude/rules/screen-contract.md
+@@ -13,7 +13,7 @@ Toda pantalla de esta app se arma con **cinco piezas y ninguna más**. No es una
+ estética: es lo que hace que construir la pantalla número quince cueste la mitad que la primera,
+ y que ninguna se sienta de otra app.
+ 
+-Referencia viva: `/app/_ds` (sólo en dev). Copiá de ahí en vez de reinventar.
++Referencias: `docs/PATTERNS.md` dice qué archivo muestra cada patrón. Copiá de ahí en vez de reinventar.
+ 
+ ## Las cinco piezas
+ 
+@@ -32,13 +32,13 @@ Referencia viva: `/app/_ds` (sólo en dev). Copiá de ahí en vez de reinventar.
+ 2. **Los formularios viven en drawers, no en páginas.** Hay exactamente **dos** excepciones
+    declaradas, y sólo dos:
+    - El **login**, que es previo al shell.
+-   - La **revisión de una boleta** (spec 0010): 20-40 líneas que hay que comparar contra la foto
+-     necesitan ancho.
++   - La **revisión contra un documento** (ej. una factura y su foto): 20-40 líneas que hay que
++     comparar necesitan ancho.
+ 
+    Cualquier otra excepción se discute contra esta regla **antes** de escribirse.
+ 
+-3. **El estado vacío no es un error.** En la bandeja, vacío es el estado *deseable* y el copy lo
+-   dice. Un "no hay datos" genérico desperdicia el único momento en que el usuario está mirando.
++3. **El estado vacío no es un error.** En una bandeja de pendientes, vacío es el estado
++   *deseable* y el copy lo dice. Un "no hay datos" genérico desperdicia el único momento en que el usuario está mirando.
+ 
+ 4. **Nada de modales.** El drawer del shell cubre el caso, no tapa el contexto, y en móvil ya es
+    fullscreen — un modal en móvil es un drawer peor hecho.
+@@ -79,5 +79,5 @@ Estas tres cosas **compilan perfecto** y se rompen en el navegador. Verificalas
+    del login en 1.15:1 durante meses, con el linter en verde.
+ 2. **La animación al destruir.** Un componente que muere a mitad de una animación GSAP deja el
+    tween vivo. No hay regla que lo detecte.
+-3. **Los cuatro estados.** Vacío, error y skeleton sólo se ven cuando el servidor falla — o cuando
+-   los forzás a propósito, como hace la pantalla de referencia.
++3. **Los tres estados.** Vacío, error y skeleton sólo se ven cuando el servidor falla — o cuando
++   los forzás a propósito.
+diff --git a/templates/.claude/rules/swr-pattern.md b/templates/.claude/rules/swr-pattern.md
+index fcbfb78..67f4589 100644
+--- a/templates/.claude/rules/swr-pattern.md
++++ b/templates/.claude/rules/swr-pattern.md
+@@ -18,18 +18,16 @@ paths:
+ ```typescript
+ @Injectable({ providedIn: 'root' })
+ export class ProductosFacade extends BaseFacade<Producto[]> {
+-  private supabase = inject(SupabaseService);
++  private repo = inject(ProductosRepository);
++  private toast = inject(ToastService);
+ 
+   protected override async fetchData(): Promise<Producto[]> {
+-    const { data, error } = await this.supabase.client
+-      .from('productos').select('*').order('created_at', { ascending: false });
+-    if (error) throw error;
+-    return data ?? [];
++    return this.repo.findAll();
+   }
+ }
+ ```
+ 
+-`BaseFacade` expone: `data`, `isLoading`, `error`, `hasData`, `initialize()`, `reset()`, `dispose()`.
++`BaseFacade` expone: `data`, `isLoading`, `error`, `hasData`, `initialize()`, `retryLoad()`, `reset()`, `dispose()`.
+ El Smart Component solo llama `this.facade.initialize()` en `ngOnInit`.
+ 
+ ## Cuando aplicar cada estrategia
+@@ -40,113 +38,36 @@ El Smart Component solo llama `this.facade.initialize()` en `ngOnInit`.
+ | **SWR + Realtime** | Recursos compartidos con alta contención multi-usuario | Agenda (slots), Notificaciones |
+ | **Solo fetch** | Datos que cambian en cada vista y no se revisitan | Detalle de alumno (por `:id`) |
+ 
+-## Implementación en Facades
+-
+-### 1. Estado SWR (agregar al estado privado)
+-
+-```typescript
+-/** Flag para evitar re-fetch completo con skeleton en re-visitas. */
+-private _initialized = false;
+-```
+-
+-### 2. Initialize con guard SWR
+-
+-```typescript
+-async initialize(): Promise<void> {
+-  if (this._initialized) {
+-    // SWR: mostrar datos cacheados, refrescar en background
+-    this.refreshSilently();
+-    return;
+-  }
+-  this._initialized = true;
+-
+-  // Primera carga: CON skeleton
+-  this._isLoading.set(true);
+-  try {
+-    await this.fetchData();
+-  } finally {
+-    this._isLoading.set(false);
+-  }
+-}
+-```
+-
+-### 3. Refresh silencioso (sin skeleton)
+-
+-```typescript
+-/**
+- * Refresca datos sin mostrar skeleton.
+- * Usado por: SWR re-entry, Realtime events, post-action refresh.
+- */
+-private async refreshSilently(): Promise<void> {
+-  try {
+-    await this.fetchData();
+-  } catch {
+-    // Fail silencioso — datos stale siguen visibles
+-  }
+-}
+-```
+-
+-### 4. Método de fetch compartido
+-
+-Extraer la lógica de fetch a un método reutilizable que solo obtiene y setea datos, sin tocar `_isLoading`:
+-
+-```typescript
+-private async fetchData(): Promise<void> {
+-  const { data, error } = await this.supabase.client
+-    .from('tabla')
+-    .select('...');
+-
+-  if (error) throw error;
+-  this._data.set(data);
+-}
+-```
+-
+-### 5. Post-action refresh (scheduling, canceling, etc.)
+-
+-Después de una mutación (INSERT/UPDATE/DELETE), usar refresh silencioso, NO `loadX()` con skeleton:
+-
+-```typescript
+-async crearRegistro(payload: Payload): Promise<boolean> {
+-  // ... insert en BD ...
+-  await this.refreshSilently(); // <- sin skeleton
+-  return true;
+-}
+-```
+-
+ ## Integración con Realtime
+ 
+ Para recursos compartidos (agenda, notificaciones), combinar SWR con Supabase Realtime:
+ 
+-### Suscripción
++### El canal, en el Repository
+ 
+ ```typescript
+-private realtimeChannel: RealtimeChannel | null = null;
+-
+-private subscribeRealtime(): void {
+-  this.disposeRealtime();
+-  this.realtimeChannel = this.supabase.client
+-    .channel('nombre-canal')
+-    .on(
+-      'postgres_changes',
+-      { event: '*', schema: 'public', table: 'tabla_base' },
+-      () => this.refreshSilently(),
+-    )
++/** Avisa cada cambio de la tabla. Devuelve la función que cierra el canal. */
++onChange(callback: () => void): () => void {
++  const channel = this.client
++    .channel('productos-cambios')
++    .on('postgres_changes', { event: '*', schema: 'public', table: 'productos' }, callback)
+     .subscribe();
++  return () => void this.client.removeChannel(channel);
+ }
+ ```
+ 
+-### Dispose
++### Suscribirse y cerrar, en el Facade
+ 
+ ```typescript
+-dispose(): void {
+-  this.disposeRealtime();
++private cerrarCanal: (() => void) | null = null;
++
++override async initialize(): Promise<void> {
++  this.cerrarCanal ??= this.repo.onChange(() => this.refreshSilently());
++  await super.initialize();
+ }
+ 
+-private disposeRealtime(): void {
+-  if (this.realtimeChannel) {
+-    this.supabase.client.removeChannel(this.realtimeChannel);
+-    this.realtimeChannel = null;
+-  }
++override dispose(): void {
++  this.cerrarCanal?.();
++  this.cerrarCanal = null;
+ }
+ ```
+ 
+@@ -170,7 +91,7 @@ export class MiPageComponent implements OnInit {
+ 
+ - **Solo tablas base** — las VIEWs (`v_*`) NO disparan eventos Realtime.
+ - **Filtros limitados** — solo `eq`, no rangos (`gte`, `lt`). Para filtrar por rango de fechas, escuchar todos los eventos y refrescar incondicionalmente.
+-- **Idempotencia** — `subscribeRealtime()` siempre llama `disposeRealtime()` primero para evitar canales duplicados.
++- **Idempotencia** — el `??=` de `initialize()` evita abrir un segundo canal en cada re-visita.
+ 
+ ## Patrón de Mutaciones (Optimistic-First)
+ 
+@@ -186,15 +107,13 @@ async crearProducto(payload: NuevoProducto): Promise<boolean> {
+   this._data.update(items => [optimisticItem, ...(items ?? [])]);
+ 
+   try {
+-    const { data, error } = await this.supabase.client
+-      .from('productos').insert(payload).select().single();
+-    if (error) throw error;
++    const creado = await this.repo.create(payload);
+     // Reemplazar el ítem optimístico con el real (id correcto del servidor)
+-    this._data.update(items => items?.map(i => i.id === optimisticItem.id ? data : i) ?? []);
++    this._data.update(items => items?.map(i => i.id === optimisticItem.id ? creado : i) ?? []);
+     return true;
+   } catch {
+     this._data.set(prev); // Rollback
+-    inject(ToastService).error('No se pudo crear el producto');
++    this.toast.error('No se pudo crear el producto');
+     return false;
+   }
+ }
+@@ -209,14 +128,12 @@ async actualizarProducto(id: string, patch: Partial<Producto>): Promise<boolean>
+   this._data.update(items => items?.map(i => i.id === id ? { ...i, ...patch } : i) ?? []);
+ 
+   try {
+-    const { error } = await this.supabase.client
+-      .from('productos').update(patch).eq('id', id);
+-    if (error) throw error;
++    await this.repo.update(id, patch);
+     await this.refreshSilently(); // sync final con BD
+     return true;
+   } catch {
+     this._data.set(prev); // Rollback
+-    inject(ToastService).error('No se pudo actualizar el producto');
++    this.toast.error('No se pudo actualizar el producto');
+     return false;
+   }
+ }
+@@ -231,13 +148,11 @@ async eliminarProducto(id: string): Promise<boolean> {
+   this._data.update(items => items?.filter(i => i.id !== id) ?? []);
+ 
+   try {
+-    const { error } = await this.supabase.client
+-      .from('productos').delete().eq('id', id);
+-    if (error) throw error;
++    await this.repo.remove(id);
+     return true;
+   } catch {
+     this._data.set(prev); // Rollback
+-    inject(ToastService).error('No se pudo eliminar el producto');
++    this.toast.error('No se pudo eliminar el producto');
+     return false;
+   }
+ }
+@@ -248,10 +163,10 @@ async eliminarProducto(id: string): Promise<boolean> {
+ | Regla | Razón |
+ |---|---|
+ | Siempre guardar `prev` antes del optimistic update | Permite rollback exacto |
+-| `refreshSilently()` solo en UPDATE (no en delete/create) | Evita parpadeos innecesarios |
+-| `inject(ToastService).error()` en el catch | Feedback siempre visible al usuario |
++| `refreshSilently()` solo en UPDATE | En CREATE y DELETE la lista ya quedó igual a la del servidor |
++| `this.toast.error()` en el catch, con `toast` inyectado como campo | Feedback visible; `inject()` dentro del `catch` lanza `NG0203` |
+ | Retornar `boolean` (true=éxito, false=error) | El Smart Component puede reaccionar si necesita |
+-| **NUNCA** llamar `initialize()` post-mutación | Mostraría skeleton; usar `refreshSilently()` |
++| **NUNCA** llamar `initialize()` post-mutación | Es la entrada del Smart Component; el Facade refresca con `refreshSilently()` |
+ 
+ ## Prohibiciones
+ 
+diff --git a/templates/.claude/rules/visual-patterns.md b/templates/.claude/rules/visual-patterns.md
+index d1b4874..84730cf 100644
+--- a/templates/.claude/rules/visual-patterns.md
++++ b/templates/.claude/rules/visual-patterns.md
+@@ -98,9 +98,9 @@ scrollea mal**. App-like OBLIGA a los dos juntos:
+ 
+ ### Trampas ya resueltas (no reinventar)
+ 
+-- **Switch de layout por CONTENEDOR, NO por `lg:` de Tailwind.** Usar
+-  `isDesktopLayout() = maxVisible() === null` (= tier desktop). Con `lg:` las columnas no se
+-  apilan cuando un drawer angosta `<main>`.
++- **Switch de layout por CONTENEDOR, NO por `lg:` de Tailwind.** En el Smart,
++  `LayoutService.tier() === 'desktop'`; en el Dumb, el `maxVisible() === null` que recibe. Con
++  `lg:` las columnas no se apilan cuando un drawer angosta `<main>`.
+ - **`<main>` DEBE declarar `container-type: inline-size; container-name: layoutmain`.** Todo el
+   bento grid responde a `@container layoutmain`. Sin eso, ninguna query matchea y el grid colapsa
+   a 1 columna en cualquier ancho.
+diff --git a/templates/.claude/rules/visual-tokens.md b/templates/.claude/rules/visual-tokens.md
+index ab65dab..3d74ea1 100644
+--- a/templates/.claude/rules/visual-tokens.md
++++ b/templates/.claude/rules/visual-tokens.md
+@@ -113,7 +113,7 @@ Lo que el mensaje de error **no** puede decirte, y por eso queda escrito:
+ - **El principio detrás de todas:** recomponer a mano algo que el Design System ya resuelve.
+   Cuando dudes entre una clase del DS y un cluster de utilities, es el DS.
+ 
+-> Las diez —y ARCH-23, que vive con el patrón App-like— tienen fixture de provocación (`npm run lint:arch:provocar`): están probadas
++> Las once —y ARCH-23, que vive con el patrón App-like— tienen fixture de provocación (`npm run lint:arch:provocar`): están probadas
+ > disparando ante su propia violación. Por eso su prosa pudo salir de acá — cambiar prevención
+ > por detección solo es honesto cuando la detección está probada.
+ 
+@@ -129,35 +129,24 @@ Cuando un cliente requiere colores corporativos distintos al default, **no crees
+ 
+ ### Cómo aplicar
+ 
+-Sobreescribir **solo Layer 3 (Brand)** en `_variables.scss`:
++Sobreescribir **todos los colores de la CAPA 3 (Marca)** de `_variables.scss`, en los dos temas, y
++los dos de la CAPA 4 que no heredan: `--btn-primary-bg-hover` y `--card-shadow-hover-glow`.
++Los que deciden el contraste, para un cliente verde:
+ 
+ ```scss
+-// Antes (default del Blueprint)
+ :root {
+-  --ds-brand: #0ea5e9;
+-  --color-primary-hover: #0284c7;
+-  --gradient-hero: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
++  --ds-brand: #16a34a;            // sin texto encima
++  --color-primary-dark: #15803d;  // fondo de .btn-primary, con texto blanco
++  --brand-strong: #166534;        // text-brand, bg-brand, .btn-secondary
++  --btn-primary-bg-hover: #166534;
+ }
+ [data-mode="dark"] {
+-  --ds-brand: #38bdf8;
+-  --color-primary-hover: #7dd3fc;
+-}
+-
+-// Después (cliente "Acme Corp" con verde corporativo)
+-:root {
+-  --ds-brand: #16a34a;
+-  --color-primary-hover: #15803d;
+-  --gradient-hero: linear-gradient(135deg, #16a34a 0%, #059669 100%);
+-}
+-[data-mode="dark"] {
+-  --ds-brand: #4ade80;
+-  --color-primary-hover: #86efac;
++  --ds-brand: #4ade80;            // fondo de .btn-primary, con texto oscuro
+ }
+ ```
+ 
+ ### Reglas
+ 
+-- **SOLO** tocar Layer 3 (brand, gradientes, estados). Layers 1, 2 y 4 no cambian.
+-- El dark mode del brand **debe cumplir WCAG AA** (contraste ≥ 4.5:1 sobre `--bg-surface`). Verificar en [webaim.org/resources/contrastchecker](https://webaim.org/resources/contrastchecker/).
+-- Los component tokens (Layer 4) como `--btn-primary-bg` heredan automáticamente — no necesitan cambios.
++- Las CAPAS 1 y 2 no cambian. El resto de la CAPA 4 hereda.
++- Todo par de marca con texto **debe cumplir WCAG AA** (≥ 4.5:1) en los dos temas. Lo mide `npm run lint:arch` (ARCH-25).
+ - **NUNCA** crear selectores `[data-brand="x"]` ni CSS condicional por cliente. Un proyecto = una marca. Si necesitas multi-tenant runtime, eso es una feature distinta que requiere `ThemeService` extendido.
+diff --git a/templates/.claude/skills/angular-forms/SKILL.md b/templates/.claude/skills/angular-forms/SKILL.md
+index 97be9d2..927d36e 100644
+--- a/templates/.claude/skills/angular-forms/SKILL.md
++++ b/templates/.claude/skills/angular-forms/SKILL.md
+@@ -17,8 +17,9 @@ paths:
+ ## Signal Forms (Angular v21+ experimental)
+ 
+ ```typescript
+-import { Component, signal } from '@angular/core';
+-import { form, FormField, required, email } from '@angular/forms/signals';
++import { Component, inject, signal } from '@angular/core';
++import { form, FormField, required, email, submit } from '@angular/forms/signals';
++import { AuthFacade } from '@core/services/auth.facade';
+ 
+ interface LoginData { email: string; password: string; }
+ 
+@@ -32,11 +33,12 @@ interface LoginData { email: string; password: string; }
+         <p class="error">{{ loginForm.email().errors()[0].message }}</p>
+       }
+       <input type="password" [formField]="loginForm.password" />
+-      <button type="submit" [disabled]="loginForm().invalid()">Login</button>
++      <button type="submit" data-llm-action="iniciar-sesion" [disabled]="loginForm().invalid()">Entrar</button>
+     </form>
+   `,
+ })
+ export class Login {
++  private auth = inject(AuthFacade);
+   loginModel = signal<LoginData>({ email: '', password: '' });
+ 
+   loginForm = form(this.loginModel, (s) => {
+@@ -48,7 +50,8 @@ export class Login {
+   onSubmit(event: Event) {
+     event.preventDefault();
+     submit(this.loginForm, async () => {
+-      await this.authService.login(this.loginModel());
++      const { email, password } = this.loginModel();
++      await this.auth.login(email, password);
+     });
+   }
+ }
+@@ -122,7 +125,7 @@ import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
+       @if (form.get('email')?.touched && form.get('email')?.invalid) {
+         <p>Email inválido</p>
+       }
+-      <button type="submit" [disabled]="form.invalid">Enviar</button>
++      <button type="submit" data-llm-action="iniciar-sesion" [disabled]="form.invalid">Entrar</button>
+     </form>
+   `,
+ })
+diff --git a/templates/.claude/skills/angular-forms/references/form-patterns.md b/templates/.claude/skills/angular-forms/references/form-patterns.md
+index 9b93ba4..e038727 100644
+--- a/templates/.claude/skills/angular-forms/references/form-patterns.md
++++ b/templates/.claude/skills/angular-forms/references/form-patterns.md
+@@ -310,7 +310,7 @@ form.statusChanges.subscribe(status => {
+ });
+ ```
+ 
+-### Unified Events (Angular v21+)
++### Unified Events (Angular v18+)
+ 
+ ```typescript
+ import { 
+diff --git a/templates/.claude/skills/angular-primeng/AGENTS.md b/templates/.claude/skills/angular-primeng/AGENTS.md
+index 6e60111..01705c0 100644
+--- a/templates/.claude/skills/angular-primeng/AGENTS.md
++++ b/templates/.claude/skills/angular-primeng/AGENTS.md
+@@ -43,7 +43,8 @@ Usar `[lazy]="true"` con `(onLazyLoad)` para paginación, ordenamiento y filtrad
+ 
+ ```html
+ <p-table [value]="data" [lazy]="true" [totalRecords]="total"
+-         (onLazyLoad)="load($event)" [paginator]="true" [rows]="20">
++         (onLazyLoad)="load($event)" [paginator]="true" [rows]="20"
++         [attr.aria-label]="'Tabla de productos'">
+ </p-table>
+ ```
+ 
+@@ -65,7 +66,7 @@ Usar el styled mode con presets Aura o Lara. Customizar vía design tokens en `p
+ 
+ ```typescript
+ providePrimeNG({
+-  theme: { preset: Aura, options: { darkModeSelector: '.dark' } }
++  theme: { preset: Aura, options: { darkModeSelector: '.fake-dark-mode' } }
+ })
+ ```
+ 
+diff --git a/templates/.claude/skills/angular-primeng/SKILL.md b/templates/.claude/skills/angular-primeng/SKILL.md
+index a7b6cfc..b095938 100644
+--- a/templates/.claude/skills/angular-primeng/SKILL.md
++++ b/templates/.claude/skills/angular-primeng/SKILL.md
+@@ -2,7 +2,7 @@
+ name: angular-primeng
+ description: >
+   Usar componentes PrimeNG correctamente en Angular v20+.
+-  Activar cuando se usen p-table, p-dropdown, p-dialog, p-calendar, p-button u otros componentes PrimeNG.
++  Activar cuando se usen p-table, p-select, p-dialog, p-datepicker, p-button u otros componentes PrimeNG.
+   Incluye: tree-shaking de imports, lazy loading en tablas, theming con tokens, dark mode.
+   Usar siempre junto con angular-component y design-system.
+ user-invocable: false
+@@ -35,7 +35,8 @@ import { ButtonModule } from 'primeng/button';
+ ```html
+ <!-- Para 1000+ registros, usar lazy loading -->
+ <p-table [value]="data" [lazy]="true" [totalRecords]="total"
+-         (onLazyLoad)="load($event)" [paginator]="true" [rows]="20">
++         (onLazyLoad)="load($event)" [paginator]="true" [rows]="20"
++         [attr.aria-label]="'Tabla de productos'">
+ </p-table>
+ ```
+ 
+diff --git a/templates/.claude/skills/design-system/BRAND_GUIDELINES.md b/templates/.claude/skills/design-system/BRAND_GUIDELINES.md
+index ceb7cea..b2f26f8 100644
+--- a/templates/.claude/skills/design-system/BRAND_GUIDELINES.md
++++ b/templates/.claude/skills/design-system/BRAND_GUIDELINES.md
+@@ -50,8 +50,8 @@ SCSS canónico: `src/styles/layout/_bento-grid.scss`
+ ## Radios
+ 
+ - Cards y contenedores: `var(--radius-lg)` (14px) o mayor
+-- Botones: `var(--radius-full)` (pill)
+-- Chips/badges: `var(--radius-md)` (10px)
++- Botones: `var(--radius-md)` (10px)
++- Chips/badges: `var(--radius-full)` (pill)
+ 
+ ## Sistema de Iconos — Lucide
+ 
+@@ -128,7 +128,7 @@ Superficies especiales:
+ 
+ - **NUNCA** CSS `@keyframes` para entradas de vistas
+ - **SÍ** CSS `@keyframes` para loops de estado continuo (`.indicator-live`, `.badge-pulse`)
+-- Inyectar `GsapAnimationsService` en `ngAfterViewInit`
++- Inyectar `GsapAnimationsService` como campo y llamarlo desde `ngAfterViewInit` (`inject()` adentro lanza `NG0203`)
+ - Métodos disponibles:
+   - `animateBentoGrid(containerEl)` — stagger de celdas
+   - `animateHero(el)` — entrada con blur + scale
+diff --git a/templates/.claude/skills/design-system/SKILL.md b/templates/.claude/skills/design-system/SKILL.md
+index 9123d12..284a0b3 100644
+--- a/templates/.claude/skills/design-system/SKILL.md
++++ b/templates/.claude/skills/design-system/SKILL.md
+@@ -25,7 +25,7 @@ Ver guía completa de tokens y componentes en [BRAND_GUIDELINES.md](BRAND_GUIDEL
+ 
+ ## Stack técnico
+ 
+-- **Angular 20** — standalone components, signals, OnPush
++- **Angular 21** — standalone components, signals, OnPush
+ - **Tailwind v4** — solo para spacing/layout base
+ - **SCSS + CSS Variables** — sistema de temas y Frosted Cards
+ - **GSAP 3** — todas las animaciones y transiciones de entrada
+@@ -59,20 +59,20 @@ background: var(--bg-surface);
+ ### Radios mínimos
+ 
+ - Cards: `var(--radius-lg)` (14px) o mayor
+-- Botones: `var(--radius-full)` (pill)
+-- Chips/badges: `var(--radius-md)` (10px)
++- Botones: `var(--radius-md)` (10px)
++- Chips/badges: `var(--radius-full)` (pill)
+ 
+ ## Bento Grid
+ 
+ ```html
+-<section class="bento-grid" [appBentoGridLayout] aria-label="Panel principal">
+-  <app-feature-card title="Dashboard" size="hero" [accent]="true" />
++<section class="bento-grid" appBentoGridLayout aria-label="Panel principal">
++  <div class="bento-hero surface-hero rounded-xl p-8">…</div>
+   @for (kpi of kpis(); track kpi.id) {
+-    <app-kpi-card [data]="kpi" />
++    <app-kpi-card class="bento-square" [label]="kpi.label" [value]="kpi.value" />
+   }
+-  <app-feature-card title="Section" size="2x2">
++  <div class="bento-feature card">
+     <!-- contenido -->
+-  </app-feature-card>
++  </div>
+ </section>
+ ```
+ 
+@@ -160,7 +160,7 @@ ese `<app-icon>` por primera vez. El linter lo atrapa antes de que llegue a prod
+   [value]="facade.revenue()"
+   label="Ingresos"
+   prefix="$"
+-  [loading]="facade.loading()"
++  [loading]="facade.isLoading()"
+   appAnimateIn
+ />
+ ```
+diff --git a/templates/.claude/skills/form-ux/SKILL.md b/templates/.claude/skills/form-ux/SKILL.md
+index a034ce1..3ad108e 100644
+--- a/templates/.claude/skills/form-ux/SKILL.md
++++ b/templates/.claude/skills/form-ux/SKILL.md
+@@ -21,7 +21,7 @@ allowed-tools: Read, Edit, Write, Glob, Grep
+ 
+ | Contexto | Ancho máximo | Columnas | Footer |
+ |---|---|---|---|
+-| **Drawer** | `max-w-xl` (560px) | 1-col por defecto, 2-col para pares | Fijo al fondo (`shrink-0`) |
++| **Drawer** | `max-w-xl` (576px) | 1-col por defecto, 2-col para pares | Fijo al fondo (`shrink-0`) |
+ | **Modal** | `max-w-lg` (512px) | 1-col siempre | Inline al final del form |
+ | **Página completa** | `max-w-3xl` (768px) | 2-col en `md:`, 1-col en mobile | Sticky `bottom-0` o inline |
+ | **Wizard step** | `max-w-2xl` (672px) | 1-col, progreso externo | Sticky con pasos prev/next |
+@@ -56,7 +56,7 @@ Cada campo sigue esta estructura vertical **sin excepciones**:
+   <!-- 4. Error (condicional, reemplaza hint cuando hay error) -->
+   @if (isInvalid('campo')) {
+     <span class="field-error" role="alert">
+-      <app-icon name="circle-alert" [size]="12" />
++      <app-icon name="alert-circle" [size]="12" />
+       Mensaje de error específico y accionable.
+     </span>
+   }
+@@ -125,8 +125,8 @@ Si un campo necesita algo distinto, compón utilidades en el template
+ <p-inputNumber
+   formControlName="monto"
+   mode="currency"
+-  currency="CLP"
+-  locale="es-CL"
++  currency="USD"
++  locale="en-US"
+   placeholder="0"
+   inputStyleClass="w-full field-input"
+ />
+@@ -155,12 +155,12 @@ Si un campo necesita algo distinto, compón utilidades en el template
+ ```html
+ <div class="grid grid-cols-2 gap-4">
+   <div class="flex flex-col gap-1.5">
+-    <label class="field-label">Año *</label>
+-    <p-inputNumber formControlName="year" />
++    <label class="field-label" for="precio">Precio *</label>
++    <p-inputNumber inputId="precio" formControlName="precio" />
+   </div>
+   <div class="flex flex-col gap-1.5">
+-    <label class="field-label">KM Actual</label>
+-    <p-inputNumber formControlName="current_km" />
++    <label class="field-label" for="stock">Stock</label>
++    <p-inputNumber inputId="stock" formControlName="stock" />
+   </div>
+ </div>
+ ```
+@@ -237,7 +237,7 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
+                    formControlName="nombre" placeholder="Ej: Juan" />
+             @if (isInvalid('nombre')) {
+               <span class="field-error" role="alert">
+-                <app-icon name="circle-alert" [size]="12" />
++                <app-icon name="alert-circle" [size]="12" />
+                 El nombre es obligatorio (mínimo 2 caracteres).
+               </span>
+             }
+@@ -246,13 +246,13 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
+           <!-- Par de campos -->
+           <div class="grid grid-cols-2 gap-4">
+             <div class="flex flex-col gap-1.5">
+-              <label class="field-label">Año *</label>
+-              <p-inputNumber formControlName="year" [useGrouping]="false" placeholder="2024"
++              <label class="field-label" for="precio">Precio *</label>
++              <p-inputNumber inputId="precio" formControlName="precio" placeholder="0"
+                              inputStyleClass="w-full field-input" />
+             </div>
+             <div class="flex flex-col gap-1.5">
+-              <label class="field-label">KM Actual</label>
+-              <p-inputNumber formControlName="km" placeholder="0"
++              <label class="field-label" for="stock">Stock</label>
++              <p-inputNumber inputId="stock" formControlName="stock" placeholder="0"
+                              inputStyleClass="w-full field-input" />
+             </div>
+           </div>
+@@ -273,9 +273,9 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
+         Cancelar
+       </button>
+       <button type="submit" class="btn-primary h-11 px-8 flex items-center gap-2"
+-              [disabled]="form.invalid || isSaving()">
++              data-llm-action="guardar-producto" [disabled]="form.invalid || isSaving()">
+         @if (isSaving()) {
+-          <app-icon name="loader-2" [size]="16" class="animate-spin" />
++          <app-icon name="loader-circle" [size]="16" class="animate-spin" />
+           Guardando...
+         } @else {
+           <app-icon name="check" [size]="16" />
+@@ -324,9 +324,9 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
+         Cancelar
+       </button>
+       <button type="submit" class="btn-primary flex items-center gap-2"
+-              [disabled]="form.invalid || isSaving()">
++              data-llm-action="guardar-producto" [disabled]="form.invalid || isSaving()">
+         @if (isSaving()) {
+-          <app-icon name="loader-2" [size]="16" class="animate-spin" />
++          <app-icon name="loader-circle" [size]="16" class="animate-spin" />
+         }
+         Guardar Cambios
+       </button>
+@@ -353,11 +353,11 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
+ <div class="flex items-center justify-end gap-3 p-5 border-t bg-surface shrink-0"
+      style="border-color: var(--border-subtle)">
+   <button class="btn-secondary h-11 px-6" (click)="onCancel()">Cancelar</button>
+-  <button class="btn-primary h-11 px-8 flex items-center gap-2" [disabled]="saving()">
++  <button class="btn-primary h-11 px-8 flex items-center gap-2" data-llm-action="crear-producto" [disabled]="saving()">
+     @if (saving()) {
+-      <app-icon name="loader-2" [size]="16" class="animate-spin" />
++      <app-icon name="loader-circle" [size]="16" class="animate-spin" />
+     }
+-    Crear Vehículo
++    Crear producto
+   </button>
+ </div>
+ ```
+@@ -417,28 +417,15 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
+ 
+ ### Preview de estado (badge inline)
+ ```html
+-<span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold"
+-      [class.badge-success]="status === 'valid'"
++<span [class.badge-success]="status === 'valid'"
+       [class.badge-warning]="status === 'expiring_soon'"
+       [class.badge-error]="status === 'expired'">
+   {{ statusLabel }}
+ </span>
+ ```
+ 
+-```scss
+-.badge-success {
+-  background: color-mix(in srgb, var(--state-success) 12%, transparent);
+-  color: var(--state-success);
+-}
+-.badge-warning {
+-  background: color-mix(in srgb, var(--state-warning) 12%, transparent);
+-  color: var(--state-warning);
+-}
+-.badge-error {
+-  background: color-mix(in srgb, var(--state-error) 12%, transparent);
+-  color: var(--state-error);
+-}
+-```
++`badge-success`, `badge-warning` y `badge-error` son globales (`tailwind.css`) y ya traen forma,
++padding y color: no las redeclares ni les sumes utilities de pill.
+ 
+ ---
+ 
+@@ -459,7 +446,7 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
+ />
+ @if (rut().length > 0 && !rutValido()) {
+   <span class="field-error">
+-    <app-icon name="circle-alert" [size]="12" />
++    <app-icon name="alert-circle" [size]="12" />
+     RUT inválido. Verifica el dígito verificador.
+   </span>
+ } @else if (rutValido()) {
+@@ -576,7 +563,7 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
+ - Botón submit deshabilitado con `[disabled]` cuando `form.invalid || saving()`
+ 
+ ### Semántica AI (`data-llm-*`)
+-- Todo input crítico: `data-llm-description="descripción en inglés"`
++- Todo input crítico: `data-llm-description="qué captura el campo, en una frase"`
+ - Botones de mutación: `data-llm-action="accion-kebab-case"`
+ - Formularios: `data-llm-form="nombre-del-formulario"`
+ 
+diff --git a/templates/.claude/skills/plan/SKILL.md b/templates/.claude/skills/plan/SKILL.md
+index 4d7a8d5..2e20e30 100644
+--- a/templates/.claude/skills/plan/SKILL.md
++++ b/templates/.claude/skills/plan/SKILL.md
+@@ -51,7 +51,7 @@ coincidan.
+ | `src/app/features/...` | Crear / Modificar / Eliminar |
+ 
+ ## Reglas que aplican
+-[Lista de reglas relevantes: ARCH-01, A11Y-01, VISUAL-03, etc.]
++[Lista de reglas relevantes: ARCH-01, A11Y-01, SEC-RLS-01, etc.]
+ 
+ ## Pasos de ejecucion
+ ### Slice 1 — [lo que se puede usar al terminarlo]
+diff --git a/templates/.claude/skills/supabase-data-model/SKILL.md b/templates/.claude/skills/supabase-data-model/SKILL.md
+index 45e78bc..421b4d6 100644
+--- a/templates/.claude/skills/supabase-data-model/SKILL.md
++++ b/templates/.claude/skills/supabase-data-model/SKILL.md
+@@ -10,6 +10,7 @@ user-invocable: false
+ allowed-tools: Read, Edit, Write, Glob, Grep
+ paths:
+   - "supabase/**"
++  - "src/app/core/repositories/**/*.ts"
+   - "src/app/core/facades/**/*.ts"
+   - "src/app/core/services/supabase*"
+ ---
+@@ -51,7 +52,8 @@ CREATE TABLE IF NOT EXISTS profiles (
+ 
+ ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+ 
+--- Policy
++-- Policy (CREATE POLICY no acepta IF NOT EXISTS: sin el DROP, la segunda corrida falla)
++DROP POLICY IF EXISTS "Users can read own profile" ON profiles;
+ CREATE POLICY "Users can read own profile"
+   ON profiles FOR SELECT
+   USING (auth.uid() = id);
+@@ -60,32 +62,21 @@ CREATE POLICY "Users can read own profile"
+ ## Patrón de query en Angular
+ 
+ ```typescript
+-// CORRECTO: siempre en un FacadeService o CoreService, nunca en componente UI
+-const { data, error } = await this.supabase.client
+-  .from('tabla')
+-  .select('*, relacion(columna)')
+-  .order('created_at', { ascending: false });
+-
+-if (error) throw error;
++// En un Repository (core/repositories/): ni el Facade ni la UI consultan la BD
++private client = inject(SupabaseService).db;
++
++async findAll(): Promise<TablaRow[]> {
++  return assertReadOk(await this.client
++    .from('tabla')
++    .select('*, relacion(columna)')
++    .order('created_at', { ascending: false }));
++}
+ ```
+ 
+ ## Realtime
+ 
+-```typescript
+-// En un CoreService — suscribirse y exponer vía toSignal()
+-const channel = this.supabase.client
+-  .channel('tabla-changes')
+-  .on('postgres_changes', { event: '*', schema: 'public', table: 'tabla' }, payload => {
+-    // actualizar signal interno
+-    this._items.update(items => [...items]); // trigger re-read
+-  })
+-  .subscribe();
+-
+-// Cancelar en ngOnDestroy
+-ngOnDestroy(): void {
+-  this.supabase.client.removeChannel(channel);
+-}
+-```
++El canal se abre en el Repository y el Facade refresca con `refreshSilently()`. El patrón
++completo, con su `dispose()`, está en `.claude/rules/swr-pattern.md`.
+ 
+ ## RLS — Checklist para tabla nueva
+ 
+diff --git a/templates/.claude/skills/verify/SKILL.md b/templates/.claude/skills/verify/SKILL.md
+index a9bbeb1..3d387d8 100644
+--- a/templates/.claude/skills/verify/SKILL.md
++++ b/templates/.claude/skills/verify/SKILL.md
+@@ -25,36 +25,23 @@ tiene checkboxes verdes es un reporte incompleto.
+ 
+ ## Prerequisitos
+ 
+-⚠️ El **Bash Guard** de este proyecto bloquea `curl`/`wget`. Comprobar el puerto con PowerShell:
++**El server MCP `playwright`.** Koa no lo configura. Si no tienes tools `mcp__playwright__*`, pide
++al usuario que lo agregue a `.mcp.json` y reinicie la sesión:
+ 
+-```powershell
+-if (Get-NetTCPConnection -LocalPort 4200 -State Listen -EA SilentlyContinue) { "UP" } else { "DOWN" }
++```json
++"playwright": { "command": "npx", "args": ["@playwright/mcp@latest", "--isolated"] }
+ ```
+ 
+-Si está `DOWN`, pedir al usuario que lance `ng serve` (no lanzarlo tú en foreground).
++`--isolated` da a cada proceso su propio perfil de Chrome. Sin él, dos sesiones en paralelo —o una
++que quedó huérfana— compiten por el mismo y `browser_navigate` responde `Browser is already in use`.
++
++**La app en `localhost:4200`.** Comprueba el puerto con Node, igual en cualquier sistema:
+ 
+-**Gotcha de perfil bloqueado (RESUELTO en `.mcp.json`, no debería reaparecer)** — síntoma:
+-`browser_navigate` responde `Browser is already in use for ...\mcp-chrome-<hash>`. Causa raíz:
+-sin `--isolated`, todo lanzamiento de `@playwright/mcp` (sesión huérfana anterior **o** otra
+-sesión de Claude Code corriendo en paralelo) apunta al mismo directorio de perfil determinista
+-en disco, y Chrome solo deja a un proceso dueño del `SingletonLock` de ese perfil.
+-
+-Fix aplicado: `.mcp.json` → `"playwright"` corre con `--isolated` (perfil en memoria, único por
+-proceso). Elimina el lock compartido de raíz — sesiones concurrentes ya no compiten por el mismo
+-perfil. Costo aceptado: no persisten cookies entre reinicios del server MCP, pero el Paso 0 de
+-este skill ya limpia `localStorage` y relogea en cada corrida, así que no cambia nada del flujo.
+-
+-Si el error reaparece igual (por ejemplo si alguien revierte `--isolated`), el fallback manual
+-sigue siendo matar el Chrome huérfano — el perfil viaja en `--user-data-dir`, **no** en `.Path`
+-del proceso, hay que filtrar por `CommandLine`:
+-
+-```powershell
+-Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" |
+-  Where-Object { $_.CommandLine -like '*mcp-chrome*' } |
+-  ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
++```bash
++node -e "const s=require('net').connect(4200,'localhost');s.on('connect',()=>{console.log('UP');s.end()}).on('error',()=>console.log('DOWN'))"
+ ```
+ 
+-Solo mata el Chrome del perfil MCP; el Chrome personal del usuario queda intacto.
++Si está `DOWN`, pedir al usuario que lance `ng serve` (no lanzarlo tú en foreground).
+ 
+ ---
+ 
+@@ -288,7 +275,7 @@ o `inlineContainViolation > 0` (el canon vive en `.bento-fill`, **prohibido** in
+ 
+ Luego verificar el **switch por contenedor, no por viewport**: si la página tiene drawer/panel
+ lateral, abrirlo y confirmar que las columnas **se apilan** aunque el viewport siga en lg
+-(usar `isDesktopLayout()`, nunca `lg:` de Tailwind).
++(el switch sale de `LayoutService.tier()`, nunca de `lg:` de Tailwind).
+ 
+ ### 6 — Overflow horizontal y hover recortado
+ 
+diff --git a/templates/boilerplate/src/app/core/facades/base.facade.ts b/templates/boilerplate/src/app/core/facades/base.facade.ts
+index 574c156..517dfec 100644
+--- a/templates/boilerplate/src/app/core/facades/base.facade.ts
++++ b/templates/boilerplate/src/app/core/facades/base.facade.ts
+@@ -12,12 +12,10 @@ import { toSafeDbMessage } from '@core/utils/db-error.utils';
+  * ```ts
+  * @Injectable({ providedIn: 'root' })
+  * export class ProductosFacade extends BaseFacade<Producto[]> {
+- *   private repo = inject(SupabaseService);
++ *   private repo = inject(ProductosRepository);
+  *
+  *   protected override async fetchData(): Promise<Producto[]> {
+- *     const { data, error } = await this.repo.findAll();
+- *     if (error) throw error;
+- *     return data ?? [];
++ *     return this.repo.findAll();
+  *   }
+  * }
+  * ```
+diff --git a/templates/docs/TECH-STACK-RULES.md b/templates/docs/TECH-STACK-RULES.md
+index 8ac9456..0c55f72 100644
+--- a/templates/docs/TECH-STACK-RULES.md
++++ b/templates/docs/TECH-STACK-RULES.md
+@@ -160,7 +160,7 @@
+ ## 3. Jerarquía Visual (Design System -> PrimeNG -> Custom)
+ Antes de crear un componente presentacional, consulta en este orden:
+ 1. `indices/COMPONENTS.md`: ¿El Boilerplate (Design System local) tiene algo aplicable? Si la respuesta es sí, úsalo.
+-2. `PrimeNG`: En inputs de data, dropdowns complejos, calendarios, usa `p-dropdown`, `p-calendar` etc. (Ver [PrimeNG Priority Rule](../skills/primeng-priority.md)).
++2. `PrimeNG`: En inputs de data, dropdowns complejos, calendarios, usa `p-select`, `p-datepicker`, etc. (ver `.claude/rules/component-selection.md`).
+ 3. Componente Custom: Solo escríbelo si los pasos 1 y 2 no cubrieron la necesidad.
+ 
+ <a id="database"></a>
+diff --git a/templates/indices/FACADES.md b/templates/indices/FACADES.md
+index 9edd865..335d2ac 100644
+--- a/templates/indices/FACADES.md
++++ b/templates/indices/FACADES.md
+@@ -9,7 +9,7 @@
+ 
+ | Facade | Dominio | Signals Expuestos | Ubicación | Estado |
+ |--------|---------|-------------------|-----------|--------|
+-| `AuthFacade` | Autenticación | `currentUser`, `isAuthenticated`, `isLoading` | `core/services/auth.facade.ts` | ✅ Estable |
++| `AuthFacade` | Autenticación | `currentUser`, `isAuthenticated` | `core/services/auth.facade.ts` | ✅ Estable |
+ 
+ <!-- DETAIL:BEGIN -->
+ ## Auto-Index — Facades detectadas por AST (generado automáticamente)
+diff --git a/templates/indices/LAYOUTS.md b/templates/indices/LAYOUTS.md
+index 629c44d..97b8d85 100644
+--- a/templates/indices/LAYOUTS.md
++++ b/templates/indices/LAYOUTS.md
+@@ -26,7 +26,7 @@
+ ### `dashboard`
+ 
+ ```html
+-<div class="bento-grid" [appBentoGridLayout]>
++<div class="bento-grid" appBentoGridLayout>
+ 
+   <!-- Hero de marca (ÚNICO .card-accent implícito de la vista) -->
+   <section class="bento-hero surface-hero rounded-xl p-8 flex items-center justify-between">
+@@ -329,7 +329,7 @@
+   <!-- Header con filtro de fechas -->
+   <header class="flex items-center justify-between">
+     <h1 class="text-xl font-semibold text-text-primary">Analíticas</h1>
+-    <p-calendar
++    <p-datepicker
+       [(ngModel)]="dateRange"
+       selectionMode="range"
+       [readonlyInput]="true"
+@@ -339,7 +339,7 @@
+   </header>
+ 
+   <!-- Strip de KPIs (SIN surface-hero) -->
+-  <div class="bento-grid" [appBentoGridLayout]>
++  <div class="bento-grid" appBentoGridLayout>
+     @for (kpi of facade.kpis(); track kpi.id) {
+       <app-kpi-card class="bento-square" [value]="kpi.value" [label]="kpi.label" [trend]="kpi.trend" />
+     } @empty {
+diff --git a/templates/indices/MODELS.md b/templates/indices/MODELS.md
+index d548867..7b83f12 100644
+--- a/templates/indices/MODELS.md
++++ b/templates/indices/MODELS.md
+@@ -9,13 +9,13 @@
+ 
+ | Modelo | Tabla/Vista | Campos Clave | Ubicación | Estado |
+ |--------|-------------|--------------|-----------|--------|
+-| `User` | `users` | `id`, `first_names`, `paternal_last_name`, `email`, `role_id` | `core/models/dto/user.model.ts` | ✅ Estable |
++| — | — | Vacío hasta tu primera tabla: extiende los tipos de `supabase.types.ts` | `core/models/dto/` | — |
+ 
+ ## UI (Modelos de Presentación — no existen en BD)
+ 
+ | Modelo | Propósito | Campos Clave | Ubicación | Estado |
+ |--------|-----------|--------------|-----------|--------|
+-| `User` | Usuario para la vista (camelCase, campos derivados) | `id`, `name`, `initials`, `role` | `core/models/ui/user.model.ts` | ✅ Estable |
++| `User` | Usuario para la vista (camelCase, campos derivados) | `id`, `name`, `email`, `role`, `initials`, `avatarUrl` | `core/models/user.model.ts` | ✅ Estable |
+ 
+ <!-- DETAIL:BEGIN -->
+ ## Auto-Index — Modelos detectados por AST (generado automáticamente)

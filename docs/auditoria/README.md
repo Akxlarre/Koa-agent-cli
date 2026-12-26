@@ -104,6 +104,8 @@ sus casillas. Si el harness no aguanta auditar al harness, ese ya es el primer h
 | `plantillas/FICHA-A.md` | Plantilla nivel A — copiar a `fichas/<ID>-<nombre>.md` |
 | `plantillas/FICHA-B.md` | Plantilla nivel B — copiar a `fichas/<ID>-<nombre>.md` |
 | `fichas/` | Una ficha por unidad, nombrada `<ID>-<slug>.md` (ej: `H-04-pre-write-guard.md`) |
+| `AUDITORIA-PROMPTS-2026-12.md` | Los textos que Koa le entrega al modelo: qué es falso, qué se contradice y qué quedó viejo |
+| `parches/` | Los cuatro cambios que propone esa auditoría, sin aplicar |
 
 ## El modo de fallo a evitar
 

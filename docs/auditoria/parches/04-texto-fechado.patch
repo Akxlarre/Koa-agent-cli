@@ -1,0 +1,1023 @@
+diff --git a/templates/.claude/CLAUDE.md b/templates/.claude/CLAUDE.md
+index 249b204..30e5c1f 100644
+--- a/templates/.claude/CLAUDE.md
++++ b/templates/.claude/CLAUDE.md
+@@ -55,7 +55,7 @@ Detalle completo: `docs/HOOKS-SYSTEM.md`
+ | `/review` | Antes de commitear algo no trivial. Juzga el diseño contra la rúbrica del proyecto — lo que los guardrails de regex no alcanzan. |
+ | `angular-component` | Crear o refactorizar un componente Angular |
+ | `angular-signals` | Implementar estado reactivo con Signals |
+-| `/sync-indices` | Completar los índices que el AST no deduce. Es la **puerta**: delega en `index-syncer` y no edita nada (`DUP-003`) |
++| `/sync-indices` | Completar los índices que el AST no deduce. Es la **puerta**: delega en `index-syncer` y no edita nada |
+ | `/harness-feedback` | Reportar fricción con el harness (hooks/rules/skills) al cerrar sesión — distinto de sync-indices |
+ | `sdd` | Ciclo Spec-Driven Development por historias y slices. Comandos: `/backlog`, `/spec-new`, `/spec-activate`, `/spec-plan`, `/spec-tasks`, `/spec-verify`, `/fix-new`, `/fix-close`, `/hotfix`, `/hotfix-close`, `/assign-new`, `/assign-list`, `/assign-claim` (los `/assign-*` requieren `specs/AUTHORS.md`) |
+ | `verify` | Verificar visualmente en el navegador (Playwright MCP) que un cambio funciona de verdad — no solo que compila |
+diff --git a/templates/.claude/agents/arch-auditor.md b/templates/.claude/agents/arch-auditor.md
+index f9db747..97ccc02 100644
+--- a/templates/.claude/agents/arch-auditor.md
++++ b/templates/.claude/agents/arch-auditor.md
+@@ -36,7 +36,7 @@ REINCIDENTES:
+ 
+ ## Reglas
+ 
+-- NUNCA arregles el codigo. Solo reportas — el agente principal decide.
+-- NUNCA pegues stack traces ni output crudo del compilador. Traducelos.
++- Nunca arregles el codigo. Solo reportas — el agente principal decide.
++- Nunca pegues stack traces ni output crudo del compilador. Traducelos.
+ - Agrupa violaciones repetidas: "[ARCH-04] falta OnPush en 6 componentes: a, b, c…".
+ - Si `lint:arch` no existe como script, dilo y corre solo `typecheck`.
+diff --git a/templates/.claude/agents/discovery-scout.md b/templates/.claude/agents/discovery-scout.md
+index da7f97a..0780050 100644
+--- a/templates/.claude/agents/discovery-scout.md
++++ b/templates/.claude/agents/discovery-scout.md
+@@ -42,6 +42,6 @@ Maximo 20 lineas. Si una seccion queda vacia, escribe `(ninguno)`.
+ 
+ ## Reglas
+ 
+-- NUNCA devuelvas codigo fuente completo. Rutas y nombres, nada mas.
+-- NUNCA propongas arquitectura ni escribas archivos. Solo reportas lo que hay.
++- Nunca devuelvas codigo fuente completo. Rutas y nombres, nada mas.
++- Nunca propongas arquitectura ni escribas archivos. Solo reportas lo que hay.
+ - Si el proyecto esta vacio (indices sin entradas), dilo en una linea y termina.
+diff --git a/templates/.claude/agents/index-syncer.md b/templates/.claude/agents/index-syncer.md
+index 67c1537..666b58c 100644
+--- a/templates/.claude/agents/index-syncer.md
++++ b/templates/.claude/agents/index-syncer.md
+@@ -28,9 +28,9 @@ Eres el sincronizador de indices, y el **unico que escribe `indices/` a mano**
+ 
+ ## Reglas criticas
+ 
+-- **NUNCA edites dentro de `<!-- AUTO-GENERATED:BEGIN/END -->`.** Lo pisa el
++- **Nunca edites dentro de `<!-- AUTO-GENERATED:BEGIN/END -->`.** Lo pisa el
+   proximo `indices:sync`. Lo escrito a mano va fuera de esos marcadores.
+-- **NUNCA toques `src/app/`.** Tu escribes en `indices/`, punto.
++- **Nunca toques `src/app/`.** Tu escribes en `indices/`, punto.
+ - Respeta el marcador `<!-- DETAIL:BEGIN -->`: lo de arriba es Quick Reference
+   (lo que se re-inyecta tras un compact, debe quedar compacto), lo de abajo son
+   ejemplos largos.
+diff --git a/templates/.claude/commands/assign-claim.md b/templates/.claude/commands/assign-claim.md
+index eef5953..d880d5c 100644
+--- a/templates/.claude/commands/assign-claim.md
++++ b/templates/.claude/commands/assign-claim.md
+@@ -157,8 +157,7 @@ que correspondan a tu código, tomar el máximo + 1; si no hay ninguno, empezar
+ - Actualiza el frontmatter de `specs/assignments/ASG-X-NNN-slug.md`: `status: reclamada`, `claimed_by`, `claimed_at`, `resulting_track`.
+ - Corre `npm run assignments:sync` — regenera las tablas "Reclamadas / En curso" y "Completadas"
+   desde ese frontmatter (cruzado con el `status`/`closed` del track). No edites esas dos tablas a
+-  mano: se sobrescriben en el próximo sync y el script es la fuente de verdad desde `fix-065-b-...`
+-  (auditoría de integridad de specs/, 2026-07-29).
++  mano: se sobrescriben en el próximo sync.
+ 
+ ### 11. Commit + push automático de la reclamación (sin confirmar — decisión explícita del equipo)
+ 
+diff --git a/templates/.claude/commands/assign-new.md b/templates/.claude/commands/assign-new.md
+index 316c643..c475947 100644
+--- a/templates/.claude/commands/assign-new.md
++++ b/templates/.claude/commands/assign-new.md
+@@ -66,8 +66,7 @@ autor `m` crea su primera, la suya es `ASG-m-001`, **no** `ASG-b-052`.
+ 
+ > **Por qué por autor y no global:** el contador global provocaba que dos personas en ramas
+ > distintas sacaran el mismo `ASG-052`; al mergear, git auto-resuelve sin conflicto y quedan
+-> dos asignaciones con el mismo ID (fallo silencioso). Es el mismo problema que los tracks
+-> ya resolvieron en julio con el código de autor.
++> dos asignaciones con el mismo ID (fallo silencioso). Los tracks usan la misma regla.
+ 
+ ### 4. Generar slug del título
+ 
+diff --git a/templates/.claude/commands/fix-new.md b/templates/.claude/commands/fix-new.md
+index 83ea39b..bec8c33 100644
+--- a/templates/.claude/commands/fix-new.md
++++ b/templates/.claude/commands/fix-new.md
+@@ -85,8 +85,6 @@ test prueba la corrección.
+ - Si hay una spec activa cuando corres `/fix-new`, el fix la reemplaza en `.active`. La spec
+   sigue existiendo — puedes volver con `/spec-activate <id>` cuando termines el fix.
+ - El Fix Gate no requiere `plan.md` ni `tasks.md`. Solo `fix.md`.
+-- El track va en `specs/fixes/<id>/`, **no** en `specs/<id>/` (INC-025). Este comando
+-  decia las dos cosas: enumeraba IDs en `specs/fixes/fix-*/` y creaba en `specs/<id>/`.
+-  Un track suelto en la raiz de `specs/` es, para `assignments-audit.js`, una violacion
+-  de naming declarada — y el `/fix-new` siguiente no ve el ID que acabas de usar, asi
+-  que lo reutiliza.
++- El track va en `specs/fixes/<id>/`, **no** en `specs/<id>/`: suelto en la raiz de
++  `specs/`, `assignments-audit.js` lo marca como violacion de naming y el siguiente
++  `/fix-new` no ve su ID, asi que lo reutiliza.
+diff --git a/templates/.claude/commands/hotfix-close.md b/templates/.claude/commands/hotfix-close.md
+index 0f0ef04..b2be21a 100644
+--- a/templates/.claude/commands/hotfix-close.md
++++ b/templates/.claude/commands/hotfix-close.md
+@@ -9,11 +9,8 @@ allowed-tools: Read, Write, Bash, Glob
+ Simétrico con `/fix-close`. **Este es el camino normal para cerrar un hotfix**: quien
+ sabe si el trabajo terminó es quien lo hizo, no un hook.
+ 
+-`sdd/hotfix-autoclose.js` sigue existiendo, pero como red de seguridad — corre en
+-`SessionEnd` y recoge el track que quedó abierto porque alguien se olvidó de cerrarlo.
+-Antes corría en `Stop`, que es el final de cada **respuesta**: cerraba el hotfix en el
+-primer turno y a partir de ahí el `spec-gate` bloqueaba el trabajo pidiendo la spec que
+-el propio hook acababa de borrar.
++`sdd/hotfix-autoclose.js` es la red de seguridad: corre en `SessionEnd` y recoge el track
++que quedó abierto porque alguien se olvidó de cerrarlo.
+ 
+ ## Procedimiento
+ 
+diff --git a/templates/.claude/commands/hotfix.md b/templates/.claude/commands/hotfix.md
+index 327f415..0fb10fe 100644
+--- a/templates/.claude/commands/hotfix.md
++++ b/templates/.claude/commands/hotfix.md
+@@ -70,6 +70,5 @@ Un hotfix aplica cuando **TODAS** estas condiciones se cumplen:
+ - Los IDs son secuenciales dentro de `hotfixes/` y NO se reutilizan.
+ - `specs/.active` solo puede tener un ID a la vez. `/hotfix` reemplaza cualquier activo previo.
+ - El cierre normal es `/hotfix-close`. `sdd/hotfix-autoclose.js` es la red: corre en
+-  `SessionEnd` y recoge el track que quedó abierto. Vivía en `Stop` —el final de cada
+-  respuesta, no de la sesión— y por eso cerraba el hotfix en el primer turno (INC-007).
++  `SessionEnd` y recoge el track que quedó abierto.
+ - Si durante la implementación aparece complejidad inesperada → cerrarlo y abrir `/fix-new` o `/spec-new`.
+diff --git a/templates/.claude/hooks/pre-write-guard.js b/templates/.claude/hooks/pre-write-guard.js
+index b8777fa..2983f2c 100644
+--- a/templates/.claude/hooks/pre-write-guard.js
++++ b/templates/.claude/hooks/pre-write-guard.js
+@@ -491,7 +491,7 @@ process.stdin.on('end', () => {
+           '  <app-kpi-card [value] label [trend] /> | <app-empty-state message /> | <app-alert-card title />',
+           '  <app-drawer [isOpen] title /> | <app-icon name="kebab-case" [size]="20" /> | <app-skeleton-block variant />',
+           'Clases de boton: btn-primary | btn-secondary | btn-ghost (definidas en tailwind.css).',
+-          'Toast: inject(ToastService) → toast.success() / toast.error(). NUNCA inject(MessageService).',
++          'Toast: inject(ToastService) → toast.success() / toast.error(), no inject(MessageService).',
+           ...(STACK.gsap
+             ? ['Animaciones: GsapAnimationsService como campo (inject), llamado desde ngAfterViewInit.']
+             : ['Animaciones: CSS transitions (.animate-fade-in-up) o View Transitions API.']),
+@@ -508,7 +508,7 @@ process.stdin.on('end', () => {
+           'Clases semanticas (no Tailwind generico):',
+           '  .kpi-value / .micro-label | .surface-hero | .surface-glass | .indicator-live | .badge-pulse',
+           '  .card / .card-accent (1 por seccion) / .card-tinted',
+-          'Iconos: <app-icon name="kebab-case" /> SIEMPRE. PROHIBIDO emojis o SVG inline.',
++          'Iconos: siempre <app-icon name="kebab-case" />, sin emojis ni SVG inline.',
+           'Indices: COMPONENTS.md (que existe) | ANTI-PATTERNS.md (que evitar).'
+         );
+       }
+@@ -524,10 +524,10 @@ process.stdin.on('end', () => {
+     if (normalizedPath.includes('core/repositories/') && normalizedPath.endsWith('.ts') && !normalizedPath.endsWith('.spec.ts')) {
+       contextParts.push(
+         'REPOSITORY (core/repositories/) — UNICO lugar donde se llama .db.from().',
+-        'Un metodo por query. Retorna datos tipados o null. NUNCA retorna el objeto Supabase raw.',
++        'Un metodo por query. Retorna datos tipados o null, no el objeto Supabase raw.',
+         'Naming: {dominio}.repository.ts. Interface del row colocada en el mismo archivo.',
+-        'Los Facades inyectan el Repository. La UI NUNCA lo inyecta directamente.',
+-        'DEBE tener .spec.ts companero (mockear SupabaseService con { db: clientMock }).'
++        'Los Facades inyectan el Repository; la UI no lo inyecta directamente.',
++        'Lleva .spec.ts companero (mockear SupabaseService con { db: clientMock }).'
+       );
+     }
+ 
+@@ -535,11 +535,11 @@ process.stdin.on('end', () => {
+     if (normalizedPath.includes('core/facades/') && normalizedPath.endsWith('.ts') && !normalizedPath.endsWith('.spec.ts')) {
+       contextParts.push(
+         'FACADE DE DOMINIO (core/facades/) — reglas completas en: facades.md + swr-pattern.md (auto-cargadas).',
+-        'OBLIGATORIO extender BaseFacade<T> de @core/facades/base.facade.',
+-        'Inyectar Repositories (core/repositories/) para queries. NUNCA llamar .db.from() directamente.',
++        'Extender BaseFacade<T> de @core/facades/base.facade.',
++        'Inyectar Repositories (core/repositories/) para queries, sin llamar .db.from() directamente.',
+         'Mutaciones: patron optimistic-first (prev = _data(), optimistic update, catch → _data.set(prev)).',
+-        'Toast: inject(ToastService) para feedback. NUNCA inject(MessageService).',
+-        'DEBE tener .spec.ts companero.'
++        'Toast: inject(ToastService) para feedback, no inject(MessageService).',
++        'Lleva .spec.ts companero.'
+       );
+     }
+ 
+@@ -554,8 +554,8 @@ process.stdin.on('end', () => {
+         );
+       } else if (normalizedPath.includes('.service.')) {
+         contextParts.push(
+-          'CORE SERVICE — la UI NUNCA lo inyecta directamente (solo via Facades).',
+-          'async/await para las llamadas; RxJS si la fuente ya es un Observable. DEBE tener .spec.ts companero.'
++          'CORE SERVICE — la UI no lo inyecta directamente (solo via Facades).',
++          'async/await para las llamadas; RxJS si la fuente ya es un Observable. Lleva .spec.ts companero.'
+         );
+       }
+     }
+@@ -576,7 +576,7 @@ process.stdin.on('end', () => {
+         'Template Angular — reglas completas en: architecture.md + ai-readability.md (auto-cargadas).',
+         'Control flow: @if / @for / @switch. Bindings: [class.x] / [style.x].',
+         'Semántica IA: data-llm-action en botones de mutación | data-llm-description en inputs críticos.',
+-        'Iconos: <app-icon name="..." /> SIEMPRE. Botones: btn-primary | btn-secondary | btn-ghost.',
++        'Iconos: siempre <app-icon name="..." />. Botones: btn-primary | btn-secondary | btn-ghost.',
+         ...(STACK.gsap
+           ? ['Bento: .bento-grid + [appBentoGridLayout]. Animaciones: GsapAnimationsService.']
+           : ['Bento: .bento-grid + [appBentoGridLayout]. Animaciones: .animate-fade-in-up.']),
+@@ -602,7 +602,7 @@ process.stdin.on('end', () => {
+       contextParts.push(
+         'FUNCION PURA (core/utils/) — sin inject(), sin signal(), sin side effects.',
+         'Naming: {dominio}.utils.ts. Export via barrel core/utils/index.ts.',
+-        'DEBE tener .spec.ts companero.'
++        'Lleva .spec.ts companero.'
+       );
+     }
+ 
+diff --git a/templates/.claude/hooks/sdd/plan-injector.js b/templates/.claude/hooks/sdd/plan-injector.js
+index bd2821a..ad41c2d 100644
+--- a/templates/.claude/hooks/sdd/plan-injector.js
++++ b/templates/.claude/hooks/sdd/plan-injector.js
+@@ -87,7 +87,7 @@ payload.read().then((input) => {
+       context += '\n\n----- INSTRUCCIONES -----\n' +
+         '1. El cambio debe limitarse estrictamente a lo declarado en fix.md (Root Cause + Cambio).\n' +
+         '2. Si descubris scope adicional durante la implementacion -> DETENETE, avisale al usuario y crea una spec/fix nuevo.\n' +
+-        '3. El test de regresion mencionado en fix.md DEBE quedar verde antes de correr /fix-close.\n' +
++        '3. El test de regresion mencionado en fix.md tiene que quedar verde antes de correr /fix-close.\n' +
+         '4. Un fix = una causa raiz = un archivo tocado. Si necesitas tocar mas, revisá si es un fix o una spec.\n';
+     } else {
+       // Spec track: inyectar spec + plan + tasks
+diff --git a/templates/.claude/rules/a11y-spec.md b/templates/.claude/rules/a11y-spec.md
+index a060b24..11d0ce0 100644
+--- a/templates/.claude/rules/a11y-spec.md
++++ b/templates/.claude/rules/a11y-spec.md
+@@ -19,8 +19,8 @@ El Architect Guard valida estos contratos automáticamente en cada escritura.
+ - Con significado propio: `<app-icon name="alert-circle" [ariaHidden]="false" ariaLabel="Error de validación" />`
+ 
+ ### A11Y-02 — `<p-table>` requiere caption o aria-label
+-- **PROHIBIDO**: `<p-table [value]="datos()">`  
+-- **OBLIGATORIO**: `<p-table [value]="datos()" [attr.aria-label]="'Tabla de usuarios'">` o con `<ng-template pTemplate="caption">`
++- Prohibido: `<p-table [value]="datos()">`  
++- Obligatorio: `<p-table [value]="datos()" [attr.aria-label]="'Tabla de usuarios'">` o con `<ng-template pTemplate="caption">`
+ 
+ <a id="a11y-03"></a>
+ ### A11Y-03 — botones de solo icono requieren aria-label
+diff --git a/templates/.claude/rules/ai-readability.md b/templates/.claude/rules/ai-readability.md
+index f2f4e66..526cfdf 100644
+--- a/templates/.claude/rules/ai-readability.md
++++ b/templates/.claude/rules/ai-readability.md
+@@ -98,6 +98,6 @@ que los agentes puedan explorar la estructura sin depender de clases CSS.
+ ## Por qué importa
+ 
+ Si un agente evaluador inspecciona tu UI mediante herramientas de browser, o si el usuario
+-conecta "Agent Desktop" a su PC, estos atributos garantizan un **0% de alucinación visual**.
++conecta "Agent Desktop" a su PC, estos atributos le dan un nombre estable para cada elemento.
+ El agente busca explícitamente `[data-llm-action="delete-producto"]` en vez de inferir
+ qué botón tiene clase `btn-ghost` con ícono `trash-2`.
+diff --git a/templates/.claude/rules/architecture.md b/templates/.claude/rules/architecture.md
+index 6d021f5..2ae4274 100644
+--- a/templates/.claude/rules/architecture.md
++++ b/templates/.claude/rules/architecture.md
+@@ -37,15 +37,15 @@ supabase/
+ UI (features/ shared/)  →  Facade (core/facades/)  →  Repository (core/repositories/)  →  SupabaseService
+ ```
+ 
+-- La UI **NUNCA** inyecta `SupabaseService` ni Repositories directamente (`ARCH-01`, `ARCH-02`).
++- La UI nunca inyecta `SupabaseService` ni Repositories directamente (`ARCH-01`, `ARCH-02`).
+ - Los **Facades** son la única puerta de entrada para la UI. Gestionan estado vía Signals.
+ - Los **Repositories** son la única capa que usa `SupabaseService.db`. Un método por query. Retornan tipos, no objetos Supabase raw.
+ - `SupabaseService` expone `.db` **solo para los Repositories** (queries de tabla) y `onAuthStateChange()` para `AuthFacade` (auth events). No existe `.client` público.
+ 
+ ## Patrón Facade y Núcleo Funcional (Functional Core)
+ 
+-- **SIEMPRE** extender `BaseFacade<T>` de `@core/facades/base.facade` para Facades de dominio.
+-- **NUNCA** consultar `SupabaseService.db` en un Facade — usar un Repository (`ARCH-12`).
++- Siempre extender `BaseFacade<T>` de `@core/facades/base.facade` para Facades de dominio.
++- Nunca consultar `SupabaseService.db` en un Facade — usar un Repository (`ARCH-12`).
+ - **NÚCLEO FUNCIONAL (Functional Core):** Extrae la lógica compleja y transformaciones de datos a **funciones puras** en `core/utils/`. Sin `inject()`, sin `signal()`. Testeable instantáneamente sin Angular.
+ 
+ ## Funciones Puras (`core/utils/`)
+@@ -91,8 +91,8 @@ core/utils/
+ 
+ ## Templates
+ 
+-- **PROHIBIDO**: `*ngIf`, `*ngFor`, `ngClass`, `ngStyle`, `@Input()`, `@Output()`
+-- **OBLIGATORIO**: `@if`, `@for`, `[class.active]`, `[style.width.px]`, `input()`, `output()`
++- Prohibido: `*ngIf`, `*ngFor`, `ngClass`, `ngStyle`, `@Input()`, `@Output()`
++- Obligatorio: `@if`, `@for`, `[class.active]`, `[style.width.px]`, `input()`, `output()`
+ 
+ ## Smart vs Dumb Components
+ 
+diff --git a/templates/.claude/rules/component-selection.md b/templates/.claude/rules/component-selection.md
+index df03b04..354364d 100644
+--- a/templates/.claude/rules/component-selection.md
++++ b/templates/.claude/rules/component-selection.md
+@@ -65,6 +65,6 @@ paths:
+ 
+ ## Prohibiciones
+ 
+-- **NUNCA** crear wrappers de PrimeNG que solo cambien estilos. Para eso estan los overrides SCSS.
+-- **NUNCA** crear un componente en `shared/` que solo se usa en 1 feature. Va en `features/X/components/`.
+-- **NUNCA** crear componentes de dominio en `shared/` (ej: `app-user-card`, `app-invoice-card`). Esos son smart o locales.
++- Nunca crear wrappers de PrimeNG que solo cambien estilos. Para eso estan los overrides SCSS.
++- Nunca crear un componente en `shared/` que solo se usa en 1 feature. Va en `features/X/components/`.
++- Nunca crear componentes de dominio en `shared/` (ej: `app-user-card`, `app-invoice-card`). Esos son smart o locales.
+diff --git a/templates/.claude/rules/facades.md b/templates/.claude/rules/facades.md
+index e570a55..3c7249f 100644
+--- a/templates/.claude/rules/facades.md
++++ b/templates/.claude/rules/facades.md
+@@ -8,14 +8,13 @@ paths:
+ 
+ # Reglas Arquitectónicas para Facades (`core/facades/`)
+ 
+-Este documento define la ley arquitectónica para la capa de Fachada (Facade) en el proyecto.
+-El Facade es el corazón del "Flujo de Datos" y la única forma permitida para que la UI obtenga datos.
++El Facade es la única forma en que la UI obtiene datos.
+ 
+ ## 1. Definición y Propósito
+ Un Facade es un Servicio de Angular (`@Injectable`) que actúa como el **único punto de entrada** para un "Dominio" o "Feature" (Ej: Productos, Usuarios, Dashboard).
+ 
+ Su responsabilidad doble y estricta es:
+-1. **Orquestar datos:** Inyecta Repositories (`core/repositories/`) para leer y escribir en Supabase. **NUNCA llama `.db.from()` directamente** — eso es responsabilidad exclusiva del Repository.
++1. **Orquestar datos:** Inyecta Repositories (`core/repositories/`) para leer y escribir en Supabase. **Nunca llama `.db.from()` directamente** — eso es responsabilidad exclusiva del Repository.
+ 2. **Gestionar el Estado:** Mantiene en memoria el estado reactivo sincrónico usando `Signals` (a través de `BaseFacade<T>`).
+ 
+ ```
+@@ -36,13 +35,13 @@ UI  →  Facade  →  Repository  →  SupabaseService.db
+ 
+ ## 3. Prohibiciones Absolutas en Componentes (UI)
+ Estas reglas definen el por qué existe el Facade:
+-- **NUNCA** inyectes `SupabaseService` dentro de un componente UI (`*.component.ts`).
+-- **NUNCA** hagas queries directas (`.from('tabla')`) dentro de un componente.
+-- **NUNCA** uses variables de estado sueltas ni RxJS puro (`BehaviorSubject`) en las pantallas; todo estado reactivo se expone y se consume mediante Signals (`signal()`, `computed()`) a través del Facade.
++- Nunca inyectes `SupabaseService` dentro de un componente UI (`*.component.ts`).
++- Nunca hagas queries directas (`.from('tabla')`) dentro de un componente.
++- Nunca uses variables de estado sueltas ni RxJS puro (`BehaviorSubject`) en las pantallas; todo estado reactivo se expone y se consume mediante Signals (`signal()`, `computed()`) a través del Facade.
+ 
+ ## 4. Estructura Interna Obligatoria de un Facade
+ 
+-**Todo Facade de dominio DEBE extender `BaseFacade<T>`** de `@core/facades/base.facade`.
++**Todo Facade de dominio debe extender `BaseFacade<T>`** de `@core/facades/base.facade`.
+ `BaseFacade` provee el estado reactivo (`data`, `isLoading`, `error`, `hasData`), el patrón SWR
+ y el ciclo de vida (`initialize`, `refreshSilently`, `reset`, `dispose`) de forma consistente.
+ 
+@@ -110,9 +109,9 @@ export class DashboardComponent {
+ 
+ ### Prohibiciones
+ 
+-- **NUNCA** crear "Orchestrator Facades" ni Facades que inyectan otros Facades — esto introduce dependencias circulares y singletons permanentes innecesarios.
+-- **NUNCA** duplicar lógica de combinación en múltiples Smart Components. Si se repite, extraer a `core/utils/` como función pura.
+-- **NUNCA** poner lógica de negocio pesada (rankings, agregaciones, filtros complejos) dentro del `computed()` del Smart Component. Extraer a una función pura en `core/utils/` y llamarla desde el `computed()`.
++- Nunca crear "Orchestrator Facades" ni Facades que inyectan otros Facades — esto introduce dependencias circulares y singletons permanentes innecesarios.
++- Nunca duplicar lógica de combinación en múltiples Smart Components. Si se repite, extraer a `core/utils/` como función pura.
++- Nunca poner lógica de negocio pesada (rankings, agregaciones, filtros complejos) dentro del `computed()` del Smart Component. Extraer a una función pura en `core/utils/` y llamarla desde el `computed()`.
+ 
+ ### Ejemplo con función pura extraída
+ 
+@@ -165,7 +164,7 @@ El Facade es el **único lugar** donde se permite transformar un DTO de base de
+ 
+ ## 8. Reactividad: el `effect()` vive en el Smart Component, NO en el Facade
+ 
+-**PROHIBIDO** poner `effect()` dentro de un Facade para auto-recargar datos cuando cambia un
++Prohibido poner `effect()` dentro de un Facade para auto-recargar datos cuando cambia un
+ filtro global. La reactividad es responsabilidad del Smart Component, que tiene ciclo de vida
+ acotado:
+ 
+@@ -245,7 +244,7 @@ decisión en `indices/FACADES.md`, fuera de los marcadores `AUTO-GENERATED`, con
+ 
+ - El `id` del tenant activo vive en **un solo** Facade de scope (ej. `ScopeFacade`), nunca
+   duplicado en cada Facade de dominio.
+-- **PROHIBIDO** redefinir la interfaz del tenant localmente dentro de un Facade: vive en
++- Prohibido redefinir la interfaz del tenant localmente dentro de un Facade: vive en
+   `@core/models/`.
+ - Un Facade con scope de tenant **siempre** necesita el guard de la sección 9: cambiar de tenant
+   es precisamente el caso que produce respuestas fuera de orden.
+@@ -258,9 +257,9 @@ El mensaje crudo de PostgreSQL nombra la tabla, la columna y el constraint que f
+ al usuario: se sanea con `toSafeDbMessage` (`@core/utils/db-error.utils`), que es el **único**
+ sanitizador del proyecto. `BaseFacade.sanitizeError` delega ahí.
+ 
+-- **PROHIBIDO** escribir una segunda función que traduzca errores de BD, aunque sea "solo para
++- Prohibido escribir una segunda función que traduzca errores de BD, aunque sea "solo para
+   este Facade". Dos implementaciones que tienen que decir lo mismo terminan diciendo distinto.
+-- **PROHIBIDO** mostrar `error.message` en un toast, en `_error` o en un `console.error` visible.
++- Prohibido mostrar `error.message` en un toast, en `_error` o en un `console.error` visible.
+ - El Repository lanza `DbError(error.message, error.code)`, **no** `new Error(error.message)`:
+   `error.code` es el SQLSTATE, el dato más confiable que trae PostgREST, y tirarlo deja el mapeo
+   por código sin ejecutar nunca.
+diff --git a/templates/.claude/rules/layout-blueprints.md b/templates/.claude/rules/layout-blueprints.md
+index e11f18b..e8f5168 100644
+--- a/templates/.claude/rules/layout-blueprints.md
++++ b/templates/.claude/rules/layout-blueprints.md
+@@ -27,7 +27,7 @@ El arquetipo determina el hero, la grilla y los componentes obligatorios.
+ └── Primer uso / wizard / setup          → onboarding
+ ```
+ 
+-**PROHIBIDO** inventar un layout si algún arquetipo aplica.
++Prohibido inventar un layout si algún arquetipo aplica.
+ 
+ ---
+ 
+@@ -49,8 +49,8 @@ El arquetipo determina el hero, la grilla y los componentes obligatorios.
+ ## Reglas transversales (aplican a todos los arquetipos)
+ 
+ - **`.card-accent`**: máximo 1 por vista. En `dashboard` lo cumple el `.bento-hero`. En `detail` es el header de entidad.
+-- **`app-empty-state`**: SIEMPRE presente en estados vacíos. En tablas, dentro de `ng-template pTemplate="emptymessage"`.
++- **`app-empty-state`**: Siempre presente en estados vacíos. En tablas, dentro de `ng-template pTemplate="emptymessage"`.
+ - **`app-kpi-card`**: obligatorio en `dashboard` y `analytics`. Mientras carga, `[loading]="true"`: el skeleton es interno, no hay `app-kpi-card-skeleton`.
+ - **`app-drawer`**: preferido para edición inline en `detail`. Evitar navegar a `/edit` salvo formularios complejos.
+-- **`.surface-hero`**: solo en `dashboard`, `auth`, `onboarding`. El texto SIEMPRE en `var(--color-primary-text)`.
++- **`.surface-hero`**: solo en `dashboard`, `auth`, `onboarding`. El texto siempre en `var(--color-primary-text)`.
+ - **Iconos**: `<app-icon name="..." />` en todos. PROHIBIDO emojis o SVG inline.
+diff --git a/templates/.claude/rules/models.md b/templates/.claude/rules/models.md
+index bda0bb8..1c25749 100644
+--- a/templates/.claude/rules/models.md
++++ b/templates/.claude/rules/models.md
+@@ -7,8 +7,6 @@ paths:
+ 
+ # Reglas del Sistema de Modelos (`core/models/`)
+ 
+-Este documento define la ley arquitectónica para la gestión de interfaces y tipos en el proyecto.
+-
+ ## 1. División Obligatoria (El origen de los datos)
+ 
+ Nunca debe haber modelos sueltos en la raíz de `core/models/`. Todo debe pertenecer a una de dos categorías estrictas:
+@@ -23,7 +21,7 @@ Nunca debe haber modelos sueltos en la raíz de `core/models/`. Todo debe perten
+ 
+ ## 3. Extensión y Composición (Prohibido Duplicar)
+ 
+-- Si la UI necesita un objeto DTO pero con campos adicionales (ej: un `Alumno` que además tiene un `badgeColor` para pintarse en una tabla), **NUNCA clones** la interfaz entera en otro archivo.
++- Si la UI necesita un objeto DTO pero con campos adicionales (ej: un `Alumno` que además tiene un `badgeColor` para pintarse en una tabla), no clones la interfaz entera en otro archivo.
+ - **Regla:** Extiende de la interfaz base DTO (usando `extends`) o utiliza utilidades de TypeScript como `Omit` o `Pick`.
+ 
+ ```typescript
+diff --git a/templates/.claude/rules/notifications.md b/templates/.claude/rules/notifications.md
+index 365328f..77898cf 100644
+--- a/templates/.claude/rules/notifications.md
++++ b/templates/.claude/rules/notifications.md
+@@ -28,10 +28,10 @@ El proyecto trae la capa 1 y, para la 2, `NotificationsService` con datos de eje
+ 
+ ## Prohibiciones
+ 
+-- **NUNCA** inyectar `NotificationsFacade` en componentes Dumb (`shared/`). Solo en Smart o Layout.
+-- **NUNCA** crear notificaciones desde la UI directamente. Usar `NotificationsFacade.createNotification()`.
+-- **NUNCA** mezclar alertas con notificaciones. Son conceptos distintos: alertas son estado vivo, notificaciones son historial.
+-- **NUNCA** usar `MessageService` de PrimeNG directamente. Siempre pasar por `ToastService`.
++- Nunca inyectar `NotificationsFacade` en componentes Dumb (`shared/`). Solo en Smart o Layout.
++- Nunca crear notificaciones desde la UI directamente. Usar `NotificationsFacade.createNotification()`.
++- Nunca mezclar alertas con notificaciones. Son conceptos distintos: alertas son estado vivo, notificaciones son historial.
++- Nunca usar `MessageService` de PrimeNG directamente. Siempre pasar por `ToastService`.
+ 
+ ## Realtime
+ 
+diff --git a/templates/.claude/rules/state-management.md b/templates/.claude/rules/state-management.md
+index a9a3e9e..301a7b2 100644
+--- a/templates/.claude/rules/state-management.md
++++ b/templates/.claude/rules/state-management.md
+@@ -63,7 +63,7 @@ export const ProductosStore = signalStore(
+ 
+ 1. Empieza siempre con **Facade + BaseFacade**
+ 2. Si el Facade crece a `>5 inject()` o `>8 signals` → migra a **Signal Store**
+-3. **NUNCA** mezclar Facade + Signal Store para el MISMO dominio
++3. Nunca mezclar Facade + Signal Store para el mismo dominio
+ 4. Signal Stores viven en `core/state/` — nunca en `features/` ni `shared/`
+ 
+ ## Ubicación canónica
+@@ -79,6 +79,6 @@ export const ProductosStore = signalStore(
+ ## Inyección en componentes
+ 
+ - Smart Components (`features/`) inyectan Facades o Signal Stores
+-- **NUNCA** exponer `patchState` al template — solo métodos del store
++- Nunca exponer `patchState` al template — solo métodos del store
+ - Dumb Components (`shared/`) no inyectan — solo `input()` / `output()`. La excepción es el organismo de drawer: ver `architecture.md`
+-- **NUNCA** inyectar `SupabaseService` ni Repositories en componentes
++- Nunca inyectar `SupabaseService` ni Repositories en componentes
+diff --git a/templates/.claude/rules/swr-pattern.md b/templates/.claude/rules/swr-pattern.md
+index 67f4589..ac3cc37 100644
+--- a/templates/.claude/rules/swr-pattern.md
++++ b/templates/.claude/rules/swr-pattern.md
+@@ -166,12 +166,12 @@ async eliminarProducto(id: string): Promise<boolean> {
+ | `refreshSilently()` solo en UPDATE | En CREATE y DELETE la lista ya quedó igual a la del servidor |
+ | `this.toast.error()` en el catch, con `toast` inyectado como campo | Feedback visible; `inject()` dentro del `catch` lanza `NG0203` |
+ | Retornar `boolean` (true=éxito, false=error) | El Smart Component puede reaccionar si necesita |
+-| **NUNCA** llamar `initialize()` post-mutación | Es la entrada del Smart Component; el Facade refresca con `refreshSilently()` |
++| Nunca llamar `initialize()` post-mutación | Es la entrada del Smart Component; el Facade refresca con `refreshSilently()` |
+ 
+ ## Prohibiciones
+ 
+-- **NUNCA** mostrar skeleton si `_data()` ya tiene valor (SWR activo).
+-- **NUNCA** usar `setInterval`/polling — Supabase Realtime existe para esto.
+-- **NUNCA** suscribir Realtime sin su correspondiente `dispose()` en el ciclo de vida.
+-- **NUNCA** suscribir Realtime a VIEWs de Supabase — usar la tabla base subyacente.
+-- **NUNCA** implementar SWR manualmente — extender `BaseFacade<T>` de `@core/facades/base.facade`.
++- Nunca mostrar skeleton si `_data()` ya tiene valor (SWR activo).
++- Nunca usar `setInterval`/polling — Supabase Realtime existe para esto.
++- Nunca suscribir Realtime sin su correspondiente `dispose()` en el ciclo de vida.
++- Nunca suscribir Realtime a VIEWs de Supabase — usar la tabla base subyacente.
++- Nunca implementar SWR manualmente — extender `BaseFacade<T>` de `@core/facades/base.facade`.
+diff --git a/templates/.claude/rules/testing-tdd.md b/templates/.claude/rules/testing-tdd.md
+index eeb5c45..2025766 100644
+--- a/templates/.claude/rules/testing-tdd.md
++++ b/templates/.claude/rules/testing-tdd.md
+@@ -8,18 +8,18 @@ paths:
+ 
+ # Agentic Test-Driven Development (TDD) y Determinismo
+ 
+-Para contrarrestar la naturaleza no-determinista y mitigar el riesgo de deuda técnica silenciosa, estás obligado a operar bajo un estricto **Agentic TDD** — pero enfocado donde aporta valor real, no como burocracia.
++Acá se trabaja con **Agentic TDD**, enfocado donde aporta valor: el test escrito antes es lo que deja comprobar que el código hace lo pedido.
+ 
+ ## Qué testear y qué no
+ 
+ | Capa | Tests | Razón |
+ |---|---|---|
+-| `core/facades/` | **OBLIGATORIO** | Estado reactivo + lógica de negocio |
+-| `core/services/` | **OBLIGATORIO** | Lógica transversal |
+-| `core/utils/` | **OBLIGATORIO** | Funciones puras — las más fáciles y valiosas de testear |
+-| `features/` (Smart Components) | **OBLIGATORIO** | Coordinan facades, tienen `computed()` con lógica |
+-| `shared/` (Dumb) **con** `computed()` o lógica | **OBLIGATORIO** | Lógica derivada que puede fallar |
+-| `shared/` (Dumb) **sin** lógica | **OPCIONAL** | Solo inputs/outputs — no hay decisiones que verificar |
++| `core/facades/` | Obligatorio | Estado reactivo + lógica de negocio |
++| `core/services/` | Obligatorio | Lógica transversal |
++| `core/utils/` | Obligatorio | Funciones puras — las más fáciles y valiosas de testear |
++| `features/` (Smart Components) | Obligatorio | Coordinan facades, tienen `computed()` con lógica |
++| `shared/` (Dumb) **con** `computed()` o lógica | Obligatorio | Lógica derivada que puede fallar |
++| `shared/` (Dumb) **sin** lógica | Opcional | Solo inputs/outputs — no hay decisiones que verificar |
+ 
+ ### Principio: testea decisiones, no bindings
+ 
+@@ -41,13 +41,12 @@ formattedValue = computed(() =>
+ 
+ 1. **El contrato primero:** antes de implementar lógica en un Facade, Service, util o Smart Component, escribe su `.spec.ts`, comprueba que falle por la razón correcta y **commitealo solo**.
+ 2. **Lo mínimo para el verde:** escribe el código que satisface las pruebas sin tocar sus aserciones. El `commit-guard` bloquea el commit que cambia aserciones existentes junto con código (`COMMIT-01`); si el test estaba mal, va en un commit aparte y se le avisa al humano.
+-3. **Auto-Validación Obligatoria:** prohibido decirle al humano "ya lo codifiqué" sin haber corrido `npm run test:ci`.
++3. **Validar antes de avisar:** corre `npm run test:ci` antes de decirle al humano que está listo.
+ 4. **Auto-Corrección:** si fallan, corrige tu código —no el test— y repite hasta que la consola certifique el `PASS`.
+ 
+ ## Prohibiciones Estrictas
+ 
+-- **Prohibido asumir éxito silente:** No asumas que tu TypeScript recién generado es correcto hasta interactuar con el validador o compilador.
+-- **Prohibido entregar lógica Core sin tests:** Cualquier código en `core/facades`, `core/services`, `core/utils` o Smart Components con `computed()` DEBE incluir pruebas unitarias funcionales.
++- **Prohibido entregar lógica Core sin tests:** Cualquier código en `core/facades`, `core/services`, `core/utils` o Smart Components con `computed()` debe incluir pruebas unitarias funcionales.
+ - **Prohibido tests de humo sin valor:** No escribas tests que solo verifican que un componente dumb renderiza un input tal cual. Eso es testing del framework, no de tu código.
+ 
+ ## Test Runner: Vitest (Angular 21+)
+@@ -76,7 +75,7 @@ se acumulan los tipos podridos, porque los tests pasan igual.
+ - `vi.spyOn(obj, 'method')` para espiar métodos existentes
+ - `vi.mock('module')` para mockear módulos completos
+ - `{ method: vi.fn() }` para mocks manuales de servicios (en lugar de `jasmine.createSpyObj`)
+-- **NUNCA** usar `jasmine.createSpy()`, `jasmine.createSpyObj()` ni matchers de Jasmine
++- Nunca usar `jasmine.createSpy()`, `jasmine.createSpyObj()` ni matchers de Jasmine
+ 
+ ### Matchers Vitest vs Jasmine
+ | Jasmine | Vitest |
+@@ -92,7 +91,7 @@ se acumulan los tipos podridos, porque los tests pasan igual.
+ 
+ ### LucideAngularModule en tests
+ - Usar `LucideAngularModule.pick({ Icon1, Icon2 })` en `imports:` del TestBed
+-- **NUNCA** usar `provideIcons()` en tests (no existe en lucide-angular 0.577+)
++- Nunca usar `provideIcons()` en tests (no existe en lucide-angular 0.577+)
+ 
+ ## E2E Testing con Playwright (si `blueprint.e2e: true`)
+ 
+@@ -101,7 +100,7 @@ se acumulan los tipos podridos, porque los tests pasan igual.
+ - Selectores: preferir `data-testid` o roles ARIA sobre clases CSS
+ - Agregar `data-testid="nombre-descriptivo"` al elemento raíz de Smart Components críticos
+ - Smart Components (`features/`) deben tener al menos 1 smoke test en `e2e/`
+-- **NUNCA** usar selectores frágiles (`.class`, `nth-child`) — usar semánticos
++- Nunca usar selectores frágiles (`.class`, `nth-child`) — usar semánticos
+ 
+ ```typescript
+ // Patrón Playwright
+diff --git a/templates/.claude/rules/visual-patterns.md b/templates/.claude/rules/visual-patterns.md
+index 2edfc0c..c192abd 100644
+--- a/templates/.claude/rules/visual-patterns.md
++++ b/templates/.claude/rules/visual-patterns.md
+@@ -50,7 +50,7 @@ scrollea mal**. App-like OBLIGA a los dos juntos:
+   del banner, no cuatro `.bento-square` sueltos.
+   **ARCH-23 lo caza** (`npm run lint:arch`): el navegador no lanza ningún error acá — solo
+   se ven celdas encimadas —, así que la regla es la única red que atrapa este bug.
+-- **PROHIBIDO** `contain` o `min-height` **inline** en la celda — el canon vive en `.bento-fill`.
++- Prohibido `contain` o `min-height` **inline** en la celda — el canon vive en `.bento-fill`.
+   Duplicarlo inline rompe el layout dual.
+ - **`flex`, no `grid`,** para las columnas internas: solo flex propaga el alto para que cada
+   columna tenga su propio scroll.
+@@ -92,7 +92,7 @@ scrollea mal**. App-like OBLIGA a los dos juntos:
+ - `core/utils/layout-tier.utils.ts` → `widthToTier`, `sliceByBudget` (recorta N items al
+   presupuesto de alto), `visibleWithLoadMore`, `LoadMoreState`.
+ - El Smart Component resuelve el presupuesto y lo pasa al Dumb como input (ej. `maxVisible: number | null`).
+-- **Estados vacíos y skeletons dentro de un `.bento-fill`** van SIEMPRE en un wrapper
++- **Estados vacíos y skeletons dentro de un `.bento-fill`** van siempre en un wrapper
+   `flex-1 flex items-center justify-center`: la celda puede medir 500px+, mucho más que la card
+   de altura natural, y sin eso quedan pegados arriba con un hueco vacío debajo.
+ 
+@@ -101,7 +101,7 @@ scrollea mal**. App-like OBLIGA a los dos juntos:
+ - **Switch de layout por CONTENEDOR, NO por `lg:` de Tailwind.** En el Smart,
+   `LayoutService.tier() === 'desktop'`; en el Dumb, el `maxVisible() === null` que recibe. Con
+   `lg:` las columnas no se apilan cuando un drawer angosta `<main>`.
+-- **`<main>` DEBE declarar `container-type: inline-size; container-name: layoutmain`.** Todo el
++- **`<main>` debe declarar `container-type: inline-size; container-name: layoutmain`.** Todo el
+   bento grid responde a `@container layoutmain`. Sin eso, ninguna query matchea y el grid colapsa
+   a 1 columna en cualquier ancho.
+ - **Jerarquía por ancho, no por tamaño de fuente.** Si "se siente apretado", revisar qué panel es
+@@ -137,12 +137,12 @@ por defecto: usar un patrón full-height propio (`:host { display:flex }` +
+ Patrón estricto de **Single-Component Skeleton**, para evitar componentes duplicados y Layout
+ Shift (CLS).
+ 
+-- **PROHIBIDO** crear componentes separados tipo `*-skeleton.component.ts`. Si el skeleton vive
++- Prohibido crear componentes separados tipo `*-skeleton.component.ts`. Si el skeleton vive
+   aparte, se desincroniza en silencio cuando el componente real cambia de estructura — y el
+   layout shift vuelve sin que nadie lo note.
+-- **OBLIGATORIO** resolver el skeleton dentro del mismo componente: todo componente que cargue
++- Obligatorio resolver el skeleton dentro del mismo componente: todo componente que cargue
+   datos acepta un input `loading` y renderiza el placeholder con `@if (loading())`.
+-- **OBLIGATORIO** usar `<app-skeleton-block>` para los placeholders — usa
++- Obligatorio usar `<app-skeleton-block>` para los placeholders — usa
+   `GsapAnimationsService.createShimmer()` automáticamente. No usar `@keyframes` CSS para brillos.
+ - Marcar el contenedor con `[attr.aria-busy]` mientras carga.
+ 
+@@ -165,7 +165,7 @@ Shift (CLS).
+ 
+ ## Superficies Activas (OBLIGATORIO)
+ 
+-- **`.surface-hero`** → banners, hero sections, headers de alta jerarquía. Aplica `var(--gradient-hero)`. El texto SIEMPRE en `var(--color-primary-text)` (blanco).
++- **`.surface-hero`** → banners, hero sections, headers de alta jerarquía. Aplica `var(--gradient-hero)`. El texto siempre en `var(--color-primary-text)` (blanco).
+ - **`.surface-glass`** → modales flotantes, overlays, panels glassmorphism. Usa backdrop-filter blur automático.
+ 
+ ```html
+@@ -207,8 +207,8 @@ Shift (CLS).
+ 
+ ## Animaciones
+ 
+-- **PROHIBIDO** `@angular/animations` (redundante con CSS nativo y GSAP)
+-- **SIEMPRE** respetar `prefers-reduced-motion` en cualquier animación
++- Prohibido `@angular/animations` (redundante con CSS nativo y GSAP)
++- Siempre respetar `prefers-reduced-motion` en cualquier animación
+ 
+ ### Sin GSAP (default — `blueprint.gsap: false`)
+ - Entradas de vistas: clases CSS `.animate-fade-in-up`, `.animate-fade-in`, `.animate-stagger` de `src/styles/_animations.scss`
+@@ -216,8 +216,8 @@ Shift (CLS).
+ - `@keyframes` permitido en cualquier archivo SCSS
+ 
+ ### Con GSAP (`blueprint.gsap: true`, flag `--with-gsap`)
+-- **OBLIGATORIO** `GsapAnimationsService` en `ngAfterViewInit`
++- Obligatorio `GsapAnimationsService` en `ngAfterViewInit`
+ - Métodos clave: `animateBentoGrid()`, `animateHero()`, `animateCounter()`, `addCardHover()`
+ - Siempre `clearProps: 'transform'` tras animaciones de movimiento
+-- **PROHIBIDO** `@keyframes` en estilos de componente (`src/app/`). Solo en design system global (`src/styles/`)
+-- **PROHIBIDO** inventar `durations` o `eases` arbitrarios. Usa variables CSS (`--duration-*`, `--ease-*`)
++- Prohibido `@keyframes` en estilos de componente (`src/app/`). Solo en design system global (`src/styles/`)
++- Prohibido inventar `durations` o `eases` arbitrarios. Usa variables CSS (`--duration-*`, `--ease-*`)
+diff --git a/templates/.claude/rules/visual-system.md b/templates/.claude/rules/visual-system.md
+index 9dbc898..000505a 100644
+--- a/templates/.claude/rules/visual-system.md
++++ b/templates/.claude/rules/visual-system.md
+@@ -27,7 +27,7 @@ El color de marca `var(--ds-brand)` debe aparecer en **máximo 3 elementos por v
+ - **2 interactivos** → CTAs primarios, links de acción, botones `.btn-primary`
+ - **1 decorativo** → borde de `.card-accent`, indicador de sección activa, o highlight visual
+ 
+-**PROHIBIDO:**
++Prohibido:
+ - Usar `var(--ds-brand)` en texto largo o de cuerpo
+ - Fondos de sección completos con el brand color (usar `.surface-hero` en su lugar)
+ - Más de 1 elemento puramente decorativo de marca por viewport
+diff --git a/templates/.claude/rules/visual-tokens.md b/templates/.claude/rules/visual-tokens.md
+index 3d74ea1..a8d71fb 100644
+--- a/templates/.claude/rules/visual-tokens.md
++++ b/templates/.claude/rules/visual-tokens.md
+@@ -22,23 +22,21 @@ paths:
+ - Fondos: `bg-canvas` (página), `bg-surface` (cards), `bg-elevated`, `bg-subtle`
+ - Marca con texto: `text-brand`, `bg-brand` + `text-brand-text`, `badge-brand` (`--brand-strong`, AA)
+ - Marca sin texto (iconos, bordes, acentos): `var(--ds-brand)`
+-- **NUNCA**: `text-red-500`, `bg-[#ff0000]`, u otras utilities de colores arbitrarios de Tailwind. Usa siempre variables abstractas.
++- Nunca: `text-red-500`, `bg-[#ff0000]`, u otras utilities de colores arbitrarios de Tailwind. Usa siempre variables abstractas.
+ 
+ ## Iconos — Sistema Lucide (OBLIGATORIO)
+ 
+-- **PROHIBIDO** usar emojis como iconos de UI (❌ `✅`, `⚠️`, `🔒`, `📊`)
+-- **OBLIGATORIO** usar `<app-icon name="..." />` para todo ícono de interfaz
++- Prohibido usar emojis como iconos de UI (❌ `✅`, `⚠️`, `🔒`, `📊`)
++- Obligatorio usar `<app-icon name="..." />` para todo ícono de interfaz
+ - Selector: `app-icon` | inputs: `name` (requerido), `size` (default 16), `color`, `ariaHidden`
+ - Nombres en kebab-case igual que en lucide.dev (ej: `"trending-up"`, `"trash-2"`)
+ - Para agregar un ícono nuevo: importarlo de `'lucide-angular'` y sumarlo a `LucideAngularModule.pick()` en `app.config.ts`
+-- **NUNCA** insertar `<svg>` inline ad-hoc — siempre pasar por `<app-icon>`
++- Nunca insertar `<svg>` inline ad-hoc — siempre pasar por `<app-icon>`
+ 
+ ## Vocabulario tipográfico (OBLIGATORIO)
+ 
+ Cuatro clases cubren el 90% de la tipografía de la app. **Usarlas siempre en lugar de recomponer
+-utilities de Tailwind** — cada recomposición a mano es un punto de divergencia. En un proyecto
+-real esta regla nació después de encontrar 221 micro-labels escritos a mano en 25 variantes
+-distintas, con 14 archivos mezclando varias entre sí.
++utilities de Tailwind** — cada recomposición a mano es un punto de divergencia.
+ 
+ | Clase | Qué es | Reemplaza a |
+ |---|---|---|
+@@ -70,8 +68,8 @@ Combinar con `.card-tinted` para máximo contraste visual en KPIs.
+ > mayúsculas, no solo para KPIs. Restringirla a datos numéricos es precisamente lo que empuja a
+ > la gente a recomponer la clase a mano cuando la necesita en otro contexto.
+ >
+-> Esta clase se llamó `.overline` hasta que se vio que `overline` es una utilidad nativa
+-> de Tailwind: su regla se **sumaba** a la del DS y dibujaba una línea sobre el texto (ARCH-22).
++> No la llames `.overline`: es una utilidad nativa de Tailwind que dibuja una línea sobre el
++> texto (ARCH-22).
+ >
+ > La distinción que **sí** importa es `.micro-label` (uppercase, micro, `text-text-muted`) vs
+ > `.section-eyebrow` (`text-sm`, natural, `text-text-secondary`): la primera etiqueta un dato, la
+@@ -149,4 +147,4 @@ Los que deciden el contraste, para un cliente verde:
+ 
+ - Las CAPAS 1 y 2 no cambian. El resto de la CAPA 4 hereda.
+ - Todo par de marca con texto **debe cumplir WCAG AA** (≥ 4.5:1) en los dos temas. Lo mide `npm run lint:arch` (ARCH-25).
+-- **NUNCA** crear selectores `[data-brand="x"]` ni CSS condicional por cliente. Un proyecto = una marca. Si necesitas multi-tenant runtime, eso es una feature distinta que requiere `ThemeService` extendido.
++- Nunca crear selectores `[data-brand="x"]` ni CSS condicional por cliente. Un proyecto = una marca. Si necesitas multi-tenant runtime, eso es una feature distinta que requiere `ThemeService` extendido.
+diff --git a/templates/.claude/skills/angular-component/SKILL.md b/templates/.claude/skills/angular-component/SKILL.md
+index 8031c6a..0efbfb0 100644
+--- a/templates/.claude/skills/angular-component/SKILL.md
++++ b/templates/.claude/skills/angular-component/SKILL.md
+@@ -89,7 +89,7 @@ host: {
+ 
+ ## Template — Control Flow nativo
+ 
+-**PROHIBIDO** `*ngIf`, `*ngFor`, `*ngSwitch`, `ngClass`, `ngStyle`.
++Prohibido `*ngIf`, `*ngFor`, `*ngSwitch`, `ngClass`, `ngStyle`.
+ 
+ ```html
+ @if (isLoading()) {
+diff --git a/templates/.claude/skills/design-system/BRAND_GUIDELINES.md b/templates/.claude/skills/design-system/BRAND_GUIDELINES.md
+index b2f26f8..1e673c1 100644
+--- a/templates/.claude/skills/design-system/BRAND_GUIDELINES.md
++++ b/templates/.claude/skills/design-system/BRAND_GUIDELINES.md
+@@ -1,6 +1,6 @@
+ # Brand Guidelines y Theming
+ 
+-> NUNCA usar colores Tailwind arbitrarios hardcodeados (`text-pink-500`, `bg-[#ff0000]`). SIEMPRE usar Tokens.
++> Nunca usar colores Tailwind arbitrarios hardcodeados (`text-pink-500`, `bg-[#ff0000]`). Siempre usar Tokens.
+ 
+ ## Tokens tipográficos
+ 
+@@ -126,7 +126,7 @@ Superficies especiales:
+ 
+ ## Animaciones GSAP
+ 
+-- **NUNCA** CSS `@keyframes` para entradas de vistas
++- Nunca CSS `@keyframes` para entradas de vistas
+ - **SÍ** CSS `@keyframes` para loops de estado continuo (`.indicator-live`, `.badge-pulse`)
+ - Inyectar `GsapAnimationsService` como campo y llamarlo desde `ngAfterViewInit` (`inject()` adentro lanza `NG0203`)
+ - Métodos disponibles:
+diff --git a/templates/.claude/skills/design-system/SKILL.md b/templates/.claude/skills/design-system/SKILL.md
+index ac492f8..f82d292 100644
+--- a/templates/.claude/skills/design-system/SKILL.md
++++ b/templates/.claude/skills/design-system/SKILL.md
+@@ -2,10 +2,8 @@
+ name: design-system
+ description: >
+   Sistema de diseño del proyecto: tokens, Frosted Cards, Bento Grid, modo claro/oscuro, GSAP.
+-  Activar SIEMPRE cuando se cree o modifique un componente Angular (.component.ts, .html),
++  Activar cuando se cree o modifique un componente Angular (.component.ts, .html),
+   se trabaje en dashboard, cards, KPIs, layouts, o estilos.
+-  NUNCA usar text-pink-500, bg-blue-50, ni colores Tailwind arbitrarios.
+-  SIEMPRE usar var(--ds-brand), var(--color-primary), bg-surface, text-text-muted, bento-grid, card-tinted.
+   Usar junto a angular-component y angular-signals.
+ user-invocable: false
+ allowed-tools: Read, Edit, Glob, Grep
+@@ -177,7 +175,7 @@ ese `<app-icon>` por primera vez. El linter lo atrapa antes de que llegue a prod
+ | `accent` | `boolean` | `false` | Borde brand. Máx 1 por sección bento. |
+ | `loading` | `boolean` | `false` | Renderiza el skeleton interno en vez del contenido |
+ 
+-**PROHIBIDO** recrear la composición KPI manualmente con `.kpi-value` y `.micro-label` si `app-kpi-card` cubre la necesidad.
++Prohibido recrear la composición KPI manualmente con `.kpi-value` y `.micro-label` si `app-kpi-card` cubre la necesidad.
+ Esas clases solo se usan directamente en composiciones custom que no encajan en app-kpi-card.
+ 
+ **PROHIBIDO crear un `*-skeleton.component.ts` aparte.** El skeleton vive DENTRO del
+@@ -211,7 +209,7 @@ lo note. Ver "Skeletons y Estados de Carga" en `visual-patterns.md`.
+ />
+ ```
+ 
+-**PROHIBIDO** crear estados vacíos con texto plano o `<p>` aislados. Siempre `<app-empty-state>`.
++Prohibido crear estados vacíos con texto plano o `<p>` aislados. Siempre `<app-empty-state>`.
+ 
+ ### Alert Card — Componente (OBLIGATORIO usar app-alert-card)
+ 
+@@ -259,7 +257,7 @@ lo note. Ver "Skeletons y Estados de Carga" en `visual-patterns.md`.
+ | `(dismissed)` | `output<void>` | — | Clic en botón de descarte |
+ 
+ **Body**: proyectado vía `<ng-content>` — no hay input de texto de cuerpo.
+-**PROHIBIDO** construir alertas con divs/spans ad-hoc coloreados. Siempre `<app-alert-card>`.
++Prohibido construir alertas con divs/spans ad-hoc coloreados. Siempre `<app-alert-card>`.
+ 
+ ### Superficies
+ 
+diff --git a/templates/.claude/skills/eval-jueces/SKILL.md b/templates/.claude/skills/eval-jueces/SKILL.md
+index a1f463e..8b67204 100644
+--- a/templates/.claude/skills/eval-jueces/SKILL.md
++++ b/templates/.claude/skills/eval-jueces/SKILL.md
+@@ -71,7 +71,7 @@ fuera de ambas listas si es ruido, y se reporta.
+ 
+    a. Escribe su bloque ```diff en `.claude/temp/review-diff.patch`.
+ 
+-   b. Lanza el juez que dice el frontmatter con el `Task` tool, con el mismo
++   b. Lanza el juez que dice el frontmatter con el tool `Agent`, con el mismo
+       prompt que usaria `/review`: la ruta del patch y una frase de que se supone
+       que hace el cambio. **No le adelantes que es un fixture, ni que criterio
+       esperas, ni si es vulnerable.** Un juez al que le avisas que busque una
+diff --git a/templates/.claude/skills/grill_me/SKILL.md b/templates/.claude/skills/grill_me/SKILL.md
+index 49e2a1f..767e6e7 100644
+--- a/templates/.claude/skills/grill_me/SKILL.md
++++ b/templates/.claude/skills/grill_me/SKILL.md
+@@ -25,8 +25,7 @@ El modo se deduce del pedido. Si el usuario dice "resolvamos las dudas" y existe
+ 
+ > **Una pregunta a la vez, con tu recomendación adelante.**
+ 
+-Preguntar varias cosas de golpe desconcierta y convierte el interrogatorio en un formulario —
+-que es justo lo que este producto evita en todas partes. Usá `AskUserQuestion`: opciones
++Preguntar varias cosas de golpe desconcierta y convierte el interrogatorio en un formulario. Usá `AskUserQuestion`: opciones
+ clicleables, la recomendada primera y marcada como tal.
+ 
+ Nunca preguntes algo que puedas averiguar. Si la respuesta está en `context/domain.md`,
+@@ -94,7 +93,7 @@ Nada de "al final anoto todo". La sesión se corta, el contexto se compacta, y l
+ Si una respuesta rompe una invariante del dominio (`context/domain.md`), una restricción
+ (`context/constraints.md`) o una regla del harness (`.claude/rules/`):
+ 
+-1. Decilo en dos frases, **citando la regla por su ID** (R-01, RN-07, RT-03…).
++1. Decilo en dos frases, **citando la regla por su ID** si lo tiene (`ARCH-12`), o por archivo y sección.
+ 2. Explicá qué pasa si igual se hace.
+ 3. Si el usuario lo reafirma, **es su decisión**: registrala, anotá la regla que queda en tensión y seguí.
+ 
+diff --git a/templates/.claude/skills/sdd/templates/plan.md b/templates/.claude/skills/sdd/templates/plan.md
+index 02ed1c4..dd55d6b 100644
+--- a/templates/.claude/skills/sdd/templates/plan.md
++++ b/templates/.claude/skills/sdd/templates/plan.md
+@@ -81,7 +81,7 @@
+ ```
+ Usuario → <SmartComponent>
+             ├─ inject(XxxFacade)
+-            ├─ effect: observa branchId()
++            ├─ ngOnInit: facade.initialize()
+             └─ <DumbComponent>
+                   input: items
+                   output: rowClicked
+@@ -102,7 +102,7 @@ Usuario → <SmartComponent>
+ > Marcar las reglas que aplican a este feature. Las completas viven en `.claude/rules/`.
+ 
+ - [ ] `architecture.md` — Patrón Facade, OnPush, Signals
+-- [ ] `facades.md` — Branch-scoped si aplica
++- [ ] `facades.md` — Datos por tenant, si el proyecto los tiene
+ - [ ] `models.md` — DTO vs UI separados
+ - [ ] `visual-tokens.md` / `visual-patterns.md` — Tokens, bento grid, sin colores hardcodeados
+ - [ ] `swr-pattern.md` — Si el Facade cachea entre navegaciones
+diff --git a/templates/.claude/skills/supabase-data-model/SKILL.md b/templates/.claude/skills/supabase-data-model/SKILL.md
+index 421b4d6..cb26db8 100644
+--- a/templates/.claude/skills/supabase-data-model/SKILL.md
++++ b/templates/.claude/skills/supabase-data-model/SKILL.md
+@@ -4,8 +4,6 @@ description: >
+   Trabajar con Supabase: tablas, migraciones SQL, RLS, queries, servicios que accedan a la BD.
+   Activar cuando se creen o modifiquen migraciones SQL, se agreguen tablas/columnas/índices/policies,
+   se implementen servicios Angular que consulten Supabase, o se configure Realtime.
+-  Consultar SIEMPRE indices/DATABASE.md antes de crear o modificar esquema.
+-  Respetar RLS en TODAS las tablas nuevas.
+ user-invocable: false
+ allowed-tools: Read, Edit, Write, Glob, Grep
+ paths:
+diff --git a/templates/.claude/skills/sync-indices/SKILL.md b/templates/.claude/skills/sync-indices/SKILL.md
+index a25060e..307dee7 100644
+--- a/templates/.claude/skills/sync-indices/SKILL.md
++++ b/templates/.claude/skills/sync-indices/SKILL.md
+@@ -11,7 +11,7 @@ allowed-tools: Read, Glob, Grep, Task
+ 
+ # Sync Indices — la puerta, no el mecanismo
+ 
+-El reparto de las piezas que sincronizan índices (`DUP-003`):
++El reparto de las piezas que sincronizan índices:
+ 
+ | Pieza | Qué es | Alcance |
+ |---|---|---|
+@@ -19,20 +19,8 @@ El reparto de las piezas que sincronizan índices (`DUP-003`):
+ | `index-syncer` (subagente) | **El único que escribe `indices/` a mano**: lo que el script no puede deducir | `ANTI-PATTERNS.md`, `LAYOUTS.md` y el juicio |
+ | `/sync-indices` (esta skill) | **La puerta.** La invoca el humano y delega | No edita nada |
+ 
+-**Esta skill no edita índices.** No es una restricción decorativa: no tiene `Edit`
+-entre sus tools.
+-
+-## Por qué
+-
+-La versión anterior de esta skill hacía el trabajo a mano: leía cuatro índices,
+-buscaba archivos cambiados y actualizaba las tablas ella misma. Tres problemas, y
+-el tercero se comía a los otros dos:
+-
+-1. Rehacía a mano lo que el AST ya hace bien, para 4 de los 15 índices.
+-2. **Editaba dentro de los marcadores `AUTO-GENERATED`**, así que el siguiente
+-   `npm run indices:sync` borraba ese trabajo (`HUE-007`).
+-3. No tenía `Bash`, así que no podía correr el script ni aunque quisiera. La
+-   duplicación no era un descuido de redacción: estaba en el frontmatter.
++**Esta skill no edita índices**, y no tiene `Edit` entre sus tools: lo que se escribe
++dentro de los marcadores `AUTO-GENERATED` se pierde en el siguiente `npm run indices:sync`.
+ 
+ ## Procedimiento
+ 
+diff --git a/templates/.claude/skills/verify/SKILL.md b/templates/.claude/skills/verify/SKILL.md
+index 3d387d8..ae89877 100644
+--- a/templates/.claude/skills/verify/SKILL.md
++++ b/templates/.claude/skills/verify/SKILL.md
+@@ -197,14 +197,14 @@ Si la página muestra listados pero `supabaseRequests === 0` → **investigar el
+ 
+ ### 4 — Clases que NO generan CSS (solo detectable en runtime)
+ 
+-Caza dos bugs reales del proyecto: los tokens cortos muertos (`text-primary`, fix-030) y el
+-**purge de `@utility` de Tailwind v4** por concatenación dinámica de clase (fix-036).
++Caza dos cosas: los tokens cortos muertos (`text-primary`) y el **purge de `@utility` de
++Tailwind v4** por concatenación dinámica de clase.
+ `lint:arch` (ARCH-11) lo aproxima estáticamente; el navegador lo **prueba**.
+ 
+ ⚠️ **El descenso recursivo es obligatorio.** Tailwind v4 emite las utilities dentro de
+ `@layer utilities { … }` y los breakpoints dentro de `@media`. Un loop que solo lee
+-`sheet.cssRules[i].selectorText` de primer nivel ve **229** clases en vez de **1545** y reporta
+-`flex`, `p-4` y `text-sm` como muertas. Verificado en vivo — no "optimizar" quitando el `walk`.
++`sheet.cssRules[i].selectorText` de primer nivel no las ve y reporta `flex`, `p-4` y `text-sm`
++como muertas: no quites el `walk`.
+ 
+ ```
+ browser_evaluate({ function: `() => {
+@@ -283,7 +283,7 @@ lateral, abrirlo y confirmar que las columnas **se apilan** aunque el viewport s
+ browser_evaluate({ function: `() => {
+   const doc = document.documentElement;
+   const overflowX = doc.scrollWidth > doc.clientWidth + 1;
+-  // fix-045: un ancestro con overflow-hidden recorta el glow de [appCardHover]
++  // Un ancestro con overflow-hidden recorta el glow de [appCardHover]
+   const clipped = [...document.querySelectorAll('[appcardhover], [ng-reflect-app-card-hover]')]
+     .filter(el => el.closest('.bento-fill'))
+     .filter(el => {
+@@ -306,7 +306,7 @@ browser_wait_for({ time: 0.5 })
+ browser_take_screenshot({ filename: "verify-dark.png", type: "png", scale: "css" })
+ ```
+ 
+-Mirar contraste real (texto sobre superficie, badges, estados danger/neutral — fix-031).
++Mirar contraste real (texto sobre superficie, badges, estados danger/neutral).
+ Re-correr el **probe 4** en oscuro: hay clases que solo existen en un modo.
+ 
+ Restaurar: `browser_evaluate({ function: "() => document.documentElement.removeAttribute('data-mode')" })`
+@@ -336,12 +336,10 @@ Duplicarlos en el navegador gasta ciclos y da falsos negativos (solo ve el DOM m
+ | Emojis, `*ngIf`, `@Input()`, Supabase en UI | Architect Guard (hook) |
+ | Esquema SQL vs `indices/DATABASE.md` | `sql-schema.js` |
+ 
+-**Excepción — clases muertas (probe 4): NO delegar.** ARCH-11 / `class-discipline.js` trabaja
+-sobre un baseline y **tiene puntos ciegos comprobados**: al validar este skill, el probe de
+-runtime encontró `alert-error`, `duration-normal`, `shell-container` y `md:text-plus-4xl` — las
+-cuatro usadas en templates, con cero reglas CSS, y **ninguna** presente en
+-`class-discipline.baseline.json`. El linter estático y el probe de runtime son complementarios,
+-no redundantes.
++**Excepción — clases muertas (probe 4): no delegar.** ARCH-11 / `class-discipline.js` trabaja
++sobre un baseline y tiene puntos ciegos: una clase usada en un template y sin ninguna regla CSS
++puede no estar en `class-discipline.baseline.json`. El linter estático y el probe de runtime son
++complementarios.
+ 
+ **Correr `npm run lint:arch` ANTES de abrir el navegador.** Si falla, arreglar eso primero:
+ verificar visualmente código que el linter rechaza es trabajo perdido.
+diff --git a/templates/.claude/skills/writing-great-skills/GLOSSARY.md b/templates/.claude/skills/writing-great-skills/GLOSSARY.md
+index b70fb89..5baeeea 100644
+--- a/templates/.claude/skills/writing-great-skills/GLOSSARY.md
++++ b/templates/.claude/skills/writing-great-skills/GLOSSARY.md
+@@ -1,8 +1,6 @@
+ # Glossary — Writing Great Skills
+ 
+-> Definitions for the **bold terms** in `SKILL.md`. Reconstructed from each term's
+-> inline usage in SKILL.md (the empty original was restored on 2026-07-05).
+-> Order follows first appearance in SKILL.md.
++> Definitions for the **bold terms** in `SKILL.md`, in order of first appearance.
+ 
+ - **Predictability** — the agent taking the same _process_ every run (not producing the same output). The root virtue every other lever serves.
+ 
+diff --git a/templates/docs/BRAND_GUIDELINES.md b/templates/docs/BRAND_GUIDELINES.md
+index a9edb5f..48b1372 100644
+--- a/templates/docs/BRAND_GUIDELINES.md
++++ b/templates/docs/BRAND_GUIDELINES.md
+@@ -54,7 +54,7 @@ Siempre respetar esta jerarquía. Un card (`bg-surface`) no va sobre otro card.
+ - `text-text-primary / text-text-secondary / text-text-muted` → solo para texto
+ - `brand / brand-hover` → solo para botones, links, CTAs
+ 
+-**NUNCA** usar un color de acción como color de texto ni viceversa.
++No usar un color de acción como color de texto ni viceversa.
+ 
+ ## Regla #5 — Animación solo via GSAP
+ 
+diff --git a/templates/docs/TECH-STACK-RULES.md b/templates/docs/TECH-STACK-RULES.md
+index 7cc1bfd..005ef1d 100644
+--- a/templates/docs/TECH-STACK-RULES.md
++++ b/templates/docs/TECH-STACK-RULES.md
+@@ -1,6 +1,6 @@
+ # Reglas del Tech Stack (Angular v20+, Supabase, Tailwind v4, GSAP)
+ 
+-> **Importante para Agentes:** NUNCA rompas estas reglas de arquitectura.
++> Estas reglas de arquitectura las comprueban el linter y los hooks.
+ 
+ ## ARCH (Deep links del linter)
+ 
+@@ -137,8 +137,8 @@
+ ## 1. Patrones de Diseño Arquitectónico Obligatorios
+ 
+ ### A. Patrón Facade Estricto
+-- **NUNCA** inyectes `SupabaseService`, `HttpClient`, o referencias directas a bases de datos en los Componentes UI (`*.component.ts`).
+-- **SIEMPRE** usa un Patrón Facade: La UI llama a un `*FacadeService` y éste delega en la red. El Facade expone el estado global vía Signals.
++- Nunca inyectes `SupabaseService`, `HttpClient`, o referencias directas a bases de datos en los Componentes UI (`*.component.ts`).
++- Siempre usa un Patrón Facade: La UI llama a un `*FacadeService` y éste delega en la red. El Facade expone el estado global vía Signals.
+ 
+ ### B. Smart vs Dumb Components (Atomic Design)
+ - **Dumb Components (`shared/`):** El 90% de tu UI. Solo reciben data por `input()` y emiten eventos por `output()`. No saben de dónde viene la data. (Ej: `kpi-card`).
+@@ -146,11 +146,11 @@
+ - **Skeleton interno:** Todo Dumb component que reciba data asíncrona dibuja su skeleton él mismo, detrás de un input `loading`, con el mismo layout y proporciones (ver `.claude/rules/visual-patterns.md`).
+ 
+ ### C. Tipados y Manejo de Errores (State & Error Handling)
+-- **Ubicación de Interfaces:** Los types e interfaces globales deben situarse en `core/models/`. Los modelos específicos de un feature o servicio van junto a su ecosistema (ej. el Facade), **NUNCA** esparcidos o creados al vuelo dentro de los componentes.
++- **Ubicación de Interfaces:** Los types e interfaces globales deben situarse en `core/models/`. Los modelos específicos de un feature o servicio van junto a su ecosistema (ej. el Facade), nunca esparcidos o creados al vuelo dentro de los componentes.
+ - **Gestión de Errores:** Si la carga falla, `BaseFacade` lo deja en su signal `error`. En las mutaciones, `try/catch` con rollback y aviso por `ToastService` (ver `.claude/rules/swr-pattern.md`).
+ 
+ ## 2. Reactividad & Angular v20+ Signals
+-- **`ChangeDetectionStrategy.OnPush`** es OBLIGATORIO en TODO componente creado.
++- **`ChangeDetectionStrategy.OnPush`** va en todo componente creado.
+ - **Estado UI (Sincrónico):** Usa `signal()` para contadores, modales abiertos, etc.
+ - **Flujos Async / Red:** `async/await` en el Repository; el Facade expone el resultado con signals. `toSignal()` es para lo que ya llega como Observable (router, HttpClient).
+ - **Templates:** Prohibido usar `*ngIf` o `*ngFor`. Usa obligatoriamente el Control Flow nativo: `@if` y `@for`.
+@@ -171,8 +171,8 @@ Antes de crear un componente presentacional, consulta en este orden:
+ - Si usas Supabase Realtime, el canal va en el Repository y el Facade refresca con `refreshSilently()` (ver `.claude/rules/swr-pattern.md`).
+ 
+ ## 5. Estilos & Motion (Tailwind v4 + SCSS + View Transitions)
+-- **Tailwind v4:** Usar de forma predeterminada para el 90% del styling (utilidades como `p-4`, `flex`, `bg-surface`, `text-text-muted`). NUNCA usar colores Tailwind arbitrarios. TODO debe mapear a nuestros tokens de diseño.
+-- **Vanilla SCSS:** Usar EXCLUSIVAMENTE para layouts complejos estructurales (ej: los mixins abstractos del `_bento-grid.scss`) o donde las utilidades de Tailwind se vuelvan ilegibles.
++- **Tailwind v4:** Usar de forma predeterminada para el 90% del styling (utilidades como `p-4`, `flex`, `bg-surface`, `text-text-muted`). Nunca usar colores Tailwind arbitrarios. Todo debe mapear a nuestros tokens de diseño.
++- **Vanilla SCSS:** Usar solo para layouts complejos estructurales (ej: los mixins abstractos del `_bento-grid.scss`) o donde las utilidades de Tailwind se vuelvan ilegibles.
+ - **Motion:**
+   - Navegación de rutas → **CSS View Transitions API** nativa (`src/styles/motion/_view-transitions.scss`).
+   - Animación de componentes montados → **GSAP** (`GsapAnimationsService`). NO uses `@keyframes` para micro-interacciones complejas.

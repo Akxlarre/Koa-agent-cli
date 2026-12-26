@@ -219,14 +219,14 @@ const RULES = {
         fix: 'Expand/contract: primero agrega lo nuevo y publica el front que ya no lee lo viejo; recién en un release posterior borra o renombra, declarando la migración con su motivo en destructiveMigrations.exempt de scripts/lib/qa-guardrails.allowlist.json.',
     },
     'ARCH-42': {
-        name: 'Scope-dependent Facade without a request guard',
+        name: 'Scope-dependent Facade without queryKey()',
         doc: 'docs/HOOKS-SYSTEM.md',
-        fix: 'Usa createRequestGuard() de core/utils/request-guard.utils.ts: next() al inicio del fetch, isCurrent() justo antes de aplicar el resultado (.claude/rules/facades.md). Si no aplica, decláralo en facades.withoutRequestGuard.',
+        fix: 'Sobreescribe queryKey() con esa señal (.claude/rules/facades.md, sección 9). Si el Facade no extiende BaseFacade, usa createRequestGuard() de core/utils/request-guard.utils.ts. Si no aplica, decláralo en facades.withoutRequestGuard.',
     },
     'ARCH-43': {
         name: 'Facade initialize() without SWR',
         doc: 'docs/HOOKS-SYSTEM.md',
-        fix: 'Sigue .claude/rules/swr-pattern.md: bandera _initialized y refreshSilently() para re-entrada y post-mutación (o extiende BaseFacade, que ya los trae). Si no aplica, decláralo en facades.withoutSwr.',
+        fix: 'Extiende BaseFacade y, si necesitas sumar algo (un canal de Realtime), llama a super.initialize() (.claude/rules/swr-pattern.md). Sin BaseFacade, necesita la bandera _initialized y refreshSilently(). Si no aplica, decláralo en facades.withoutSwr.',
     },
     'ARCH-44': {
         name: 'Shared component role violated',
@@ -1261,7 +1261,7 @@ if (iconsUsed.size > 0) {
             const signals = scopeSignalsWithoutGuard(source, scopeSignals);
             if (signals.length > 0) {
                 reportError('ARCH-42', abs(file),
-                    `Lee ${signals.map((s) => `${s}()`).join(', ')} y no crea ningún guard de orden: al cambiar de alcance rápido, una respuesta vieja puede pisar a la nueva sin error visible.`);
+                    `Lee ${signals.map((s) => `${s}()`).join(', ')} y no declara queryKey(): al cambiar de alcance, lo del anterior queda en pantalla como si fuera del nuevo.`);
             }
         }
         if (!(file in (facadeAllow.withoutSwr ?? {}))) {

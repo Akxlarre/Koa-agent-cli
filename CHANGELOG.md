@@ -100,6 +100,31 @@ Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
 `MessageService`); ARCH-29 a ARCH-31 quedan reservados para los guardrails que vienen
 (rol de `shared/`, composición de card, colores opacos).
 
+### Pantallas que mostraban el dato equivocado
+
+**`BaseFacade` sabe qué consulta contestan los datos.** Un Facade que depende de un filtro, un
+período o una sede declara `queryKey()`. Cuando cambia, lo anterior se retira y vuelve el skeleton;
+antes, las filas de la sede vieja quedaban en pantalla con el nombre de la nueva, y si la carga
+fallaba se quedaban ahí. Las respuestas que llegan tarde se descartan solas: el guard a mano que
+enseñaba `facades.md` ya no hace falta, y además mostraba «no hay nada» con la carga en camino.
+
+**Un refresco que falla ahora se nota.** Los datos viejos siguen en pantalla, y `refreshFailed()`
+avisa que pueden estar desactualizados. También se arregló que un error de la primera carga quedara
+para siempre aunque la siguiente saliera bien, y que `reset()` dejara volver los datos que acababa
+de borrar. `swr-pattern.md` dice qué mostrar en cada caso (`HUE-046`).
+
+**Guardar ya no pierde cambios.** Si había un refresco en camino, lo recién creado desaparecía de la
+lista y lo eliminado volvía. Ahora toda escritura termina refrescando, también en lo que escribe
+`generate feature`. Las features nuevas además distinguen «no cargó» de «no existe», no dicen
+«eliminado» cuando RLS rechazó el borrado, y un doble clic en «Guardar» ya no crea dos registros
+(`HUE-047`). Lo que generaste antes no cambia solo: mirá el paso 25.
+
+**`generate feature` avisa si tu proyecto es de otra versión.** Dice qué piezas del boilerplate usa lo
+generado y tu proyecto no tiene, y de dónde copiarlas. También deja el código con tu formato.
+
+**`ARCH-43` ya no marca el Realtime que enseña la regla.** Ampliar `initialize()` llamando a
+`super.initialize()` cuenta como tener SWR (`INC-029`). `ARCH-42` acepta `queryKey()`.
+
 ### Botones completos, área táctil y transiciones que animaban todo
 
 - **Familia `.btn-*` completa.** Además de primary/secondary/ghost: `btn-danger-solid`,
@@ -426,6 +451,17 @@ métodos (`HUE-036`).
 23. Si tenés un plan a medio hacer, movelo para que los hooks lo sigan viendo:
     `mkdir -p tmp && mv .claude/temp/task-spec-*.md tmp/`. Si una skill o un hook tuyo lee
     `.claude/temp/review-diff.patch`, apuntalo a `tmp/review-diff.patch`.
+24. Copiá `core/facades/base.facade.ts` con su spec, y de `scripts/` los archivos `architect.js`,
+    `lib/pattern-guards.js` y `lib/provocacion.js`. En cada Facade que filtre por sede, período o
+    tenant, agregá `queryKey()` y quitá el guard que tuviera en `fetchData()`. En las pantallas donde
+    se decide con esos datos, mostrá el aviso de `refreshFailed()` (ejemplo en `swr-pattern.md`). Hasta
+    que copies `base.facade.ts`, las reglas nuevas hablan de dos miembros que tu clase no tiene.
+25. En los Facades que ya tenés, agregá `finally { void this.refreshSilently(); }` a cada escritura y
+    cambiá `?? []` por `?? null` al tocar `_data`. En los repositories, que `findById()` no se trague
+    el error (`assertReadOk`) y que `update()` y `remove()` usen
+    `assertWriteOk(… .select('id'), { requireRows: true })`. En los formularios de `generate feature`,
+    cambiá `facade.isLoading()` por una signal `isSaving` propia. El ejemplo completo está en
+    `swr-pattern.md`, o generá una feature de prueba y copiá de ahí.
 
 ---
 

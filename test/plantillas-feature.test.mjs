@@ -14,7 +14,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import os from 'node:os';
 import { FEATURE_TEMPLATES } from '../lib/feature-templates.js';
+import { piezasQueFaltan } from '../lib/generator.js';
 
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)),
   '..', 'templates', 'boilerplate', 'src', 'app');
@@ -125,5 +127,40 @@ describe('lo que escribe `generate feature` existe en el proyecto generado', () 
     // `overrideProvider` después de `inject` lanza, y `beforeEach` ya inyecta.
     const tardios = generados.filter(([n, f]) => n.endsWith('-spec') && f.includes('overrideProvider'));
     assert.deepEqual(tardios.map(([n]) => n), []);
+  });
+});
+
+describe('un proyecto de una versión anterior se entera de qué le falta', () => {
+  // Con el destino que les da el generador, para que lo que se importan entre ellas no cuente.
+  const destino = {
+    repository: 'core/repositories/productos.repository.ts',
+    'dumb-card': 'shared/components/productos-card/productos-card.component.ts',
+    'dumb-skeleton': 'shared/components/productos-card/productos-card-skeleton.component.ts',
+    facade: 'core/facades/productos.facade.ts',
+  };
+  const escritos = generados.map(([n, contenido]) => ({ dest: path.join(APP, destino[n] ?? `${n}.ts`), contenido }));
+
+  test('en un proyecto recién creado no falta nada', () => {
+    assert.deepEqual(piezasQueFaltan(APP, escritos), []);
+  });
+
+  test('sin las piezas, nombra el archivo y lo que le falta', () => {
+    const viejo = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-viejo-'));
+    try {
+      fs.mkdirSync(path.join(viejo, 'core', 'facades'), { recursive: true });
+      fs.writeFileSync(path.join(viejo, 'core', 'facades', 'base.facade.ts'), 'export abstract class BaseFacade<T> {}');
+      const faltan = piezasQueFaltan(viejo, [{
+        dest: path.join(viejo, 'core', 'facades', 'productos.facade.ts'),
+        contenido: `import { BaseFacade } from '@core/facades/base.facade';
+          import { assertReadOk, assertWriteOk } from '@core/utils/db-error.utils';
+          @if (facade.refreshFailed()) {}`,
+      }]);
+      assert.deepEqual(faltan, [
+        { archivo: 'core/facades/base.facade.ts', existe: true, simbolos: ['refreshFailed'] },
+        { archivo: 'core/utils/db-error.utils.ts', existe: false, simbolos: ['assertReadOk', 'assertWriteOk'] },
+      ]);
+    } finally {
+      fs.rmSync(viejo, { recursive: true, force: true });
+    }
   });
 });

@@ -539,7 +539,7 @@ process.stdin.on('end', () => {
         'FACADE DE DOMINIO (core/facades/) — reglas completas en: facades.md + swr-pattern.md (auto-cargadas).',
         'OBLIGATORIO extender BaseFacade<T> de @core/facades/base.facade.',
         'Inyectar Repositories (core/repositories/) para queries. NUNCA llamar .db.from() directamente.',
-        'Mutaciones: patron optimistic-first (prev = _data(), optimistic update, catch → _data.set(prev)).',
+        'Mutaciones: patron optimistic-first (prev = _data(), optimistic update, catch → _data.set(prev), finally → refreshSilently()).',
         'Toast: inject(ToastService) para feedback. NUNCA inject(MessageService).',
         'DEBE tener .spec.ts companero.'
       );

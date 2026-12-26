@@ -29,9 +29,9 @@
   },
 
   "facades": {
-    "$scopeSignals": "Signals de ALCANCE: los que cambian QUÉ datos se piden (la organización, el proyecto o el espacio activo). Un Facade que lee uno sin createRequestGuard() falla ARCH-42. Vacío hasta que el dominio tenga uno: entonces se declara acá, sin paréntesis.",
+    "$scopeSignals": "Signals de ALCANCE: los que cambian QUÉ datos se piden (la organización, el proyecto o el espacio activo). Un Facade que lee uno sin declarar queryKey() falla ARCH-42. Vacío hasta que el dominio tenga uno: entonces se declara acá, sin paréntesis.",
     "scopeSignals": [],
-    "$withoutRequestGuard": "Facade que lee una señal de alcance y no necesita guard de orden, y por qué (ej.: es el que DEFINE esa señal).",
+    "$withoutRequestGuard": "Facade que lee una señal de alcance y cuyos datos no dependen de ella, y por qué (ej.: es el que DEFINE esa señal).",
     "withoutRequestGuard": {},
     "$withoutSwr": "Facade que define su propio initialize() y al que no le aplica SWR (ARCH-43), y por qué (ej.: abre una suscripción una sola vez y es idempotente).",
     "withoutSwr": {}

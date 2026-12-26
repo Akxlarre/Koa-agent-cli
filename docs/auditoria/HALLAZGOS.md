@@ -95,6 +95,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-020` | **S1** | `G-02` | `parseJsonc` se come lo que siga a `//` dentro de un string: un `tsconfig.json` con `$schema` deja el proyecto sin path aliases y sin compilar | resuelto · `stripJsonComments` recorre respetando strings; el parche de `tsconfig` pasó a requerido |
 | `HUE-022` | **S1** | `G-10` | Los 9 parches son condicionales: si `ng new` cambia de forma no fallan, no hacen nada. Ningún test de integración corre `ng new` | resuelto · `patch()` con `requerido` (los tres archivos sin los que no hay proyecto paran el CLI) + `npm run test:integracion`, que corre `ng new` de verdad |
 | `INC-028` | S3 | `R-01` | `enforcement: mecanizada` se presenta como «un hook o el linter la bloquea», y solo bloquea los códigos que nombra: el resto del archivo no lo mira nadie | resuelto · lo mostró la medición de capas: sin `screen-contract.md` la página perdió el skeleton y el linter no dijo nada |
+| `INC-029` | S3 | `S-01` (`pattern-guards.js`) | `ARCH-43` marca como error el Realtime que enseña `swr-pattern.md`: un `initialize()` que llama a `super.initialize()` ya hereda lo que la regla pide | resuelto · extender el de `BaseFacade` cuenta como tenerlo |
 | `INC-027` | S2 | `S-05` | La provocación reporta «28 reglas mudas» cuando el que no arrancó es el linter: tira la distinción que `HUE-018` construyó | resuelto · encontrado al poner las cuatro suites en CI. Corre el linter en un sandbox vacío primero: si sale distinto de 0 sin nombrar ninguna regla, el problema es el linter |
 | `HUE-034` | S2 | `S-02` | La tercera «deuda del método» que el pase declaró nunca se pagó: el camino de fallo de `lint-arch-wrapper` seguía verificado por lectura | resuelto · encontrado al revisar `PASE-GENERAL.md`. Es lo que `npm run lint:arch` invoca de verdad, y el **segundo** productor de un archivo cuyo otro productor reescribe una región entera |
 | `HUE-025` | S2 | `T-01` | La cobertura mide que la lógica sea correcta, casi nunca que el sistema la ejecute ni que alguien intente evadirla | resuelto · medido, son **dos ejes en estados opuestos**: evasión ya estaba bien (79 asserts de bloqueo contra 68 de paso), ejecución no tenía ningún mecanismo. `hook-wiring.test.js` cubre el segundo en sus tres direcciones |
@@ -161,6 +162,8 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-043` | S2 | `H-07` (`bash-guard.js`) | Bash Guard solo reconoce un destino que diga `src/app/`: `cd src/app && cat > core/x.ts` escribe código sin que ningún guard lo vea | abierto |
 | `HUE-044` | **S1** | `K-01` (`/plan`), `validate-file-contains.js` | `/plan` y `/review` escribían en `.claude/temp/`, donde Claude Code pide permiso siempre: sin nadie que apruebe, el plan se pierde y su validador frena el cierre nueve veces | resuelto · lo que escribe el agente va en `tmp/`, y el validador avisa una vez por problema |
 | `HUE-045` | S2 | `G-06` (`scaffolder.js`) | Inject Only pisaba `.claude/settings.local.json`: los permisos que la persona había aprobado, en un archivo que suele estar fuera de git | resuelto · se siembra una vez y después es de la persona |
+| `HUE-046` | **S1** | `L-06` (`base.facade.ts`) | `BaseFacade` mostraba el dato equivocado en cinco casos: error que no se borra, respuesta vieja que pisa a la nueva, refresco caído sin aviso, «no hay nada» con la carga en camino y filas de la sede anterior | resuelto · numera las cargas, retira lo que contesta otra consulta y avisa del refresco fallido |
+| `HUE-047` | **S1** | `G-08`, `R-05` (`swr-pattern.md`) | Lo que escribe `generate feature`, y el patrón de escrituras que enseña la regla, perdían cambios: lo creado desaparecía, lo eliminado volvía, un borrado que RLS rechazó decía «eliminado» y un doble clic guardaba dos veces | resuelto · toda escritura termina refrescando, y la integración compila y prueba una feature de cada tipo |
 
 ---
 
@@ -3763,5 +3766,80 @@ La idea de quitar «lo que ya bloquea el linter» partía de leer la etiqueta co
 **Qué se hizo:** `.claude/CLAUDE.md` y el README dicen qué cubre la etiqueta y qué no. La etiqueta queda
 igual. Mecanizar la forma de una pantalla es otra decisión: antes hay que resolver cómo es una página de
 lista, porque hoy dos reglas piden cosas opuestas (hallazgo 48 de la auditoría de prompts).
+
+**Estado:** resuelto
+
+---
+
+## HUE-046 · `BaseFacade` mostraba el dato equivocado en cinco casos
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `L-06` (`base.facade.ts`) · **Contexto:** B
+
+De esta clase hereda todo Facade de dominio, también los que escribe `generate feature`. Cada caso se
+reprodujo con un test antes de tocar nada:
+
+| Qué pasa | Qué veía la persona |
+|---|---|
+| La primera carga falla y la visita siguiente carga bien | El error, para siempre: nadie lo borraba |
+| `reset()` con una carga en curso | Lo recién vaciado volvía a aparecer |
+| Falla un refresco | Datos viejos, sin ningún aviso |
+| Dos cargas seguidas, con el guard que enseñaba `facades.md` §9 | «No hay nada», con la segunda todavía en camino |
+| Cambia la sede y la carga falla | Las filas de la sede anterior bajo el nombre de la nueva |
+
+**Cómo apareció:** al comparar con Autoescuela, que los fue resolviendo a mano, Facade por Facade.
+
+**Qué se hizo:** `BaseFacade` numera las cargas y solo la última toca el estado; si cambia `queryKey()`,
+retira lo visible; al cargar bien borra el error; y expone `refreshFailed`. `facades.md` §9 enseña
+`queryKey()` en lugar del guard a mano, `swr-pattern.md` dice qué mostrar en cada falla y `ARCH-42` pide
+lo mismo que la regla.
+
+**Qué no cubre:** nada obliga a una página a mostrar `refreshFailed()`. `generate feature` lo trae puesto;
+en las páginas que ya existen es trabajo de cada proyecto.
+
+**Estado:** resuelto
+
+---
+
+## INC-029 · `ARCH-43` bloqueaba el patrón que enseña su propia regla
+
+- **Tipo / severidad:** `INC` · S3 · **Unidad:** `S-01` (`pattern-guards.js`) · **Contexto:** B
+
+`swr-pattern.md` muestra cómo sumar Realtime: sobreescribir `initialize()`, abrir el canal y llamar a
+`super.initialize()`. `ARCH-43` pide que un Facade con `initialize()` propio nombre `_initialized` y
+`refreshSilently()`, y el ejemplo no nombra el primero: lo hereda. Quien copiaba el ejemplo recibía un
+error que le pedía rehacer a mano lo que `BaseFacade` ya hace.
+
+**Qué se hizo:** llamar a `super.initialize()` cuenta como tener las piezas. El ejemplo de la regla es
+ahora un caso de la micro-suite.
+
+**Estado:** resuelto
+
+---
+
+## HUE-047 · Las escrituras que enseña Koa perdían cambios
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `G-08` (`generate feature`), `R-05` (`swr-pattern.md`) · **Contexto:** A y B
+
+`HUE-037` arregló que lo generado compilara. Faltaba ver si hacía lo que dice. Reproducido con tests
+sobre las tres features que escribe el CLI:
+
+| Qué pasa | Qué veía la persona |
+|---|---|
+| Crea o elimina con un refresco en camino | Lo creado desaparece, o lo eliminado vuelve: esa respuesta leyó la base antes del cambio |
+| Crea cuando la lista no había cargado | Una lista de una sola fila, como si no hubiera más |
+| Elimina una fila que RLS no le deja tocar | «Producto eliminado». Supabase responde sin error y con cero filas |
+| Abre una ficha y la lectura falla | «Producto no encontrado» |
+| Doble clic en «Guardar» | Dos registros: el botón esperaba un `isLoading()` que `crear()` nunca toca |
+
+Las tres primeras también estaban en `swr-pattern.md`, que decía que crear y eliminar no necesitan
+refrescar. De ahí las copia el agente cuando no usa el generador.
+
+**Qué se hizo:** una sola forma para todas las escrituras, que termina con `refreshSilently()` salga bien
+o mal y no convierte `null` en `[]`. El repository generado usa `assertReadOk` y `assertWriteOk`, como
+pide `database.md`. El formulario tiene su propio `isSaving`. El código sale con el formato del proyecto
+(`HUE-041`). La prueba de integración genera las tres features, y el proyecto las compila y corre sus tests.
+
+**Qué cambia para un proyecto viejo:** lo generado usa piezas que puede no tener. El CLI las nombra al
+terminar y dice de dónde copiarlas, en vez de dejar que falle la compilación.
 
 **Estado:** resuelto

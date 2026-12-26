@@ -31,7 +31,7 @@ export class ProductosFacade extends BaseFacade<Producto[]> {
 ```
 
 El Smart Component solo llama `this.facade.initialize()` en `ngOnInit`.
-`BaseFacade` provee: `data`, `isLoading`, `error`, `hasData`, `initialize()`, `reset()`, `dispose()`.
+`BaseFacade` provee: `data`, `isLoading`, `error`, `hasData`, `refreshFailed`, `initialize()`, `retryLoad()`, `reset()`, `dispose()`.
 
 ## Signal Store (requiere `blueprint.ngrxSignals: true`)
 

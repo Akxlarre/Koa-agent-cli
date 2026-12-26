@@ -427,7 +427,7 @@ export const appConfig: ApplicationConfig = {
   },
 
   'ARCH-42': {
-    // El Facade lee la señal de alcance y no crea guard de orden. Lleva su spec
+    // El Facade lee la señal de alcance y no declara queryKey(). Lleva su spec
     // para no hacer hablar a ARCH-03.
     archivos: [
       {

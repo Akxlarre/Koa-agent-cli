@@ -88,8 +88,8 @@ está cortado por capa o es demasiado fino: juntalo con el que lo vuelve usable.
 - Su `.spec.ts` es el test en rojo del slice
 - Estado privado → estado público readonly → métodos
 - `catchError` en cada llamada async y signal de error expuesto
-- SWR (`initialize()` con guard + `refreshSilently()`) solo si cachea entre navegaciones,
-  conforme con `.claude/rules/swr-pattern.md`
+- Extiende `BaseFacade`, que trae SWR; `queryKey()` si depende de un filtro y
+  `refreshSilently()` al final de cada escritura (`.claude/rules/swr-pattern.md`)
 
 **Smart Component** (`features/`)
 - OnPush, inyecta la Facade, bento grid como raíz

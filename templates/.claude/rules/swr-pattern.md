@@ -27,8 +27,22 @@ export class ProductosFacade extends BaseFacade<Producto[]> {
 }
 ```
 
-`BaseFacade` expone: `data`, `isLoading`, `error`, `hasData`, `initialize()`, `retryLoad()`, `reset()`, `dispose()`.
+`BaseFacade` expone: `data`, `isLoading`, `error`, `hasData`, `refreshFailed`, `initialize()`, `retryLoad()`, `reset()`, `dispose()`.
 El Smart Component solo llama `this.facade.initialize()` en `ngOnInit`.
+
+## Cuando una carga falla
+
+Una lectura que falla nunca se muestra como «no hay nada»: con un $0 o una lista vacía que no son
+reales, alguien decide mal.
+
+| Caso | Signal | Qué ve la persona |
+|---|---|---|
+| Primera carga, o cambió la consulta (`queryKey()`, ver `facades.md`) | `error()` | `<app-error-state>` en lugar de la lista **y** de los KPIs, con `retryLoad()` |
+| Refresco de lo mismo: re-visita, Realtime, después de guardar | `refreshFailed()` | Los datos, más un `<app-alert-card severity="warning">` con «Reintentar» → `initialize()` |
+
+- Si un total sale de varias consultas, basta que una falle para que falle la carga completa.
+- Con `refreshFailed()`, bloquea la acción que guarda un valor calculado con esos datos (cerrar una
+  caja, emitir un total). Las demás escrituras siguen disponibles: las valida la BD.
 
 ## Cuando aplicar cada estrategia
 
@@ -95,75 +109,38 @@ export class MiPageComponent implements OnInit {
 
 ## Patrón de Mutaciones (Optimistic-First)
 
-**Una sola estrategia para todos los writes.** La UI responde inmediato; si el servidor falla, se hace rollback y se muestra toast de error.
-
-### CREATE — Insertar un ítem
-
-```typescript
-async crearProducto(payload: NuevoProducto): Promise<boolean> {
-  // 1. Optimistic: añadir al inicio de la lista antes de ir al servidor
-  const optimisticItem = { id: crypto.randomUUID(), ...payload };
-  const prev = this._data();
-  this._data.update(items => [optimisticItem, ...(items ?? [])]);
-
-  try {
-    const creado = await this.repo.create(payload);
-    // Reemplazar el ítem optimístico con el real (id correcto del servidor)
-    this._data.update(items => items?.map(i => i.id === optimisticItem.id ? creado : i) ?? []);
-    return true;
-  } catch {
-    this._data.set(prev); // Rollback
-    this.toast.error('No se pudo crear el producto');
-    return false;
-  }
-}
-```
-
-### UPDATE — Actualizar un ítem
-
-```typescript
-async actualizarProducto(id: string, patch: Partial<Producto>): Promise<boolean> {
-  // 1. Optimistic: mutar en la lista inmediatamente
-  const prev = this._data();
-  this._data.update(items => items?.map(i => i.id === id ? { ...i, ...patch } : i) ?? []);
-
-  try {
-    await this.repo.update(id, patch);
-    await this.refreshSilently(); // sync final con BD
-    return true;
-  } catch {
-    this._data.set(prev); // Rollback
-    this.toast.error('No se pudo actualizar el producto');
-    return false;
-  }
-}
-```
-
-### DELETE — Eliminar un ítem
+**Una sola forma para todos los writes.** La UI responde al instante; si el servidor falla, se
+deshace y se avisa. Salga bien o mal, termina refrescando:
 
 ```typescript
 async eliminarProducto(id: string): Promise<boolean> {
-  // 1. Optimistic: eliminar de la lista inmediatamente
   const prev = this._data();
-  this._data.update(items => items?.filter(i => i.id !== id) ?? []);
+  this._data.update(items => items?.filter(i => i.id !== id) ?? null); // optimista
 
   try {
     await this.repo.remove(id);
     return true;
   } catch {
-    this._data.set(prev); // Rollback
+    this._data.set(prev); // rollback
     this.toast.error('No se pudo eliminar el producto');
     return false;
+  } finally {
+    void this.refreshSilently();
   }
 }
 ```
 
-### Reglas del patrón de mutaciones
+Crear y actualizar cambian solo dos líneas:
+
+| | Cambio optimista | Dentro del `try` |
+|---|---|---|
+| Crear | `items => items && [temporal, ...items]`, con `id: crypto.randomUUID()` | Reemplazar `temporal` por la fila que devuelve `repo.create()`: trae el `id` real |
+| Actualizar | `items => items?.map(i => i.id === id ? { ...i, ...patch } : i) ?? null` | `await this.repo.update(id, patch)` |
 
 | Regla | Razón |
 |---|---|
-| Siempre guardar `prev` antes del optimistic update | Permite rollback exacto |
-| `refreshSilently()` solo en UPDATE | En CREATE y DELETE la lista ya quedó igual a la del servidor |
+| `refreshSilently()` al final de toda mutación | Descarta la carga que ya estaba en camino: leyó la BD antes del cambio, y al llegar borraría lo creado o reviviría lo eliminado |
+| Si la lista no cargó (`null`), sigue en `null`: nunca `?? []` | «No cargó» se vería como «no hay nada», o como una lista de una sola fila |
 | `this.toast.error()` en el catch, con `toast` inyectado como campo | Feedback visible; `inject()` dentro del `catch` lanza `NG0203` |
 | Retornar `boolean` (true=éxito, false=error) | El Smart Component puede reaccionar si necesita |
 | **NUNCA** llamar `initialize()` post-mutación | Es la entrada del Smart Component; el Facade refresca con `refreshSilently()` |

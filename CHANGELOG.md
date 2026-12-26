@@ -49,6 +49,15 @@ tuya, declarala o va a empezar a responder 401 (`HUE-048`).
 sin pedir una contraseña nueva. Tampoco había forma de cerrar sesión desde la pantalla. El detalle está
 en «La sesión» más abajo, y cómo traerlo, en el paso 26 (`HUE-049`).
 
+**PrimeNG se veía a medias.** Su CSS entraba antes que el reset de Tailwind 4, así que tablas, campos y
+diálogos perdían rellenos y bordes. En modo oscuro quedaban claros, los paneles de una lista salían
+recortados dentro de un cajón y los textos estaban en inglés. **No llega con Inject Only**: es el paso 27
+(`HUE-052`).
+
+**`ConfirmModalService` no mostraba ninguna pregunta.** Estaba el servicio y faltaba el diálogo: quien
+esperaba la respuesta de `confirm()` esperaba para siempre. Las pantallas de `generate feature` borraban
+sin preguntar. Y `app-kpi-card` se quedaba en la primera cifra aunque el dato cambiara (`HUE-054`, paso 28).
+
 **Se entrega por slices, no por capas.** `tasks.md` tiene un bloque `## Slice` por AC: test
 en rojo commiteado solo, lo mínimo para el verde, `verify` en el navegador, `/review` de su
 diff, commit. El orden por dependencias sigue, pero **dentro** del slice. `plan.md` trae una
@@ -159,6 +168,48 @@ cuenta. Los mensajes de error ya no dicen si un correo tiene cuenta.
 
 `signOut()` ahora usa `scope: 'local'`. Si necesitás «cerrar sesión en todos mis equipos», llamá a
 Supabase con `scope: 'global'`.
+
+### Pantallas con el acabado de una app terminada
+
+La receta estaba escrita: `screen-contract.md` pide una cabecera compacta con sus cifras y un panel que
+llena la ventana. Pero `generate feature`, `layout-blueprints.md` y `LAYOUTS.md` enseñaban otra, con
+títulos sueltos, tarjetas de KPI encima del contenido y formularios en una página propia. El agente
+copiaba la que tenía más a mano. Ahora todas dicen lo mismo (`INC-030`).
+
+- **El dashboard es la pantalla de referencia.** Dejó de ser una vitrina de celdas: cabecera con sus
+  cifras, filtros y una lista que scrollea por dentro, con su `DashboardFacade` y los tres estados.
+- **`generate feature` escribe la pantalla completa.** El listado y la ficha traen cabecera, carga, vacío
+  y error con reintento. `--type form` ya no es una página: es un formulario para el panel lateral, que
+  pregunta antes de descartar lo escrito.
+- **El marco.** El contenido y el panel lateral son dos hojas sobre el mismo fondo. El menú se agrupa por
+  secciones (`section` en cada entrada). La campana abre las notificaciones y el avatar, «Mi cuenta»:
+  perfil, cambio de contraseña y tema.
+- **`app-section-hero`.** La banda de cifras se acomoda al ancho, el menú de una acción se recorre con las
+  flechas, y lo que pongas adentro se ve también en `density="slim"`. Sobre la portada, el texto y los
+  botones se leen.
+- **Las piezas de PrimeNG siguen el estilo del resto:** tablas, pasos, menús, avisos y selectores. Todo
+  panel abre a la misma distancia de su botón.
+- **Una clase de Tailwind le gana a `.card` y a `.field-*`.** Antes `card p-0` no hacía nada, porque esos
+  estilos estaban fuera de las capas. Si tenías clases así, ahora se van a notar.
+- **El alto y los márgenes los pone el marco.** Un panel que llena la ventana mide `100cqh`, no `100vh`
+  menos un número, y una página ya no suma su propio `padding`.
+
+### Componentes que fallaban a la vista
+
+- **El panel lateral no pierde lo escrito.** La pregunta de `setCloseGuard()` se hace siempre que sale de
+  la vista: la X, el fondo, Escape, «Volver», otro panel que se abre encima o ir a otra pantalla. Al
+  cambiar de pantalla se cierra. `guardUnsavedChanges()` arma la pregunta para un formulario.
+- **El pie de un formulario largo queda siempre a la vista.** Los botones salían de la pantalla.
+- **`app-drawer` tapa la pantalla entera.** Quedaba debajo de la barra, y si la página cambiaba con el
+  cajón abierto, la siguiente no se podía desplazar.
+- **Las pestañas en el celular.** Sin ícono y sin lugar, quedaban en blanco. Además se recorren con las
+  flechas, y las de tipo `segmented` y `pill` miden lo que miden sus nombres.
+- **`(clickOutside)` y las listas de PrimeNG.** Elegir una opción cerraba el panel que contenía la lista.
+- **El modo oscuro empieza en el login**, y el botón de la barra dice lo que va a hacer. El tema también
+  se elige en «Mi cuenta», con «Sistema» para seguir al del equipo.
+- **Contraste.** ARCH-25 mide también el texto sobre un degradado: el de la marca no llegaba con blanco
+  encima, así que ahora es más oscuro. `--state-info` y los grises del texto también se ajustaron.
+- **El iPhone ya no agranda la página al tocar un campo.**
 
 ### Botones completos, área táctil y transiciones que animaban todo
 
@@ -302,6 +353,15 @@ regenera.
 escribía; ahora lista los `signalStore()` de `core/state/` con su estado, sus computed y sus
 métodos (`HUE-036`).
 
+**El índice ya no lista lo que solo está en un comentario.** Los nombres salían de buscar en el texto, y
+el ejemplo de `BaseFacade` figuraba como un `ProductosFacade` de verdad. Ahora salen del código, con los
+nombres que ve la plantilla. `STYLES.md` muestra el valor de cada token en los dos temas; mostraba solo
+el oscuro (`HUE-051`).
+
+**La sesión nombra lo que no le entra.** Session Start corta cada índice para no llenar el contexto, y el
+agente leía la mitad como si fuera todo: de veinte componentes veía cinco, y de los Facades del proyecto
+ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
+
 ### Correcciones que cambian comportamiento
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
@@ -391,6 +451,16 @@ métodos (`HUE-036`).
 - **Los íconos se registran en `LucideAngularModule.pick()`.** Reglas, skills y comentarios
   mandaban a `provideIcons()`, que `lucide-angular` no tiene. Y las etiquetas de KPI usan
   `.micro-label`: `.kpi-label` es un alias deprecado.
+- **El visor de documentos confiaba en cualquier dirección.** `| safe: 'resourceUrl'` acepta ahora solo
+  archivos de Supabase Storage, de tu app o un `blob:`; un `javascript:` guardado en una columna queda en
+  blanco. Los modos `'html'`, `'script'`, `'style'` y `'url'` ya no existen: apagaban la protección de
+  Angular (`HUE-056`).
+- **El chequeo de pantalla completa de `verify` no podía fallar.** Medía el scroll del documento, que en
+  el marco nunca se mueve. Ahora mide el del contenido (`DEC-010`).
+- **Los ejemplos de la documentación se compilan.** Una prueba de integración pasa los bloques de reglas,
+  skills y README por el compilador de Angular: varios usaban inputs o clases que no existen (`HUE-057`).
+- **`generate feature` consultaba una tabla con guiones.** Con `ordenes-compra` escribía
+  `.from('ordenes-compra')`; ahora es `ordenes_compra`.
 - **`lint-arch-wrapper` truncaba el reporte en CI.** `process.exit(1)` cortaba el proceso con
   la salida aún en buffer; ahora usa `process.exitCode`. Y `styles.scss` tenía el `@use` de
   `animations` duplicado.
@@ -506,6 +576,50 @@ métodos (`HUE-036`).
     Authentication → URL Configuration → Site URL, y en local en `site_url` de `supabase/config.toml`:
     si no coincide, el enlace de recuperar no abre la pantalla. Si solo querés lo urgente, copiá
     `auth.interceptor.ts` y `provide-core-auth.ts`, y declará tus otras API en `tokenOrigins`.
+27. Para PrimeNG y los estilos, copiá `core/config/` y, en `app.config.ts`, reemplazá lo que le pasás a
+    `providePrimeNG()` por `PRIMENG_CONFIG`. Copiá `src/tailwind.css`, `src/styles.scss` y, de
+    `src/styles/`, `vendors/_primeng-overrides.scss`, `components/_form-fields.scss` y
+    `tokens/_variables.scss` (con tus colores: si cambiaste tokens, fusioná en vez de pisar). Después
+    probá sacar los `appendTo="body"` y los estilos con que le devolvías bordes a PrimeNG: ya no hacen
+    falta. Y buscá utilidades puestas sobre `.card` o `.field-*`, que ahora sí se aplican.
+28. Para los componentes, copiá con sus specs: de `shared/components/`, `kpi-card`, `drawer`,
+    `drawer-form`, `tabs`, `section-hero`, `empty-state` y `alert-card`; de `layout/`,
+    `confirm-modal.component.ts` y `layout-drawer.component.ts`; de `core/services/`, `confirm-modal`,
+    `modal-overlay`, `layout-drawer`, `layout-drawer.facade`, `theme` y `gsap-animations`; de
+    `core/directives/`, `click-outside`, `modal-overlay` y `search-shortcut`; y
+    `core/models/section-hero.model.ts`, `core/guards/drawer-changes.guard.ts`, `core/pipes/safe.pipe.ts`
+    y `core/utils/{color-mode,number-format,subnav-tier}.utils.ts`, con sus dos líneas nuevas en
+    `core/utils/index.ts`.
+    - Poné `<app-confirm-modal />` en `app.component.ts`, y en `app.routes.ts`,
+      `canActivateChild: [drawerChangesGuard]` en la ruta del marco. En `app.config.ts`, creá
+      `ThemeService` al arrancar, como el del boilerplate.
+    - En `index.html`, sumá a la Content-Security-Policy
+      `frame-src 'self' blob: https://*.supabase.co http://localhost:54321 http://127.0.0.1:54321;`.
+    - Lo que cambió de nombre o ya no está: `cycleColorMode()` es `toggleColorMode()`;
+      `animateThemeChange()` y `animateThemeToggleIcon()` no existen; `| safe: 'html'` es
+      `[innerHTML]`; `SectionHeroKpi` no tiene `icon`.
+29. Para el marco, copiá juntos `layout/{app-shell,sidebar,topbar,notifications-panel,account-drawer}.component.ts`,
+    `core/directives/page-scroll.directive.ts`, `core/services/{menu-config,supabase}.service.ts` (con tus
+    entradas de menú), `core/services/auth.facade.ts`, `core/utils/auth-errors.utils.ts` y
+    `src/styles/layout/{_bento-grid,_page-shell}.scss`. El alto sale ahora de `100cqh`: si escribiste
+    `calc(100vh - …)` o `--app-shell-offset`, cambialo. Sacá de tus páginas el `padding` exterior, que ya
+    lo pone el marco; adentro, las clases `page-*` dejaron de agregarlo.
+30. Si seguís con el dashboard del boilerplate, copiá `features/dashboard/`,
+    `core/facades/dashboard.facade.ts` y `core/models/ui/dashboard.model.ts`, y borrá su entrada de
+    `appLike.exceptions`: una excepción que ya no hace falta frena el linter. Las features que generaste
+    siguen andando; para darles el acabado nuevo, generá una de prueba y copiá de ahí.
+31. Para el linter y los índices, copiá `scripts/architect.js`, `scripts/indices-sync.js` y, de
+    `scripts/lib/`, `a11y-guardrails`, `bento-fill-rows`, `class-discipline`, `contrast-check`,
+    `provocacion`, `tailwind-bare-utilities` y `theme-tokens` (`.js`), más
+    `bento-classes.allowlist.json`. ARCH-25 puede marcar tu degradado de marca: oscurecelo hasta que el
+    blanco se lea. Terminá con `npm run indices:sync`. `indices/LAYOUTS.md` no se pisa: si no lo
+    editaste, copiá el nuevo.
+
+### Sabido y no resuelto
+
+- **`--no-primeng` y `--no-supabase` en un proyecto nuevo.** No instalan la librería, pero el boilerplate
+  la importa igual y el proyecto no compila. En Inject Only no pasa, porque ahí el código no se copia
+  (`HUE-053`).
 
 ---
 

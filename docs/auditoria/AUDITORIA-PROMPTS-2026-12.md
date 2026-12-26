@@ -421,7 +421,7 @@ Grupo 2, dato volátil sin verificar. Confianza media. `rewrite` → parche 04.
 
 Una regla los prohíbe en páginas; otra define el arquetipo, y `generate feature --type form` crea una. Es una decisión de producto.
 
-Grupo 2, instrucciones que se contradicen. Confianza baja o sin dirección clara. `flag`: lo decide la persona.
+Grupo 2, instrucciones que se contradicen. Confianza baja o sin dirección clara. `flag` → resuelto hacia `screen-contract.md`: el formulario va en el panel lateral (`INC-030`).
 
 ### 40 · Modelos en la raíz de `core/models/`
 
@@ -498,4 +498,4 @@ Grupo 2, dato volátil sin verificar. Confianza baja o sin dirección clara. `fl
 
 La primera regla pide hero y panel a pantalla completa en toda sección. La segunda, y el índice, piden para una lista título plano, columna simple y nada de `bento-grid`. Apareció en la [medición de capas](MEDICION-CAPAS-2026-12.md): el mismo pedido dio una página o la otra según cuál de las dos reglas estaba.
 
-Grupo 2, instrucciones que se contradicen. Confianza baja o sin dirección clara. `flag`: lo decide la persona.
+Grupo 2, instrucciones que se contradicen. Confianza baja o sin dirección clara. `flag` → resuelto hacia `screen-contract.md`: cabecera y un panel que llena la ventana (`INC-030`).

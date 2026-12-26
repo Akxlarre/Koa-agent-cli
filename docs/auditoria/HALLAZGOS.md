@@ -166,6 +166,17 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-047` | **S1** | `G-08`, `R-05` (`swr-pattern.md`) | Lo que escribe `generate feature`, y el patrón de escrituras que enseña la regla, perdían cambios: lo creado desaparecía, lo eliminado volvía, un borrado que RLS rechazó decía «eliminado» y un doble clic guardaba dos veces | resuelto · toda escritura termina refrescando, y la integración compila y prueba una feature de cada tipo |
 | `HUE-048` | **S1** | `L-06` (`auth.interceptor.ts`) | El interceptor agregaba el token de la sesión a todas las peticiones de `HttpClient`, también a las de terceros | resuelto · va solo a la app, a Supabase y a los orígenes declarados |
 | `HUE-049` | **S1** | `L-06` (`auth.facade.ts`, `login`, `topbar`) | La sesión estaba a medias: recuperar la contraseña no dejaba cambiarla, no había cómo salir, una sesión vencida seguía en pantalla y un perfil que no cargaba volvía `member` a un administrador | resuelto · 22 casos recorridos en un navegador con el cliente real de Supabase |
+| `HUE-050` | S2 | `H-01` (`session-start.js`), `H-13` (`compact-recovery.js`) | Cada índice entraba cortado a la sesión y se leía como si estuviera entero: de veinte componentes el agente veía cinco, y de los Facades del proyecto ninguno | resuelto · lo que no entra va por su nombre |
+| `HUE-051` | S2 | `S-03` (`indices-sync.js`) | El índice sacaba los nombres de buscar en el texto: el ejemplo de un comentario figuraba como un Facade real, y `STYLES.md` mostraba solo el valor oscuro de cada token | resuelto · los nombres salen del AST, y cada token trae sus dos valores |
+| `HUE-052` | **S1** | `L-06` (`app.config.ts`, `_primeng-overrides.scss`) | PrimeNG se veía a medias: sin rellenos ni bordes, claro en modo oscuro, en inglés y con las listas recortadas dentro de un cajón | resuelto · capas en el orden de Tailwind 4, y una vitrina de componentes mirada en los dos temas |
+| `HUE-053` | **S1** | `G-05` (`installer.js`) | `--no-primeng` y `--no-supabase` en un proyecto nuevo no instalan la librería, pero el boilerplate la importa igual: no compila | abierto · decisión de producto |
+| `HUE-054` | **S1** | `L-06` (`confirm-modal`, `kpi-card`), `G-08` | `confirm()` no mostraba nada y nunca respondía, `generate feature` borraba sin preguntar y `app-kpi-card` se quedaba en la primera cifra | resuelto · el diálogo existe, se pregunta antes de borrar y el contador sigue al dato |
+| `HUE-055` | **S1** | `L-06` (paneles, pestañas) | Un panel perdía lo escrito al cambiar de pantalla, el pie de un formulario largo quedaba fuera, `app-drawer` dejaba la página trabada y las pestañas en el celular, en blanco | resuelto · recorrido en un navegador, en escritorio y celular |
+| `HUE-056` | S2 | `L-06` (`safe.pipe.ts`) | `| safe` apagaba la protección de Angular para cualquier HTML, script o dirección | resuelto · solo la dirección de un archivo de Storage, de la app o un `blob:` |
+| `HUE-057` | S2 | `R-*`, `K-*`, README de `core/` | Los ejemplos que copia el agente no compilaban, y nada los probaba | resuelto · la integración compila 83 bloques de 43 archivos |
+| `HUE-058` | S2 | `L-06` (marco, tokens) | Defectos que el build no ve: clases que no hacían nada sobre `.card`, un botón de tema que decía lo contrario, el menú cerrado del celular que recibía el foco, texto ilegible sobre la portada | resuelto · con un test cada uno, y el contraste de los degradados en `ARCH-25` |
+| `INC-030` | **S2** | `R-08` (`screen-contract.md`), `G-08`, `layout-blueprints.md`, `LAYOUTS.md` | La regla de pantallas describía una receta, y el generador, los esqueletos y el dashboard enseñaban otra | resuelto · una sola receta, con el dashboard como referencia |
+| `DEC-010` | S2 | `K-03` (`verify`) | El chequeo de pantalla completa medía el scroll del documento, que en el marco nunca se mueve: no podía fallar | resuelto · mide la hoja del contenido |
 
 ---
 
@@ -3897,5 +3908,217 @@ usuario, con sus tests.
 **Qué se vio solo en el navegador:** después de salir, «Atrás» traía la página de la memoria con los
 datos a la vista. El navegador recortado que usan las pruebas no guarda páginas en memoria, así que
 pasaba en verde; con el completo falló.
+
+**Estado:** resuelto
+
+---
+
+## HUE-050 · El agente leía la mitad de cada índice
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `H-01` (`session-start.js`), `H-13` (`compact-recovery.js`) · **Contexto:** B
+
+Session Start corta cada índice en 2.500 caracteres y en `DETAIL:BEGIN`. El corte caía a mitad de la tabla,
+y una lista a medias se lee como si fuera entera: `COMPONENTS.md` mostraba cinco componentes de veinte. De
+`FACADES.md` no llegaba ninguno del proyecto, porque la tabla generada va después del marcador. Encima el
+Discovery Gate se levantaba, así que nada le decía al agente que lo que iba a escribir ya existía.
+
+**Qué se hizo:** `budget.resumirIndice()` corta en un renglón entero y agrega «También existen: …» con los
+nombres de lo que quedó afuera. Lo usan los dos hooks. De paso, Session Start deja de mostrar como objetivo
+un `context/brief.md` sin llenar (`DEC-006`).
+
+**Estado:** resuelto
+
+---
+
+## HUE-051 · El índice listaba lo que solo estaba en un comentario
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `S-03` (`indices-sync.js`) · **Contexto:** B
+
+Los nombres salían de expresiones regulares sobre el texto del archivo, y los ejemplos de los comentarios
+contaban: el de `BaseFacade` figuraba como un `ProductosFacade` real. Un `input()` con `alias` aparecía con
+el nombre interno, que en la plantilla no existe, y un `model()` no aparecía.
+
+`STYLES.md` tenía otro problema: cada token se declara dos veces, en claro y en oscuro, y quedaba el último.
+El agente veía los valores del modo oscuro como si fueran los únicos.
+
+**Qué se hizo:** nombres, inputs, outputs y dependencias salen del AST. Cada token muestra sus dos valores.
+
+**Estado:** resuelto
+
+---
+
+## HUE-052 · PrimeNG se veía a medias
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `L-06` (`app.config.ts`, `_primeng-overrides.scss`) · **Contexto:** B
+
+La configuración era la de Tailwind 3: nombraba capas (`tailwind-base`, `tailwind-utilities`) que Tailwind 4
+no crea. PrimeNG quedaba antes que el reset, y el reset le borraba rellenos, bordes y fondos.
+
+| Qué pasa | Por qué |
+|---|---|
+| Tablas, campos y diálogos sin rellenos ni bordes | La capa de PrimeNG perdía contra `base` |
+| Claro con la app en modo oscuro | `darkModeSelector: ".fake-dark-mode"`, una clase que nadie pone |
+| «No records found», meses en inglés | Sin traducción cargada |
+| Las opciones de un `p-select` salen cortadas | Se dibujaban dentro del cajón, que tiene scroll |
+| Un lector de pantalla dice solo «botón» al cerrar | PrimeNG no le pone nombre a la X |
+
+**Cómo apareció:** Autoescuela lo venía corrigiendo a mano, componente por componente. Eran demasiados
+parches para que la causa fuera cada componente.
+
+**Qué se hizo:** `core/config/primeng.config.ts` lo resuelve una vez para toda la app, y
+`_primeng-overrides.scss` pasó de reglas con `!important` a las variables que PrimeNG publica. Un test
+marca una variable `--p-*` mal escrita, que de otro modo se ignora en silencio.
+
+**Estado:** resuelto
+
+---
+
+## HUE-053 · `--no-primeng` y `--no-supabase` dejan un proyecto que no compila
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `G-05` (`installer.js`) · **Contexto:** A
+
+Las dos opciones evitan instalar la librería (`installer.js`), pero el boilerplate se copia igual: 14
+archivos importan `primeng` y 3 importan `@supabase/supabase-js`. Visto leyendo el código; no se compiló un
+proyecto así. En Inject Only no pasa, porque ahí `src/` no se copia y el proyecto pone sus dependencias.
+
+**Qué se puede hacer:** en un proyecto nuevo, rechazar la opción con un mensaje claro, o instalar siempre
+las dos librerías. Escribir un boilerplate sin ellas es otro producto: el login, la sesión y la base de
+datos dependen de Supabase.
+
+**Estado:** abierto · decisión de producto
+
+---
+
+## HUE-054 · Una pregunta que no aparecía y una cifra que no cambiaba
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `L-06` (`confirm-modal`, `kpi-card`), `G-08` · **Contexto:** A y B
+
+`ConfirmModalService` guardaba la pregunta en una signal y devolvía una promesa. El componente que debía
+mostrarla no existía: el README decía que «el host `app-confirm-modal` debe estar en el layout», y no estaba
+en ningún lado. Quien esperaba la respuesta esperaba para siempre.
+
+`generate feature` ni lo intentaba: el botón de eliminar borraba al primer clic.
+
+`app-kpi-card` animaba su número con GSAP, que reemplazaba el texto que Angular mantenía. Desde ahí, un
+valor nuevo cambiaba el input y no la pantalla.
+
+**Qué se hizo:** `app-confirm-modal` vive en `app.component.ts`, lo generado pregunta antes de borrar y el
+contador parte de la cifra que está a la vista.
+
+**Estado:** resuelto
+
+---
+
+## HUE-055 · Los paneles perdían lo escrito o dejaban la página trabada
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `L-06` (`layout-drawer`, `drawer`, `tabs`, `click-outside`) · **Contexto:** B
+
+Visto en un navegador, en escritorio y celular:
+
+| Qué hace la persona | Qué pasaba |
+|---|---|
+| Cambia de pantalla con un formulario a medias | Se perdía sin preguntar; la pregunta solo cubría la X, el fondo y Escape |
+| Abre un formulario largo | Los botones de guardar quedaban debajo del borde de la pantalla |
+| Abre `app-drawer` | Salía por debajo de la barra |
+| Cambia de pantalla con `app-drawer` abierto | La pantalla siguiente no se podía desplazar |
+| Elige en un `p-select` dentro de un panel | El panel se cerraba: la lista se dibuja en el `body` y contaba como un clic afuera |
+| Abre otra ficha en el mismo panel | Quedaba el estado de la anterior |
+| Mira unas pestañas sin ícono en el celular | Estaban en blanco |
+
+**Qué se hizo:** toda salida pasa por `mayLeave()`, también la navegación (`drawerChangesGuard`). El cajón
+se dibuja en el `body` y se limpia al destruirse. Cada `open()` es un panel nuevo.
+
+**Estado:** resuelto
+
+---
+
+## HUE-056 · El pipe `safe` confiaba en cualquier cosa
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `L-06` (`safe.pipe.ts`), `G-10` · **Contexto:** A y B
+
+`[innerHTML]="x | safe: 'html'"` llamaba a `bypassSecurityTrustHtml` sin mirar el valor, y lo mismo con scripts,
+estilos y direcciones. Con un dato que escribió otra persona, eso es correr su código dentro de la app, con
+la sesión de quien mira.
+
+Además no servía para lo único que hacía falta: la política de seguridad de `index.html` no tenía
+`frame-src`, así que el visor de un documento mostraba un recuadro gris.
+
+**Qué se hizo:** queda un solo modo, la dirección de un `<iframe>`, y solo para archivos de Supabase
+Storage, de la app o un `blob:`. Lo demás queda en blanco. Para HTML alcanza `[innerHTML]`, que Angular ya
+limpia.
+
+**Estado:** resuelto
+
+---
+
+## HUE-057 · Los ejemplos de la documentación no compilaban
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `R-*`, `K-*`, README de `core/` · **Contexto:** B
+
+Las reglas y skills traen ejemplos que el agente copia. Usaban inputs que el componente no tiene, clases que
+no generan CSS y nombres de PrimeNG de otra versión. El agente los copiaba, el build fallaba o —peor— la
+plantilla los ignoraba en silencio.
+
+**Qué se hizo:** `test/integracion/ejemplos-docs.mjs` saca los bloques de código de la documentación, los
+envuelve en un componente y los pasa por el compilador de Angular dentro de un proyecto recién generado.
+
+**Estado:** resuelto
+
+---
+
+## HUE-058 · Defectos que solo se ven usando la app
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `L-06` (marco, tokens) · **Contexto:** B
+
+Todos con el build, el linter y los tests en verde:
+
+- `.card` y `.field-input` estaban fuera de las capas de CSS y le ganaban a cualquier utilidad: `card p-0`
+  no cambiaba nada.
+- Sobre la portada, los botones quedaban celeste sobre celeste, y el blanco no llegaba al contraste mínimo
+  contra el degradado de marca. `ARCH-25` medía colores planos y no degradados.
+- El botón del tema recorría tres estados y su nombre describía otro.
+- En el celular, el menú cerrado estaba corrido hacia afuera pero seguía recibiendo el foco del teclado.
+- `[class^="page-"]` le ponía márgenes a todo lo que empezara con `page-`, títulos incluidos.
+- `app-section-hero` descartaba en `slim` lo que se le pusiera adentro: con dos `<ng-content>` iguales,
+  Angular manda el contenido siempre al último.
+- El menú de una acción de la cabecera se abría, pero no se podía recorrer con las flechas.
+
+**Cómo apareció:** al poner lado a lado la misma pantalla en Koa y en Autoescuela, y después recorrer cada
+una en claro, oscuro y celular con un medidor de accesibilidad.
+
+**Estado:** resuelto
+
+---
+
+## INC-030 · La receta de pantallas decía una cosa y el código enseñaba otra
+
+- **Tipo / severidad:** `INC` · **S2** · **Unidad:** `R-08` (`screen-contract.md`), `G-08`, `layout-blueprints.md`, `LAYOUTS.md` · **Contexto:** A y B
+
+`screen-contract.md` describe cinco piezas: cabecera compacta con cifras, un panel que llena la ventana,
+filas, formularios en el panel lateral y los tres estados. Es la receta que Autoescuela usa de verdad.
+
+Lo que el agente tenía para copiar era otra cosa: `generate feature` escribía un título suelto y un
+formulario en su propia página, `layout-blueprints.md` y `LAYOUTS.md` ponían tarjetas de KPI encima del
+contenido, y el dashboard era una vitrina de celdas declarada como excepción a `ARCH-47`.
+
+Entre una regla y un archivo para copiar, gana el archivo. Por eso las pantallas de un proyecto nuevo no se
+parecían a las que la regla describe.
+
+**Qué se hizo:** las cuatro fuentes enseñan la misma receta, el dashboard la cumple y ya no necesita la
+excepción. Los cinco esqueletos de `LAYOUTS.md` se compilan y se miraron en escritorio y celular.
+
+**Estado:** resuelto
+
+---
+
+## DEC-010 · El chequeo de pantalla completa no podía fallar
+
+- **Tipo / severidad:** `DEC` · S2 · **Unidad:** `K-03` (`verify`) · **Contexto:** B
+
+La skill `verify` comprobaba que una página llenara la ventana comparando `scrollHeight` y `clientHeight`
+del documento. En el marco de Koa el documento nunca scrollea: lo hace la hoja del contenido. El chequeo
+daba bien siempre, también con una página de tres pantallas de alto.
+
+**Qué se hizo:** mide el contenedor marcado con `[appPageScroll]`, y se probó con una página que falla.
 
 **Estado:** resuelto

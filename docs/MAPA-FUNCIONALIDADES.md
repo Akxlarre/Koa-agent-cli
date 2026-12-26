@@ -339,12 +339,12 @@ Inspirado en HarnessCompass (arXiv:2608.01918). Dos familias:
 
 | Contrato | Formato | Quién escribe | Quién lee |
 |---|---|---|---|
-| **Discovery flag** | `$TMPDIR/koa-discovery-{sessionId}.flag`, líneas con `indices/NOMBRE.md` | `discovery-tracker.js`, `session-start.js` | `pre-write-guard.js`, `compact-recovery.js` |
+| **Discovery flag** | `.claude/temp/session/{sessionId}/discovery.flag`, líneas con `indices/NOMBRE.md` | `discovery-tracker.js`, `session-start.js` | `pre-write-guard.js`, `compact-recovery.js` |
 | **session-writes** | `.claude/temp/session-writes.json` | `write-tracker.js` | `sync-check.js`, `spec-diff-check.js`, `spec-reflection.js`, `index-syncer` |
 | **task-spec** | `task-spec-YYYYMMDD-HHMMSS.md`, casillas `- [ ]`, headers `##` exactos, rutas de `## Artefactos afectados` | skill `/plan` | `spec-reflection.js`, `prompt-context.js`, `compact-recovery.js`, el validador del frontmatter de `/plan` |
 | **AUTO-GENERATED** | `<!-- AUTO-GENERATED:BEGIN/END -->` | `indices-sync.js`, `assignments-sync.js` | todo el que edite un índice a mano |
 
-> Los hooks tienen **9 tests de contrato** (`npm run claude:test-hooks`).
+> Los hooks tienen **39 archivos de tests de contrato** (`npm run claude:test-hooks`).
 > No son opcionales: `compact-recovery.js` estuvo roto durante versiones enteras
 > precisamente porque ningún test lo ejecutaba nunca.
 

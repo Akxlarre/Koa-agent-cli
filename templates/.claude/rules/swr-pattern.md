@@ -103,8 +103,9 @@ export class MiPageComponent implements OnInit {
 
 ## Limitaciones Supabase Realtime
 
+- **Solo tablas publicadas** — `ALTER PUBLICATION supabase_realtime ADD TABLE public.productos;` en una migración. Con una sola sin publicar, el canal entero queda mudo, también para las demás tablas, y sigue diciendo `SUBSCRIBED`.
 - **Solo tablas base** — las VIEWs (`v_*`) NO disparan eventos Realtime.
-- **Filtros limitados** — solo `eq`, no rangos (`gte`, `lt`). Para filtrar por rango de fechas, escuchar todos los eventos y refrescar incondicionalmente.
+- **Los borrados no pasan por la RLS ni por `filter`** — un canal con filtro no se entera de un `DELETE`; uno sin filtro recibe también los de filas ajenas, solo con su `id`.
 - **Idempotencia** — el `??=` de `initialize()` evita abrir un segundo canal en cada re-visita.
 
 ## Patrón de Mutaciones (Optimistic-First)

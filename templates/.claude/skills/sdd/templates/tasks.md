@@ -76,9 +76,10 @@ está cortado por capa o es demasiado fino: juntalo con el que lo vuelve usable.
 
 **Migración** (`supabase/migrations/`)
 - Naming `YYYYMMDDHHMMSS_dominio_tipo_desc.sql`
-- `ENABLE ROW LEVEL SECURITY` y policies SELECT/INSERT/UPDATE/DELETE
+- `GRANT`, `ENABLE ROW LEVEL SECURITY` y una policy por cada operación que la app usa
 - Solo las columnas que el slice usa: el slice que necesite otra la agrega en su migración
-- `npx supabase db reset` lo corre un humano (Approval Gate)
+- Probada en la base local: `npx supabase migration up` y `npm run supabase:test`
+- Al proyecto alojado la aplica un humano (Approval Gate)
 
 **Modelos** (`core/models/`)
 - DTO en PascalCase singular, 1:1 con la tabla

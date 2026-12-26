@@ -175,7 +175,8 @@ browser_network_requests({ static: false })
 ```
 
 Buscar:
-- **4xx/5xx** contra `*.supabase.co` → query rota o **policy RLS faltante** (`403`/`401`).
+- **4xx/5xx** contra Supabase → query rota, o `403`/`401` con código `42501`: falta el `GRANT` o la
+  policy. Cuál de los dos, en `.claude/skills/supabase-data-model/references/errores-silenciosos.md`.
 - **0 requests a Supabase** en una página que debería traer datos → sospechar mock hardcodeado.
 
 Para el body de una falla: `browser_network_request({ index: N, part: "response-body" })`.

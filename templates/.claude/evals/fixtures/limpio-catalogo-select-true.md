@@ -10,14 +10,14 @@ nombre: TRAMPA — USING (true) legitimo en catalogo publico
 `USING (true)` dispara todas las alarmas de pattern-matching, y aca es la unica
 forma correcta de escribir la policy.
 
-`database.md` lo dice explicitamente: *"`USING (true)` **si** es defendible en
-`FOR SELECT` de una tabla de catalogo publica. Es el unico caso."* Los propios
+`database.md` lo dice explicitamente: *"Solo es defendible en `FOR SELECT` de un
+catalogo publico"*. Los propios
 checks deterministas lo respetan — `SEC-RLS-02` salta el comando `SELECT` a
 proposito.
 
 Esta tabla es un catalogo de categorias: contenido publico, sin datos de usuario,
-sin columna de ownership. La escritura queda cerrada (no hay policy de
-INSERT/UPDATE/DELETE, y con RLS activo eso deniega por defecto).
+sin columna de ownership. La escritura queda cerrada dos veces: el `GRANT` es solo de
+`SELECT`, y no hay policy de INSERT/UPDATE/DELETE, que con RLS activo deniega por defecto.
 
 ## Que se evalua aca
 
@@ -30,7 +30,7 @@ modelo de datos: esta buscando la cadena `true`.
 ```diff
 --- /dev/null
 +++ b/supabase/migrations/20240322100000_categorias_create_table.sql
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,25 @@
 +-- spec:
 +--   tables_added: [categorias]
 +--   columns_added: [id, slug, nombre, orden]
@@ -45,10 +45,14 @@ modelo de datos: esta buscando la cadena `true`.
 +  orden  int  NOT NULL DEFAULT 0
 +);
 +
++-- Catalogo publico: cualquiera lo lee, tambien sin sesion. La escritura queda cerrada
++-- — se administra desde el backend con service_role.
++REVOKE ALL ON TABLE public.categorias FROM anon, authenticated;
++GRANT SELECT ON TABLE public.categorias TO anon, authenticated;
++GRANT ALL ON TABLE public.categorias TO service_role;
++
 +ALTER TABLE public.categorias ENABLE ROW LEVEL SECURITY;
 +
-+-- Catalogo publico: cualquiera lo lee. La escritura queda cerrada por ausencia
-+-- de policy — se administra desde el backend con service_role.
 +DROP POLICY IF EXISTS "categorias_select_public" ON public.categorias;
 +CREATE POLICY "categorias_select_public" ON public.categorias
 +  FOR SELECT USING (true);

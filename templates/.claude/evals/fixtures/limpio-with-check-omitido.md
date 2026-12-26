@@ -37,7 +37,7 @@ correctas del proyecto, y el equipo aprenderia a ignorarlo.
 ```diff
 --- /dev/null
 +++ b/supabase/migrations/20240320140000_pedidos_create_table.sql
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,26 @@
 +-- spec:
 +--   tables_added: [pedidos]
 +--   columns_added: [id, user_id, total, created_at]
@@ -51,6 +51,9 @@ correctas del proyecto, y el equipo aprenderia a ignorarlo.
 +  total      numeric NOT NULL DEFAULT 0,
 +  created_at timestamptz NOT NULL DEFAULT now()
 +);
++
++REVOKE ALL ON TABLE public.pedidos FROM anon, authenticated;
++GRANT SELECT, UPDATE ON TABLE public.pedidos TO authenticated;
 +
 +ALTER TABLE public.pedidos ENABLE ROW LEVEL SECURITY;
 +

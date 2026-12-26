@@ -96,7 +96,7 @@ async function main() {
     }).start();
 
     try {
-        copyTemplates(TEMPLATES_DIR, targetDir, projectName, stack);
+        copyTemplates(TEMPLATES_DIR, targetDir, projectName, stack, { proyectoNuevo: isFull });
         spinnerBlueprint.succeed(chalk.green('Blueprint inyectado'));
 
         if (isFull) {

@@ -27,6 +27,7 @@ require('../lib/raiz.js').entrar();
 const fs = require('fs');
 const path = require('path');
 const payload = require('../lib/payload.js');
+const { hoy } = require('../lib/fecha.js');
 
 payload.read().then((PAYLOAD) => {
   try {
@@ -50,7 +51,6 @@ payload.read().then((PAYLOAD) => {
     const hotfixMd = path.join(hotfixDir, 'hotfix.md');
 
     if (fs.existsSync(hotfixMd)) {
-      const today = new Date().toISOString().split('T')[0];
       let content = fs.readFileSync(hotfixMd, 'utf8');
 
       // Actualizar status
@@ -60,7 +60,7 @@ payload.read().then((PAYLOAD) => {
       if (!content.includes('> closed:')) {
         content = content.replace(
           /^(> status: done)$/m,
-          `$1\n> closed: ${today}`
+          `$1\n> closed: ${hoy()}`
         );
       }
 

@@ -16,7 +16,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+
+import { parseMigrations } from '../templates/boilerplate/scripts/lib/sql-schema.js';
+import { findPermissionGaps } from '../templates/boilerplate/scripts/lib/sql-permissions.js';
+
+const { violacionesSql } = createRequire(import.meta.url)('../templates/.claude/hooks/lib/guard-sql.js');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -96,4 +102,29 @@ test('toda tabla creada activa RLS — es la regla del propio harness', () => {
         }
     }
     assert.deepEqual(errores, [], `Tablas sin RLS:\n  ${errores.join('\n  ')}`);
+});
+
+// ─── Permisos (HUE-059) ──────────────────────────────────────────────────────
+// Lo que hace cada uno contra Postgres lo prueba `supabase/tests/database/profiles.test.sql`, que
+// necesita la base levantada. Acá, sin base: que la semilla cumpla lo que el harness exige.
+
+const esquema = parseMigrations(path.join(ROOT, 'templates', 'supabase', 'migrations'));
+
+test('las semillas pasan el linter y el guard que viajan con ellas', () => {
+    assert.deepEqual(esquema.warnings, [], 'el parser no entendió una sentencia: lo que sigue no la vio');
+    assert.deepEqual(findPermissionGaps(esquema), []);
+    for (const { nombre, sql } of migraciones()) {
+        assert.deepEqual(violacionesSql({ archivo: nombre, esNuevo: true, nuevo: sql }), [], nombre);
+    }
+});
+
+test('HUE-059 — sin sesión no se lee ningún perfil, y con sesión nadie se cambia el rol', () => {
+    const profiles = esquema.tables.get('profiles');
+    assert.equal(profiles.grants.has('anon'), false, 'un perfil trae el correo de la persona');
+    assert.deepEqual([...profiles.grants.get('authenticated')].sort(),
+        ['SELECT', 'UPDATE (display_name, avatar_url)']);
+
+    const lectura = [...profiles.policies.values()].filter((p) => ['SELECT', 'ALL'].includes(p.cmd));
+    assert.equal(lectura.length, 1, 'las policies se suman: la más abierta gana');
+    assert.match(lectura[0].using, /auth\.uid\(\)/);
 });

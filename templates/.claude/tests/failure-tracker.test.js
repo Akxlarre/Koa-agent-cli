@@ -34,10 +34,10 @@ let proyecto;
 
 const LESSONS = () => path.join(proyecto, '.claude', 'temp', 'LESSONS_LEARNED.md');
 
-function fallar(tool, error, toolInput = {}) {
+function fallar(tool, error, toolInput = {}, entorno = {}) {
   const r = spawnSync('node', [HOOK], {
     input: JSON.stringify({ tool_name: tool, tool_input: toolInput, error }),
-    encoding: 'utf8', cwd: proyecto,
+    encoding: 'utf8', cwd: proyecto, env: { ...process.env, ...entorno },
   });
   let msg = '';
   try { msg = JSON.parse(r.stdout || '{}').message || ''; } catch { /* */ }
@@ -62,6 +62,14 @@ describe('REGISTRA LAS FALLAS', () => {
     assert.match(leer(), /# Lessons Learned/);
     assert.match(leer(), /\| Date \| Tool \| Error \| Count \| Signature \| Context \|/);
     assert.equal(filas().length, 1);
+  });
+
+  test('HUE-063 — la fecha es la de la persona, no la de UTC', () => {
+    for (const TZ of ['Pacific/Kiritimati', 'Etc/GMT+12']) {
+      fallar('Bash', `falla en ${TZ}`, {}, { TZ });
+      const ahi = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(new Date());
+      assert.ok(filas().at(-1).startsWith(`| ${ahi} |`), `${TZ}: ${filas().at(-1)}`);
+    }
   });
 
   test('crea .claude/temp/ si no existe', () => {

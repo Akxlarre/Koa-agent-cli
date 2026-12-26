@@ -64,6 +64,8 @@ import {
 import { scopeSignalsWithoutGuard, swrGaps, hasGridWithoutFillScreen } from './lib/pattern-guards.js';
 import { findSharedRoleViolations, findStaleOrganisms, loadOrganismAllowlist } from './lib/shared-roles.js';
 import { findMissingReferences, parseScopeTable, findScopeGaps, SCOPES } from './lib/harness-scope.js';
+import { parseMigrations, splitStatements } from './lib/sql-schema.js';
+import { findPermissionGaps, findStalePermissionExemptions, findUnpublishedRealtimeTables } from './lib/sql-permissions.js';
 import {
     findCodeDateViolations, findTemplateDateViolations, findSqlDateViolations,
     fixHint as dateFixHint, SQL_KINDS, isAllowed as isDateAllowed, validateAllowlist as validateDateAllowlist,
@@ -248,6 +250,11 @@ const RULES = {
         doc: 'docs/HOOKS-SYSTEM.md',
         fix: 'Aplica bento-grid--fill-screen (o -2 / -kpi) con su celda que crece (.claude/rules/visual-patterns.md §Patrón App-like). Si es una excepción justificada (una grilla interna, un listado editorial), decláralo con su motivo en appLike.exceptions de scripts/lib/qa-guardrails.allowlist.json.',
     },
+    'ARCH-49': {
+        name: 'Realtime channel on an unpublished table',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'En una migración: ALTER PUBLICATION supabase_realtime ADD TABLE public.tabla; Sin eso el canal dice SUBSCRIBED y no llega nada, tampoco de las otras tablas que escucha.',
+    },
     'NAV-01': {
         name: 'Menu entry without a declared route',
         doc: '.claude/rules/screen-contract.md',
@@ -327,6 +334,26 @@ const RULES = {
         name: 'Table without RLS enabled',
         doc: 'docs/TECH-STACK-RULES.md#database',
         fix: 'ALTER TABLE public.tabla ENABLE ROW LEVEL SECURITY;',
+    },
+    'SEC-RLS-04': {
+        name: 'Table or view without explicit permissions',
+        doc: 'docs/TECH-STACK-RULES.md#sec-rls-04',
+        fix: 'Ciérrala y da solo lo que la app usa: REVOKE ALL ON TABLE public.tabla FROM anon, authenticated; GRANT SELECT, INSERT, UPDATE ON TABLE public.tabla TO authenticated; y GRANT ALL ON TABLE public.tabla TO service_role; si la usa una edge function. Si no la toca nadie por la API, deja solo el REVOKE.',
+    },
+    'SEC-RLS-05': {
+        name: 'SECURITY DEFINER function without a fixed search_path',
+        doc: 'docs/TECH-STACK-RULES.md#sec-rls-05',
+        fix: "Agrega SET search_path = '' a la función y nombra todo con su esquema (public.tabla). CREATE OR REPLACE no lo conserva: hay que repetirlo cada vez.",
+    },
+    'SEC-RLS-06': {
+        name: 'SECURITY DEFINER function anyone can call',
+        doc: 'docs/TECH-STACK-RULES.md#sec-rls-06',
+        fix: 'Si la usan solo políticas o triggers, créala en el esquema private. Si la llama la app: REVOKE EXECUTE ON FUNCTION public.f(args) FROM PUBLIC, anon; y GRANT EXECUTE … TO authenticated; y que valide adentro quién la llama. Si es pública a propósito, dilo: GRANT EXECUTE … TO anon;',
+    },
+    'SEC-RLS-07': {
+        name: 'View that bypasses RLS',
+        doc: 'docs/TECH-STACK-RULES.md#sec-rls-07',
+        fix: 'CREATE VIEW public.vista WITH (security_invoker = true) AS … CREATE OR REPLACE VIEW no lo conserva: hay que repetirlo cada vez.',
     },
 };
 
@@ -939,16 +966,20 @@ function auditMigrations() {
 
     for (const file of files) {
         const full = path.join(dir, file);
-        const sql = fs.readFileSync(full, 'utf-8');
+        const crudo = fs.readFileSync(full, 'utf-8');
 
         // ARCH-33: CURRENT_DATE y compañía usan la zona de la sesión (UTC).
-        reportDateViolations(full, findSqlDateViolations(sql));
+        reportDateViolations(full, findSqlDateViolations(crudo));
+
+        // Sin comentarios: una tabla o una política comentada no existe.
+        const sql = splitStatements(crudo).join(';\n');
 
         for (const m of sql.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w".]+)/gi)) {
             const t = norm(m[1]);
             if (!createdIn.has(t)) createdIn.set(t, full);
         }
-        for (const m of sql.matchAll(/ALTER\s+TABLE\s+([\w".]+)\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY/gi)) {
+        for (const m of sql.matchAll(/DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([\w".]+)/gi)) createdIn.delete(norm(m[1]));
+        for (const m of sql.matchAll(/ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?([\w".]+)\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY/gi)) {
             rlsEnabled.add(norm(m[1]));
         }
         for (const m of sql.matchAll(/CREATE\s+POLICY[\s\S]*?\sON\s+([\w".]+)/gi)) {
@@ -971,6 +1002,7 @@ function auditMigrations() {
     }
 
     for (const [table, file] of createdIn) {
+        if (table.includes('.')) continue; // fuera de `public` no la expone la API
         if (!rlsEnabled.has(table)) {
             reportError('SEC-RLS-03', file, `La tabla \`${table}\` no tiene RLS activado`);
             continue;
@@ -1161,7 +1193,7 @@ if (iconsUsed.size > 0) {
     if (!UPDATE_QA) {
         for (const r of compareCredentialCounts(credentials, qaBaseline.credentials ?? {}).regressions) {
             reportError('ARCH-36', abs(r.file), r.before === 0
-                ? 'Una línea nombra una contraseña y trae un valor con forma de credencial.'
+                ? 'Una línea trae una contraseña o una clave de servidor de Supabase.'
                 : `${r.now} líneas con forma de credencial; la línea base registra ${r.before}.`);
         }
     }
@@ -1248,6 +1280,34 @@ if (iconsUsed.size > 0) {
                 reportError('ARCH-41', abs(`${MIGRATIONS_DIR}/${name}`),
                     `DDL destructivo (${operations.join(', ')}). Volver atrás un deploy revierte el front, no la base: la versión anterior queda leyendo algo que ya no existe.`);
             }
+        }
+    }
+
+    // ── SEC-RLS-04 a 07 y ARCH-49: permisos y Realtime, sobre el estado acumulado de las migraciones ──
+    if (fs.existsSync(abs(MIGRATIONS_DIR))) {
+        const esquema = parseMigrations(abs(MIGRATIONS_DIR));
+        const permisos = allow.sqlPermissions ?? {};
+        if (typeof permisos.after === 'string') {
+            // Con el ID literal: `rule-wiring.js` comprueba el cableado leyendo este archivo.
+            const reportar = {
+                'SEC-RLS-04': (file, message) => reportError('SEC-RLS-04', file, message),
+                'SEC-RLS-05': (file, message) => reportError('SEC-RLS-05', file, message),
+                'SEC-RLS-06': (file, message) => reportError('SEC-RLS-06', file, message),
+                'SEC-RLS-07': (file, message) => reportError('SEC-RLS-07', file, message),
+            };
+            for (const g of findPermissionGaps(esquema, permisos)) {
+                reportar[g.rule](abs(`${MIGRATIONS_DIR}/${g.file}`), g.message);
+            }
+            for (const nombre of findStalePermissionExemptions(esquema, permisos)) {
+                reportError('SEC-RLS-04', abs(QA_ALLOW_PATH), `"${nombre}" figura en sqlPermissions.exempt y ya no hace falta. Quita la entrada.`);
+            }
+        }
+        const conCanal = walkRel('src/app', (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'))
+            .map((file) => ({ file, source: readRel(file) ?? '' }))
+            .filter(({ source }) => source.includes('postgres_changes'));
+        for (const { file, tabla } of findUnpublishedRealtimeTables(esquema, conCanal)) {
+            reportError('ARCH-49', abs(file),
+                `Escucha los cambios de \`${tabla}\` y ninguna migración la publica en supabase_realtime: el canal se conecta y no recibe nada.`);
         }
     }
 

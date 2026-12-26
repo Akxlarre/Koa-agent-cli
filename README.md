@@ -535,7 +535,7 @@ npm test                  # runs all four
 npm run test:cli          # the generator
 npm run test:hooks        # the harness hooks
 npm run test:guardrails   # the linter's own logic
-npm run test:provocacion  # do the 44 rules fire against their violations?
+npm run test:provocacion  # do the 49 rules fire against their violations?
 npm run test:integracion  # creates real projects and runs their own checks
 ```
 

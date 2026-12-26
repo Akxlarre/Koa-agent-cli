@@ -77,6 +77,18 @@ describe('UN PROYECTO RECIÉN CREADO PASA SUS PROPIOS CHEQUEOS (HUE-040)', () =>
         }
     });
 
+    test('HUE-060 — la base arranca con la configuración de Koa, y la CLI instalada la acepta', () => {
+        const configs = fs.readdirSync(path.join(proyecto, 'supabase')).filter((f) => f.startsWith('config.'));
+        assert.deepEqual(configs, ['config.toml'], 'con dos, la CLI usa config.jsonc y la de Koa no se aplica');
+
+        const r = spawnSync('npx', ['--no-install', 'supabase', '--agent', 'no', 'config', 'validate'], {
+            cwd: proyecto, encoding: 'utf8',
+            env: { ...entorno, DO_NOT_TRACK: '1', SUPABASE_TELEMETRY_DISABLED: '1' },
+        });
+        assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+        assert.doesNotMatch(`${r.stdout}${r.stderr}`, /deprecat|warn/i, 'una clave que la próxima versión rechaza');
+    });
+
     test('los índices nacen con lo que el boilerplate ya trae', () => {
         const indice = (n) => fs.readFileSync(path.join(proyecto, 'indices', `${n}.md`), 'utf8');
         assert.match(indice('UTILS'), /matchesSearch/, 'el agente leería que no hay utilidades y las duplicaría');

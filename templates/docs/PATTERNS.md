@@ -49,7 +49,7 @@
 
 | Arquetipo | Cuándo | Referencia | Regla | Guard |
 |---|---|---|---|---|
-| Tabla con RLS | Toda tabla nueva: RLS activada y sus políticas en la misma migración | `supabase/migrations/20240101000001_auth_rls_role_protection.sql` | `database.md` | SEC-RLS-01/02/03 |
-| Cambio de permisos | Política nueva o función `SECURITY DEFINER`: lleva un test SQL que nombra la migración | Sin referencia en el boilerplate. El test va en la carpeta supabase/tests (pgTAP) | `database.md` | ARCH-39 |
+| Tabla con RLS | Toda tabla nueva: permisos (`GRANT`), RLS activada y sus políticas en la misma migración | `supabase/migrations/20240101000001_auth_rls_role_protection.sql` | `database.md` | SEC-RLS-01/02/03/04 |
+| Cambio de permisos | Política nueva o función `SECURITY DEFINER`: lleva un test SQL que nombra la migración | Los permisos de profiles, en la carpeta supabase/tests/database (pgTAP) | `database.md` | ARCH-39 |
 | Cambio destructivo de esquema | Borrar o renombrar: expand/contract en dos releases | Sin referencia: nace con el primer caso | `database.md` | ARCH-41 |
 | Edge function | Toda función valida a quien llama con un guard compartido de supabase/functions/_shared (un módulo *auth*, *authz* o *guard*) | Sin referencia en el boilerplate | `database.md` | ARCH-38 |

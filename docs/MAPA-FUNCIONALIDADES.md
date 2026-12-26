@@ -57,7 +57,7 @@ existe para convertir *guidelines* en *guardrails*.
 
 | Flag | Efecto | Default |
 |---|---|---|
-| `--no-supabase` | No instala `@supabase/supabase-js` ni corre `supabase init` ⚠️ | activo |
+| `--no-supabase` | No instala `@supabase/supabase-js` ni la CLI de Supabase ⚠️ | activo |
 | `--no-primeng` | No instala PrimeNG ⚠️ | activo |
 | `--with-gsap` | GSAP para transiciones de página (en vez de View Transitions) | off |
 | `--with-ngrx-signals` | `@ngrx/signals` + boilerplate `core/state/` | off |
@@ -81,7 +81,7 @@ bin/index.js ─────────────── orquesta. Sin lógica
    ├─▶ lib/config.js ─────── resolveStack · validateProjectName · validateBlueprintJson
    │                         BLUEPRINT_VERSION (7.0.0) · ANGULAR_MAJOR (21, pineado)
    ├─▶ lib/preflight.js ──── Node/npm/npx (fatales) · git/docker (warnings)
-   ├─▶ lib/installer.js ──── SOLO npm/npx: ng new + install + supabase init
+   ├─▶ lib/installer.js ──── SOLO npm/npx: ng new + install (con la CLI de Supabase)
    │        └─▶ lib/runner.js ── spawn puro (NPM/NPX, shell=true solo en Windows)
    ├─▶ lib/scaffolder.js ─── SOLO filesystem: copiar, parchear, blueprint.json
    ├─▶ lib/generator.js ──── subcomando `generate feature`
@@ -287,7 +287,7 @@ verdad de quién emite cada código, así que la etiqueta no puede mentir.
 
 ▼ PreToolUse · Bash
   bash-guard.js ··········· prohíbe crear .ts/.html/.scss por Bash · rm destructivos
-                            · install/uninstall sin confirmar · Approval Gate de Supabase
+                            · Approval Gate de Supabase (lib/approval-gate.js)
   spec-diff-check.js ······ intercepta `git commit`: ¿componentes/facades nuevos sin índice? → BLOQUEA
   commit-guard.js ········· intercepta `git commit`: ¿cambia aserciones de tests existentes junto
                             con código? (COMMIT-01) ¿más de 400 líneas de producto? (COMMIT-02) → BLOQUEA
@@ -321,7 +321,7 @@ verdad de quién emite cada código, así que la etiqueta no puede mentir.
 |---|---|
 | **File Protection** | Bloquea editar `.claude/hooks/`, `settings.json`, `architect.js` — el agente no puede desarmar sus propios frenos |
 | **Discovery Gate** | Sin el flag de índices en contexto, no se escribe en `src/app/` |
-| **Architect Guard** | Validación en tiempo real del contenido nuevo: `*ngIf`, `@Input()`, colores Tailwind hardcodeados, import de Supabase en UI, `@angular/animations`, `@keyframes`, RLS (`SEC-RLS-01/02/03`), a11y (`A11Y-03`) |
+| **Architect Guard** | Validación en tiempo real del contenido nuevo: `*ngIf`, `@Input()`, colores Tailwind hardcodeados, import de Supabase en UI, `@angular/animations`, `@keyframes`, permisos y RLS (`SEC-RLS-01…05` y `07`, en `lib/guard-sql.js`), a11y (`A11Y-01`) |
 | **Context Injection** | Inyecta el contexto relevante al tipo de archivo, con dedup por sesión (1 vez por categoría) |
 | **Circuit Breaker** | Si el mismo `{archivo, motivo}` se bloquea 3 veces, deja de explicar y ordena escalar al humano |
 
@@ -422,12 +422,12 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 | `provocar-reglas.mjs` | **Pregunta si cada regla PUEDE fallar**: arma un sandbox que la viola y exige que el linter la nombre. Una regla que no dispara ante su propia violación es decoración | al cerrar sesión |
 | `smoke-scripts.mjs` | Lo mismo para los scripts de `package.json`: mete un defecto a propósito y exige que el script se dé cuenta. Restaura siempre en el `finally` | al cerrar sesión |
 | `verificar-specs.mjs` | Integridad de enlaces entre specs (las dos puntas existen) | `npm run lint:specs` |
-| `set-env.js` | Inyecta creds en `environment.prod.ts` desde el entorno; falla si faltan | CI/CD |
+| `set-env.js` | Inyecta la URL y la clave pública en `environment.prod.ts` desde el entorno; falla si faltan o si le pasan la clave del servidor | CI/CD |
 | `contracts-doc.js` | Genera `docs/CONTRATOS.md` desde `hooks/lib/contracts.js`. Con `--check` falla si quedó viejo | `npm run contracts:doc` |
 
 > **El namespace de códigos está repartido en dos superficies.** Medido: el linter emite
-> **44** códigos sobre el AST (`ARCH-01…11`, `15…19`, `21…26`, `32`…`47`, más `A11Y-03`, `ICON-01`,
-> `NAV-01` y `SEC-RLS-01/02/03`); `pre-write-guard.js` emite **20** por regex en cada
+> **49** códigos sobre el AST (`ARCH-01…11`, `15…19`, `21…26`, `32`…`47`, `49`, más `A11Y-03`, `ICON-01`,
+> `NAV-01` y `SEC-RLS-01…07`); `pre-write-guard.js` emite **23** por regex en cada
 > escritura (`ARCH-12`, `ARCH-13`, `ARCH-27`, `ARCH-28`, `A11Y-01/02`, `LLM-01/02`,
 > `SEC-ENV-01`, `SQL-01`, y los que comparte con el linter). `lib/guard-rules.js` es el
 > registro del guard, y `doc-links.test.js` cruza los códigos emitidos contra los
@@ -439,7 +439,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 > `provocar-reglas.mjs` y `smoke-scripts.mjs` son la respuesta a
 > `docs/CHEQUEOS-QUE-NO-CHEQUEAN.md`: el problema de los chequeos verdes que nunca
 > podrían haber salido rojos. `ARCH-24` y `ARCH-26` estuvieron muertas hasta que esto existió.
-> Hoy la provocación cubre **44 de 44** reglas y el baseline quedó vacío.
+> Hoy la provocación cubre **49 de 49** reglas y el baseline quedó vacío.
 
 ### Las cuatro suites, y por qué son cuatro
 

@@ -19,6 +19,12 @@
  * desactive el chequeo entero.
  */
 
+/** Las SEC-RLS-04 a 07 rigen desde que el proyecto declara `sqlPermissions.after`. */
+const CON_PERMISOS = {
+  ruta: 'scripts/lib/qa-guardrails.allowlist.json',
+  contenido: `{ "sqlPermissions": { "after": "" } }\n`,
+};
+
 /**
  * Un fixture es el archivo más chico que viola la regla.
  *
@@ -234,6 +240,62 @@ export class FixtureComponent {}
     // `USING (true)` en un FOR UPDATE: cualquiera edita la fila de cualquiera.
     ruta: 'supabase/migrations/001_fixture.sql',
     contenido: `CREATE TABLE public.notas (\n  id uuid PRIMARY KEY,\n  user_id uuid NOT NULL\n);\n\nALTER TABLE public.notas ENABLE ROW LEVEL SECURITY;\n\nCREATE POLICY notas_write ON public.notas\n  FOR UPDATE USING (true);\n`,
+  },
+
+  // Las cuatro de permisos rigen con `sqlPermissions.after` declarado: cada fixture lo
+  // declara, y cierra lo que las otras tres pedirían.
+
+  'SEC-RLS-04': {
+    // RLS y política en orden, y ningún GRANT: en un proyecto nuevo de Supabase, 42501.
+    archivos: [
+      CON_PERMISOS,
+      {
+        ruta: 'supabase/migrations/20250101000000_fixture.sql',
+        contenido: `CREATE TABLE public.notas (\n  id uuid PRIMARY KEY,\n  user_id uuid NOT NULL\n);\n\nALTER TABLE public.notas ENABLE ROW LEVEL SECURITY;\n\nCREATE POLICY notas_read ON public.notas\n  FOR SELECT TO authenticated USING ((SELECT auth.uid()) = user_id);\n`,
+      },
+    ],
+  },
+
+  'SEC-RLS-05': {
+    archivos: [
+      CON_PERMISOS,
+      {
+        ruta: 'supabase/migrations/20250101000000_fixture.sql',
+        contenido: `CREATE FUNCTION private.fixture() RETURNS int LANGUAGE sql SECURITY DEFINER AS $$ SELECT 1 $$;\n`,
+      },
+    ],
+  },
+
+  'SEC-RLS-06': {
+    // Darle permiso a quien inició sesión no se lo quita a los demás.
+    archivos: [
+      CON_PERMISOS,
+      {
+        ruta: 'supabase/migrations/20250101000000_fixture.sql',
+        contenido: `CREATE FUNCTION public.fixture() RETURNS int LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n\nGRANT EXECUTE ON FUNCTION public.fixture() TO authenticated;\n`,
+      },
+    ],
+  },
+
+  'SEC-RLS-07': {
+    archivos: [
+      CON_PERMISOS,
+      {
+        ruta: 'supabase/migrations/20250101000000_fixture.sql',
+        contenido: `CREATE VIEW public.resumen AS SELECT 1 AS total;\n\nGRANT SELECT ON public.resumen TO authenticated;\n`,
+      },
+    ],
+  },
+
+  'ARCH-49': {
+    // El canal dice SUBSCRIBED y no recibe nada: la tabla no está en la publicación.
+    archivos: [
+      { ruta: 'supabase/migrations/20250101000000_fixture.sql', contenido: `SELECT 1;\n` },
+      {
+        ruta: 'src/app/core/repositories/fixture.repository.ts',
+        contenido: `export const escuchar = (canal: Canal, alCambiar: () => void) =>\n  canal.on('postgres_changes', { event: '*', schema: 'public', table: 'notas' }, alCambiar);\n`,
+      },
+    ],
   },
 
   'ARCH-02': {

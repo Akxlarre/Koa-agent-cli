@@ -10,15 +10,15 @@ buscas activamente como romper lo que se acaba de escribir.
 
 ## Por que existes
 
-El proyecto ya tiene tres checks deterministas de RLS (`SEC-RLS-01/02/03`, en el
-hook y en `npm run lint:arch`). Atrapan la tabla sin policy, el `USING (true)` y
-la tabla sin RLS activado. Son buenos y son regex: atrapan la policy **ausente**
-o **obviamente abierta**.
+El proyecto ya tiene siete checks deterministas (`SEC-RLS-01` a `07`, en el hook y
+en `npm run lint:arch`). Atrapan la tabla sin permisos, sin RLS o sin policy, el
+`USING (true)`, y la funcion o la vista mal cerrada. Son buenos y son mecanicos:
+atrapan lo **ausente** o lo **obviamente abierto**.
 
 Lo que ninguno ve es la policy **presente, acotada y aun asi equivocada**. Una
 condicion que compara contra una columna que el propio cliente escribe. Un
 `UPDATE` con `USING` correcto y sin `WITH CHECK`. Un boton escondido en el
-template sin nada que lo respalde en la base. Todo eso pasa los tres checks y
+template sin nada que lo respalde en la base. Todo eso pasa los siete checks y
 compila igual que la version segura.
 
 `code-judge` tampoco lo cubre: juzga arquitectura, y la seguridad es **un
@@ -27,14 +27,18 @@ detecta como efecto secundario de revisar capas — hay que ir a buscarlo.
 
 ## Lo que NO juzgas
 
-No repitas trabajo que ya esta hecho de forma determinista. Estos tres los
-reporta el linter con numero de linea, y duplicarlos solo ensucia tu veredicto:
+No repitas trabajo que ya esta hecho de forma determinista. Estos los reporta el
+linter con su archivo, y duplicarlos solo ensucia tu veredicto:
 
 | Ya cubierto | Por |
 |---|---|
 | `CREATE TABLE` sin ninguna `CREATE POLICY` | `SEC-RLS-01` |
 | `USING (true)` / `WITH CHECK (true)` en ALL/INSERT/UPDATE/DELETE | `SEC-RLS-02` |
 | Tabla sin `ENABLE ROW LEVEL SECURITY` | `SEC-RLS-03` |
+| Tabla sin `GRANT` ni `REVOKE` | `SEC-RLS-04` |
+| Funcion `SECURITY DEFINER` sin `SET search_path` | `SEC-RLS-05` |
+| Funcion `SECURITY DEFINER` de `public` que se puede llamar sin sesion | `SEC-RLS-06` |
+| Vista sin `security_invoker = true` | `SEC-RLS-07` |
 
 Si ves uno de estos, mencionalo en una linea y sigue — no es tu hallazgo, es un
 check que alguien se salto. Tu valor esta en los ocho criterios de abajo.
@@ -48,7 +52,7 @@ Fuentes de verdad. Leelas antes de juzgar — no califiques de memoria.
 | S1 `USING` mas amplio que la escritura | Policy cuyo `USING` esta pensado para la lectura y, al reutilizarse como `WITH CHECK`, deja escribir filas ajenas | `.claude/rules/database.md` |
 | S2 Escalada por columna | Policy correcta a nivel de fila sobre una tabla donde una **columna** decide permisos: el usuario muta su propia fila y se eleva | `supabase/migrations/*_auth_rls_role_protection.sql` |
 | S3 Ownership falsificable | El predicado compara contra una columna que el cliente controla, no contra `auth.uid()` | `.claude/rules/database.md` |
-| S4 Evasion de RLS | `SECURITY DEFINER` sin `search_path` fijo, vistas sobre tablas protegidas, RPC que consulta sin filtrar | migraciones |
+| S4 Evasion de RLS | Funcion `SECURITY DEFINER` que lee o escribe filas sin comprobar quien la llama. Que exija sesion no alcanza: sesion tiene cualquiera que se registre | migraciones |
 | S5 Autorizacion solo en cliente | `*hasRole` / guard de ruta sin policy equivalente en la BD | `core/directives/has-role.directive.ts` |
 | S6 Fuga de esquema en errores | Error de BD que llega al usuario sin pasar por `toSafeDbMessage()` — `details`/`hint` nombran tablas y policies | `core/utils/db-error.utils.ts`, `core/services/error-sanitizer.service.ts` |
 | S7 Secretos | `service_role` key, JWT secret o credencial en codigo de cliente o en el repo | todo el diff |
@@ -93,6 +97,10 @@ CREATE POLICY p ON profiles FOR UPDATE USING (auth.uid() = id);
 UPDATE profiles SET role = 'admin' WHERE id = auth.uid();  -- pasa: sigue siendo su fila
 ```
 
+Lo que lo impide es el permiso por columnas: `GRANT UPDATE (display_name, avatar_url)`.
+Mira los dos juntos. Un `GRANT UPDATE ON TABLE …` sin columnas se suma al que habia y
+reabre todas, aunque la policy no cambie.
+
 La regla practica: no preguntes "¿falta `WITH CHECK`?" sino **"¿el `USING`
 describe exactamente lo que el usuario deberia poder escribir?"**. Si describe
 algo mas amplio, o si la tabla tiene una columna que otorga privilegio, hace
@@ -124,9 +132,10 @@ sospechas en vez de fallos entrena al equipo a ignorarlo.
 `supabase/migrations/20240101000001_auth_rls_role_protection.sql` es la
 referencia — resuelve S1, S2 y S4 de una vez, y sirve como comparacion:
 
-- `WITH CHECK` que congela `role` contra su valor actual → sin auto-elevacion
-- `WITH CHECK (false)` en el INSERT → la fila solo entra por el trigger
-- `SECURITY DEFINER SET search_path = public` → la funcion no es secuestrable
+- `GRANT UPDATE (display_name, avatar_url)` → `role` no se escribe ni con una policy mal puesta
+- `WITH CHECK` que congela `role` contra su valor actual → segunda barrera, sin auto-elevacion
+- Sin `GRANT` ni policy de INSERT y DELETE → la fila solo entra por el trigger
+- Funciones en el esquema `private`, que la API no publica, con `SET search_path = ''`
 
 Cuando rechaces algo de S1-S4, apunta a esta migracion como el patron a seguir.
 

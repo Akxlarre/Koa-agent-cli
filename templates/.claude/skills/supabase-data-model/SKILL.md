@@ -1,11 +1,11 @@
 ---
 name: supabase-data-model
 description: >
-  Trabajar con Supabase: tablas, migraciones SQL, RLS, queries, servicios que accedan a la BD.
-  Activar cuando se creen o modifiquen migraciones SQL, se agreguen tablas/columnas/índices/policies,
-  se implementen servicios Angular que consulten Supabase, o se configure Realtime.
+  Trabajar con Supabase: tablas, migraciones SQL, permisos y RLS, queries, Realtime, Storage y edge functions.
+  Activar cuando se creen o modifiquen migraciones SQL, se agreguen tablas/columnas/índices/policies/funciones/vistas,
+  o se implementen Repositories o servicios Angular que consulten Supabase. Y cuando algo de Supabase no da error
+  pero tampoco funciona: cero filas, un canal mudo, un 42501, un alta sin perfil.
   Consultar SIEMPRE indices/DATABASE.md antes de crear o modificar esquema.
-  Respetar RLS en TODAS las tablas nuevas.
 user-invocable: false
 allowed-tools: Read, Edit, Write, Glob, Grep
 paths:
@@ -17,49 +17,59 @@ paths:
 
 # Skill: supabase-data-model
 
-## Cuándo activar
-
-- Crear o modificar migraciones SQL en `supabase/migrations/`
-- Añadir tablas, columnas, índices o políticas RLS
-- Implementar servicios Angular que consulten Supabase
-- Configurar Realtime subscriptions
-
-## Referencias del proyecto
-
 | Recurso | Ubicación |
 |---|---|
 | Esquema efectivo (tablas, FKs, policies) | `indices/DATABASE.md`, regenerado por `npm run indices:sync` |
-| SupabaseService | `src/app/core/services/supabase.service.ts` |
-| Migraciones | `supabase/migrations/` |
+| Modelo de tabla nueva y qué te va a bloquear | `.claude/rules/database.md` |
+| Modelo de test de permisos | `supabase/tests/database/profiles.test.sql` |
+| Cliente de Supabase | `src/app/core/services/supabase.service.ts` |
 
-## Convención de migraciones
+**Algo no da error y tampoco funciona**: lee `references/errores-silenciosos.md` antes de tocar la
+policy. Está ordenado por lo que se ve.
 
-```
-YYYYMMDDHHMMSS_<dominio>_<tipo>_<descripcion>.sql
+## De la idea a la base
 
-Ejemplos:
-20250301120000_auth_create_profiles.sql
-20250301130000_products_add_category_column.sql
-```
+1. Busca en `indices/DATABASE.md` si la tabla o la columna ya existe.
+2. `npx supabase migration new <dominio>_<tipo>_<descripcion>` crea el archivo con su fecha. Una
+   migración que ya se aplicó no se edita: se escribe otra.
+3. Escríbela con el modelo de `.claude/rules/database.md`.
+4. Escribe el test: hazte pasar por una persona real y prueba primero lo **prohibido** (leer lo ajeno,
+   escribir a nombre de otro, cambiarse el rol). Uno que solo prueba lo permitido pasa igual con la
+   tabla abierta.
+5. `npx supabase migration up` y `npm run supabase:test`, en la base local.
+6. `npm run supabase:types` y `npm run indices:sync`.
+7. Aplicarla al proyecto alojado es del humano: dale el comando exacto. Con la CLI 3 es
+   `npx supabase db push --remote`; con la 2, `npx supabase db push`.
 
-Scripts deben ser **idempotentes**:
+## Checklist de una tabla nueva
+
+- [ ] `REVOKE ALL … FROM anon, authenticated` y `GRANT` solo de lo que la app usa
+- [ ] `GRANT ALL … TO service_role`, si la usa una edge function
+- [ ] `ENABLE ROW LEVEL SECURITY`
+- [ ] Una policy por cada operación con `GRANT`; la de `INSERT` lleva `WITH CHECK`
+- [ ] Índice en las FK y en la columna por la que filtra la policy
+- [ ] Test con el caso prohibido, en verde
+- [ ] Publicada en Realtime, si una pantalla la escucha
+
+## Publicar una tabla en Realtime
+
+`ADD TABLE` falla la segunda vez, así que se pregunta antes:
 
 ```sql
-CREATE TABLE IF NOT EXISTS profiles (
-  id UUID PRIMARY KEY REFERENCES auth.users(id),
-  created_at TIMESTAMPTZ DEFAULT now()
-);
-
-ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-
--- Policy (CREATE POLICY no acepta IF NOT EXISTS: sin el DROP, la segunda corrida falla)
-DROP POLICY IF EXISTS "Users can read own profile" ON profiles;
-CREATE POLICY "Users can read own profile"
-  ON profiles FOR SELECT
-  USING (auth.uid() = id);
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'pedidos'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.pedidos;
+  END IF;
+END $$;
 ```
 
-## Patrón de query en Angular
+El canal se abre en el Repository y el Facade refresca con `refreshSilently()`: el patrón completo, con
+su `dispose()`, está en `.claude/rules/swr-pattern.md`.
+
+## Consultar desde Angular
 
 ```typescript
 // En un Repository (core/repositories/): ni el Facade ni la UI consultan la BD
@@ -68,21 +78,10 @@ private client = inject(SupabaseService).db;
 async findAll(): Promise<TablaRow[]> {
   return assertReadOk(await this.client
     .from('tabla')
-    .select('*, relacion(columna)')
+    .select('*, relacion(id, columna)')
     .order('created_at', { ascending: false }));
 }
 ```
 
-## Realtime
-
-El canal se abre en el Repository y el Facade refresca con `refreshSilently()`. El patrón
-completo, con su `dispose()`, está en `.claude/rules/swr-pattern.md`.
-
-## RLS — Checklist para tabla nueva
-
-- [ ] `ALTER TABLE x ENABLE ROW LEVEL SECURITY;`
-- [ ] Policy SELECT definida
-- [ ] Policy INSERT definida con `WITH CHECK`
-- [ ] Policy UPDATE definida
-- [ ] Policy DELETE definida (o bloqueada explícitamente)
-- [ ] `npm run indices:sync` corrido: la tabla figura en `indices/DATABASE.md`
+El `id` de la relación se pide siempre: sin él, un formulario que guarda `relacion?.id ?? null` borra el
+vínculo que ya había.

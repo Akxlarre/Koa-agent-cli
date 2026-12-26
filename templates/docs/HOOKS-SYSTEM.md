@@ -141,6 +141,9 @@ objetivo equivocado.
 | RLS obligatorio | .sql con CREATE TABLE | Toda tabla nueva debe tener RLS activado |
 | `SEC-RLS-01` | .sql con CREATE TABLE | RLS activado sin ninguna `CREATE POLICY` — la tabla queda inaccesible |
 | `SEC-RLS-02` | .sql con CREATE POLICY | `USING (true)` / `WITH CHECK (true)` en ALL/INSERT/UPDATE/DELETE. Permitido en FOR SELECT |
+| `SEC-RLS-04` | .sql con CREATE TABLE | Tabla sin `GRANT` ni `REVOKE`: queda inaccesible o abierta según el proyecto de Supabase |
+| `SEC-RLS-05` | .sql con CREATE FUNCTION | `SECURITY DEFINER` sin `SET search_path` |
+| `SEC-RLS-07` | .sql con CREATE VIEW | Vista sin `security_invoker = true`: se salta la RLS de sus tablas |
 
 ### Hooks del harness y del SDD
 
@@ -195,15 +198,23 @@ Una migración aplicada contra una base remota no lo es.
 
 | Comando | Por qué necesita un humano |
 |---|---|
-| `supabase db push` | Ejecuta DDL sin rollback automático |
-| `supabase db reset` | Borra todos los datos |
+| `supabase db push` | Ejecuta DDL sin rollback automático. Hasta la CLI 2 iba a la base remota; desde la 3 va a la local salvo `--remote`, y el hook no sabe cuál tiene el proyecto: se bloquea siempre |
+| `supabase db reset`, `migration down` | Borran todos los datos |
 | `supabase migration repair` | Reescribe el historial de migraciones |
+| `supabase migration up`/`squash` con `--remote`, `--linked` o `--db-url` | Lo mismo que `db push`, contra la base remota |
 | `supabase link` | Define contra qué base apuntan los comandos siguientes |
-| `psql … DROP/TRUNCATE/DELETE/ALTER` | Cambios de esquema fuera de migraciones versionadas |
+| `psql` o `supabase db query` con DROP/TRUNCATE/DELETE/ALTER | Cambios de esquema fuera de migraciones versionadas |
+| `supabase db query` contra la base remota sin `--read-only` | Puede escribir en datos reales |
+| `supabase config push`, `secrets set`/`unset`, `backups restore`, `projects`/`branches`/`functions delete`, `storage rm`/`mv` sin `--local` | Cambian el proyecto alojado, no tu copia |
 
-El agente **sí** escribe la migración en `supabase/migrations/`. Lo que no hace es
-aplicarla: informa el comando exacto y espera. `supabase start`, `migration new` y
-`gen types` no se ven afectados.
+Un script de npm se juzga por lo que corre: `npm run supabase:reset` se bloquea porque
+`package.json` dice que es `supabase db reset`, y el aviso muestra ese comando.
+
+El agente **sí** escribe la migración en `supabase/migrations/` y **sí** la prueba en la
+base local: `npx supabase migration up` aplica las pendientes sin borrar datos y
+`npm run supabase:test` corre los tests SQL. Lo que no hace es aplicarla al proyecto
+alojado: informa el comando exacto y espera. `supabase start`, `migration new`, `db diff` y
+`gen types` tampoco se ven afectados. Las reglas están en `hooks/lib/approval-gate.js`.
 
 ### 4. Compact Recovery (`compact-recovery.js`)
 - **Evento**: PostCompact
@@ -379,7 +390,7 @@ aplicarla: informa el comando exacto y espera. `supabase start`, `migration new`
 
 ## Linter Arquitectónico Completo (`architect.js` v2.0)
 
-El linter AST se ejecuta con `npm run lint:arch` y valida **44 reglas**.
+El linter AST se ejecuta con `npm run lint:arch` y valida **49 reglas**.
 
 Analiza los `.ts`, los `.scss` y **los templates `template:` inline**, no solo los
 `.html`: el boilerplate no tiene un solo archivo `.html`, así que sin eso las reglas
@@ -447,10 +458,11 @@ tolerancia cero.
 
 <a id="arch-36"></a><a id="arch-37"></a><a id="arch-38"></a><a id="arch-39"></a><a id="arch-40"></a><a id="arch-41"></a>
 <a id="arch-42"></a><a id="arch-43"></a><a id="arch-44"></a><a id="arch-45"></a><a id="arch-46"></a><a id="arch-47"></a>
+<a id="arch-49"></a>
 
 | Regla | Qué detecta | Cómo se controla |
 |---|---|---|
-| ARCH-36 | Una línea que nombra una contraseña y trae un valor con forma de credencial, en cualquier archivo versionado (guías, skills, specs, e2e). El detector de secretos del guard solo ve asignaciones largas en código | Trinquete por archivo. Los `.spec.ts` unitarios y los `*.test.ts` de edge functions quedan fuera: sus cuentas no existen |
+| ARCH-36 | Una línea que nombra una contraseña y trae un valor con forma de credencial, o que trae una clave de servidor de Supabase (`sb_secret_…`, `service_role`), en cualquier archivo versionado (guías, skills, specs, e2e). El detector de secretos del guard solo ve asignaciones largas en código | Trinquete por archivo. Los `.spec.ts` unitarios y los `*.test.ts` de edge functions quedan fuera: sus cuentas no existen |
 | ARCH-37 | Tests desactivados (`describe.skip`, `it.skip`, `test.todo`, `xit`), specs excluidos de Vitest, `waitForTimeout` y `test.skip`/`test.fixme` en e2e. Y `.only`/`fit`/`fdescribe`, siempre: apagan el resto del archivo con el runner en verde | Trinquete global; los focalizados no tienen línea base |
 | ARCH-38 | Edge function cuyo `index.ts` no importa un guard de `supabase/functions/_shared/` (un módulo `*auth*`, `*authz*` o `*guard*`). Con la clave de servicio se salta la RLS | Excepción con motivo en `edgeFunctions.withoutSharedGuard`; una excepción vencida también falla |
 | ARCH-39 | Migración nueva con `CREATE/ALTER/DROP POLICY` o `SECURITY DEFINER` y ningún test de `supabase/tests/` que nombre su timestamp | Rige después de `permissionMigrations.after` |
@@ -461,6 +473,7 @@ tolerancia cero.
 | ARCH-44 | Componente de `shared/` que inyecta un Facade de dominio sin estar declarado como organismo, u organismo que inyecta uno transversal (`AuthFacade`). `LayoutDrawerFacadeService` es plomería de UI y no cuenta | `scripts/lib/shared-organisms.allowlist.json`, que también lee el guard de escritura |
 | ARCH-45 | `docs/PATTERNS.md` cita un archivo que no existe | Siempre |
 | ARCH-47 | **Solo con el preset `b2b-app`** (`blueprint.json` → `presets`). Página de `features/` con una `.bento-grid` sin `--fill-screen*`: en una app de gestión, app-like es el default de toda pantalla. Sin el preset no mira nada, porque una app editorial o de consumo quiere scroll normal | Excepción con motivo en `appLike.exceptions` (el dashboard vitrina del boilerplate ya viene declarado); una excepción vencida también falla |
+| ARCH-49 | Código que escucha cambios de una tabla (`postgres_changes`) que ninguna migración agrega a la publicación `supabase_realtime`. No avisa: el canal queda `SUBSCRIBED` y no llega nada, tampoco de las otras tablas de ese canal | Siempre. Si se publicó a mano en el panel, se escribe igual en una migración que se pueda repetir: sin eso, en una base nueva no funciona |
 | ARCH-46 | `docs/HARNESS-SCOPE.md` no clasifica una regla, antipatrón o skill, clasifica uno que ya no existe, o usa un alcance inventado | Siempre que el archivo exista |
 
 Las excepciones viven en `scripts/lib/qa-guardrails.allowlist.json`, cada una con su motivo.
@@ -477,12 +490,22 @@ Los guardrails viven en `scripts/lib/` con sus propios tests: `npm run lint:arch
 | SEC-RLS-01 | Tabla con RLS activado pero **ninguna** `CREATE POLICY` en todas las migraciones juntas | Agregado entre todas las migraciones |
 | SEC-RLS-02 | Política permisiva (`USING (true)` / `WITH CHECK (true)`) en `FOR ALL/INSERT/UPDATE/DELETE` (o sin cláusula `FOR`, que Postgres interpreta como `ALL`) | Regex por sentencia `CREATE POLICY` |
 | SEC-RLS-03 | Tabla creada sin `ENABLE ROW LEVEL SECURITY` en ninguna migración | Agregado entre todas las migraciones |
+| SEC-RLS-04 | Tabla sin permisos escritos para la API (`GRANT` o `REVOKE`) | Esquema acumulado |
+| SEC-RLS-05 | Función `SECURITY DEFINER` sin `search_path` fijo | La última definición de cada función |
+| SEC-RLS-06 | Función `SECURITY DEFINER` de `public` que se puede llamar sin iniciar sesión | Permisos acumulados: `CREATE OR REPLACE` los conserva |
+| SEC-RLS-07 | Vista de `public` sin `security_invoker` | La última definición de cada vista |
+
+De la 04 a la 07 rigen desde la migración que diga `sqlPermissions.after` en
+`scripts/lib/qa-guardrails.allowlist.json`: vacío, desde la primera, que es como nace un
+proyecto. En uno que ya tiene tablas, la fecha de su última migración: el linter pide lo
+nuevo y lo viejo se corrige con calma. Lo que quede así a propósito va en
+`sqlPermissions.exempt` con su motivo; una excepción vencida también falla.
 
 ### RLS: por qué el hook y el linter no son redundantes
 
 Es el único caso donde los dos miran lo mismo con criterios distintos, y es a propósito:
 
-- **El hook** (`pre-write-guard.js`, ARCH Guard) ve un archivo en el momento de escribirlo.
+- **El hook** (`hooks/lib/guard-sql.js`, desde `pre-write-guard.js`) ve un archivo en el momento de escribirlo.
   Exige el par tabla+política **juntos**, que es la convención del blueprint (sus propias
   migraciones lo hacen así).
 - **El linter** ve todas las migraciones a la vez. Reconstruye el esquema acumulado y

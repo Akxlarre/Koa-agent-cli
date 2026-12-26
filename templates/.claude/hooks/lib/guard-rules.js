@@ -180,16 +180,16 @@ const GUARD_RULES = {
     doc: 'docs/TECH-STACK-RULES.md#sec-env-01',
     fixture: {
       // Un JWT de verdad: el detector exige dos segmentos de 20+ chars, para no
-      // marcar los placeholders («your-anon-key-here») que el blueprint reparte.
+      // marcar los placeholders («your-publishable-key-here») que el blueprint reparte.
       ruta: 'src/environments/environment.ts',
       contenido: 'export const environment = { supabaseKey: '
         + '"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IngifQ.abc" };',
     },
   },
 
-  // ── Las de migraciones. El guard mira UN archivo al escribirlo; architect.js
-  // mira el estado ACUMULADO de supabase/migrations/. Los dos emiten SEC-RLS-01
-  // y -02 con criterios distintos y complementarios, y por eso el ID es de la
+  // ── Las de migraciones (lib/guard-sql.js). El guard mira UN archivo al escribirlo;
+  // architect.js mira el estado ACUMULADO de supabase/migrations/. Los dos emiten las
+  // SEC-RLS con criterios distintos y complementarios, y por eso el ID es de la
   // regla y no de quien la implementa (INC-001).
   'SQL-01': {
     que: 'Nombre de migración fuera del formato YYYYMMDDHHMMSS_dominio_tipo.sql',
@@ -228,6 +228,36 @@ const GUARD_RULES = {
       contenido: 'CREATE TABLE public.notas (id uuid PRIMARY KEY);\n'
         + 'ALTER TABLE public.notas ENABLE ROW LEVEL SECURITY;\n'
         + 'CREATE POLICY notas_w ON public.notas FOR UPDATE USING (true);',
+    },
+  },
+
+  'SEC-RLS-04': {
+    que: 'CREATE TABLE sin ningún GRANT ni REVOKE que la nombre',
+    doc: 'docs/TECH-STACK-RULES.md#sec-rls-04',
+    fixture: {
+      ruta: 'supabase/migrations/20260101000000_notas_create.sql',
+      contenido: 'CREATE TABLE public.notas (id uuid PRIMARY KEY, user_id uuid);\n'
+        + 'ALTER TABLE public.notas ENABLE ROW LEVEL SECURITY;\n'
+        + 'CREATE POLICY notas_r ON public.notas FOR SELECT USING ((SELECT auth.uid()) = user_id);',
+    },
+  },
+
+  'SEC-RLS-05': {
+    que: 'Función SECURITY DEFINER sin search_path fijo',
+    doc: 'docs/TECH-STACK-RULES.md#sec-rls-05',
+    fixture: {
+      ruta: 'supabase/migrations/20260101000000_notas_funcion.sql',
+      contenido: 'CREATE FUNCTION private.contar() RETURNS bigint LANGUAGE sql SECURITY DEFINER\n'
+        + 'AS $$ SELECT count(*) FROM notas $$;',
+    },
+  },
+
+  'SEC-RLS-07': {
+    que: 'Vista de `public` sin security_invoker: se salta la RLS de sus tablas',
+    doc: 'docs/TECH-STACK-RULES.md#sec-rls-07',
+    fixture: {
+      ruta: 'supabase/migrations/20260101000000_notas_vista.sql',
+      contenido: 'CREATE OR REPLACE VIEW public.resumen AS SELECT count(*) AS total FROM public.notas;',
     },
   },
 };

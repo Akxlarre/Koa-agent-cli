@@ -28,6 +28,7 @@ require('./lib/raiz.js').entrar();
 const fs = require('fs');
 const path = require('path');
 const lessons = require('./lib/lessons.js');
+const { hoy } = require('./lib/fecha.js');
 
 const MAX_ENTRIES = 20;
 const LESSONS_FILE = path.join(process.cwd(), '.claude', 'temp', 'LESSONS_LEARNED.md');
@@ -77,15 +78,15 @@ process.stdin.on('end', () => {
       entries = entries.map((e) => {
         if (e.signature === signature) {
           e.occurrences = (e.occurrences || 1) + 1;
-          e.lastSeen = new Date().toISOString().split('T')[0];
+          e.lastSeen = hoy();
         }
         return e;
       });
     } else {
       // Add new entry
       const newEntry = {
-        date: new Date().toISOString().split('T')[0],
-        lastSeen: new Date().toISOString().split('T')[0],
+        date: hoy(),
+        lastSeen: hoy(),
         tool: toolName,
         error: errorSnippet,
         signature,

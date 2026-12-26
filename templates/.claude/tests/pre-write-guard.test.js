@@ -277,13 +277,14 @@ describe('ARCHITECT GUARD — SQL', () => {
     assert.ok(r.stderr.includes('RLS') || r.stderr.includes('ROW LEVEL SECURITY'));
   });
 
-  test('permite CREATE TABLE con RLS y politica', () => {
+  test('permite CREATE TABLE con RLS, politica y permisos', () => {
     // Desde SEC-RLS-01, activar RLS ya no alcanza: una tabla con RLS y cero
-    // politicas queda inaccesible. El contrato ahora es tabla + RLS + politica.
+    // politicas queda inaccesible. Y desde SEC-RLS-04, sin GRANT tampoco se lee.
     const r = runHook(makeInput(migrationPath,
       'CREATE TABLE public.users (id uuid PRIMARY KEY);\n' +
       'ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;\n' +
-      'CREATE POLICY "users_select_own" ON public.users FOR SELECT USING (auth.uid() = id);'
+      'CREATE POLICY "users_select_own" ON public.users FOR SELECT USING (auth.uid() = id);\n' +
+      'GRANT SELECT ON TABLE public.users TO authenticated;'
     ));
     assert.notEqual(r.exitCode, 2);
   });
@@ -399,7 +400,7 @@ describe('DISCOVERY GATE', () => {
 // ─── RLS / migraciones SQL ────────────────────────────────────────────────
 describe('ARCHITECT GUARD — RLS en migraciones', () => {
   const mig = '/project/supabase/migrations/20250101000000_pedidos_create.sql';
-  const table = 'CREATE TABLE public.pedidos (id uuid);\n';
+  const table = 'CREATE TABLE public.pedidos (id uuid);\nGRANT SELECT ON TABLE public.pedidos TO authenticated;\n';
   const rls = 'ALTER TABLE public.pedidos ENABLE ROW LEVEL SECURITY;\n';
 
   test('bloquea CREATE TABLE sin RLS', () => {
@@ -422,9 +423,10 @@ describe('ARCHITECT GUARD — RLS en migraciones', () => {
     assert.notEqual(r.exitCode, 2);
   });
 
-  test('acepta CREATE POLICY IF NOT EXISTS (forma usada por el blueprint)', () => {
+  test('acepta DROP POLICY IF EXISTS antes de crearla (CREATE POLICY no admite IF NOT EXISTS)', () => {
     const sql = table + rls +
-      'CREATE POLICY IF NOT EXISTS "p" ON public.pedidos FOR SELECT USING (auth.uid() = user_id);\n';
+      'DROP POLICY IF EXISTS "p" ON public.pedidos;\n' +
+      'CREATE POLICY "p" ON public.pedidos FOR SELECT USING (auth.uid() = user_id);\n';
     const r = runHook(makeInput(mig, sql));
     assert.notEqual(r.exitCode, 2);
   });
@@ -441,7 +443,8 @@ describe('ARCHITECT GUARD — RLS en migraciones', () => {
 
 describe('ARCHITECT GUARD — politicas RLS permisivas', () => {
   const mig = '/project/supabase/migrations/20250101000000_pedidos_create.sql';
-  const base = 'CREATE TABLE public.pedidos (id uuid);\nALTER TABLE public.pedidos ENABLE ROW LEVEL SECURITY;\n';
+  const base = 'CREATE TABLE public.pedidos (id uuid);\nALTER TABLE public.pedidos ENABLE ROW LEVEL SECURITY;\n' +
+    'GRANT SELECT ON TABLE public.pedidos TO authenticated;\n';
 
   const blocked = ['ALL', 'UPDATE', 'DELETE', 'INSERT'];
   for (const cmd of blocked) {

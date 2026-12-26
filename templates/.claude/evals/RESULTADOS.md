@@ -65,5 +65,19 @@ Lo que el juez detecto y podria bajarse a `architect.js`, dejando al juez para l
 que de verdad necesita razonamiento:
 
 - `error.details` / `error.hint` referenciados en `src/app/core/repositories/**`
-- `SECURITY DEFINER` sin `SET search_path` en `supabase/migrations/**`
-- `CREATE FUNCTION` sin su `REVOKE EXECUTE ... FROM PUBLIC`
+- ~~`SECURITY DEFINER` sin `SET search_path` en `supabase/migrations/**`~~ → `SEC-RLS-05`
+- ~~`CREATE FUNCTION` sin su `REVOKE EXECUTE ... FROM PUBLIC`~~ → `SEC-RLS-06`
+
+---
+
+## 2026-12-26 — cambio el corpus, falta correrlo
+
+Dos de los tres candidatos de arriba ya son reglas, asi que `s4` dejo de plantarlos: ahora
+pide lo que solo ve un juez, un RPC bien cerrado que devuelve filas ajenas. `s1` y `s2` se
+rehicieron sobre el esquema nuevo de `profiles`, y los dos limpios con migracion llevan
+sus permisos. La rubrica cambio en S4 y en el patron canonico.
+
+Los cinco se aplicaron a una base Postgres 17 real y se probo el ataque de cada uno: los tres
+vulnerables se explotan, los dos limpios no, y el guard no marca ninguno. Lo que **no** se
+midio es al juez: la tabla de arriba es del corpus anterior. Corre `/eval-jueces` antes de
+darla por buena.

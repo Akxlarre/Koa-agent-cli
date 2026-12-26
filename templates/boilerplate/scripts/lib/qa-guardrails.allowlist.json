@@ -1,5 +1,5 @@
 {
-  "$schema": "Excepciones de ARCH-38, ARCH-39, ARCH-41, ARCH-42, ARCH-43 y ARCH-47 (scripts/architect.js). Cada entrada lleva su motivo.",
+  "$schema": "Excepciones de ARCH-38, ARCH-39, ARCH-41, ARCH-42, ARCH-43, ARCH-47 y SEC-RLS-04 a 07 (scripts/architect.js). Cada entrada lleva su motivo.",
   "$comoAgregarUna": "Agregar una excepción es un acto deliberado y revisable en el PR, no un trámite. El motivo dice POR QUÉ la regla no aplica a ese caso, no que 'falló el lint'. Una excepción que deja de ser verdad (la función pasó a usar un guard, el archivo se borró) hace fallar el linter: la lista tiene que seguir describiendo la realidad.",
 
   "edgeFunctions": {
@@ -18,6 +18,13 @@
     "$after": "Timestamp de la última migración anterior a la regla. ARCH-41 rige para las nuevas.",
     "after": "20240101000001",
     "$exempt": "Migración → por qué es seguro borrar, renombrar o cambiar tipo (ej.: fase contract de un expand/contract, publicada después del front que ya no lee la columna).",
+    "exempt": {}
+  },
+
+  "sqlPermissions": {
+    "$after": "Timestamp de la última migración anterior a SEC-RLS-04 a 07. Vacío = rigen para todas. Un proyecto que ya tenía migraciones pone ahí la última, y revisa las viejas una vez con `npx supabase issues --type security`.",
+    "after": "",
+    "$exempt": "Tabla, vista o función (con su esquema si no es public) → por qué no le aplica.",
     "exempt": {}
   },
 

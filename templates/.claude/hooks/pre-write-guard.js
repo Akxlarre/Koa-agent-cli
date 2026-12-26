@@ -26,6 +26,7 @@ const path = require('path');
 const os = require('os');
 const session = require('./lib/session.js');
 const blueprint = require('./lib/blueprint.js');
+const { violacionesSql } = require('./lib/guard-sql.js');
 
 // ─── Read stack from blueprint.json (fail-open, VALIDADO) ────────────────────
 // HUE-005: antes era `{ ...STACK, ...bp.stack }`, que acepta cualquier cosa. Un
@@ -39,11 +40,6 @@ const STACK = blueprint.readStack(process.cwd()).stack;
 // y al tercero cambia el mensaje: deja de explicar el arreglo y ordena parar.
 const BREAKER_THRESHOLD = 3;
 
-/**
- * Registra un bloqueo y devuelve cuantas veces se repitio el mismo
- * {archivo, motivo} en esta sesion. Fail-open: ante cualquier error de FS
- * devuelve 1, de modo que el guard sigue bloqueando pero sin escalar.
- */
 /**
  * Roles de shared/ declarados (ARCH-44). Sin archivo o roto: sin organismos, que es lo
  * más estricto. Es el mismo JSON que lee scripts/lib/shared-roles.js; este hook es
@@ -63,6 +59,23 @@ function readSharedRoles() {
   }
 }
 
+/** El archivo como queda despues de escribir. Si no se puede saber, lo que se escribe. */
+function contenidoFinal(input, filePath, newContent) {
+  const { content, old_string: viejo, replace_all: todas } = input.tool_input || {};
+  if (typeof content === 'string') return content;
+  try {
+    const actual = fs.readFileSync(filePath, 'utf8');
+    if (viejo && actual.includes(viejo))
+      return todas ? actual.split(viejo).join(newContent) : actual.replace(viejo, () => newContent);
+  } catch { /* archivo nuevo, o ilegible */ }
+  return newContent;
+}
+
+/**
+ * Registra un bloqueo y devuelve cuantas veces se repitio el mismo
+ * {archivo, motivo} en esta sesion. Fail-open: ante cualquier error de FS
+ * devuelve 1, de modo que el guard sigue bloqueando pero sin escalar.
+ */
 function recordBlock(input, filePath, reason) {
   try {
     const key = `${path.basename(filePath)}::${String(reason).replace(/\s+/g, ' ').slice(0, 120)}`;
@@ -343,11 +356,11 @@ process.stdin.on('end', () => {
 
     // --- SEC-T03: Secrets in environment files ---
     if (normalizedPath.includes('src/environments/')) {
-      // Detect real Supabase JWT (eyJ...) or project URL hardcoded in environment files.
-      // Placeholders like "your-anon-key-here" are fine; real JWTs are not.
-      const hasHardcodedJwt = /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/.test(newContent);
+      // Detect real Supabase keys (JWT, or sb_publishable_/sb_secret_) or project URL in environment files.
+      // Placeholders like "your-publishable-key-here" are fine; real keys are not.
+      const hasHardcodedKey = /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}|\bsb_(?:publishable|secret)_[\w-]{20,}/.test(newContent);
       const hasRealSupabaseUrl = /https:\/\/[a-z]{20}\.supabase\.co/.test(newContent);
-      if (hasHardcodedJwt || hasRealSupabaseUrl)
+      if (hasHardcodedKey || hasRealSupabaseUrl)
         violations.push(
           '[SEC-ENV-01] Credencial Supabase detectada en environment file.\n' +
           '     NUNCA hardcodear JWTs ni URLs de proyecto en archivos commiteados.\n' +
@@ -356,64 +369,14 @@ process.stdin.on('end', () => {
         );
     }
 
-    // --- SQL migration checks ---
+    // --- Migraciones SQL: nombre, RLS y permisos (lib/guard-sql.js) ---
     if (normalizedPath.includes('supabase/migrations/')) {
-      const fileName = path.basename(filePath);
-
-      if (toolName === 'Write' && !/^\d{14}_\w+\.sql$/.test(fileName))
-        violations.push(
-          '[SQL-01] Nombre de migracion invalido. Formato: YYYYMMDDHHMMSS_dominio_tipo_descripcion.sql\n' +
-          '     Ejemplo: 20250301120000_auth_create_profiles.sql'
-        );
-
-      const createsTable = /CREATE\s+TABLE/i.test(newContent);
-
-      if (createsTable && !/ENABLE\s+ROW\s+LEVEL\s+SECURITY/i.test(newContent))
-        violations.push(
-          '[SEC-RLS-03] Toda tabla nueva DEBE tener RLS activado.\n' +
-          '     Agrega: ALTER TABLE nombre ENABLE ROW LEVEL SECURITY;'
-        );
-
-      // [SEC-RLS-01] RLS activado sin politicas no es una tabla segura: es una
-      // tabla INACCESIBLE. Postgres deniega por defecto, asi que sin al menos una
-      // policy nadie puede leerla — ni la app. El fallo aparece en runtime, lejos
-      // de aqui, y se suele "arreglar" con una policy permisiva (ver SEC-RLS-02).
-      // Una migracion que SOLO agrega politicas a una tabla existente es valida y
-      // no entra en este check: por eso se exige el par solo cuando hay CREATE TABLE.
-      if (createsTable && !/CREATE\s+POLICY/i.test(newContent))
-        violations.push(
-          '[SEC-RLS-01] La migracion crea una tabla pero no define ninguna politica RLS.\n' +
-          '     Con RLS activado y cero politicas, Postgres deniega TODO: la tabla queda\n' +
-          '     inaccesible incluso para tu propia app.\n' +
-          '     Agrega al menos una politica por operacion que necesites:\n' +
-          '       CREATE POLICY "tabla_select_own" ON public.tabla\n' +
-          '         FOR SELECT USING (auth.uid() = user_id);'
-        );
-
-      // [SEC-RLS-02] `USING (true)` en una policy de escritura deja la tabla
-      // abierta a cualquier usuario autenticado. En SELECT puede ser legitimo
-      // (una tabla de catalogo publica), por eso solo se bloquea cuando la policy
-      // cubre ALL / INSERT / UPDATE / DELETE.
-      const policyChunks = newContent.split(/CREATE\s+POLICY/i).slice(1);
-      for (const chunk of policyChunks) {
-        const permissive = /\b(?:USING|WITH\s+CHECK)\s*\(\s*true\s*\)/i.test(chunk);
-        if (!permissive) continue;
-
-        const forMatch = chunk.match(/\bFOR\s+(ALL|SELECT|INSERT|UPDATE|DELETE)\b/i);
-        // Sin clausula FOR, Postgres asume ALL — el caso mas permisivo.
-        const command = forMatch ? forMatch[1].toUpperCase() : 'ALL';
-        if (command === 'SELECT') continue;
-
-        violations.push(
-          `[SEC-RLS-02] Politica FOR ${command} con condicion \`true\`.\n` +
-          '     Eso permite a cualquier usuario autenticado escribir sobre cualquier fila.\n' +
-          '     Acota la condicion al dueno del dato o al rol correspondiente:\n' +
-          '       USING (auth.uid() = user_id)\n' +
-          '       USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = \'admin\'))\n' +
-          '     `USING (true)` solo es defendible en FOR SELECT de una tabla publica.'
-        );
-        break;
-      }
+      violations.push(...violacionesSql({
+        archivo: path.basename(filePath),
+        esNuevo: toolName === 'Write',
+        nuevo: newContent,
+        final: contenidoFinal(input, filePath, newContent),
+      }));
     }
 
     // --- Reportar violaciones ---
@@ -569,6 +532,8 @@ process.stdin.on('end', () => {
         'MIGRACION SQL — reglas completas en: database.md (auto-cargada).',
         'Naming: YYYYMMDDHHMMSS_dominio_tipo_descripcion.sql',
         'Idempotente: CREATE TABLE IF NOT EXISTS. SIEMPRE: ALTER TABLE x ENABLE ROW LEVEL SECURITY;',
+        'Permisos: un GRANT por tabla, solo con lo que la app usa. Vista: WITH (security_invoker = true).',
+        'Funcion SECURITY DEFINER: esquema private y SET search_path = \'\'. En public, REVOKE EXECUTE … FROM PUBLIC, anon.',
         'Esquema actual: indices/DATABASE.md (lo regenera npm run indices:sync, no lo edites a mano).'
       );
     }

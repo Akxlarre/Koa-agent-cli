@@ -5,16 +5,24 @@
  * Protege contra:
  *   1. Creación de archivos .ts/.html/.scss via Bash (debe usar Edit/Write)
  *   2. Operaciones destructivas sobre directorios críticos del proyecto
- *   3. Instalación/desinstalación de dependencias sin confirmación explícita
+ *   3. Operaciones irreversibles sobre la base de datos (lib/approval-gate.js)
  *
  * Exit codes:
  *   0 = permitir el comando
  *   2 = bloquear el comando
  */
 
-// SEC-04: Limit stdin to 10 MB to prevent memory exhaustion.
 require('./lib/raiz.js').entrar();
 
+const fs = require('fs');
+const { motivoDeBloqueo } = require('./lib/approval-gate.js');
+
+/** Los scripts de package.json: `npm run x` se juzga por lo que corre. Sin archivo, ninguno. */
+function leerScripts() {
+  try { return JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts || {}; } catch { return {}; }
+}
+
+// SEC-04: Limit stdin to 10 MB to prevent memory exhaustion.
 const MAX_STDIN_BYTES = 10 * 1024 * 1024;
 let data = '';
 let dataSize = 0;
@@ -107,50 +115,24 @@ process.stdin.on('end', () => {
     // Una migracion aplicada contra una base remota no lo es: no hay undo,
     // y `db reset` borra los datos. Estas operaciones las autoriza un humano,
     // no el agente — aunque el propio humano se lo haya pedido en el prompt.
-    const dbApprovalPatterns = [
-      {
-        re: /\bsupabase\b[^|;&]*\bdb\s+push\b/,
-        msg: 'Aplicar migraciones a la base de datos',
-        why: 'Ejecuta DDL sin rollback automatico. Si la migracion esta mal, el esquema queda roto.',
-      },
-      {
-        re: /\bsupabase\b[^|;&]*\bdb\s+reset\b/,
-        msg: 'Reset de la base de datos',
-        why: 'BORRA TODOS LOS DATOS y reaplica las migraciones desde cero.',
-      },
-      {
-        re: /\bsupabase\b[^|;&]*\bmigration\s+repair\b/,
-        msg: 'Reparacion del historial de migraciones',
-        why: 'Reescribe el registro de migraciones aplicadas. Deja el esquema y el historial desalineados si se usa mal.',
-      },
-      {
-        re: /\bsupabase\b[^|;&]*\blink\b/,
-        msg: 'Vincular el proyecto local a un proyecto remoto',
-        why: 'Define contra que base apuntan los comandos siguientes. Apuntar a produccion por error es como se rompe produccion.',
-      },
-      {
-        re: /\b(?:psql|supabase\s+db\s+execute)\b[\s\S]*\b(?:DROP|TRUNCATE|DELETE\s+FROM|ALTER\s+TABLE)\b/i,
-        msg: 'SQL destructivo ejecutado directamente',
-        why: 'Los cambios de esquema van en migraciones versionadas en supabase/migrations/, no en SQL suelto.',
-      },
-    ];
-
-    for (const { re, msg, why } of dbApprovalPatterns) {
-      if (re.test(command) || re.test(normalizedCmd)) {
-        process.stderr.write(
-          `\u{1F9EF} APPROVAL GATE: Esta operacion la tiene que ejecutar un humano.\n\n` +
-          `Comando: ${command.trim().slice(0, 200)}\n` +
-          `Operacion: ${msg}\n` +
-          `Por que: ${why}\n\n` +
-          `Que hacer:\n` +
-          `  1. Deja la migracion escrita en supabase/migrations/ (eso si es tu trabajo).\n` +
-          `  2. Dile al humano el comando exacto que tiene que correr y contra que entorno.\n` +
-          `  3. Espera confirmacion antes de dar la tarea por terminada.\n\n` +
-          `No busques una via alterna: ni MCP con escritura, ni psql directo, ni scripts npm que\n` +
-          `envuelvan el mismo comando. El gate existe justamente para que esto lo mire una persona.`
-        );
-        process.exit(2);
-      }
+    const bloqueo = motivoDeBloqueo(command, leerScripts());
+    if (bloqueo) {
+      process.stderr.write(
+        `\u{1F9EF} APPROVAL GATE: Esta operacion la tiene que ejecutar un humano.\n\n` +
+        `Comando: ${command.trim().slice(0, 200)}\n` +
+        (bloqueo.script ? `Corre: ${bloqueo.script.slice(0, 200)}\n` : '') +
+        `Operacion: ${bloqueo.msg}\n` +
+        `Por que: ${bloqueo.why}\n\n` +
+        `Que hacer:\n` +
+        `  1. Deja la migracion escrita en supabase/migrations/ (eso si es tu trabajo).\n` +
+        `  2. Pruebala en la base local, que no necesita permiso: \`npx supabase migration up\` aplica\n` +
+        `     las pendientes sin borrar datos y \`npm run supabase:test\` corre los tests SQL.\n` +
+        `  3. Dile al humano el comando exacto que tiene que correr y contra que entorno.\n` +
+        `  4. Espera confirmacion antes de dar la tarea por terminada.\n\n` +
+        `No busques una via alterna: ni MCP con escritura, ni psql directo, ni scripts npm que\n` +
+        `envuelvan el mismo comando. El gate existe justamente para que esto lo mire una persona.`
+      );
+      process.exit(2);
     }
 
     process.exit(0);

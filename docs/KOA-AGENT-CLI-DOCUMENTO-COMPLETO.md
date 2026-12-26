@@ -108,7 +108,7 @@ Usuario ejecuta: create-koa-agent
     │   ├─ Crear directorio temporal (.koa-tmp-*)
     │   ├─ npx @angular/cli@latest new ... (standalone, routing, scss)
     │   ├─ npm install (tailwindcss, primeng, gsap, supabase-js, lucide)
-    │   ├─ npx supabase init (si supabase habilitado)
+    │   ├─ CLI de Supabase en el proyecto (si supabase habilitado; la carpeta supabase/ llega de templates/)
     │   ├─ Copiar templates/ (excepto boilerplate/) → proyecto
     │   ├─ Copiar boilerplate/src/ → src/
     │   ├─ Copiar boilerplate/scripts/ → scripts/

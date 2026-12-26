@@ -94,6 +94,7 @@ describe('BASH GUARD — operaciones destructivas', () => {
   });
 });
 
+// Qué frena y qué no, caso por caso: approval-gate.test.js.
 describe('APPROVAL GATE — operaciones DB irreversibles', () => {
   test('bloquea supabase db push', () => {
     const r = runHook('npx supabase db push');

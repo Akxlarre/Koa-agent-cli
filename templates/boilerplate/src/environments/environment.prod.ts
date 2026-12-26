@@ -15,7 +15,7 @@
  * OPCIÓN B (para SSR / servidor con control de headers):
  *   Lee las claves desde window._env_ inyectado por el servidor en index.html:
  *   ```html
- *   <script>window._env_ = { SUPABASE_URL: "...", SUPABASE_ANON_KEY: "..." };</script>
+ *   <script>window._env_ = { SUPABASE_URL: "...", SUPABASE_PUBLISHABLE_KEY: "..." };</script>
  *   ```
  *   Y lee con: (window as any)._env_?.SUPABASE_URL ?? ''
  *

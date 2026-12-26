@@ -198,7 +198,8 @@ export class ExampleFacade {
 
 - Migrations in `supabase/migrations/` — idempotent SQL files
 - Naming: `YYYYMMDDHHMMSS_domain_action_description.sql`
-- RLS (Row Level Security) **required** on every table
+- Every table needs both: `GRANT` for the roles that use it (without it, `42501 permission denied`) and
+  RLS (Row Level Security) with its policies. Full example: `.claude/rules/database.md`
 - **NEVER** modify the database manually — always via migrations
 - After writing a migration, run `npm run indices:sync` — `indices/DATABASE.md` is generated from `supabase/migrations/`
 
@@ -208,14 +209,16 @@ Writing a migration is your job. **Applying it is not.**
 
 | Command | Why a human runs it |
 |---|---|
-| `supabase db push` | DDL with no automatic rollback |
-| `supabase db reset` | Destroys all data |
+| `supabase db push`, `migration up --remote` | DDL with no automatic rollback |
+| `supabase db reset`, `migration down` | Destroys all data |
 | `supabase migration repair` | Rewrites migration history |
 | `supabase link` | Decides which database everything after it targets |
 | `psql … DROP / TRUNCATE / ALTER` | Schema changes outside versioned migrations |
+| `supabase config push`, `secrets set`, `functions delete`, `backups restore` | Change the hosted project, not your copy |
 
-Leave the migration written, tell the human the exact command and target
-environment, and wait. In Claude Code an Approval Gate blocks these commands
+Try the migration on the local database: `npx supabase migration up` applies the pending ones without
+deleting anything, and `npm run supabase:test` runs the SQL tests. Then tell the human the exact command
+and target environment, and wait. In Claude Code an Approval Gate blocks these commands
 automatically; in other tools nothing stops you, so this is on you.
 
 The Supabase MCP server ships `--read-only` and scoped to a single project on

@@ -64,6 +64,18 @@ describe('UN PROYECTO RECIÉN CREADO PASA SUS PROPIOS CHEQUEOS (HUE-040)', () =>
         }
     });
 
+    test('nace con su propio formato, y formateado no se apaga ninguna regla', () => {
+        // HUE-041: el hook `post-edit` formatea al editar. Con otro formato de fábrica, el primer
+        // cambio reescribía el archivo entero, y al tocar un token ARCH-25 dejaba de correr.
+        const correr = (cmd, ...args) => {
+            const r = spawnSync(cmd, args, { cwd: proyecto, env: entorno, encoding: 'utf8', timeout: 2 * 60 * 1000 });
+            return { status: r.status, texto: `${r.stdout || ''}${r.stderr || ''}`.replace(/\x1b\[[0-9;]*m/g, '') };
+        };
+        const formato = correr('npx', 'prettier', '--check', '**/*.{ts,html,scss,css}');
+        assert.equal(formato.status, 0, formato.texto.slice(-1500));
+        assert.match(correr('node', 'scripts/architect.js').texto, /0 errores, 0 advertencias/);
+    });
+
     test('cada script pasa en el proyecto sano y falla con un defecto adentro', () => {
         const scripts = ['build', 'typecheck', 'lint:arch', 'test:ci', 'test:coverage'];
         const r = spawnSync('npm', ['run', '--silent', 'smoke:scripts', '--', '--solo', scripts.join(',')], {

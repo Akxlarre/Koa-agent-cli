@@ -1381,7 +1381,14 @@ try {
         console.log(cyan, `   ℹ ARCH-25: ${sinResolver.length} par(es) no evaluables (color-mix u otros).`);
     }
 } catch (e) {
-    console.log(cyan, `   ℹ ARCH-25 no pudo correr: ${e.message}`);
+    if (e.code === 'ENOENT') {
+        console.log(cyan, `   ℹ ARCH-25 no pudo correr: ${e.message}`);
+    } else {
+        // El archivo está y no se entiende. Advertencia y no nota: una regla apagada con
+        // «0 advertencias» al final se lee como verde.
+        reportWarning('ARCH-25', 'src/styles/tokens/_variables.scss', `la regla no pudo correr. ${e.message}`,
+            'Los tokens del tema claro van en `:root { … }` y los del oscuro en `[data-mode="dark"] { … }`.');
+    }
 }
 
 console.log('');

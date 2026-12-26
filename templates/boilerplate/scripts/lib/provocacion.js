@@ -148,8 +148,9 @@ export class FixtureComponent {}
   'ARCH-22': {
     // `.grid` es también una utilidad nativa de Tailwind: las dos reglas se
     // suman en vez de reemplazarse. Es el caso de `.overline` (fix-115-b).
+    // Los dos bloques de tema van para no hacer hablar a ARCH-25, que avisa si faltan.
     ruta: 'src/styles/tokens/_variables.scss',
-    contenido: `.grid {\n  display: block;\n}\n`,
+    contenido: `:root {\n  --bg-base: #ffffff;\n}\n\n[data-mode='dark'] {\n  --bg-base: #111111;\n}\n\n.grid {\n  display: block;\n}\n`,
   },
 
   'ARCH-23': {
@@ -167,9 +168,10 @@ export class FixtureComponent {}
   'ARCH-25': {
     // #cccccc sobre #ffffff da 1.61:1, contra el mínimo AA de 4.5.
     // El tema oscuro tiene que existir aunque no aporte: el parser exige los dos
-    // bloques y sin el segundo la regla no corre (fail-open) en vez de fallar.
+    // bloques y sin el segundo la regla no corre: avisa en vez de fallar.
+    // Comillas simples porque así deja el archivo el formateador (HUE-041).
     ruta: 'src/styles/tokens/_variables.scss',
-    contenido: `:root {\n  --bg-base: #ffffff;\n  --text-primary: #cccccc;\n}\n\n[data-mode="dark"] {\n  --bg-base: #111111;\n}\n`,
+    contenido: `:root {\n  --bg-base: #ffffff;\n  --text-primary: #cccccc;\n}\n\n[data-mode='dark'] {\n  --bg-base: #111111;\n}\n`,
   },
 
   'ARCH-26': {
@@ -192,7 +194,7 @@ export class FixtureComponent {}
     archivos: [
       {
         ruta: 'src/styles/tokens/_variables.scss',
-        contenido: `:root {\n  --transition-color: color 150ms ease;\n}\n`,
+        contenido: `:root {\n  --transition-color: color 150ms ease;\n}\n\n[data-mode='dark'] {\n  --bg-base: #111111;\n}\n`,
       },
       {
         ruta: 'src/app/features/fixture.html',

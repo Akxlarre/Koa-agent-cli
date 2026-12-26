@@ -10,12 +10,16 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 import {
   aRgb,
   componer,
   contrasteDe,
   leerDeclaraciones,
+  parsearTemas,
   resolver,
   verificarPares,
   AA_TEXTO_NORMAL,
@@ -38,6 +42,23 @@ test('lo que no es color devuelve null en vez de un valor inventado', () => {
   assert.equal(aRgb('color-mix(in srgb, red 50%, blue)'), null);
   assert.equal(aRgb('var(--otro)'), null);
   assert.equal(aRgb(''), null);
+});
+
+// ── Bloques de tema ──────────────────────────────────────────────────────────
+
+test('encuentra el tema oscuro con comillas dobles, simples o sin comillas', () => {
+  // HUE-041: el hook que formatea al editar pasa las dobles a simples. Con las dobles fijas en la
+  // regex, ARCH-25 dejaba de correr en cuanto alguien tocaba un token.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-contraste-'));
+  const css = path.join(dir, '_variables.scss');
+  try {
+    for (const selector of ['[data-mode="dark"]', "[data-mode='dark']", '[data-mode=dark]']) {
+      fs.writeFileSync(css, `:root {\n  --bg-base: #ffffff;\n}\n\n${selector} {\n  --bg-base: #111111;\n}\n`);
+      assert.equal(parsearTemas(css).oscuro.get('--bg-base'), '#111111', selector);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 // ── Contraste ────────────────────────────────────────────────────────────────

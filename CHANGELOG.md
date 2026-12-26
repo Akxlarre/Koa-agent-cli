@@ -278,6 +278,13 @@ métodos (`HUE-036`).
 - **Los índices nacen poblados.** Salían con «sin entradas auto-detectadas»: la primera sesión
   leía que no había utilidades ni directivas, con el boilerplate lleno de ellas. El CLI corre
   `indices:sync` al terminar.
+- **El linter dejaba de mirar el contraste sin avisar.** El hook que formatea al editar pasa
+  `[data-mode="dark"]` a comillas simples y ARCH-25 solo entendía las dobles: bastaba tocar un
+  token para apagarla, con «0 advertencias» al final. Ahora entiende las dos, y si no puede leer
+  los tokens lo advierte.
+- **El código nace con el formato del proyecto.** 109 de los 153 archivos de `src/` no cumplían el
+  `.prettierrc`, así que el primer cambio reescribía el archivo entero: el diff se llenaba de
+  comillas y la edición siguiente del agente no encontraba su texto.
 - **`lint:arch` veía una contraseña en la caché de los índices.** Pasaba solo mientras el proyecto
   no tenía git: ARCH-36 recorría también `.claude/temp/`.
 - **Los íconos se registran en `LucideAngularModule.pick()`.** Reglas, skills y comentarios
@@ -367,6 +374,9 @@ métodos (`HUE-036`).
     `base.facade.spec.ts`, y `return pending(…)` por `throw new Error(…)` en
     `notifications.service.spec.ts`. Y copiá `scripts/architect.js` con
     `scripts/lib/versioned-credentials.js` y `scripts/lib/smoke-scripts.js`.
+21. Copiá `scripts/architect.js` con `scripts/lib/contrast-check.js` y
+    `scripts/lib/provocacion.js`. Después corré `npx prettier --write src` y commitealo solo: es
+    un diff grande y puro formato, que si no vas a ir pagando archivo por archivo.
 
 ---
 

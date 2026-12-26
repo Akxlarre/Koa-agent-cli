@@ -155,6 +155,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-038` | S2 | `ejecución` | `test:integracion` no está en el CI y tenía un rojo viejo (esperaba 28 reglas; son 44) y un verde falso (la suite de guardrails salía en 0 sin correr) | resuelto · el conteo sale de los fixtures y se exige que hayan corrido tests |
 | `HUE-039` | **S1** | `G-06` (`scaffolder.js`) | El `.gitignore` de Koa no llegaba a ningún proyecto nuevo: `ng new` ya había creado el suyo. `.env`, `context/` y `.claude/temp/` se commiteaban | resuelto · se agrega al de `ng new`, y `.claude/.gitignore` cubre lo del harness |
 | `HUE-040` | **S1** | `G-05` (`installer.js`) | Un proyecto recién creado no podía correr `npm ci` ni instalar otra librería, y no pasaba sus propios chequeos: nadie los había corrido con dependencias instaladas | resuelto · Vitest y NgRx fijados, y una prueba de integración que crea el proyecto y le pasa todo |
+| `HUE-041` | **S1** | `G-05` (`installer.js`), linter | El hook que formatea al editar apagaba ARCH-25 sin que nadie se enterara, y el proyecto nacía con otro formato que el suyo: 109 de 153 archivos de `src/` | resuelto · la regla entiende las dos comillas y advierte si no puede correr; el CLI formatea al crear |
 
 ---
 
@@ -3592,5 +3593,29 @@ La integración usa `--skip-install`, así que nadie había mirado un proyecto c
 
 **Qué se hizo:** los siete arreglos, y `test/integracion/proyecto-nuevo.test.mjs`, que corre el CLI
 con dependencias, simula una reinstalación y le pasa `smoke:scripts` al resultado.
+
+**Estado:** resuelto
+
+## HUE-041 · Formatear un archivo de tokens apagaba la regla de contraste
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `G-05` (`installer.js`) y el linter · **Contexto:** A y B
+
+Lo mostró la primera corrida de la medición de capas: el agente avisó que su diff salía más grande
+de lo esperado, y una de sus ediciones falló porque el texto ya no estaba.
+
+1. **El proyecto nacía con otro formato que el suyo.** `ng new` crea un `.prettierrc` con comillas
+   simples y el boilerplate viene con dobles. El hook `post-edit` formatea cada archivo que el agente
+   toca, así que el primer cambio lo reescribía entero. En el piloto: 267 líneas en el diff
+   para un cambio de 37, y una edición fallida en el medio.
+2. **Formatear apagaba ARCH-25.** `contrast-check.js` buscaba `[data-mode="dark"]` con las comillas
+   dobles fijas. Al pasar a simples no encontraba el tema oscuro y el linter lo contaba como una nota
+   («ℹ no pudo correr») antes de cerrar con «0 errores, 0 advertencias». Alcanzaba con que el agente
+   editara un token: justo cuando la regla hace falta.
+
+La provocación de reglas no lo podía ver, porque su fixture traía las comillas dobles.
+
+**Qué se hizo:** la regla acepta cualquier comilla; si el archivo de tokens está y no se entiende, es
+advertencia; el fixture usa el texto formateado; y el CLI corre `prettier` al crear el proyecto. La
+integración exige que nazca formateado y con el linter en cero advertencias.
 
 **Estado:** resuelto

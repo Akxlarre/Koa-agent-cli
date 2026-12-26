@@ -69,9 +69,11 @@ export const PARES_CANONICOS = [
 
 // ── Parseo de los bloques de tema ────────────────────────────────────────────
 
+// Comillas simples o dobles: el hook que formatea al editar las cambia, y con las dobles fijas
+// bastaba tocar un token para que ARCH-25 dejara de correr (HUE-041).
 const BLOQUES = [
   { tema: 'claro', re: /(?:^|\n):root\s*\{([\s\S]*?)\n\}/ },
-  { tema: 'oscuro', re: /(?:^|\n)\[data-mode="dark"\]\s*\{([\s\S]*?)\n\}/ },
+  { tema: 'oscuro', re: /(?:^|\n)\[data-mode=["']?dark["']?\]\s*\{([\s\S]*?)\n\}/ },
 ];
 
 /**

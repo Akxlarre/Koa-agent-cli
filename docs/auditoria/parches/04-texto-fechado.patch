@@ -1,5 +1,5 @@
 diff --git a/templates/.claude/CLAUDE.md b/templates/.claude/CLAUDE.md
-index 249b204..30e5c1f 100644
+index e5b5051..f481963 100644
 --- a/templates/.claude/CLAUDE.md
 +++ b/templates/.claude/CLAUDE.md
 @@ -55,7 +55,7 @@ Detalle completo: `docs/HOOKS-SYSTEM.md`
@@ -83,7 +83,7 @@ index 316c643..c475947 100644
  ### 4. Generar slug del título
  
 diff --git a/templates/.claude/commands/fix-new.md b/templates/.claude/commands/fix-new.md
-index 83ea39b..bec8c33 100644
+index e688c31..c348e16 100644
 --- a/templates/.claude/commands/fix-new.md
 +++ b/templates/.claude/commands/fix-new.md
 @@ -85,8 +85,6 @@ test prueba la corrección.
@@ -129,10 +129,10 @@ index 327f415..0fb10fe 100644
 +  `SessionEnd` y recoge el track que quedó abierto.
  - Si durante la implementación aparece complejidad inesperada → cerrarlo y abrir `/fix-new` o `/spec-new`.
 diff --git a/templates/.claude/hooks/pre-write-guard.js b/templates/.claude/hooks/pre-write-guard.js
-index b8777fa..2983f2c 100644
+index 880daea..29c608a 100644
 --- a/templates/.claude/hooks/pre-write-guard.js
 +++ b/templates/.claude/hooks/pre-write-guard.js
-@@ -491,7 +491,7 @@ process.stdin.on('end', () => {
+@@ -493,7 +493,7 @@ process.stdin.on('end', () => {
            '  <app-kpi-card [value] label [trend] /> | <app-empty-state message /> | <app-alert-card title />',
            '  <app-drawer [isOpen] title /> | <app-icon name="kebab-case" [size]="20" /> | <app-skeleton-block variant />',
            'Clases de boton: btn-primary | btn-secondary | btn-ghost (definidas en tailwind.css).',
@@ -141,7 +141,7 @@ index b8777fa..2983f2c 100644
            ...(STACK.gsap
              ? ['Animaciones: GsapAnimationsService como campo (inject), llamado desde ngAfterViewInit.']
              : ['Animaciones: CSS transitions (.animate-fade-in-up) o View Transitions API.']),
-@@ -508,7 +508,7 @@ process.stdin.on('end', () => {
+@@ -510,7 +510,7 @@ process.stdin.on('end', () => {
            'Clases semanticas (no Tailwind generico):',
            '  .kpi-value / .micro-label | .surface-hero | .surface-glass | .indicator-live | .badge-pulse',
            '  .card / .card-accent (1 por seccion) / .card-tinted',
@@ -150,7 +150,7 @@ index b8777fa..2983f2c 100644
            'Indices: COMPONENTS.md (que existe) | ANTI-PATTERNS.md (que evitar).'
          );
        }
-@@ -524,10 +524,10 @@ process.stdin.on('end', () => {
+@@ -526,10 +526,10 @@ process.stdin.on('end', () => {
      if (normalizedPath.includes('core/repositories/') && normalizedPath.endsWith('.ts') && !normalizedPath.endsWith('.spec.ts')) {
        contextParts.push(
          'REPOSITORY (core/repositories/) — UNICO lugar donde se llama .db.from().',
@@ -164,7 +164,7 @@ index b8777fa..2983f2c 100644
        );
      }
  
-@@ -535,11 +535,11 @@ process.stdin.on('end', () => {
+@@ -537,11 +537,11 @@ process.stdin.on('end', () => {
      if (normalizedPath.includes('core/facades/') && normalizedPath.endsWith('.ts') && !normalizedPath.endsWith('.spec.ts')) {
        contextParts.push(
          'FACADE DE DOMINIO (core/facades/) — reglas completas en: facades.md + swr-pattern.md (auto-cargadas).',
@@ -180,7 +180,7 @@ index b8777fa..2983f2c 100644
        );
      }
  
-@@ -554,8 +554,8 @@ process.stdin.on('end', () => {
+@@ -556,8 +556,8 @@ process.stdin.on('end', () => {
          );
        } else if (normalizedPath.includes('.service.')) {
          contextParts.push(
@@ -191,7 +191,7 @@ index b8777fa..2983f2c 100644
          );
        }
      }
-@@ -576,7 +576,7 @@ process.stdin.on('end', () => {
+@@ -578,7 +578,7 @@ process.stdin.on('end', () => {
          'Template Angular — reglas completas en: architecture.md + ai-readability.md (auto-cargadas).',
          'Control flow: @if / @for / @switch. Bindings: [class.x] / [style.x].',
          'Semántica IA: data-llm-action en botones de mutación | data-llm-description en inputs críticos.',
@@ -200,7 +200,7 @@ index b8777fa..2983f2c 100644
          ...(STACK.gsap
            ? ['Bento: .bento-grid + [appBentoGridLayout]. Animaciones: GsapAnimationsService.']
            : ['Bento: .bento-grid + [appBentoGridLayout]. Animaciones: .animate-fade-in-up.']),
-@@ -602,7 +602,7 @@ process.stdin.on('end', () => {
+@@ -604,7 +604,7 @@ process.stdin.on('end', () => {
        contextParts.push(
          'FUNCION PURA (core/utils/) — sin inject(), sin signal(), sin side effects.',
          'Naming: {dominio}.utils.ts. Export via barrel core/utils/index.ts.',
@@ -210,10 +210,10 @@ index b8777fa..2983f2c 100644
      }
  
 diff --git a/templates/.claude/hooks/sdd/plan-injector.js b/templates/.claude/hooks/sdd/plan-injector.js
-index bd2821a..ad41c2d 100644
+index 7a21866..89660b2 100644
 --- a/templates/.claude/hooks/sdd/plan-injector.js
 +++ b/templates/.claude/hooks/sdd/plan-injector.js
-@@ -87,7 +87,7 @@ payload.read().then((input) => {
+@@ -89,7 +89,7 @@ payload.read().then((input) => {
        context += '\n\n----- INSTRUCCIONES -----\n' +
          '1. El cambio debe limitarse estrictamente a lo declarado en fix.md (Root Cause + Cambio).\n' +
          '2. Si descubris scope adicional durante la implementacion -> DETENETE, avisale al usuario y crea una spec/fix nuevo.\n' +
@@ -782,12 +782,12 @@ index ac492f8..f82d292 100644
  ### Superficies
  
 diff --git a/templates/.claude/skills/eval-jueces/SKILL.md b/templates/.claude/skills/eval-jueces/SKILL.md
-index a1f463e..8b67204 100644
+index 2f8d2d8..bd1dcc5 100644
 --- a/templates/.claude/skills/eval-jueces/SKILL.md
 +++ b/templates/.claude/skills/eval-jueces/SKILL.md
 @@ -71,7 +71,7 @@ fuera de ambas listas si es ruido, y se reporta.
  
-    a. Escribe su bloque ```diff en `.claude/temp/review-diff.patch`.
+    a. Escribe su bloque ```diff en `tmp/review-diff.patch`.
  
 -   b. Lanza el juez que dice el frontmatter con el `Task` tool, con el mismo
 +   b. Lanza el juez que dice el frontmatter con el tool `Agent`, con el mismo

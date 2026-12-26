@@ -1,3 +1,31 @@
+diff --git a/indices/TEMPLATES-REGISTRY.md b/indices/TEMPLATES-REGISTRY.md
+index cb75d0d..c099868 100644
+--- a/indices/TEMPLATES-REGISTRY.md
++++ b/indices/TEMPLATES-REGISTRY.md
+@@ -36,7 +36,7 @@
+ | `templates/.claude/rules/` | `.claude/rules/` | 17 reglas arquitectónicas path-scoped. Cada una declara en su frontmatter si la respalda un mecanismo (`enforcement: mecanizada  # ARCH-01…`) o si es un acuerdo del proyecto (`enforcement: social`) — son **9 y 8**, y un test lo deriva de quién emite cada código (`HUE-027`). |
+ | `templates/.claude/skills/` | `.claude/skills/` | 16 skills, incl. `harness-feedback` y `eval-jueces` (ver tabla de skills abajo). |
+ | `templates/.claude/evals/` | `.claude/evals/` | Corpus para medir a los jueces: 7 fixtures con verdad de campo en el frontmatter (4 vulnerables, 3 controles limpios) + `baseline.json` de criterios sin fixture. Lo consume la skill `eval-jueces`. Es la otra mitad de `HUE-023`: no verifica la calidad del resumen —eso sigue sin ser verificable— pero mide si el juez **detecta** lo que su rúbrica promete. |
+-| `templates/.claude/scripts/` | `.claude/scripts/` | post-edit.js (Prettier automático), `contracts-doc.js` (genera `docs/CONTRATOS.md` desde el registro; `--check` falla si quedó desfasado), más `package.json` que declara la carpeta como ESM — sin él, cada edición del proyecto generado imprime un `MODULE_TYPELESS_PACKAGE_JSON` (`DEC-003`). |
++| `templates/.claude/scripts/` | `.claude/scripts/` | post-edit.js (Prettier automático), `contracts-doc.js` (genera `docs/CONTRATOS.md` desde el registro; `--check` falla si quedó desfasado), `review-diff.js` (el diff que leen los jueces de `/review`, con los archivos nuevos y sin tocar el stage), más `package.json` que declara la carpeta como ESM — sin él, cada edición del proyecto generado imprime un `MODULE_TYPELESS_PACKAGE_JSON` (`DEC-003`). |
+ | `templates/.claude/tests/` | `.claude/tests/` | 38 archivos de tests de contrato, 1123 tests (`node --test`, `npm run claude:test-hooks`). Incluye `doc-links.test.js`, que verifica que toda referencia `archivo.md#ancla` del payload resuelva y que toda regla emitida esté documentada, `harness-gate.test.js` (32 tests: el Generalization Gate, la localidad de `GATE-A1`, el Capability Guard `GATE-C1` y el Region Guard `GATE-D1`), `contracts.test.js`, que contrasta los **22 artefactos** del registro contra el filesystem y verifica que `docs/CONTRATOS.md` siga sincronizado, `task-spec.test.js`, que prueba las convenciones que atan a `/plan` con sus consumidores (incluida la tabla de `## Artefactos afectados` que coteja `spec-reflection`), `commit-guard.test.js`, que arma repos git de verdad para fijar qué commit se frena y cuál no, e `indices-authority.test.js`, que fija el reparto de `DUP-003`. |
+ 
+ ## Adapters de AI tools (condicional)
+diff --git a/templates/.claude/hooks/lib/contracts.js b/templates/.claude/hooks/lib/contracts.js
+index a2adf06..db3fce7 100644
+--- a/templates/.claude/hooks/lib/contracts.js
++++ b/templates/.claude/hooks/lib/contracts.js
+@@ -195,8 +195,8 @@ const CONTRACTS = {
+   'review-diff.patch': {
+     path: 'tmp/review-diff.patch',
+     format: 'diff unificado; canal entre /review y los jueces',
+-    producers: ['.claude/skills/review/SKILL.md', '.claude/skills/eval-jueces/SKILL.md'],
+-    consumers: ['.claude/agents/code-judge.md', '.claude/agents/security-judge.md'],
++    producers: ['.claude/scripts/review-diff.js', '.claude/skills/eval-jueces/SKILL.md'],
++    consumers: ['.claude/skills/review/SKILL.md', '.claude/agents/code-judge.md', '.claude/agents/security-judge.md'],
+     lifetime: 'turno',
+     scope: 'sesion',
+     nota: 'ACO-011: no estaba declarado en ningun lado. En tmp/ por lo mismo que el task-spec.',
 diff --git a/templates/.claude/hooks/lib/guard-rules.js b/templates/.claude/hooks/lib/guard-rules.js
 index 46a5fd0..8c59dd2 100644
 --- a/templates/.claude/hooks/lib/guard-rules.js
@@ -17,10 +45,10 @@ index 46a5fd0..8c59dd2 100644
    },
  
 diff --git a/templates/.claude/hooks/pre-write-guard.js b/templates/.claude/hooks/pre-write-guard.js
-index 2a55ded..0d3cd55 100644
+index ed8feeb..0f8e6cc 100644
 --- a/templates/.claude/hooks/pre-write-guard.js
 +++ b/templates/.claude/hooks/pre-write-guard.js
-@@ -260,7 +260,8 @@ process.stdin.on('end', () => {
+@@ -262,7 +262,8 @@ process.stdin.on('end', () => {
        if (
          STACK.supabase &&
          normalizedPath.includes('.facade.') &&
@@ -30,7 +58,7 @@ index 2a55ded..0d3cd55 100644
        )
          violations.push(
            '[ARCH-12] No llamar .db.from() ni .client.from() directamente en un Facade.\n' +
-@@ -302,13 +303,13 @@ process.stdin.on('end', () => {
+@@ -304,13 +305,13 @@ process.stdin.on('end', () => {
  
      // --- A11Y checks (solo en templates HTML de src/app/) ---
      if (normalizedPath.includes('src/app/') && normalizedPath.endsWith('.html')) {
@@ -49,7 +77,7 @@ index 2a55ded..0d3cd55 100644
            '     Ver: .claude/rules/a11y-spec.md'
          );
  
-@@ -496,7 +497,6 @@ process.stdin.on('end', () => {
+@@ -498,7 +499,6 @@ process.stdin.on('end', () => {
              : ['Animaciones: CSS transitions (.animate-fade-in-up) o View Transitions API.']),
            'Layout: consulta LAYOUTS.md → identifica el arquetipo (dashboard/list/detail/form/auth/analytics/settings/onboarding) antes de estructurar la vista.',
            'Indices: COMPONENTS.md (que existe) | ANTI-PATTERNS.md (que evitar) | LAYOUTS.md (arquetipo de página).',
@@ -58,7 +86,7 @@ index 2a55ded..0d3cd55 100644
            '[CONTEXTO] context/brief.md — objetivo de la sesión actual. context/domain.md — entidades del negocio.'
          );
 diff --git a/templates/.claude/hooks/spec-diff-check.js b/templates/.claude/hooks/spec-diff-check.js
-index f0e661f..3f05d42 100644
+index 41986af..4fae45c 100644
 --- a/templates/.claude/hooks/spec-diff-check.js
 +++ b/templates/.claude/hooks/spec-diff-check.js
 @@ -8,7 +8,7 @@
@@ -70,7 +98,7 @@ index f0e661f..3f05d42 100644
   *   4. Si falta alguno → exit 2 con instrucción clara
   *
   * Exit codes:
-@@ -84,7 +84,8 @@ for (const writtenPath of sessionWrites) {
+@@ -86,7 +86,8 @@ for (const writtenPath of sessionWrites) {
  // ─── Verificar facades nuevas ────────────────────────────────────────────
  for (const writtenPath of sessionWrites) {
    const norm = writtenPath.replace(/\\/g, '/');
@@ -123,35 +151,73 @@ index 9a0a814..f2f4e66 100644
  </button>
  
  <!-- ❌ Incorrecto — bloqueado por LLM-01 / LLM-02 -->
+diff --git a/templates/.claude/scripts/review-diff.js b/templates/.claude/scripts/review-diff.js
+new file mode 100644
+index 0000000..6000044
+--- /dev/null
++++ b/templates/.claude/scripts/review-diff.js
+@@ -0,0 +1,37 @@
++#!/usr/bin/env node
++/**
++ * review-diff.js — El diff que leen los jueces de `/review`
++ *
++ * Deja en `tmp/review-diff.patch` todo lo que cambió desde el último commit e imprime la lista de
++ * archivos con sus líneas. Incluye los archivos nuevos, que `git diff HEAD` no muestra: sin ellos, los
++ * jueces aprueban un diff al que le falta justo lo que se acaba de escribir.
++ *
++ * Usa un índice de git aparte: lo que tengas en stage queda como estaba. Y es un script porque Claude
++ * Code pide permiso para el mismo trabajo escrito como comandos sueltos en la skill.
++ *
++ *   node .claude/scripts/review-diff.js            todo lo que cambió
++ *   node .claude/scripts/review-diff.js --staged   solo lo que ya está en stage
++ */
++
++import { execFileSync } from 'child_process';
++import fs from 'fs';
++import path from 'path';
++import { fileURLToPath } from 'url';
++
++process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
++
++const env = { ...process.env };
++const git = (...args) => execFileSync('git', args, { encoding: 'utf8', env, maxBuffer: 256 * 1024 * 1024 });
++
++fs.mkdirSync('tmp', { recursive: true });
++
++if (!process.argv.includes('--staged')) {
++  env.GIT_INDEX_FILE = path.resolve('tmp', 'review.index');
++  git('read-tree', 'HEAD');
++  git('add', '-A', '--', '.');
++}
++
++// `tmp` se saca acá y no en el `add`: excluir ahí una carpeta que ya está ignorada es un error de git.
++const diff = (...args) => git('diff', '--cached', ...args, 'HEAD', '--', '.', ':!tmp');
++fs.writeFileSync('tmp/review-diff.patch', diff());
++console.log(diff('--numstat') || 'Sin cambios.');
 diff --git a/templates/.claude/skills/review/SKILL.md b/templates/.claude/skills/review/SKILL.md
-index 3f700ef..faeda90 100644
+index d3b6972..ee22817 100644
 --- a/templates/.claude/skills/review/SKILL.md
 +++ b/templates/.claude/skills/review/SKILL.md
-@@ -28,37 +28,32 @@ ninguno aunque toque veinte.
+@@ -28,37 +28,27 @@ ninguno aunque toque veinte.
  
  ## Pasos
  
 -1. Confirma que hay algo que juzgar:
-+1. Arma el diff para el juez, en un indice aparte: `git diff HEAD` no muestra los
-+   archivos nuevos, y asi entran sin tocar tu stage.
++1. Arma el diff para el juez:
  
     ```bash
 -   git diff --stat HEAD
-+   mkdir -p .claude/temp && (
-+     export GIT_INDEX_FILE=.claude/temp/review.index
-+     git read-tree HEAD && git add -A -- . ':!.claude/temp' &&
-+     git diff --cached HEAD > .claude/temp/review-diff.patch &&
-+     git diff --cached --numstat HEAD
-+   )
++   node .claude/scripts/review-diff.js
     ```
  
 -   Si no hay cambios, detente y dilo. No revises codigo ya commiteado salvo que
 -   el humano lo pida explicitamente.
-+   El diff va a un archivo, no a tu contexto: lo lee el juez en su propia ventana.
-+   A ti te queda la lista de archivos con sus lineas. Si el commit va a llevar solo
-+   lo que ya esta en stage, usa `git diff --staged` en su lugar.
++   Deja en `tmp/review-diff.patch` todo lo que cambio desde el ultimo commit, con los
++   archivos nuevos (`git diff HEAD` no los muestra), y te imprime la lista con sus
++   lineas. El diff no pasa por tu contexto: lo lee el juez en su propia ventana. Si el
++   commit va a llevar solo lo que ya esta en stage, agrega `--staged`.
 +
-+2. Confirma que hay algo que juzgar. Si la lista sale vacia, detente y dilo. No
++2. Confirma que hay algo que juzgar. Si imprime `Sin cambios.`, detente y dilo. No
 +   revises codigo ya commiteado salvo que el humano lo pida explicitamente.
  
     **Se revisa por slice.** Si el diff pasa de ~400 lineas de codigo de producto
@@ -162,7 +228,7 @@ index 3f700ef..faeda90 100644
 -2. Deja el diff en un archivo para el juez:
 -
 -   ```bash
--   mkdir -p .claude/temp && git diff HEAD > .claude/temp/review-diff.patch
+-   mkdir -p tmp && git diff HEAD > tmp/review-diff.patch
 -   ```
 -
 -   Redirigido a archivo, no a tu contexto: el diff completo puede ser enorme y no
@@ -181,7 +247,7 @@ index 3f700ef..faeda90 100644
     el riesgo es alto — aunque sea una sola linea.
  
  4. Delega en los jueces. Ambos corren con un modelo mas capaz que el generador a
-@@ -84,7 +79,7 @@ ninguno aunque toque veinte.
+@@ -84,7 +74,7 @@ ninguno aunque toque veinte.
     |---|---|
     | Ambos `APROBADO` | Sigue al commit |
     | Alguno `APROBADO CON RESERVAS` | Muestra los hallazgos menores al humano y sigue |
@@ -257,6 +323,102 @@ index 42e8ade..aac2253 100644
    });
  
    test('bloquea <p-table> sin aria-label ni caption', () => {
+diff --git a/templates/.claude/tests/review-diff.test.js b/templates/.claude/tests/review-diff.test.js
+new file mode 100644
+index 0000000..f33de50
+--- /dev/null
++++ b/templates/.claude/tests/review-diff.test.js
+@@ -0,0 +1,90 @@
++#!/usr/bin/env node
++/**
++ * review-diff.test.js — Contract tests del diff que reciben los jueces
++ */
++
++const { test, describe, afterEach } = require('node:test');
++const assert = require('node:assert/strict');
++const { execFileSync, spawnSync } = require('child_process');
++const fs = require('fs');
++const os = require('os');
++const path = require('path');
++
++const SCRIPTS = path.resolve(__dirname, '..', 'scripts');
++const creados = [];
++
++/** Un proyecto con un archivo cambiado, uno nuevo sin agregar, uno en stage y uno ignorado. */
++function proyecto() {
++  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-review-'));
++  creados.push(raiz);
++  const escribir = (f, t) => {
++    fs.mkdirSync(path.dirname(path.join(raiz, f)), { recursive: true });
++    fs.writeFileSync(path.join(raiz, f), t);
++  };
++  const git = (...args) => execFileSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@x', ...args], { cwd: raiz, encoding: 'utf8' });
++
++  fs.cpSync(SCRIPTS, path.join(raiz, '.claude', 'scripts'), { recursive: true });
++  escribir('.gitignore', '/tmp\n.env\n');
++  escribir('src/viejo.ts', 'uno\n');
++  git('init', '-q');
++  git('add', '-A');
++  git('commit', '-qm', 'base');
++
++  escribir('src/viejo.ts', 'uno\ndos\n');
++  escribir('src/nuevo.ts', 'recien escrito\n');
++  escribir('src/en-stage.ts', 'listo\n');
++  escribir('.env', 'CLAVE=1\n');
++  git('add', 'src/en-stage.ts');
++  return { raiz, git };
++}
++
++function correr(raiz, ...args) {
++  const r = spawnSync('node', [path.join('.claude', 'scripts', 'review-diff.js'), ...args], { cwd: raiz, encoding: 'utf8' });
++  assert.equal(r.status, 0, r.stderr);
++  return { lista: r.stdout, diff: fs.readFileSync(path.join(raiz, 'tmp', 'review-diff.patch'), 'utf8') };
++}
++
++afterEach(() => {
++  while (creados.length) fs.rmSync(creados.pop(), { recursive: true, force: true });
++});
++
++describe('REVIEW DIFF — lo que ven los jueces', () => {
++  test('incluye lo cambiado, lo que está en stage y los archivos nuevos', () => {
++    const { lista, diff } = correr(proyecto().raiz);
++    for (const f of ['src/viejo.ts', 'src/en-stage.ts', 'src/nuevo.ts']) {
++      assert.ok(lista.includes(f), `falta ${f} en la lista`);
++      assert.ok(diff.includes(`+++ b/${f}`), `falta ${f} en el diff`);
++    }
++  });
++
++  test('no toca el stage', () => {
++    const { raiz, git } = proyecto();
++    const antes = git('status', '--porcelain');
++    correr(raiz);
++    assert.equal(git('status', '--porcelain'), antes);
++  });
++
++  test('deja afuera lo ignorado, y tmp/ aunque el proyecto no lo ignore', () => {
++    const { raiz } = proyecto();
++    fs.writeFileSync(path.join(raiz, '.gitignore'), '.env\n');
++    for (const { diff } of [correr(proyecto().raiz), correr(raiz)]) {
++      assert.doesNotMatch(diff, /CLAVE/);
++      assert.doesNotMatch(diff, /review\.index/);
++    }
++  });
++
++  test('con --staged, solo lo que está en stage', () => {
++    const { diff } = correr(proyecto().raiz, '--staged');
++    assert.match(diff, /en-stage\.ts/);
++    assert.doesNotMatch(diff, /viejo\.ts|nuevo\.ts/);
++  });
++
++  test('sin cambios, lo dice', () => {
++    const { raiz, git } = proyecto();
++    git('add', '-A');
++    git('commit', '-qm', 'todo');
++    const { lista, diff } = correr(raiz);
++    assert.match(lista, /Sin cambios/);
++    assert.equal(diff, '');
++  });
++});
 diff --git a/templates/.claude/tests/spec-diff-check.test.js b/templates/.claude/tests/spec-diff-check.test.js
 index f752808..107bcc1 100644
 --- a/templates/.claude/tests/spec-diff-check.test.js
@@ -285,6 +447,19 @@ index f752808..107bcc1 100644
    test('acepta la facade si esta registrada en SERVICES.md en vez de FACADES.md', () => {
      conWrites(['src/app/core/services/auth.facade.ts']);
      escribir('indices/FACADES.md', '# FACADES\n');
+diff --git a/templates/docs/CONTRATOS.md b/templates/docs/CONTRATOS.md
+index dc50ce3..913d68f 100644
+--- a/templates/docs/CONTRATOS.md
++++ b/templates/docs/CONTRATOS.md
+@@ -30,7 +30,7 @@ respeta. Los dos campos que más cuesta adivinar leyendo el código:
+ | `LESSONS_LEARNED.md` | `.claude/temp/LESSONS_LEARNED.md` | `.claude/hooks/failure-tracker.js`<br>`scripts/lint-arch-wrapper.js` | `.claude/hooks/pre-write-guard.js`<br>`.claude/hooks/lib/lessons.js` | permanente | proyecto |
+ | `indices-cache.json` | `.claude/temp/indices-cache.json` | `scripts/indices-sync.js` | `scripts/indices-sync.js`<br>`.claude/hooks/sync-check.js` | sesion | proyecto |
+ | `specs/.active` | `specs/.active` | `.claude/commands/spec-activate.md`<br>`.claude/commands/hotfix.md` | `.claude/hooks/sdd/spec-gate.js`<br>`.claude/hooks/sdd/plan-injector.js`<br>`.claude/hooks/sdd/hotfix-autoclose.js` | permanente | proyecto |
+-| `review-diff.patch` | `tmp/review-diff.patch` | `.claude/skills/review/SKILL.md`<br>`.claude/skills/eval-jueces/SKILL.md` | `.claude/agents/code-judge.md`<br>`.claude/agents/security-judge.md` | turno | sesion |
++| `review-diff.patch` | `tmp/review-diff.patch` | `.claude/scripts/review-diff.js`<br>`.claude/skills/eval-jueces/SKILL.md` | `.claude/skills/review/SKILL.md`<br>`.claude/agents/code-judge.md`<br>`.claude/agents/security-judge.md` | turno | sesion |
+ | `DETAIL:BEGIN` | `indices/*.md` | `.claude/agents/index-syncer.md` | `.claude/hooks/session-start.js`<br>`.claude/hooks/compact-recovery.js`<br>`.claude/hooks/lib/budget.js` | permanente | proyecto |
+ | `last_updated:` | `context/brief.md` | *el humano* | `.claude/hooks/session-start.js`<br>`.claude/hooks/discovery-tracker.js` | permanente | proyecto |
+ | `provocacion.baseline.json` | `scripts/provocacion.baseline.json` | `scripts/provocar-reglas.mjs` | `scripts/provocar-reglas.mjs` | permanente | proyecto |
 diff --git a/templates/docs/TECH-STACK-RULES.md b/templates/docs/TECH-STACK-RULES.md
 index b3c162c..8ac9456 100644
 --- a/templates/docs/TECH-STACK-RULES.md

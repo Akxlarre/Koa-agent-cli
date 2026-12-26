@@ -1,5 +1,5 @@
 diff --git a/README.md b/README.md
-index a407539..6e5b306 100644
+index d5a4ec6..df23e90 100644
 --- a/README.md
 +++ b/README.md
 @@ -398,7 +398,7 @@ project (it checks for `blueprint.json` first):
@@ -12,7 +12,7 @@ index a407539..6e5b306 100644
  repository, facade with optimistic updates, and colocated Vitest specs. It never overwrites a
  file that already exists.
 diff --git a/indices/CLI-MODULES.md b/indices/CLI-MODULES.md
-index ac68d6c..a2cda7e 100644
+index 773b4f4..8d07c14 100644
 --- a/indices/CLI-MODULES.md
 +++ b/indices/CLI-MODULES.md
 @@ -27,7 +27,7 @@
@@ -224,7 +224,7 @@ index bd9a7ba..fba269e 100644
                      { name: 'form   — formulario centrado (.page-narrow)    (5 archivos)', value: 'form' },
                  ],
 diff --git a/templates/.claude/CLAUDE.md b/templates/.claude/CLAUDE.md
-index af5257d..249b204 100644
+index f8e9106..e5b5051 100644
 --- a/templates/.claude/CLAUDE.md
 +++ b/templates/.claude/CLAUDE.md
 @@ -81,8 +81,8 @@ llenar tu contexto principal de output que solo necesitas una vez.
@@ -297,7 +297,7 @@ index 6023f7b..316c643 100644
  ### 2. Chequeo de sincronización (multi-rama)
  
 diff --git a/templates/.claude/commands/fix-new.md b/templates/.claude/commands/fix-new.md
-index a21dd04..83ea39b 100644
+index d459ac0..e688c31 100644
 --- a/templates/.claude/commands/fix-new.md
 +++ b/templates/.claude/commands/fix-new.md
 @@ -51,6 +51,7 @@ test prueba la corrección.
@@ -422,7 +422,7 @@ index 76b162d..d165872 100644
  
  ## Reglas
 diff --git a/templates/.claude/commands/spec-new.md b/templates/.claude/commands/spec-new.md
-index 09966f4..9b55ad0 100644
+index d22c7b4..d592ff6 100644
 --- a/templates/.claude/commands/spec-new.md
 +++ b/templates/.claude/commands/spec-new.md
 @@ -47,13 +47,14 @@ ahora. Busca su línea en la sección `## Historias` de `specs/ROADMAP.md`:
@@ -453,10 +453,10 @@ index 7d1ffc0..bd40e60 100644
 +- NO modifiques el contenido de `spec.md` (las specs aprobadas son inmutables; si necesitan cambio, abrí spec nueva). Al cerrar cambia solo su `status`
  - Si encontrás scope creep, sé directo: nombrá qué se implementó que no estaba en la spec
 diff --git a/templates/.claude/hooks/pre-write-guard.js b/templates/.claude/hooks/pre-write-guard.js
-index cd9ef20..b8777fa 100644
+index f28716e..880daea 100644
 --- a/templates/.claude/hooks/pre-write-guard.js
 +++ b/templates/.claude/hooks/pre-write-guard.js
-@@ -504,7 +504,7 @@ process.stdin.on('end', () => {
+@@ -506,7 +506,7 @@ process.stdin.on('end', () => {
        if (normalizedPath.includes('shared/')) {
          contextParts.push(
            'DUMB component (shared/) — solo input() y output(). SIN inject() de Facades.',
@@ -465,7 +465,7 @@ index cd9ef20..b8777fa 100644
            'Clases semanticas (no Tailwind generico):',
            '  .kpi-value / .micro-label | .surface-hero | .surface-glass | .indicator-live | .badge-pulse',
            '  .card / .card-accent (1 por seccion) / .card-tinted',
-@@ -555,7 +555,7 @@ process.stdin.on('end', () => {
+@@ -557,7 +557,7 @@ process.stdin.on('end', () => {
        } else if (normalizedPath.includes('.service.')) {
          contextParts.push(
            'CORE SERVICE — la UI NUNCA lo inyecta directamente (solo via Facades).',
@@ -696,7 +696,7 @@ index 3ad108e..63adcdd 100644
  ```
  
 diff --git a/templates/.claude/skills/plan/SKILL.md b/templates/.claude/skills/plan/SKILL.md
-index 2e20e30..b2b8eee 100644
+index b911357..d05554f 100644
 --- a/templates/.claude/skills/plan/SKILL.md
 +++ b/templates/.claude/skills/plan/SKILL.md
 @@ -27,9 +27,9 @@ coincidan.
@@ -710,13 +710,13 @@ index 2e20e30..b2b8eee 100644
 +   descubrimiento en `discovery-scout`: te devuelve que reutilizar y que crear sin
 +   volcarte los indices enteros. (Esto tambien satisface el Discovery Gate.)
  
- 2. Crea el archivo de spec en `.claude/temp/`:
+ 2. Crea el archivo de spec en `tmp/`:
  
 diff --git a/templates/.claude/skills/review/SKILL.md b/templates/.claude/skills/review/SKILL.md
-index faeda90..af4b489 100644
+index ee22817..0d4e9e9 100644
 --- a/templates/.claude/skills/review/SKILL.md
 +++ b/templates/.claude/skills/review/SKILL.md
-@@ -56,9 +56,8 @@ ninguno aunque toque veinte.
+@@ -51,9 +51,8 @@ ninguno aunque toque veinte.
     aparece cualquier ruta 🔴 (`supabase/migrations/`, auth, guards, `has-role`),
     el riesgo es alto — aunque sea una sola linea.
  
@@ -727,8 +727,8 @@ index faeda90..af4b489 100644
 +   proposito: quien escribio el codigo defiende los supuestos con que lo escribio.
  
     Pasales: la ruta del patch y, en una frase, que se supone que hace el cambio
-    (sacala del task-spec activo en `.claude/temp/` si existe).
-@@ -89,9 +88,9 @@ ninguno aunque toque veinte.
+    (sacala del task-spec activo en `tmp/` si existe).
+@@ -84,9 +83,9 @@ ninguno aunque toque veinte.
     Un juez y un generador iterando sin limite se atascan negociando en vez de
     arreglar — por eso el corte es duro.
  

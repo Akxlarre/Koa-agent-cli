@@ -1,5 +1,5 @@
 diff --git a/templates/.claude/CLAUDE.md b/templates/.claude/CLAUDE.md
-index 83c242d..af5257d 100644
+index 35947eb..f8e9106 100644
 --- a/templates/.claude/CLAUDE.md
 +++ b/templates/.claude/CLAUDE.md
 @@ -29,7 +29,7 @@ Este proyecto tiene guardrails automáticos que se ejecutan sin intervención hu
@@ -24,7 +24,7 @@ index 83c242d..af5257d 100644
  | `sdd` | Ciclo Spec-Driven Development por historias y slices. Comandos: `/backlog`, `/spec-new`, `/spec-activate`, `/spec-plan`, `/spec-tasks`, `/spec-verify`, `/fix-new`, `/fix-close`, `/hotfix`, `/hotfix-close`, `/assign-new`, `/assign-list`, `/assign-claim` (los `/assign-*` requieren `specs/AUTHORS.md`) |
 @@ -147,16 +147,6 @@ Son **9 y 8**. Saberlo importa en las dos direcciones: creer que algo te frena c
  te frena nada es tan caro como no encontrar la explicación de lo que sí te frenó. Un test
- deriva la verdad de quién emite cada código, así que la etiqueta no puede mentir.
+ comprueba que cada código nombrado lo emita alguien.
  
 -| Archivos editados | Reglas activas |
 -|---|---|
@@ -85,7 +85,7 @@ index c6c0004..76b162d 100644
     - Escribir el ID completo en `specs/.active`
     - Verificar `plan.md` y reportar estado
 diff --git a/templates/.claude/commands/spec-new.md b/templates/.claude/commands/spec-new.md
-index 8b18c98..09966f4 100644
+index 85c488f..d22c7b4 100644
 --- a/templates/.claude/commands/spec-new.md
 +++ b/templates/.claude/commands/spec-new.md
 @@ -51,7 +51,7 @@ ls specs/
@@ -127,7 +127,7 @@ index d0786b0..1cd801d 100644
  Resumen:
    - <N> archivos a crear, <M> a modificar
 diff --git a/templates/.claude/commands/spec-tasks.md b/templates/.claude/commands/spec-tasks.md
-index 6f929ed..6c64804 100644
+index 36f8ea3..96574a8 100644
 --- a/templates/.claude/commands/spec-tasks.md
 +++ b/templates/.claude/commands/spec-tasks.md
 @@ -33,7 +33,7 @@ cat specs/.active
@@ -166,10 +166,10 @@ index 1988173..7d1ffc0 100644
  ### 3. Recolectar evidencia
  
 diff --git a/templates/.claude/hooks/pre-write-guard.js b/templates/.claude/hooks/pre-write-guard.js
-index 0d3cd55..cd9ef20 100644
+index 0f8e6cc..f28716e 100644
 --- a/templates/.claude/hooks/pre-write-guard.js
 +++ b/templates/.claude/hooks/pre-write-guard.js
-@@ -493,11 +493,11 @@ process.stdin.on('end', () => {
+@@ -495,11 +495,11 @@ process.stdin.on('end', () => {
            'Clases de boton: btn-primary | btn-secondary | btn-ghost (definidas en tailwind.css).',
            'Toast: inject(ToastService) → toast.success() / toast.error(). NUNCA inject(MessageService).',
            ...(STACK.gsap
@@ -1132,7 +1132,7 @@ index a034ce1..3ad108e 100644
  - Formularios: `data-llm-form="nombre-del-formulario"`
  
 diff --git a/templates/.claude/skills/plan/SKILL.md b/templates/.claude/skills/plan/SKILL.md
-index 4d7a8d5..2e20e30 100644
+index 57fecc5..b911357 100644
 --- a/templates/.claude/skills/plan/SKILL.md
 +++ b/templates/.claude/skills/plan/SKILL.md
 @@ -51,7 +51,7 @@ coincidan.

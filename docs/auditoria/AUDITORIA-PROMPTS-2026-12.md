@@ -8,7 +8,7 @@ Qué revisé: los textos que Koa le entrega al modelo en un proyecto generado. Q
 
 **Las reglas de datos enseñan código que no compila y que otra regla bloquea.** Los ejemplos de `facades.md`, `swr-pattern.md` y `models.md` usan `supabase.client`, que no existe, y consultan la base desde el Facade, que es lo que `ARCH-12` prohíbe. El patrón de rollback, además, lanza un error propio en el `catch`.
 
-**Hay 15 puntos donde dos textos ordenan cosas opuestas.** El modelo obedece a uno u otro según cuál tenga cargado. El ejemplo más claro es el skeleton: una regla exige crear un archivo que otra prohíbe.
+**Hay 16 puntos donde dos textos ordenan cosas opuestas.** El modelo obedece a uno u otro según cuál tenga cargado. El ejemplo más claro es el skeleton: una regla exige crear un archivo que otra prohíbe.
 
 ## Cómo aplicar los parches
 
@@ -20,12 +20,12 @@ git apply docs/auditoria/parches/01-guards-y-review.patch
 
 | Parche | Qué cambia | Tamaño |
 |---|---|---|
-| `01-guards-y-review` | Tres guards y el comando de `/review`, con nueve pruebas nuevas | 9 archivos |
+| `01-guards-y-review` | Tres guards, y `/review` arma el diff con un script. 16 pruebas nuevas | 14 archivos |
 | `02-ejemplos-que-no-funcionan` | Ejemplos, rutas y nombres que el repo contradice | 33 archivos |
 | `03-contradicciones` | Una sola versión donde había dos. Incluye `generate feature` | 38 archivos |
 | `04-texto-fechado` | Mayúsculas, solemnidad e historia de incidentes | 37 archivos |
 
-Las cuatro suites pasan después de cada parche: CLI 168, hooks 1096, guardrails 284 y las 44 reglas provocadas.
+Las cuatro suites pasan después de cada parche: CLI 187, hooks 1154, guardrails 285 y las 44 reglas provocadas.
 
 Esta auditoría no corrió tus prompts, así que no midió qué efecto tiene ningún cambio en tu proyecto. Prueba cada cambio antes de confiar en él. Lo que sí hice fue compilar los ejemplos corregidos con `ngc`, ejecutar los guards y generar, construir y probar una feature con el parche 03.
 
@@ -34,19 +34,19 @@ Si después de aplicar el 04 el agente razona menos de lo que quieres, sube `eff
 ## Supuestos
 
 - **Alcance:** `templates/.claude/` y lo que esos textos cargan o citan: `templates/indices/`, `docs/BRAND_GUIDELINES.md`, `docs/TECH-STACK-RULES.md` y el comentario de `base.facade.ts`. Para dos contradicciones miré también `AGENTS.md`, los adaptadores de Cursor y Windsurf, y el generador.
-- **Modelo:** Claude Opus 5.6 para lo general, Haiku 5.5 para los agentes que fijan `haiku` y Opus para los jueces.
+- **Modelo:** el Opus vigente para lo general, el Haiku vigente para los agentes que fijan `haiku` y Opus para los jueces.
 - **Dirección de las contradicciones:** la elegí yo. Gana el texto más nuevo si el historial lo dice; si no, el que coincide con el código. El historial disponible empieza el 30 de agosto de 2026, así que la mayoría se decidió por el código.
-- **Líneas:** son las del commit `9f57d1b`.
+- **Líneas:** son las del commit `62f3cef`.
 - **Sin revisar:** los archivos `.env`, las credenciales, las claves privadas y los ajustes y archivos MCP del agente quedan fuera, así que un prompt o un modelo guardado ahí puede no estar revisado.
 
 ## Cuenta
 
-47 hallazgos: 33 de confianza alta, 5 media y 9 sin edición propuesta.
+48 hallazgos: 33 de confianza alta, 5 media y 10 sin edición propuesta.
 
 | Grupo | Hallazgos |
 |---|---|
 | 1 · Texto escrito para modelos anteriores | 3 |
-| 2 · Instrucciones que el repo contradice o que se contradicen | 43 |
+| 2 · Instrucciones que el repo contradice o que se contradicen | 44 |
 | 3 · Descripciones | 1 |
 | 4 · Configuración de llamadas a la API | No aplica: Koa no llama a la API |
 
@@ -54,7 +54,7 @@ Si después de aplicar el 04 el agente razona menos de lo que quieres, sube `eff
 
 ### 1 · `/review` no les muestra a los jueces los archivos nuevos
 
-- `templates/.claude/skills/review/SKILL.md` — línea 48: «git diff HEAD > .claude/temp/review-diff.patch»; línea 58: «git diff --name-only HEAD»
+- `templates/.claude/skills/review/SKILL.md` — línea 48: «git diff HEAD > tmp/review-diff.patch»; línea 58: «git diff --name-only HEAD»
 
 Git deja fuera de `git diff HEAD` lo que nunca se agregó. Lo ejecuté en un proyecto generado con una migración nueva que decía `using (true)`: no salió en el patch **ni en la lista con la que se clasifica el riesgo**, así que nada le indica al agente que haga falta `security-judge`.
 
@@ -62,7 +62,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 ### 2 · `ARCH-12` se esquiva con un salto de línea
 
-- `templates/.claude/hooks/pre-write-guard.js` — línea 263: «/\bclient\.from\s*\(/.test(newContent)»
+- `templates/.claude/hooks/pre-write-guard.js` — línea 265: «/\bclient\.from\s*\(/.test(newContent)»
 - `templates/.claude/rules/architecture.md` — línea 48: «usar un Repository (`ARCH-12`)»
 
 La regla dice que lo bloquea el guard, pero la expresión exige `.db.from(` en una sola línea y Prettier la parte. `this.supabase.db⏎.from(…)` en un Facade pasa, y el linter tampoco lo mira.
@@ -71,7 +71,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 ### 3 · `A11Y-01` propone dos salidas que no sirven
 
-- `templates/.claude/hooks/pre-write-guard.js` — línea 310: «aniade [attr.aria-label]="Descripcion"»; línea 311: «usa ariaHidden="true"»
+- `templates/.claude/hooks/pre-write-guard.js` — línea 312: «aniade [attr.aria-label]="Descripcion"»; línea 313: «usa ariaHidden="true"»
 - `templates/docs/TECH-STACK-RULES.md` — línea 101: «`ariaHidden="true"`»
 
 La primera, copiada tal cual, no compila (`TS2339`: falta la comilla interna). La segunda tampoco (`TS2322`) y además no desbloquea: el guard solo busca `aria-label`.
@@ -80,7 +80,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 ### 4 · El commit no exige registrar las facades de dominio
 
-- `templates/.claude/hooks/spec-diff-check.js` — línea 87: «!norm.includes('core/services/')»
+- `templates/.claude/hooks/spec-diff-check.js` — línea 89: «!norm.includes('core/services/')»
 - `templates/.claude/CLAUDE.md` — línea 48: «el commit exige que ya figure»
 
 `CLAUDE.md` lo promete para «un componente o facade nuevo», pero el hook solo mira `core/services/` y `generate feature` las crea en `core/facades/`.
@@ -205,7 +205,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 ### 18 · Instrucción de GSAP que falla al copiarla
 
-- `templates/.claude/hooks/pre-write-guard.js` — línea 495: «inject(GsapAnimationsService) en ngAfterViewInit»
+- `templates/.claude/hooks/pre-write-guard.js` — línea 497: «inject(GsapAnimationsService) en ngAfterViewInit»
 - `templates/.claude/skills/design-system/BRAND_GUIDELINES.md` — línea 131: «Inyectar `GsapAnimationsService` en `ngAfterViewInit`»
 
 Mismo `NG0203`: se inyecta como campo y se llama desde `ngAfterViewInit`.
@@ -225,7 +225,7 @@ Grupo 2, dato volátil sin verificar. Confianza alta. `rewrite` → parche 02 y 
 ### 20 · Skeleton aparte o interno
 
 - `templates/.claude/rules/architecture.md` — línea 101: «**Skeleton colocated**»
-- `templates/.claude/hooks/pre-write-guard.js` — línea 507: «skeleton.component.ts colocated»
+- `templates/.claude/hooks/pre-write-guard.js` — línea 509: «skeleton.component.ts colocated»
 - `templates/AGENTS.md` — línea 151: «skeleton.component.ts»
 - `templates/.claude/rules/visual-patterns.md` — línea 139: «crear componentes separados tipo `*-skeleton.component.ts`»
 
@@ -362,7 +362,7 @@ Grupo 2, instrucciones que se contradicen. Confianza alta. `rewrite` → parche 
 - `templates/.claude/rules/visual-patterns.md` — línea 139: «**PROHIBIDO** crear componentes»
 - `templates/.claude/rules/facades.md` — línea 39: «**NUNCA** inyectes»
 - `templates/.claude/rules/testing-tdd.md` — línea 17: «**OBLIGATORIO** | Estado reactivo»
-- `templates/.claude/hooks/pre-write-guard.js` — línea 511: «SIEMPRE. PROHIBIDO emojis»
+- `templates/.claude/hooks/pre-write-guard.js` — línea 513: «SIEMPRE. PROHIBIDO emojis»
 
 Con 139 marcadores (`NUNCA`, `SIEMPRE`, `PROHIBIDO`…), ninguno destaca. Los modelos actuales siguen la regla escrita en volumen normal, y el exceso los vuelve rígidos. El parche saca 105. Cada regla queda, con su razón; no toqué las de RLS, SQL ni credenciales.
 
@@ -465,7 +465,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza baja o sin dirección cl
 
 ### 45 · `A11Y-01` frena el patrón correcto
 
-- `templates/.claude/hooks/pre-write-guard.js` — línea 306: «const iconTagRe»
+- `templates/.claude/hooks/pre-write-guard.js` — línea 308: «const iconTagRe»
 
 El icono es decorativo por defecto, así que `<button aria-label="…"><app-icon … /></button>` ya es accesible, y aun así se bloquea. El parche 01 arregla las salidas; aflojar el guard lo decide la persona.
 
@@ -488,3 +488,13 @@ Grupo 2, instrucciones que se contradicen. Confianza baja o sin dirección clara
 Las firmas del MCP de Playwright dependen de su versión y no las comprobé. `Task` es una clave de permisos: esa la cambia una persona.
 
 Grupo 2, dato volátil sin verificar. Confianza baja o sin dirección clara. `flag`: lo decide la persona.
+
+### 48 · ¿Cómo es una página de lista?
+
+- `templates/.claude/rules/screen-contract.md` — línea 30: «Una pantalla = un hero + un panel»; línea 60: «la pantalla llena el viewport»
+- `templates/.claude/rules/layout-blueprints.md` — línea 39: «| `list` |»
+- `templates/indices/LAYOUTS.md` — línea 12: «| `list` |»
+
+La primera regla pide hero y panel a pantalla completa en toda sección. La segunda, y el índice, piden para una lista título plano, columna simple y nada de `bento-grid`. Apareció en la [medición de capas](MEDICION-CAPAS-2026-12.md): el mismo pedido dio una página o la otra según cuál de las dos reglas estaba.
+
+Grupo 2, instrucciones que se contradicen. Confianza baja o sin dirección clara. `flag`: lo decide la persona.

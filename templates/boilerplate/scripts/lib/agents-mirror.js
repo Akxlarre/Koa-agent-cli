@@ -35,8 +35,8 @@ export const ALWAYS_ON = ['architecture.md', 'ai-readability.md', 'dates.md'];
  *   con `paths:`                  model_decision + una descripción que dice cuándo abrirla
  *
  * No se usa `trigger: glob`: no se activa cuando el agente lee un archivo que coincide.
- * `paths:` y `enforcement:` no viajan. Son de Claude Code y de este harness, y Antigravity
- * no documenta qué hace con una clave que no conoce.
+ * `paths:` y `enforcement:` no viajan: son de Claude Code y de este harness. Copiada tal cual,
+ * con `paths:` y sin `trigger:`, Antigravity no carga la regla.
  *
  * @param {string} text
  * @param {string} relPath  ruta dentro de rules/, p. ej. "facades.md"

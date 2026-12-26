@@ -1,5 +1,5 @@
 {
-  "$schema": "Excepciones de ARCH-38, ARCH-39, ARCH-41, ARCH-42, ARCH-43, ARCH-47 y SEC-RLS-04 a 07 (scripts/architect.js). Cada entrada lleva su motivo.",
+  "$schema": "Excepciones de ARCH-38, ARCH-39, ARCH-41, ARCH-42, ARCH-43, ARCH-47, ARCH-48 y SEC-RLS-04 a 07 (scripts/architect.js). Cada entrada lleva su motivo.",
   "$comoAgregarUna": "Agregar una excepción es un acto deliberado y revisable en el PR, no un trámite. El motivo dice POR QUÉ la regla no aplica a ese caso, no que 'falló el lint'. Una excepción que deja de ser verdad (la función pasó a usar un guard, el archivo se borró) hace fallar el linter: la lista tiene que seguir describiendo la realidad.",
 
   "edgeFunctions": {
@@ -26,6 +26,13 @@
     "after": "",
     "$exempt": "Tabla, vista o función (con su esquema si no es public) → por qué no le aplica.",
     "exempt": {}
+  },
+
+  "sanitizer": {
+    "$exempt": "Archivo que se salta el sanitizador de Angular (ARCH-48) → de dónde sale el valor y por qué nadie de afuera puede elegirlo.",
+    "exempt": {
+      "src/app/core/pipes/safe.pipe.ts": "Compara el sitio de la dirección con TRUSTED_SITES antes de confiar; cualquier otra queda en about:blank."
+    }
   },
 
   "appLike": {

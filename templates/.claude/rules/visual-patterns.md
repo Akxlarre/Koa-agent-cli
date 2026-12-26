@@ -1,5 +1,5 @@
 ---
-enforcement: mecanizada  # ARCH-23
+enforcement: mecanizada  # ARCH-23, ARCH-47, ARCH-53
 paths:
   - "src/app/features/**"
   - "src/app/layout/**"
@@ -110,7 +110,7 @@ La pantalla completa, con sus tres estados: `src/app/features/dashboard/dashboar
 ### Cuándo NO aplica (excepción, no regla)
 
 App-like es el default de toda página de contenido enrutable (excluye auth pre-shell e
-impresión). "No aplica" debe justificarse con al menos uno de estos criterios — nunca con "es un
+impresión); con el preset `b2b-app` lo exige ARCH-47. "No aplica" debe justificarse con al menos uno de estos criterios — nunca con "es un
 formulario" o "es una página de detalle" como motivo genérico:
 
 1. **Contenido genuinamente corto que nunca produce overflow.** El modificador no resuelve nada
@@ -192,6 +192,8 @@ Shift (CLS).
 - `.card` — base con borde y padding estándar
 - `.card-accent` — borde superior con `var(--ds-brand)` (1 por sección)
 - `.card-tinted` — fondo primario diluido (para KPIs y highlights)
+- <a id="arch-53"></a>Lo que cambie se suma: `card p-4`, `card p-0 overflow-hidden`, `card shadow-none`. **No rearmes
+  la card** con `bg-surface` + borde + radio (ARCH-53): en una app real había 40, en 32 combinaciones
 
 ## Animaciones
 

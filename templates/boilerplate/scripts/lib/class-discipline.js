@@ -1,7 +1,7 @@
 /**
  * class-discipline.js — Detección de indisciplina de clases del Design System.
  *
- * Tres detectores puros (Data In → Data Out, sin fs) + helpers de baseline (ratchet):
+ * Detectores puros (Data In → Data Out, sin fs) + helpers de baseline (ratchet):
  *
  *   ARCH-15  findAdhocPills          — pill/badge ad-hoc (rounded-full + micro-texto + px-)
  *                                      en vez de <app-badge> o utilidades badge-*.
@@ -9,6 +9,12 @@
  *                                      montadas sobre una utilidad btn-* (mutila su contrato).
  *   ARCH-17  findArbitraryTextSizes  — tamaños de fuente arbitrarios text-[NNpx] fuera de la
  *                                      escala tipográfica (--text-*).
+ *   ARCH-19  findAdhocTypography     — un rol tipográfico recompuesto (.micro-label, .item-title).
+ *   ARCH-24  findAdhocInputClusters  — un campo recompuesto en vez de .field-input.
+ *   ARCH-53  findAdhocCards          — fondo + borde + radio de una card, en vez de .card.
+ *
+ * ARCH-50 (blanco, negro o valor crudo) usa el mismo ratchet y su detector vive en
+ * hardcoded-colors.js, con la paleta de ARCH-08.
  *
  * Ratchet: el backlog pre-existente vive en class-discipline.baseline.json.
  * El linter solo reporta REGRESIONES (archivo supera su cuota del baseline).
@@ -140,6 +146,49 @@ export function findAdhocInputClusters(content) {
   return hits;
 }
 
+// ── ARCH-53: card compuesta a mano ───────────────────────────────────────────
+//
+// `bg-surface` + borde + radio es lo que define `.card`. En una app real había 40 armadas a mano, en
+// 32 combinaciones: cuatro radios, tres sombras, cuatro paddings. Se ve despareja, y ninguna cambia
+// cuando cambia el token.
+//
+// El fondo tiene que ser `bg-surface`, que es el de una card: una caja `bg-elevated` dentro de una card
+// es otra cosa. Comparten la receta y no son cards: un menú flotante, un campo compuesto
+// (`focus-within:`) y lo punteado, que es un estado vacío o una zona para soltar archivos.
+
+const CONTENEDOR_RE = /^(?:div|section|article|li|aside|header|footer|main|nav|form|fieldset|ul|ol|dl|details)$/;
+const FONDO_DE_CARD_RE = /(?:^|\s)bg-surface(?=\s|$)/;
+const BORDE_COMPLETO_RE = /(?:^|\s)border(?:-\d)?(?=\s|$)/;
+const RADIO_DE_CARD_RE = /(?:^|\s)rounded(?:-(?:md|lg|xl|[2-4]xl|\[[^\]]*\]|\([^)]*\)))?(?=\s|$)/;
+const YA_ES_SUPERFICIE_RE = /(?:^|\s)(?:card|bento-card|surface-[\w-]+)(?=\s|$)/;
+const NO_ES_CARD_RE = /(?:^|\s)(?:absolute|fixed|border-dashed|border-dotted|focus-within:\S+)(?=\s|$)/;
+
+/** El marco de un icono o de un avatar: ancho y alto fijos, hasta 64px. */
+function esCajaChica(attr) {
+  const medida = (re) => Number(attr.match(re)?.[1] ?? Infinity);
+  const lado = medida(/(?:^|\s)size-(\d+)(?=\s|$)/);
+  const ancho = medida(/(?:^|\s)w-(\d+)(?=\s|$)/);
+  const alto = medida(/(?:^|\s)h-(\d+)(?=\s|$)/);
+  return lado <= 16 || (ancho <= 16 && alto <= 16);
+}
+
+export function findAdhocCards(content) {
+  const hits = [];
+  OPENING_TAG_RE.lastIndex = 0;
+  let m;
+  while ((m = OPENING_TAG_RE.exec(content)) !== null) {
+    const [, tagName, attrsRaw] = m;
+    if (!CONTENEDOR_RE.test(tagName)) continue;
+    const classMatch = attrsRaw.match(/\bclass\s*=\s*"([^"]*)"/);
+    if (!classMatch) continue;
+    const attr = classMatch[1];
+    if (![FONDO_DE_CARD_RE, BORDE_COMPLETO_RE, RADIO_DE_CARD_RE].every((re) => re.test(attr))) continue;
+    if (YA_ES_SUPERFICIE_RE.test(attr) || NO_ES_CARD_RE.test(attr) || esCajaChica(attr)) continue;
+    hits.push(attr.trim().replace(/\s+/g, ' ').slice(0, 90));
+  }
+  return hits;
+}
+
 // ── ARCH-17: tamaños de fuente arbitrarios ───────────────────────────────────
 const ARBITRARY_TEXT_RE = /(?:^|\s)(?:[\w-]+:)?(text-\[\d+(?:\.\d+)?px\])(?=\s|$|\/)/g;
 
@@ -205,7 +254,7 @@ export function findAdhocTypography(content) {
 // ── Ratchet / baseline ───────────────────────────────────────────────────────
 // Shape: { generatedAt, rules: { 'ARCH-15': { total, files: { relPath: n } }, ... } }
 
-export const DS_RULES = ['ARCH-15', 'ARCH-16', 'ARCH-17', 'ARCH-19', 'ARCH-24'];
+export const DS_RULES = ['ARCH-15', 'ARCH-16', 'ARCH-17', 'ARCH-19', 'ARCH-24', 'ARCH-50', 'ARCH-53'];
 
 export function buildBaseline(countsByRule) {
   const rules = {};

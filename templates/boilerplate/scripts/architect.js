@@ -19,8 +19,8 @@
  *   7. Prohibido @keyframes en SCSS de componente (src/app/). src/styles/ —la capa
  *      de motion curada del DS— queda fuera a propósito.
  *
- * Regla activa (Regex sobre .ts y .html):
- *   8. Prohibido colores Tailwind hardcodeados (text-red-500, bg-blue-200, etc.).
+ * Regla activa (Regex sobre .ts, .html y .scss):
+ *   8. Prohibidos los colores de la paleta de Tailwind (text-gray-500, bg-blue-200, etc.).
  *
  * Uso: npm run lint:arch
  *
@@ -49,9 +49,12 @@ import { extractBentoClasses, diffBentoClasses } from './check-bento-classes.js'
 import {
     isPillWhitelisted, isTypographyWhitelisted,
     findAdhocPills, findButtonSizeOverrides, findArbitraryTextSizes, findAdhocTypography,
-    findAdhocInputClusters,
+    findAdhocInputClusters, findAdhocCards,
     buildBaseline, compareWithBaseline,
 } from './lib/class-discipline.js';
+import { findPaletteColors, findFixedColors } from './lib/hardcoded-colors.js';
+import { findSanitizerBypasses } from './lib/unsafe-html.js';
+import { findRepeatedSlots } from './lib/content-projection.js';
 import { parsearTemas, verificarPares } from './lib/contrast-check.js';
 import { findShorthandTransitionTokens, findShorthandUtilityUsages } from './lib/transition-shorthand-tokens.js';
 import { MIRRORS as AGENT_MIRRORS, diffMirror, readTree } from './lib/agents-mirror.js';
@@ -155,6 +158,16 @@ const RULES = {
         doc: '.claude/rules/visual-tokens.md',
         fix: 'Usa .field-input (y .field-label) en vez de recomponer el cluster de borde + fondo + padding + radio sobre un campo.',
     },
+    'ARCH-50': {
+        name: 'Fixed white, black or raw color value',
+        doc: '.claude/rules/visual-tokens.md',
+        fix: 'Un color fijo no cambia con el tema: en modo oscuro queda texto claro sobre blanco. Fondo: bg-surface. Texto sobre la marca: text-brand-text. Suavizado: el mismo color con alfa (border-current/30). Un velo (bg-black/50) no cuenta. Si el blanco es el correcto, como el papel de un PDF, fíjalo con `npm run lint:arch -- --update-ds-baseline`.',
+    },
+    'ARCH-53': {
+        name: 'Hand-made card',
+        doc: '.claude/rules/visual-patterns.md',
+        fix: 'Usa .card y cambia con utilidades solo lo que haga falta: `card p-4`, `card p-0 overflow-hidden`, `card shadow-none`. Dentro de otra card sobra bg-surface, que ya es el fondo.',
+    },
     'ARCH-23': {
         name: 'Fill-screen bento cell spanning 2 rows',
         doc: '.claude/rules/visual-patterns.md',
@@ -250,10 +263,25 @@ const RULES = {
         doc: 'docs/HOOKS-SYSTEM.md',
         fix: 'Aplica bento-grid--fill-screen (o -2 / -kpi) con su celda que crece (.claude/rules/visual-patterns.md §Patrón App-like). Si es una excepción justificada (una grilla interna, un listado editorial), decláralo con su motivo en appLike.exceptions de scripts/lib/qa-guardrails.allowlist.json.',
     },
+    'ARCH-48': {
+        name: 'Angular sanitizer bypassed',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Un dato que guardó una persona correría como código en la sesión de otra. HTML: [innerHTML] ya le saca los scripts. Un HTML ajeno con sus estilos, como un correo: srcdoc en un <iframe sandbox="">. Un documento: el pipe safe (core/pipes/safe.pipe.ts). Un icono: <app-icon>. Si no hay otra forma y el valor no viene de una persona, declara el archivo con su motivo en sanitizer.exempt de scripts/lib/qa-guardrails.allowlist.json.',
+    },
     'ARCH-49': {
         name: 'Realtime channel on an unpublished table',
         doc: 'docs/HOOKS-SYSTEM.md',
         fix: 'En una migración: ALTER PUBLICATION supabase_realtime ADD TABLE public.tabla; Sin eso el canal dice SUBSCRIBED y no llega nada, tampoco de las otras tablas que escucha.',
+    },
+    'ARCH-51': {
+        name: 'effect() inside a Facade',
+        doc: '.claude/rules/facades.md',
+        fix: 'Un Facade vive toda la sesión: el efecto no se apaga nunca y corre aunque nadie esté mirando esos datos. Va en el constructor del Smart Component (.claude/rules/facades.md, sección 8).',
+    },
+    'ARCH-52': {
+        name: 'Two identical <ng-content> slots',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'El contenido llega solo al último. Pon un <ng-content> dentro de <ng-template #body> y, en cada lugar, <ng-container [ngTemplateOutlet]="body" />.',
     },
     'NAV-01': {
         name: 'Menu entry without a declared route',
@@ -383,7 +411,7 @@ try {
 const iconsUsed = new Set();
 const iconDynamicFiles = new Set();
 
-// ─── ARCH-15/16/17/19: disciplina de clases del DS, con ratchet ───────────────
+// ─── ARCH-15/16/17/19/24/50/53: disciplina de clases del DS, con ratchet ──────
 // El baseline registra la deuda tolerada por archivo. Solo se reporta una
 // REGRESIÓN (un archivo supera su cuota); así el proyecto solo puede mejorar.
 // Tras limpiar deuda, re-baselinear con `npm run lint:arch -- --update-ds-baseline`.
@@ -395,34 +423,56 @@ const dsCounts = {
     'ARCH-17': new Map(),
     'ARCH-19': new Map(),
     'ARCH-24': new Map(),
+    'ARCH-50': new Map(),
+    'ARCH-53': new Map(),
 };
 
+const relToRoot = (filePath) => path.relative(process.cwd(), filePath).replace(/\\/g, '/');
+
+/** Suma al trinquete lo que una regla encontró en un archivo. */
+function add(rule, filePath, count, sample) {
+    if (count > 0) dsCounts[rule].set(relToRoot(filePath), { count, sample });
+}
+
 function trackClassDiscipline(filePath, content) {
-    const rel = path.relative(process.cwd(), filePath).replace(/\\/g, '/');
-    const add = (rule, count, sample) => {
-        if (count === 0) return;
-        dsCounts[rule].set(rel, { count, sample });
-    };
+    const rel = relToRoot(filePath);
 
     if (!isPillWhitelisted(rel)) {
         const pills = findAdhocPills(content);
-        add('ARCH-15', pills.length, pills[0]);
+        add('ARCH-15', filePath, pills.length, pills[0]);
     }
 
     const overrides = findButtonSizeOverrides(content);
-    add('ARCH-16', overrides.length,
+    add('ARCH-16', filePath, overrides.length,
         overrides[0] ? `${overrides[0].attr} (→ ${overrides[0].offenders.join(', ')})` : undefined);
 
     const sizes = findArbitraryTextSizes(content);
-    add('ARCH-17', sizes.length, [...new Set(sizes)].join(', '));
+    add('ARCH-17', filePath, sizes.length, [...new Set(sizes)].join(', '));
 
     if (!isTypographyWhitelisted(rel)) {
         const clusters = findAdhocTypography(content);
-        add('ARCH-19', clusters.length, [...new Set(clusters)].join(', '));
+        add('ARCH-19', filePath, clusters.length, [...new Set(clusters)].join(', '));
     }
 
     const inputs = findAdhocInputClusters(content);
-    add('ARCH-24', inputs.length, inputs[0]);
+    add('ARCH-24', filePath, inputs.length, inputs[0]);
+
+    const cards = findAdhocCards(content);
+    add('ARCH-53', filePath, cards.length, cards[0]);
+}
+
+/**
+ * ARCH-08 y ARCH-50 miran el archivo entero y no solo el template: una clase escrita en un
+ * `computed()` del .ts es la misma clase.
+ */
+function trackColors(filePath, content) {
+    const palette = findPaletteColors(content);
+    if (palette.length > 0) {
+        reportError('ARCH-08', filePath, `Colores de la paleta de Tailwind: ${palette.join(', ')}`);
+    }
+
+    const fixed = findFixedColors(content);
+    add('ARCH-50', filePath, fixed.length, [...new Set(fixed)].join(', '));
 }
 
 function checkClassDiscipline() {
@@ -641,17 +691,6 @@ function analyzeTypeScript(filePath) {
         }
     }
 
-    // ── Regla 8: Colores Tailwind hardcodeados en .ts ───────────────────────
-    const hardcodedColorRe =
-        /(?:text|bg|border|ring|from|to|via)-(?:red|blue|green|yellow|purple|pink|orange|teal|cyan|indigo|emerald|rose|amber|lime|sky|violet|fuchsia)-\d{2,3}/g;
-    const colorMatches = content.match(hardcodedColorRe);
-    if (colorMatches) {
-        reportError(
-            'ARCH-08', filePath,
-            `Colores Tailwind hardcodeados detectados: ${[...new Set(colorMatches)].join(', ')}`,
-        );
-    }
-
     // ── ARCH-09 (WARNING): shared/**/*.component.ts con clase >200 líneas ────
     //
     // INC-008: esto medía el span del ClassDeclaration, y en TypeScript los
@@ -696,6 +735,9 @@ function analyzeTypeScript(filePath) {
             if (!ts.isCallExpression(node)) return;
             const callee = node.expression;
             if (ts.isIdentifier(callee) && callee.text === 'inject') injectCalls++;
+            if (ts.isIdentifier(callee) && callee.text === 'effect') {
+                reportError('ARCH-51', filePath, 'Llama a effect() dentro de un Facade');
+            }
         });
 
         if (injectCalls > 5) {
@@ -779,6 +821,11 @@ function analyzeTemplateContent(content, filePath) {
         );
     }
 
+    for (const { slot, times } of findRepeatedSlots(content)) {
+        reportError('ARCH-52', filePath,
+            `<ng-content${slot && ` select="${slot}"`}> aparece ${times} veces: el contenido llega solo al último`);
+    }
+
     // ARCH-32: el pipe `date` formatea con la zona del navegador, y `slice: 0 : 10`
     // corta el ISO en UTC. Los dos muestran otro día según desde dónde se mire.
     reportDateViolations(filePath, findTemplateDateViolations(content));
@@ -803,18 +850,6 @@ function analyzeTemplateContent(content, filePath) {
                 `Usa ${replacement}.`
             );
         }
-    }
-
-    // ── Regla 8: Colores Tailwind hardcodeados en .html ─────────────────────
-    const hardcodedColorRe =
-        /(?:text|bg|border|ring|from|to|via)-(?:red|blue|green|yellow|purple|pink|orange|teal|cyan|indigo|emerald|rose|amber|lime|sky|violet|fuchsia)-\d{2,3}/g;
-    const colorMatches = content.match(hardcodedColorRe);
-    if (colorMatches) {
-        reportError(
-            'ARCH-08', filePath,
-            `Colores Tailwind hardcodeados en template: ${[...new Set(colorMatches)].join(', ')}`,
-            'Usa tokens semánticos: text-text-primary, text-text-muted, bg-surface, bg-canvas.'
-        );
     }
 }
 
@@ -902,6 +937,10 @@ function scanDirectory(dir) {
         if (stat.isDirectory()) {
             scanDirectory(fullPath);
             continue;
+        }
+
+        if (/\.(?:ts|html|s?css)$/.test(fullPath) && !fullPath.endsWith('.spec.ts')) {
+            trackColors(fullPath, fs.readFileSync(fullPath, 'utf-8'));
         }
 
         // TypeScript files (excluir specs del análisis de código)
@@ -1338,6 +1377,21 @@ if (iconsUsed.size > 0) {
                 reportError(key === 'withoutSwr' ? 'ARCH-43' : 'ARCH-42', abs(QA_ALLOW_PATH),
                     `${file} figura en facades.${key} y ya no existe. Quita la entrada.`);
             }
+        }
+    }
+
+    // ── ARCH-48: nada llega al DOM sin pasar por el sanitizador de Angular ──
+    const sanitizerExempt = allow.sanitizer?.exempt ?? {};
+    for (const file of walkRel('src/app', (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'))) {
+        const bypasses = findSanitizerBypasses(readRel(file) ?? '');
+        if (bypasses.length > 0 && !(file in sanitizerExempt)) {
+            reportError('ARCH-48', abs(file), `Se salta el sanitizador de Angular con ${bypasses.join(', ')}.`);
+        }
+    }
+    for (const file of Object.keys(sanitizerExempt)) {
+        if (findSanitizerBypasses(readRel(file) ?? '').length === 0) {
+            reportError('ARCH-48', abs(QA_ALLOW_PATH),
+                `${file} figura en sanitizer.exempt, pero ya no existe o ya no se salta nada. Quita la entrada.`);
         }
     }
 

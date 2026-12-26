@@ -1,5 +1,5 @@
 ---
-enforcement: social
+enforcement: mecanizada  # ARCH-28
 paths:
   - "src/app/core/facades/*notification*"
   - "src/app/core/services/toast*"
@@ -31,7 +31,7 @@ El proyecto trae la capa 1 y, para la 2, `NotificationsService` con datos de eje
 - **NUNCA** inyectar `NotificationsFacade` en componentes Dumb (`shared/`). Solo en Smart o Layout.
 - **NUNCA** crear notificaciones desde la UI directamente. Usar `NotificationsFacade.createNotification()`.
 - **NUNCA** mezclar alertas con notificaciones. Son conceptos distintos: alertas son estado vivo, notificaciones son historial.
-- **NUNCA** usar `MessageService` de PrimeNG directamente. Siempre pasar por `ToastService`.
+- **NUNCA** usar `MessageService` de PrimeNG directamente (ARCH-28). Siempre pasar por `ToastService`.
 
 ## Realtime
 

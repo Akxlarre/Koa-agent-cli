@@ -237,7 +237,7 @@ Se inyectan automáticamente **solo cuando el archivo editado coincide** con su 
 `paths:`. No cargan todas al inicio — eso es lo que las hace baratas.
 
 **Y no todas frenan igual.** Cada una lo declara en su frontmatter (`enforcement:`), y la
-partición medida es **9 y 8**:
+partición medida es **12 y 5**:
 
 | | Qué significa |
 |---|---|
@@ -415,7 +415,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 
 | Script | Qué comprueba | Cuándo |
 |---|---|---|
-| `architect.js` | Reglas `ARCH-*` sobre el AST real de TypeScript (no regex sobre código): UI sin Supabase, componentes sin Services inyectados, facades/services con su `.spec.ts`, `OnPush` obligatorio, sin `@angular/animations`, sin `*ngIf`/`[ngClass]`, sin `@keyframes`, sin colores Tailwind hardcodeados, disciplina de clases del DS con ratchet, contraste AA, sprawl del bento | `npm run lint:arch` · `arch-auditor` |
+| `architect.js` | Reglas `ARCH-*` sobre el AST real de TypeScript (no regex sobre código): UI sin Supabase, componentes sin Services inyectados, facades/services con su `.spec.ts`, `OnPush` obligatorio, sin `@angular/animations`, sin `*ngIf`/`[ngClass]`, sin `@keyframes`, sin colores Tailwind hardcodeados, sin `effect()` en un Facade, sin saltarse el sanitizador, disciplina de clases del DS con ratchet, contraste AA, sprawl del bento | `npm run lint:arch` · `arch-auditor` |
 | `lint-arch-wrapper.js` | Memoria de fallos: guarda el fallo en `arch-last-failure.json`, y cuando pasa escribe la lección en `LESSONS_LEARNED.md` | envuelve al anterior |
 | `indices-sync.js` | Auto-indexer AST con caché incremental por mtime | hook `sync-check` · `npm run indices:sync` · `index-syncer` |
 | `check-bento-classes.js` | Freno al sprawl del bento contra un allowlist (cableado como ARCH-21) | `npm run check:bento` |
@@ -426,7 +426,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 | `contracts-doc.js` | Genera `docs/CONTRATOS.md` desde `hooks/lib/contracts.js`. Con `--check` falla si quedó viejo | `npm run contracts:doc` |
 
 > **El namespace de códigos está repartido en dos superficies.** Medido: el linter emite
-> **49** códigos sobre el AST (`ARCH-01…11`, `15…19`, `21…26`, `32`…`47`, `49`, más `A11Y-03`, `ICON-01`,
+> **54** códigos sobre el AST (`ARCH-01…11`, `15…19`, `21…26`, `32`…`53`, más `A11Y-03`, `ICON-01`,
 > `NAV-01` y `SEC-RLS-01…07`); `pre-write-guard.js` emite **23** por regex en cada
 > escritura (`ARCH-12`, `ARCH-13`, `ARCH-27`, `ARCH-28`, `A11Y-01/02`, `LLM-01/02`,
 > `SEC-ENV-01`, `SQL-01`, y los que comparte con el linter). `lib/guard-rules.js` es el
@@ -439,7 +439,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 > `provocar-reglas.mjs` y `smoke-scripts.mjs` son la respuesta a
 > `docs/CHEQUEOS-QUE-NO-CHEQUEAN.md`: el problema de los chequeos verdes que nunca
 > podrían haber salido rojos. `ARCH-24` y `ARCH-26` estuvieron muertas hasta que esto existió.
-> Hoy la provocación cubre **49 de 49** reglas y el baseline quedó vacío.
+> Hoy la provocación cubre **54 de 54** reglas y el baseline quedó vacío.
 
 ### Las cuatro suites, y por qué son cuatro
 

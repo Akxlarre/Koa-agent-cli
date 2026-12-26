@@ -37,7 +37,7 @@ type LoginMode = "login" | "register" | "reset";
       class="flex min-h-[100dvh] items-center justify-center bg-canvas bg-[image:var(--gradient-subtle)] p-4"
     >
       <div
-        class="w-full max-w-[420px] rounded-xl border border-border-subtle bg-surface p-8 shadow-lg"
+        class="card w-full max-w-[420px] rounded-xl p-8 shadow-lg"
       >
         <!-- Logo / Brand -->
         <div class="mb-6 text-center">
@@ -191,7 +191,7 @@ type LoginMode = "login" | "register" | "reset";
           >
             @if (loading()) {
               <span
-                class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-[rgba(255,255,255,0.3)] border-t-current"
+                class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current"
               ></span>
             }
             @switch (mode()) {

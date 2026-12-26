@@ -38,9 +38,7 @@ import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@an
     class: 'flex flex-col flex-1 min-h-0 w-full',
   },
   template: `
-    <div
-      class="flex flex-col flex-1 min-h-0 bg-surface rounded-xl border border-border-subtle overflow-hidden"
-    >
+    <div class="card flex flex-col flex-1 min-h-0 rounded-xl p-0 shadow-none overflow-hidden">
       <!-- Cuerpo scrolleable -->
       <div class="flex-1 min-h-0 overflow-y-auto px-6 py-6">
         <div class="flex flex-col w-full mx-auto" [style.max-width.rem]="maxWidthRem()">

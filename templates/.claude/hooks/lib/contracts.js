@@ -232,7 +232,7 @@ const CONTRACTS = {
     lifetime: 'permanente',
     scope: 'proyecto',
     nota: 'ACO-009: la provocacion depende de que architect.js nombre el codigo de la regla. '
-        + 'Hoy esta VACIO: las 49 reglas tienen fixture (DEC-004, HUE-019).',
+        + 'Hoy esta VACIO: las 54 reglas tienen fixture (DEC-004, HUE-019).',
   },
 
   'AUTO-GENERATED:BEGIN': {

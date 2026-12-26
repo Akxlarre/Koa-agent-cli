@@ -134,7 +134,7 @@ objetivo equivocado.
 | No `@supabase/supabase-js` | .ts (UI) | Import directo en capa de presentación |
 | No `@angular/animations` | .ts | Usar GSAP en vez de animations |
 | OnPush obligatorio | .component.ts | Solo en Write (archivo completo) |
-| No colores hardcodeados | .ts, .html, .scss | `text-red-500`, `bg-blue-200`, etc. |
+| No colores de la paleta | .ts, .html, .scss | `text-gray-500`, `bg-blue-200`, etc.: no siguen al tema (`ARCH-08`) |
 | No `@keyframes` | .scss, .css | Usar GSAP para animaciones |
 | No Facade en Dumb comp. | shared/.component.ts | Dumb components no inyectan Facades |
 | Naming de migraciones | supabase/migrations/ | Formato: YYYYMMDDHHMMSS_dominio_tipo_desc.sql |
@@ -390,13 +390,15 @@ alojado: informa el comando exacto y espera. `supabase start`, `migration new`, 
 
 ## Linter Arquitectónico Completo (`architect.js` v2.0)
 
-El linter AST se ejecuta con `npm run lint:arch` y valida **49 reglas**.
+El linter AST se ejecuta con `npm run lint:arch` y valida **54 reglas**.
 
 Analiza los `.ts`, los `.scss` y **los templates `template:` inline**, no solo los
 `.html`: el boilerplate no tiene un solo archivo `.html`, así que sin eso las reglas
 de markup no auditarían nada.
 
 **Arquitectura (AST + regex):**
+
+<a id="arch-52"></a>
 
 | Regla | Qué detecta | Método |
 |---|---|---|
@@ -407,8 +409,10 @@ de markup no auditarían nada.
 | ARCH-05 | `@angular/animations` | AST (import declaration) |
 | ARCH-06 | `*ngIf` / `*ngFor` / `[ngClass]` / `[ngStyle]` | Regex en markup |
 | ARCH-07 | `@keyframes` en estilos de componente | Regex en .scss/.css |
-| ARCH-08 | Colores Tailwind hardcodeados | Regex en markup |
+| ARCH-08 | Color de la paleta de Tailwind, también los grises: `text-gray-500`, `border-t-red-500` | Regex en `.ts`, `.html` y estilos de `src/app` |
 | ARCH-09 / ARCH-10 | Complejidad (componentes shared, facades) | AST (line span) |
+| ARCH-51 | `effect()` dentro de un Facade: vive toda la sesión y no se apaga nunca | AST (call expression) |
+| ARCH-52 | Dos `<ng-content>` iguales en un template, por ejemplo uno en cada rama de un `@if`. Angular manda el contenido al último: la otra rama queda vacía, sin error | Regex en markup |
 
 **Design system:**
 
@@ -431,8 +435,10 @@ de markup no auditarían nada.
 | ARCH-17 | Tamaño de fuente arbitrario `text-[NNpx]` fuera de la escala |
 | ARCH-19 | Cluster tipográfico ad-hoc en vez de `.micro-label` / `.item-title` / `.section-eyebrow` |
 | ARCH-24 | Cluster de input ad-hoc (borde + fondo + padding + radio sobre un campo) en vez de `.field-input` / `.field-label` |
+| ARCH-50 | Color fijo: blanco o negro opaco (`bg-white`, `text-white`) o un valor crudo (`bg-[#ff0000]`). En modo oscuro deja texto claro sobre blanco. No cuentan un velo (`bg-black/50`) ni lo que solo se imprime (`print:bg-white`) |
+| ARCH-53 | Card armada a mano (`bg-surface` + borde + radio) en vez de `.card`. No cuentan un menú flotante, un campo compuesto, un borde punteado ni el marco de un icono |
 
-Estas cinco usan un **ratchet**: `scripts/lib/class-discipline.baseline.json` registra la
+Estas siete usan un **ratchet**: `scripts/lib/class-discipline.baseline.json` registra la
 deuda tolerada por archivo y solo se reporta una **regresión** (un archivo supera su cuota).
 El proyecto solo puede mejorar. Tras limpiar deuda, fijá la mejora con
 `npm run lint:arch -- --update-ds-baseline`. Koa arranca **sin baseline**, es decir con
@@ -458,7 +464,7 @@ tolerancia cero.
 
 <a id="arch-36"></a><a id="arch-37"></a><a id="arch-38"></a><a id="arch-39"></a><a id="arch-40"></a><a id="arch-41"></a>
 <a id="arch-42"></a><a id="arch-43"></a><a id="arch-44"></a><a id="arch-45"></a><a id="arch-46"></a><a id="arch-47"></a>
-<a id="arch-49"></a>
+<a id="arch-48"></a><a id="arch-49"></a>
 
 | Regla | Qué detecta | Cómo se controla |
 |---|---|---|
@@ -473,6 +479,7 @@ tolerancia cero.
 | ARCH-44 | Componente de `shared/` que inyecta un Facade de dominio sin estar declarado como organismo, u organismo que inyecta uno transversal (`AuthFacade`). `LayoutDrawerFacadeService` es plomería de UI y no cuenta | `scripts/lib/shared-organisms.allowlist.json`, que también lee el guard de escritura |
 | ARCH-45 | `docs/PATTERNS.md` cita un archivo que no existe | Siempre |
 | ARCH-47 | **Solo con el preset `b2b-app`** (`blueprint.json` → `presets`). Página de `features/` con una `.bento-grid` sin `--fill-screen*`: en una app de gestión, app-like es el default de toda pantalla. Sin el preset no mira nada, porque una app editorial o de consumo quiere scroll normal | Excepción con motivo en `appLike.exceptions` (el dashboard vitrina del boilerplate ya viene declarado); una excepción vencida también falla |
+| ARCH-48 | Código que se salta el sanitizador de Angular: `bypassSecurityTrust*`, `el.innerHTML = …`, `insertAdjacentHTML`, `document.write`. Lo que guardó una persona correría como código en la sesión de otra. `srcdoc` en un `<iframe sandbox>` sin `allow-scripts` pasa | Excepción con motivo en `sanitizer.exempt` (el pipe `safe` ya viene declarado); una excepción vencida también falla |
 | ARCH-49 | Código que escucha cambios de una tabla (`postgres_changes`) que ninguna migración agrega a la publicación `supabase_realtime`. No avisa: el canal queda `SUBSCRIBED` y no llega nada, tampoco de las otras tablas de ese canal | Siempre. Si se publicó a mano en el panel, se escribe igual en una migración que se pueda repetir: sin eso, en una base nueva no funciona |
 | ARCH-46 | `docs/HARNESS-SCOPE.md` no clasifica una regla, antipatrón o skill, clasifica uno que ya no existe, o usa un alcance inventado | Siempre que el archivo exista |
 

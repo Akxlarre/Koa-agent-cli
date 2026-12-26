@@ -82,26 +82,28 @@ function runHook(input, opts = {}) {
 }
 
 /**
- * Ejecuta el hook N veces reusando la MISMA sesion — necesario para probar
- * el Circuit Breaker, que cuenta bloqueos identicos por sesion.
+ * Ejecuta el hook una vez por entrada reusando la MISMA sesion — necesario para
+ * probar el Circuit Breaker, que cuenta bloqueos identicos por sesion.
  */
-function runHookRepeated(input, times) {
+function runHookSeries(inputs) {
   const sessionId = `test-breaker-${Date.now()}-${sessionCounter++}`;
   const proyecto = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-pwg-brk-'));
   proyectosTemp.push(proyecto);
-  const payload = { ...input, session_id: sessionId, cwd: proyecto };
-  sembrarDescubrimiento(payload);
+  sembrarDescubrimiento({ ...inputs[0], session_id: sessionId, cwd: proyecto });
 
-  const runs = [];
-  for (let i = 0; i < times; i++) {
+  return inputs.map((input) => {
     const result = spawnSync('node', [HOOK], {
-      input: JSON.stringify(payload),
+      input: JSON.stringify({ ...input, session_id: sessionId, cwd: proyecto }),
       encoding: 'utf8',
       cwd: proyecto,
     });
-    runs.push({ exitCode: result.status, stderr: result.stderr || '' });
-  }
-  return runs;
+    return { exitCode: result.status, stderr: result.stderr || '' };
+  });
+}
+
+/** La misma escritura, N veces. */
+function runHookRepeated(input, times) {
+  return runHookSeries(Array(times).fill(input));
 }
 
 function makeInput(filePath, content, toolName = 'Write') {
@@ -155,10 +157,22 @@ describe('ARCHITECT GUARD — Angular', () => {
     assert.ok(r.stderr.includes('@Output'));
   });
 
-  test('bloquea color Tailwind hardcodeado', () => {
+  test('bloquea un color de la paleta de Tailwind y dice cuál encontró', () => {
     const r = runHook(makeInput(featurePath, '<div class="text-red-500 bg-blue-200">x</div>'));
     assert.equal(r.exitCode, 2);
-    assert.ok(r.stderr.includes('hardcodeado') || r.stderr.includes('ARCHITECT'));
+    assert.match(r.stderr, /\[ARCH-08\]/);
+    assert.match(r.stderr, /Encontrado: text-red-500, bg-blue-200/);
+  });
+
+  // `text-gray-500` es el ejemplo de lo prohibido en architecture.md y visual-tokens.md, y pasaba.
+  test('bloquea los grises, en una pantalla y en SCSS', () => {
+    const pantalla = runHook(makeInput(featurePath, '<p class="text-xs text-gray-500 uppercase">Usuarios</p>'));
+    assert.equal(pantalla.exitCode, 2);
+    assert.match(pantalla.stderr, /\[ARCH-08\]/);
+
+    const estilos = runHook(makeInput('/project/src/app/features/x/x.component.scss', '.a { @apply bg-slate-50; }'));
+    assert.equal(estilos.exitCode, 2);
+    assert.match(estilos.stderr, /\[ARCH-08\]/);
   });
 
   test('bloquea inject de Facade en Dumb component (shared/)', () => {
@@ -318,6 +332,13 @@ describe('CIRCUIT BREAKER', () => {
     assert.equal(runs[2].exitCode, 2);
     assert.ok(runs[2].stderr.includes('CIRCUIT BREAKER'));
     assert.ok(runs[2].stderr.includes('DETENTE'));
+  });
+
+  test('cambiar un color prohibido por otro es el mismo intento', () => {
+    const runs = runHookSeries(['text-gray-500', 'text-slate-500', 'text-zinc-500']
+      .map((c) => makeInput(htmlPath, `<p class="${c}">x</p>`)));
+    assert.ok(runs[2].stderr.includes('CIRCUIT BREAKER'));
+    assert.match(runs[2].stderr, /Encontrado: text-zinc-500/);
   });
 
   test('el contador es por sesion — otra sesion arranca limpia', () => {

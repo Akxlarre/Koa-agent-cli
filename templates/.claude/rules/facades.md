@@ -1,5 +1,5 @@
 ---
-enforcement: social
+enforcement: mecanizada  # ARCH-12, ARCH-42, ARCH-51
 paths:
   - "src/app/core/facades/**/*.ts"
   - "src/app/core/services/**/*.ts"
@@ -15,7 +15,7 @@ El Facade es el corazón del "Flujo de Datos" y la única forma permitida para q
 Un Facade es un Servicio de Angular (`@Injectable`) que actúa como el **único punto de entrada** para un "Dominio" o "Feature" (Ej: Productos, Usuarios, Dashboard).
 
 Su responsabilidad doble y estricta es:
-1. **Orquestar datos:** Inyecta Repositories (`core/repositories/`) para leer y escribir en Supabase. **NUNCA llama `.db.from()` directamente** — eso es responsabilidad exclusiva del Repository.
+1. **Orquestar datos:** Inyecta Repositories (`core/repositories/`) para leer y escribir en Supabase. **NUNCA llama `.db.from()` directamente** (ARCH-12) — eso es responsabilidad exclusiva del Repository.
 2. **Gestionar el Estado:** Mantiene en memoria el estado reactivo sincrónico usando `Signals` (a través de `BaseFacade<T>`).
 
 ```
@@ -163,10 +163,12 @@ El Facade es el **único lugar** donde se permite transformar un DTO de base de 
 
 > **Regla de oro:** No crees modelos de UI por burocracia. El objetivo es claridad, no capas artificiales.
 
+<a id="arch-51"></a>
+
 ## 8. Reactividad: el `effect()` vive en el Smart Component, NO en el Facade
 
 **PROHIBIDO** poner `effect()` dentro de un Facade para auto-recargar datos cuando cambia un
-filtro global. La reactividad es responsabilidad del Smart Component, que tiene ciclo de vida
+filtro global (ARCH-51). La reactividad es responsabilidad del Smart Component, que tiene ciclo de vida
 acotado:
 
 ```typescript
@@ -218,7 +220,8 @@ export class ProductosFacade extends BaseFacade<Producto[]> {
 
 Cuando la clave cambia, lo visible se retira y vuelve el skeleton. Sin `queryKey()`, las filas de
 la sede anterior quedan en pantalla bajo el nombre de la nueva, y si la carga falla se quedan ahí.
-Con varios filtros, únelos en un texto: `` `${sede}|${periodo}` ``.
+Con varios filtros, únelos en un texto: `` `${sede}|${periodo}` ``. El linter lo exige (ARCH-42) con
+las signals que declares en `facades.scopeSignals` de `scripts/lib/qa-guardrails.allowlist.json`.
 
 Un método que aplica resultados a **otras** signals (una búsqueda, un KPI aparte) no pasa por
 `BaseFacade`. Protégelo con `createRequestGuard()` (`@core/utils/request-guard.utils`): `next()`

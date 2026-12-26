@@ -41,8 +41,9 @@
 
 <a id="arch-08"></a>
 ### ARCH-08: No hardcoded Tailwind colors
-- Prohibido `text-red-500`, `bg-blue-200`, etc. en `.ts` y `.html`.
+- Prohibido cualquier color de la paleta de Tailwind, también los grises (`text-red-500`, `bg-gray-100`, `border-t-slate-200`), en `.ts`, `.html` y los estilos de `src/app/`: no siguen al tema ni a la marca.
 - Solución: tokens semánticos (`text-text-primary`, `text-text-muted`, `bg-surface`, `bg-canvas`, `text-brand`; `var(--ds-brand)` solo sin texto encima).
+- Un color fijo (`bg-white`, `bg-[#ff0000]`) es ARCH-50 y va con trinquete: a veces es lo correcto, como el papel de un PDF.
 
 <a id="arch-09"></a>
 ### ARCH-09: Complexity warning (shared components)

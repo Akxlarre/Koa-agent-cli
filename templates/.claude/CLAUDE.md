@@ -143,9 +143,10 @@ Las reglas viven en `.claude/rules/` con frontmatter `paths:`. Claude Code las i
 | `mecanizada` | Un hook o el linter bloquea **los códigos que nombra su frontmatter** (`ARCH-01`, `A11Y-03`…). Cuando uno te frene, por ahí llegás a la regla que lo explica. El resto del archivo no lo bloquea nada |
 | `social` | **Nada la bloquea.** Es un acuerdo del proyecto: si la rompés, no hay guardrail que te avise — se nota en la revisión, o no se nota |
 
-Son **9 y 8**. Saberlo importa en las dos direcciones: creer que algo te frena cuando no
+Son **12 y 5**. Saberlo importa en las dos direcciones: creer que algo te frena cuando no
 te frena nada es tan caro como no encontrar la explicación de lo que sí te frenó. Un test
-comprueba que cada código nombrado lo emita alguien.
+comprueba las dos: cada código nombrado lo emite alguien, y la guía a la que manda un bloqueo
+lo nombra.
 
 ## Referencias (leer bajo demanda — no cargadas automáticamente)
 

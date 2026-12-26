@@ -171,6 +171,18 @@ export class FixtureComponent {}
     contenido: `<input class="border-divider bg-surface px-3 rounded-lg">\n`,
   },
 
+  'ARCH-50': {
+    // Blanco opaco: en modo oscuro queda el texto claro del tema sobre blanco.
+    ruta: 'src/app/features/fixture.html',
+    contenido: `<p class="bg-white">x</p>\n`,
+  },
+
+  'ARCH-53': {
+    // Fondo + borde + radio de una card, sin la clase .card.
+    ruta: 'src/app/features/fixture.html',
+    contenido: `<div class="rounded-lg border border-border-subtle bg-surface p-4">x</div>\n`,
+  },
+
   'ARCH-25': {
     // #cccccc sobre #ffffff da 1.61:1, contra el mínimo AA de 4.5.
     // El tema oscuro tiene que existir aunque no aporte: el parser exige los dos
@@ -350,9 +362,10 @@ export class FixtureComponent {
   },
 
   'ARCH-08': {
-    // Color de la paleta cruda de Tailwind en vez de un token semántico.
+    // Un gris de la paleta de Tailwind: el ejemplo de lo prohibido en las guías, que
+    // durante varias versiones no frenó nadie (HUE-064).
     ruta: 'src/app/features/fixture.component.html',
-    contenido: `<p class="text-red-500">error</p>\n`,
+    contenido: `<p class="text-gray-500">sin datos</p>\n`,
   },
 
   'ARCH-10': {
@@ -557,6 +570,29 @@ export class FixtureComponent {
         contenido: `<section class="bento-grid">\n  <div class="bento-wide">x</div>\n</section>\n`,
       },
     ],
+  },
+
+  'ARCH-48': {
+    // Lo que escribió una persona, puesto en el DOM sin pasar por el sanitizador.
+    ruta: 'src/app/features/fixture.utils.ts',
+    contenido: `export const mostrar = (el: HTMLElement, nota: string) => { el.innerHTML = nota; };\n`,
+  },
+
+  'ARCH-51': {
+    // Un efecto en un singleton: no se apaga nunca. Lleva su spec para no hacer hablar a ARCH-03.
+    archivos: [
+      {
+        ruta: 'src/app/core/facades/fixture.facade.ts',
+        contenido: `export class FixtureFacade {\n  constructor() {\n    effect(() => this.load());\n  }\n}\n`,
+      },
+      { ruta: 'src/app/core/facades/fixture.facade.spec.ts', contenido: `// spec\n` },
+    ],
+  },
+
+  'ARCH-52': {
+    // Uno por rama: con compact() en true, el contenido no aparece.
+    ruta: 'src/app/shared/fixture.html',
+    contenido: `@if (compact()) { <p><ng-content /></p> } @else { <div><ng-content /></div> }\n`,
   },
 
   'NAV-01': {

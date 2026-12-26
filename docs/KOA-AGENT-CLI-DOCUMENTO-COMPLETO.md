@@ -269,7 +269,7 @@ ESLint valida sintaxis y estilo. `architect.js` valida **arquitectura**: patrone
 | ARCH-05 | No `@angular/animations` | AST (import declaration) | Error |
 | ARCH-06 | No `*ngIf/*ngFor/[ngClass]/[ngStyle]` | Regex en .html | Error |
 | ARCH-07 | No `@keyframes` en SCSS de app/ | Regex en .scss/.css | Error |
-| ARCH-08 | No colores Tailwind hardcodeados | Regex en .ts/.html | Error |
+| ARCH-08 | No colores Tailwind hardcodeados | Regex en .ts/.html/.scss | Error |
 | ARCH-09 | Shared component >200 líneas | Line count | Warning |
 | ARCH-10 | Facade con >5 inject o método >50 líneas | AST heuristics | Warning |
 

@@ -92,11 +92,11 @@ const GUARD_RULES = {
   },
 
   'ARCH-08': {
-    que: 'Colores Tailwind hardcodeados en .ts/.html y en .scss',
+    que: 'Colores de la paleta de Tailwind en .ts/.html y en .scss (lib/colores.js)',
     doc: 'docs/TECH-STACK-RULES.md#arch-08',
     fixture: {
       ruta: 'src/app/features/x/x.component.html',
-      contenido: '<div class="text-red-500">x</div>',
+      contenido: '<div class="text-gray-500">x</div>',
     },
   },
 

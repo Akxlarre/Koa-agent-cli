@@ -21,7 +21,7 @@ import { PasswordRequirementsComponent } from '@shared/components/password-requi
       class="flex min-h-[100dvh] items-center justify-center bg-canvas bg-[image:var(--gradient-subtle)] p-4"
     >
       <div
-        class="w-full max-w-[420px] rounded-xl border border-border-subtle bg-surface p-8 shadow-lg"
+        class="card w-full max-w-[420px] rounded-xl p-8 shadow-lg"
       >
         <h1 class="m-0 mb-2 text-center font-display text-2xl font-bold text-text-primary">
           Crea una contraseña nueva

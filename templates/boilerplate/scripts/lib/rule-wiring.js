@@ -48,7 +48,7 @@ export function extraerReglasReportadas(fuente) {
   return [...new Set([...fuente.matchAll(re)].map((m) => m[1]))];
 }
 
-/** IDs que alimentan el ratchet vía `add('ARCH-NN', ...)` en `trackClassDiscipline`. */
+/** IDs que alimentan el ratchet vía `add('ARCH-NN', …)`. */
 export function extraerReglasAlimentadas(fuente) {
   return [...new Set([...fuente.matchAll(/\badd\(\s*'([A-Z0-9-]+)'/g)].map((m) => m[1]))];
 }
@@ -90,7 +90,7 @@ export function auditarCableado({ registradas, reportadas, alimentadas, acumulad
   // Cualquier regla que asome en el circuito del ratchet debe estar en los tres.
   const ratchetIncompleto = [];
   for (const r of new Set([...ali, ...acu, ...ds])) {
-    if (!ali.has(r)) ratchetIncompleto.push({ regla: r, falta: "add() en trackClassDiscipline" });
+    if (!ali.has(r)) ratchetIncompleto.push({ regla: r, falta: 'add()' });
     else if (!acu.has(r)) ratchetIncompleto.push({ regla: r, falta: 'dsCounts' });
     else if (!ds.has(r)) ratchetIncompleto.push({ regla: r, falta: 'DS_RULES (class-discipline.js)' });
   }

@@ -27,6 +27,7 @@ const os = require('os');
 const session = require('./lib/session.js');
 const blueprint = require('./lib/blueprint.js');
 const { violacionesSql } = require('./lib/guard-sql.js');
+const { coloresDePaleta } = require('./lib/colores.js');
 
 // ─── Read stack from blueprint.json (fail-open, VALIDADO) ────────────────────
 // HUE-005: antes era `{ ...STACK, ...bp.stack }`, que acepta cualquier cosa. Un
@@ -231,13 +232,14 @@ process.stdin.on('end', () => {
           '     Importa { ChangeDetectionStrategy } de @angular/core.'
         );
 
-      // Colores Tailwind hardcodeados
-      const hardcodedColorRe =
-        /(?:text|bg|border|ring|from|to|via)-(?:red|blue|green|yellow|purple|pink|orange|teal|cyan|indigo|emerald|rose|amber|lime|sky|violet|fuchsia)-\d{2,3}/;
-      if (hardcodedColorRe.test(newContent))
+      // Colores de la paleta de Tailwind. Los encontrados van al final: el breaker cuenta
+      // por el comienzo del mensaje, y cambiar gray por slate es el mismo intento.
+      const colores = coloresDePaleta(newContent);
+      if (colores.length > 0)
         violations.push(
-          '[ARCH-08] No usar colores Tailwind hardcodeados (ej: text-red-500, bg-blue-200).\n' +
-          '     Usa tokens semanticos: text-text-primary, text-text-muted, bg-surface, bg-canvas, var(--ds-brand).'
+          '[ARCH-08] No usar colores de la paleta de Tailwind (ej: text-gray-500, bg-red-200): son fijos, no siguen al tema ni a la marca.\n' +
+          '     Usa tokens semanticos: text-text-primary, text-text-muted, bg-surface, bg-canvas, var(--ds-brand).\n' +
+          `     Encontrado: ${colores.join(', ')}`
         );
 
       // Dumb component con inject de Facade. El rol no lo da la carpeta: un organismo
@@ -348,10 +350,12 @@ process.stdin.on('end', () => {
           '     Para loops de estado: usar .indicator-live o .badge-pulse del design system.'
         );
 
-      const hardcodedColorRe =
-        /(?:text|bg|border|ring)-(?:red|blue|green|yellow|purple|pink|orange|teal|cyan|indigo|emerald|rose|amber|lime|sky|violet|fuchsia)-\d{2,3}/;
-      if (hardcodedColorRe.test(newContent))
-        violations.push('[ARCH-08] No usar colores Tailwind hardcodeados en SCSS. Usa var(--ds-*) tokens.');
+      const colores = coloresDePaleta(newContent);
+      if (colores.length > 0)
+        violations.push(
+          '[ARCH-08] No usar colores de la paleta de Tailwind en SCSS (ej: @apply text-gray-500). Usa los tokens: var(--text-muted), var(--bg-surface).\n' +
+          `     Encontrado: ${colores.join(', ')}`
+        );
     }
 
     // --- SEC-T03: Secrets in environment files ---

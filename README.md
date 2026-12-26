@@ -120,7 +120,7 @@ my-app/
 │   ├── hooks/             # Real-time guardrails — 19 across 9 events
 │   │   └── validators/    # Generic, flag-driven structure validators
 │   ├── agents/            # 6 subagents with their own context windows
-│   ├── rules/             # 17 path-scoped rules — 9 mechanized, 8 social
+│   ├── rules/             # 17 path-scoped rules — 12 mechanized, 5 social
 │   ├── skills/            # 16 agent skills (/plan, /review, …)
 │   ├── evals/             # Fixtures with ground truth, to measure the judges
 │   └── tests/             # Unit tests for the hooks themselves
@@ -365,7 +365,8 @@ Each rule also declares in its frontmatter whether a mechanism backs it:
 | `mecanizada` | A hook or the linter blocks **the codes its frontmatter names** (`ARCH-01`, `A11Y-03`…), so an agent blocked by `[ARCH-12]` can reach the rule that explains it. Nothing enforces the rest of the file |
 | `social` | **Nothing enforces it.** It's a project agreement — break it and no guardrail says a word |
 
-It's **9 and 8**, and a test checks that something actually emits every code a rule names.
+It's **12 and 5**, and a test checks both ways: something actually emits every code a rule names,
+and the rule a block sends you to names that code.
 Believing something stops you when nothing does costs as much as being
 blocked by `[ARCH-12]` and having no way to reach the rule that explains it.
 → [Why this matters](./templates/docs/CHEQUEOS-QUE-NO-CHEQUEAN.md)
@@ -536,7 +537,7 @@ npm test                  # runs all four
 npm run test:cli          # the generator
 npm run test:hooks        # the harness hooks
 npm run test:guardrails   # the linter's own logic
-npm run test:provocacion  # do the 49 rules fire against their violations?
+npm run test:provocacion  # do the 54 rules fire against their violations?
 npm run test:integracion  # creates real projects and runs their own checks
 ```
 

@@ -1,5 +1,5 @@
 ---
-enforcement: social
+enforcement: mecanizada  # ARCH-43
 paths:
   - "src/app/core/facades/**/*.ts"
   - "src/app/features/**/*.ts"
@@ -13,7 +13,7 @@ paths:
 
 ## BaseFacade — SWR incorporado
 
-**No implementes el patrón SWR manualmente.** Extiende `BaseFacade<T>` de `@core/facades/base.facade`:
+**No implementes el patrón SWR manualmente** (ARCH-43). Extiende `BaseFacade<T>` de `@core/facades/base.facade`:
 
 ```typescript
 @Injectable({ providedIn: 'root' })

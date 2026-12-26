@@ -51,7 +51,7 @@ Claude automaticamente: leera los indices (Discovery Gate lo obliga), usara OnPu
 ### C. Para Auditoria Completa
 > "Ejecuta `npm run lint:arch` y corrige todos los errores."
 
-El linter arquitectonico (v2.0) valida **49 reglas**: arquitectura (Facade pattern, OnPush, TDD, directivas deprecadas), sistema visual (tokens muertos, clases ad-hoc, contraste AA), accesibilidad, navegacion, iconos, fechas fuera de la zona del negocio y permisos, RLS, funciones y vistas de Supabase. Las 49 tienen un fixture que las pone delante de su propia violacion — `npm run lint:arch:provocar` lo comprueba.
+El linter arquitectonico (v2.0) valida **54 reglas**: arquitectura (Facade pattern, OnPush, TDD, directivas deprecadas), sistema visual (colores fijos, tokens muertos, tarjetas y clases armadas a mano, contraste AA), HTML sin sanitizar, accesibilidad, navegacion, iconos, fechas fuera de la zona del negocio y permisos, RLS, funciones y vistas de Supabase. Las 54 tienen un fixture que las pone delante de su propia violacion — `npm run lint:arch:provocar` lo comprueba.
 
 ## 4. Limites Actuales y Como Mitigarlos
 

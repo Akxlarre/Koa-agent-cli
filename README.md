@@ -361,11 +361,11 @@ Each rule also declares in its frontmatter whether a mechanism backs it:
 
 | `enforcement:` | What it means |
 |---|---|
-| `mecanizada` | A hook or the linter blocks it. The frontmatter names the codes (`ARCH-01`, `A11Y-03`…), so an agent blocked by `[ARCH-12]` can reach the rule that explains it |
+| `mecanizada` | A hook or the linter blocks **the codes its frontmatter names** (`ARCH-01`, `A11Y-03`…), so an agent blocked by `[ARCH-12]` can reach the rule that explains it. Nothing enforces the rest of the file |
 | `social` | **Nothing enforces it.** It's a project agreement — break it and no guardrail says a word |
 
-It's **8 and 8**, and a test derives the truth from which codes each mechanism actually emits,
-so the label can't lie. Believing something stops you when nothing does costs as much as being
+It's **9 and 8**, and a test checks that something actually emits every code a rule names.
+Believing something stops you when nothing does costs as much as being
 blocked by `[ARCH-12]` and having no way to reach the rule that explains it.
 → [Why this matters](./templates/docs/CHEQUEOS-QUE-NO-CHEQUEAN.md)
 

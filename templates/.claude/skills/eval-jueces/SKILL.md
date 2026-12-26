@@ -157,7 +157,7 @@ comparar contra una verdad de campo.
 No mide las **reglas de contexto** (`visual-system.md`, `architecture.md`, las que
 se inyectan al editar codigo). Esas no producen veredicto: influyen en la
 generacion, y evaluarlas exige generar codigo con y sin ellas y comparar el
-resultado — otro problema, mucho mas caro, y todavia sin resolver aca.
+resultado: mucho mas caro. Eso lo mide el repo de Koa (`evals/capas/`), no tu proyecto.
 
 Decirlo importa: que esta skill este en verde significa que los jueces detectan lo
 que prometen, no que el harness completo funcione.

@@ -302,6 +302,8 @@ métodos (`HUE-036`).
 - **Inject Only borraba los permisos que habías aprobado.** Pisaba `.claude/settings.local.json`,
   donde Claude Code los guarda, y ese archivo suele estar fuera de git. Ahora solo lo crea si falta
   (`HUE-045`).
+- **«Mecanizada» no quiere decir que la regla entera esté cubierta.** `.claude/CLAUDE.md` decía que un
+  hook o el linter la bloquea; bloquea los códigos que nombra su frontmatter, y nada más (`INC-028`).
 - **`lint:arch` veía una contraseña en la caché de los índices.** Pasaba solo mientras el proyecto
   no tenía git: ARCH-36 recorría también `.claude/temp/`.
 - **Los íconos se registran en `LucideAngularModule.pick()`.** Reglas, skills y comentarios

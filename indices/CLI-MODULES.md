@@ -66,5 +66,19 @@ payload, que corren en el layout de un proyecto generado (ver `TEMPLATES-REGISTR
 | `test/templates-sql.test.mjs` | Las migraciones que viajan al proyecto cumplen las reglas RLS que el propio linter emite |
 | `test/generador-callado.test.mjs` | El generador de features no escribe sobre archivos existentes |
 | `test/smoke-comprobaciones.test.mjs` | **Cruza la dualidad**: `COMPROBACIONES` (payload) contra los scripts que emite `lib/scaffolder.js` (generador). Único lugar donde los dos contextos se miran (`ACO-010`) |
+| `test/eval-capas.test.mjs` | Sin llamar al modelo: cada brazo de `evals/capas/` quita de verdad su capa en el payload de hoy, y las piezas que busca siguen en el boilerplate |
 | `test/integracion/proyecto-nuevo.test.mjs` | `npm run test:integracion` — crea un proyecto con dependencias y comprueba que se puede reinstalar, que los índices nacen poblados y que sus scripts pasan, y fallan con un defecto adentro (`HUE-040`). ~2 min |
 | `test/integracion/ng-new.test.mjs` | `npm run test:integracion` — corre `ng new` de verdad y le pasa `architect.js` encima (`HUE-021`, `HUE-022`) |
+
+## Eval de capas (`evals/capas/`) — `npm run eval:capas`
+
+Mide qué aporta cada capa del harness: la misma tarea, en el proyecto completo y sin esa capa.
+**Gasta uso real del modelo**, no está en el CI y no viaja en el paquete npm.
+
+| Archivo | Qué hace |
+|---|---|
+| `evals/capas/correr.mjs` | Copia un proyecto generado, le quita la capa, lanza `claude -p` con un entorno mínimo y chequea el resultado. `--en-seco` hace todo menos llamar al modelo; `--repasar` vuelve a pasar las pruebas ocultas sobre lo ya guardado |
+| `evals/capas/brazos.mjs` | Qué quita cada brazo: `completo`, `sin-indices`, `sin-reglas`, `sin-koa`. Falla si el texto a quitar ya no está |
+| `evals/capas/tareas.mjs` | Los pedidos, y qué piezas del boilerplate los resuelven |
+| `evals/capas/medir.mjs` | De la transcripción y el diff a números |
+| `evals/capas/ocultos/` | Pruebas que el agente no ve: abren la app y miran texto, roles y clics |

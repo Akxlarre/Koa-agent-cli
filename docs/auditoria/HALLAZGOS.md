@@ -94,6 +94,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `ACO-010` | S3 | `S-06` | `smoke-scripts` depende de los nombres exactos de los scripts de `package.json` y de que `ARCH-04` siga activa | resuelto · las dos declaradas y mecanizadas: `comprobacionesHuerfanas()` contra los scripts que emite el scaffolder (test del lado A, único lugar donde los dos lados se ven), y el defecto declara su regla y la verifica contra `architect.js` |
 | `HUE-020` | **S1** | `G-02` | `parseJsonc` se come lo que siga a `//` dentro de un string: un `tsconfig.json` con `$schema` deja el proyecto sin path aliases y sin compilar | resuelto · `stripJsonComments` recorre respetando strings; el parche de `tsconfig` pasó a requerido |
 | `HUE-022` | **S1** | `G-10` | Los 9 parches son condicionales: si `ng new` cambia de forma no fallan, no hacen nada. Ningún test de integración corre `ng new` | resuelto · `patch()` con `requerido` (los tres archivos sin los que no hay proyecto paran el CLI) + `npm run test:integracion`, que corre `ng new` de verdad |
+| `INC-028` | S3 | `R-01` | `enforcement: mecanizada` se presenta como «un hook o el linter la bloquea», y solo bloquea los códigos que nombra: el resto del archivo no lo mira nadie | resuelto · lo mostró la medición de capas: sin `screen-contract.md` la página perdió el skeleton y el linter no dijo nada |
 | `INC-027` | S2 | `S-05` | La provocación reporta «28 reglas mudas» cuando el que no arrancó es el linter: tira la distinción que `HUE-018` construyó | resuelto · encontrado al poner las cuatro suites en CI. Corre el linter en un sandbox vacío primero: si sale distinto de 0 sin nombrar ninguna regla, el problema es el linter |
 | `HUE-034` | S2 | `S-02` | La tercera «deuda del método» que el pase declaró nunca se pagó: el camino de fallo de `lint-arch-wrapper` seguía verificado por lectura | resuelto · encontrado al revisar `PASE-GENERAL.md`. Es lo que `npm run lint:arch` invoca de verdad, y el **segundo** productor de un archivo cuyo otro productor reescribe una región entera |
 | `HUE-025` | S2 | `T-01` | La cobertura mide que la lógica sea correcta, casi nunca que el sistema la ejecute ni que alguien intente evadirla | resuelto · medido, son **dos ejes en estados opuestos**: evasión ya estaba bien (79 asserts de bloqueo contra 68 de paso), ejecución no tenía ningún mecanismo. `hook-wiring.test.js` cubre el segundo en sus tres direcciones |
@@ -3737,5 +3738,28 @@ recomienda correr Inject Only, así que iba a pasarle a cualquiera que la siguie
 **Qué se hizo:** entra en `PROJECT_OWNED_FILES`, con `docs/PATTERNS.md` y `docs/HARNESS-SCOPE.md`: el
 CLI lo crea si falta y después no lo toca. `settings.json`, que es el cableado de los hooks, se sigue
 sobrescribiendo.
+
+**Estado:** resuelto
+
+---
+
+## INC-028 · «Mecanizada» promete más de lo que cubre
+
+- **Tipo / severidad:** `INC` · S3 · **Unidad:** `R-01` · **Contexto:** B
+
+`HUE-027` puso en cada regla si un mecanismo la respalda. `.claude/CLAUDE.md` lo explicaba así: «un hook o
+el linter **la** bloquea», y «la etiqueta no puede mentir». El test comprueba algo más chico: que cada
+código nombrado lo emita alguien.
+
+`screen-contract.md` muestra la diferencia. Dice `mecanizada` por seis códigos de tipografía, contraste,
+capas y navegación. Lo que da nombre a la regla, que toda pantalla tenga hero, estados y skeleton, no lo mira nadie.
+
+**Cómo apareció:** en la [medición de capas](MEDICION-CAPAS-2026-12.md). Sin el texto de las reglas
+mecanizadas, la página salió dos de dos veces sin skeleton y sin pantalla completa, con el linter en cero.
+La idea de quitar «lo que ya bloquea el linter» partía de leer la etiqueta como la explicaba Koa.
+
+**Qué se hizo:** `.claude/CLAUDE.md` y el README dicen qué cubre la etiqueta y qué no. La etiqueta queda
+igual. Mecanizar la forma de una pantalla es otra decisión: antes hay que resolver cómo es una página de
+lista, porque hoy dos reglas piden cosas opuestas (hallazgo 48 de la auditoría de prompts).
 
 **Estado:** resuelto

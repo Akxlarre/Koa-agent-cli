@@ -22,7 +22,8 @@
     "test:hooks": "node --test templates/.claude/tests/*.test.js",
     "test:guardrails": "cd templates/boilerplate && node --test scripts/lib/*.test.mjs",
     "test:provocacion": "cd templates/boilerplate && node scripts/provocar-reglas.mjs",
-    "test:integracion": "node --test test/integracion/*.test.mjs"
+    "test:integracion": "node --test test/integracion/*.test.mjs",
+    "eval:capas": "node evals/capas/correr.mjs"
   },
   "keywords": [
     "angular",

@@ -186,6 +186,10 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-064` | S2 | `S-01` (linter), `H-04` (guard) | Los grises de Tailwind, que son el ejemplo de lo prohibido en las guías, no los frenaba nadie. La regla estaba escrita cuatro veces, y las copias ya no decían lo mismo | resuelto · una definición por árbol, comparada con el Tailwind instalado |
 | `HUE-065` | S3 | `R-02` (`facades.md`), `R-05` (`swr-pattern.md`), `notifications.md` | Tres guías decían «nada la bloquea», y había reglas que mandaban ahí | resuelto · el test cruza las dos direcciones |
 | `DEC-012` | S2 | `S-01` (linter) | Lo que se ve mal o corre donde no debe sin que falle el build: colores fijos, cards a mano, el sanitizador salteado, un efecto en un singleton y contenido repetido | resuelto · `ARCH-48` y `ARCH-50` a `53` |
+| `HUE-066` | S2 | `L-06` (migraciones de fábrica) | Una función nueva en `public` nacía abierta a cualquiera, también sin sesión; `SEC-RLS-06` solo mira las `SECURITY DEFINER` | resuelto · la migración inicial las cierra, y el test pgTAP lo prueba |
+| `HUE-067` | **S2** | `K-02` (`review`), `security-judge.md`, `H-03` (`spec-gate`) | Las edge functions corren sin RLS y quedaban fuera de todo: ni el juez de seguridad, ni la spec, ni el tope del commit, ni un modelo para copiar | resuelto · con un criterio del juez y dos casos probados |
+| `INC-031` | S3 | `S-01` (linter) | `ARCH-38` marcaba como desprotegida la función escrita con el paquete oficial de Supabase | resuelto · reconoce `withSupabase` y sus modos |
+| `DEC-013` | S2 | `S-01` (linter) | Leer lo que dice un token sin verificar su firma parece una comprobación y no lo es | resuelto · `ARCH-54` |
 
 ---
 
@@ -4296,5 +4300,80 @@ pantalla, o no se descubre:
 
 Quedaron afuera a propósito los colores en hexadecimal dentro de un `.scss` o de un gráfico, que tienen
 demasiados usos legítimos, y los recuadros punteados, que son un estado vacío y no una card.
+
+**Estado:** resuelto
+
+---
+
+## HUE-066 · Una función nueva nacía abierta
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `L-06` (migraciones de fábrica) · **Contexto:** B
+
+Postgres le da `EXECUTE` a todo el mundo sobre cada función que se crea, y toda función de `public` es una URL
+de la API. `SEC-RLS-06` atrapa la peor versión, la `SECURITY DEFINER`, y no dice nada del resto. Cerrar las
+tablas nuevas (`auto_expose_new_tables = false`) no alcanza a las funciones: medido en una base local, con esa
+opción puesta `anon` seguía pudiendo llamar a una función recién creada.
+
+**Qué se hizo:** dos `ALTER DEFAULT PRIVILEGES` en la migración inicial. La que cierra a `PUBLIC` va sin
+`IN SCHEMA`: con él, Postgres la acepta y no cambia nada. Se corrió dos veces sobre una base nueva y sobre una
+que tenía la versión anterior, y las extensiones que se instalan después siguen funcionando.
+
+**Estado:** resuelto
+
+---
+
+## HUE-067 · Las edge functions quedaban fuera de todos los controles
+
+- **Tipo / severidad:** `HUE` · **S2** · **Unidad:** `K-02` (`review`), `security-judge.md`, `H-03` (`spec-gate`) · **Contexto:** B
+
+Una edge function corre con la clave de servicio, que se salta la RLS. Es el código donde un descuido cuesta
+más, y era el menos mirado:
+
+- `/review` llamaba al juez de seguridad por migraciones, auth y guards. Una función no estaba en la lista.
+- El juez no tenía un criterio para ella.
+- `RAICES_PRODUCTO` nombraba `supabase/migrations/` y no `supabase/functions/`: ni spec, ni tope de líneas, ni la
+  protección de los tests en el commit.
+- La guía se cargaba y solo hablaba de SQL. La propia migración inicial manda escribir una («cambiar un rol va
+  en una edge function»), sin un ejemplo.
+
+**Qué se hizo:** las cuatro cosas, con `belongsToIndex` en falso como decidió `HUE-015`. El criterio S9 tiene dos
+casos en el corpus, y su código se corrió contra un Supabase local. En el vulnerable, que lee el rol de
+`user_metadata`, una cuenta `member` queda `admin` en dos llamadas. En la trampa, con el `user_id` en el cuerpo y
+`auth: 'secret'`, quien no tiene la clave recibe 401. Un test cruza ahora la rúbrica de cada juez con su corpus.
+
+**Lo que no se midió:** al juez con el criterio nuevo. `/eval-jueces` gasta uso del modelo y lo corre una persona.
+
+**Estado:** resuelto
+
+---
+
+## INC-031 · La regla de edge functions rechazaba la forma oficial
+
+- **Tipo / severidad:** `INC` · S3 · **Unidad:** `S-01` (linter) · **Contexto:** B
+
+`ARCH-38` pedía importar un guard de `supabase/functions/_shared/`. Supabase publicó `@supabase/server`, que
+comprueba a quien llama en la firma de la función, y con él no hay nada que importar de `_shared/`: la regla
+marcaba como desprotegida la función mejor escrita, y la salida que ofrecía era declararla como excepción.
+
+**Qué se hizo:** la regla reconoce `withSupabase`, `createSupabaseContext` y `verifyAuth`, y mira el modo. `'user'`
+y `'secret'` cuentan; `'none'`, `'publishable'` o un valor que no se puede leer, no. Se probó contra los ejemplos de la
+documentación del paquete.
+
+**Estado:** resuelto
+
+---
+
+## DEC-013 · Leer un token no es verificarlo
+
+- **Tipo / severidad:** `DEC` · S2 · **Unidad:** `S-01` (linter) · **Contexto:** B
+
+`JSON.parse(atob(token.split('.')[1])).role === 'service_role'` parece un control de acceso. La parte del medio de un
+token se lee sin ninguna clave, así que también se escribe sin ninguna. Mientras Supabase verifique el token antes
+(`verify_jwt`), no se nota. Las claves nuevas no son un token: para que un cron las use hay que apagar esa opción, y el
+mismo código, sin un solo cambio, pasa a dejar entrar a cualquiera.
+
+**Qué se hizo:** `ARCH-54` mira todo `supabase/functions/`, `_shared/` incluido, que es donde suele vivir ese código. Si el
+archivo también verifica la firma (`getUser`, `jwtVerify`, `withSupabase`), no dice nada: leer el contenido después de
+verificarlo es normal. Partir el nombre de un archivo por el punto y abrir un base64, tampoco.
 
 **Estado:** resuelto

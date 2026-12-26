@@ -218,6 +218,30 @@ cualquier visitante; si le pasan la del servidor, que se salta la RLS, ahora se 
 ARCH-36 también la reconocen. Y lee `SUPABASE_PUBLISHABLE_KEY`: Supabase retira las claves `anon` y
 `service_role` a comienzos de 2027. `SUPABASE_ANON_KEY` sigue andando.
 
+### Las funciones: las del servidor y las de la base
+
+Una edge function corre con la clave que se salta la RLS: lo único que separa a una persona de los datos de
+las demás es lo que la función compruebe. Era el código más delicado del proyecto y el que menos miraba Koa
+(`HUE-067`):
+
+- **`/review` manda al juez de seguridad** todo cambio en `supabase/functions/`. Antes solo lo llamaban las
+  migraciones, auth y los guards. Y el juez suma un criterio, S9: la función que comprueba la sesión y después
+  le cree al pedido un id, un rol o un precio.
+- **Es código de producto**: con el SDD activo pide spec, y cuenta en el tope de 400 líneas. `COMMIT-01` también
+  reconoce los tests de Deno (`assertEquals`, `Deno.test.ignore`).
+- **`ARCH-54`, una regla nueva**: código que lee lo que dice un token sin verificar su firma. Cualquiera arma uno
+  con `role: 'service_role'`. Mientras `verify_jwt` esté prendido no se nota; las claves nuevas de Supabase no son
+  un token, y para un cron o un webhook hay que apagarlo.
+- **`ARCH-38` acepta la forma oficial**, `withSupabase({ auth: 'user' }, …)` de `npm:@supabase/server`. Antes la
+  marcaba como función sin proteger (`INC-031`).
+- **La skill `supabase-data-model` trae una función completa para copiar**, la que cambia el rol de una persona.
+
+**Una función SQL nueva nace cerrada.** Postgres deja que cualquiera llame a una función recién creada, y en
+`public` eso es una dirección abierta, también para quien no inició sesión. `SEC-RLS-06` solo miraba las
+`SECURITY DEFINER`. Ahora la migración inicial las cierra a todas, y cada una lleva su `GRANT EXECUTE`:
+a `authenticated` si la usa la app o una policy, a `service_role` si la llama una edge function. Sin él,
+«permission denied for function» (`HUE-066`).
+
 ### Pantallas con el acabado de una app terminada
 
 La receta estaba escrita: `screen-contract.md` pide una cabecera compacta con sus cifras y un panel que
@@ -374,7 +398,7 @@ queda alrededor y se rompe sin que el build se entere:
 - **Tests que no corren** (ARCH-37). `.skip`, `xit`, specs excluidos de Vitest, `waitForTimeout`
   y `test.skip` en e2e, con trinquete. `.only` falla siempre: apaga el resto del archivo con el
   runner en verde.
-- **La base** (ARCH-38 a 41). Edge function sin guard de `_shared/`; migración que cambia una
+- **La base** (ARCH-38 a 41). Edge function que no comprueba a quien la llama; migración que cambia una
   política o define `SECURITY DEFINER` sin un test SQL que la nombre; dos migraciones con la
   misma versión; `DROP`/`RENAME`/cambio de tipo sin expand/contract. Las de migraciones rigen
   para las posteriores a las iniciales de Koa.
@@ -757,6 +781,18 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
       dentro de un `<ng-template>` y dibujalo donde haga falta con `[ngTemplateOutlet]`.
     - Cuando solo queden ARCH-50 y ARCH-53, registrá una vez lo que ya tenés:
       `npm run lint:arch -- --update-ds-baseline`. De ahí en adelante se frena lo que se sume.
+36. Las funciones. Para que las de SQL nazcan cerradas, creá una migración con su bloque `spec` y estas dos
+    líneas. No cambian las que ya tenés; de ahí en más, la que use la app, una policy o una edge function
+    necesita su `GRANT EXECUTE`:
+
+    ```sql
+    ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+    ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
+    ```
+
+    Para las del servidor, copiá `test-discipline.js` y `edge-functions.js` juntos, que ya vienen con el paso 31.
+    Si ARCH-54 marca un archivo, arreglalo **antes** de cambiar las claves `anon` y `service_role` por las nuevas:
+    ahí es cuando queda abierto.
 
 ### Sabido y no resuelto
 

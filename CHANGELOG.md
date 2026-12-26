@@ -18,6 +18,11 @@ tests para ponerlos en verde, y que agregue cosas que nadie pidió.
 
 ### Lo que más importa si ya tenés un proyecto generado
 
+**Cualquiera que se registrara podía leer el correo de todas las demás personas.** La migración de
+fábrica abría la tabla `profiles` entera a quien tuviera sesión, y crear una cuenta es libre si no lo
+cerraste. Ahora cada quien lee solo su perfil. **No llega con Inject Only: es el paso 32, y conviene
+empezar por ahí** (`HUE-059`).
+
 **Los hooks se apagaban cuando el agente hacía `cd`.** Claude Code corre cada hook en la carpeta
 actual, y los comandos de `settings.json` eran relativos. Después de un `cd src/app`, ningún hook
 encontraba su archivo y todos fallaban sin bloquear nada: Architect Guard, Commit Guard, Approval
@@ -168,6 +173,46 @@ cuenta. Los mensajes de error ya no dicen si un correo tiene cuenta.
 
 `signOut()` ahora usa `scope: 'local'`. Si necesitás «cerrar sesión en todos mis equipos», llamá a
 Supabase con `scope: 'global'`.
+
+### La base de datos: quién ve qué
+
+**`profiles` nace cerrada.** Cada persona lee su perfil y le cambia el nombre y la foto. El rol y el
+correo no los cambia nadie desde la app, ni un admin. Lo prueba `supabase/tests/database/profiles.test.sql`,
+que entra a la base como una persona real e intenta lo prohibido: es el modelo para los tests que pide
+ARCH-39, y corre con `npm run supabase:test` (`HUE-059`).
+
+**Los permisos van escritos.** Supabase dejó de abrir por su cuenta las tablas de los proyectos nuevos:
+sin un `GRANT`, la app recibe «permission denied for table…». Las migraciones de Koa no daban ninguno, así
+que ahí un proyecto recién creado no podía leer ni el perfil propio.
+
+**La configuración de Supabase de Koa no se aplicaba.** El CLI corría `supabase init` después de copiarla,
+y eso dejaba al lado un `config.jsonc` que le gana: otra política de contraseñas, y enlaces de correo que
+volvían a otra dirección. Además la CLI 3 la rechazaba. Ahora es un solo archivo, corto y válido, y la CLI
+queda instalada en el proyecto: sin tenerla aparte, los scripts `supabase:*` no andaban (`HUE-060`).
+
+**Inject Only ya no le suma migraciones a tu base.** Agregaba las de Koa, de 2024, a un proyecto con las
+suyas: fuera de orden para `db push`, y sobre una tabla `profiles` que podía ser otra. Si ya tenés
+configuración de Supabase o `supabase-js`, no las copia (`HUE-061`).
+
+**Cinco reglas sobre lo que falla sin avisar** (`DEC-011`). `npm run lint:arch` las mira sobre todas tus
+migraciones juntas, y el guard, las tres marcadas, al escribir una:
+
+| Regla | Qué encuentra |
+|---|---|
+| `SEC-RLS-04` · guard | Una tabla o vista a la que ninguna migración le da ni le quita permisos |
+| `SEC-RLS-05` · guard | Una función `SECURITY DEFINER` sin `search_path` fijo |
+| `SEC-RLS-06` | Una función `SECURITY DEFINER` que cualquiera llama sin iniciar sesión |
+| `SEC-RLS-07` · guard | Una vista sin `security_invoker`, que devuelve las filas que la RLS esconde |
+| `ARCH-49` | Un canal de Realtime sobre una tabla sin publicar: se suscribe bien y no llega nada |
+
+**`database.md` muestra una tabla completa para copiar**, con sus permisos, su índice y sus policies. La
+skill `supabase-data-model` suma `references/errores-silenciosos.md`: lo que Supabase hace mal sin dar
+error, ordenado por el síntoma que se ve en la app.
+
+**La clave del servidor no puede salir en un build.** `set-env.js` escribe la clave en un archivo que baja
+cualquier visitante; si le pasan la del servidor, que se salta la RLS, ahora se detiene. El guard y
+ARCH-36 también la reconocen. Y lee `SUPABASE_PUBLISHABLE_KEY`: Supabase retira las claves `anon` y
+`service_role` a comienzos de 2027. `SUPABASE_ANON_KEY` sigue andando.
 
 ### Pantallas con el acabado de una app terminada
 
@@ -461,6 +506,12 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
   skills y README por el compilador de Angular: varios usaban inputs o clases que no existen (`HUE-057`).
 - **`generate feature` consultaba una tabla con guiones.** Con `ordenes-compra` escribía
   `.from('ordenes-compra')`; ahora es `ordenes_compra`.
+- **El Approval Gate no miraba dentro de los scripts.** Bloqueaba `supabase db reset` y dejaba pasar
+  `npm run supabase:reset`. Ahora los abre, y conoce la CLI 3: suma `migration down`, el SQL destructivo
+  por `db query` y los cambios al proyecto alojado (`config push`, `secrets set`, borrar funciones o
+  ramas). Probar en la base local queda libre (`HUE-062`).
+- **Los hooks ponían la fecha de UTC.** En América, un hotfix cerrado a la noche quedaba con la fecha del
+  día siguiente (`HUE-063`).
 - **`lint-arch-wrapper` truncaba el reporte en CI.** `process.exit(1)` cortaba el proceso con
   la salida aún en buffer; ahora usa `process.exitCode`. Y `styles.scss` tenía el `@use` de
   `animations` duplicado.
@@ -614,6 +665,66 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     `bento-classes.allowlist.json`. ARCH-25 puede marcar tu degradado de marca: oscurecelo hasta que el
     blanco se lea. Terminá con `npm run indices:sync`. `indices/LAYOUTS.md` no se pisa: si no lo
     editaste, copiá el nuevo.
+32. Los perfiles, **antes que todo lo demás**. Creá una migración nueva, por ejemplo
+    `supabase/migrations/20261226120000_auth_profiles_privados.sql`, con esto. Sirve en un proyecto de
+    Supabase viejo o nuevo y se puede correr dos veces. Probala con `npx supabase migration up`, y después
+    aplicala al proyecto alojado:
+
+    ```sql
+    -- spec:
+    --   tables_modified: [profiles]
+    --   columns_added: []
+    --   breaking: true
+    --   description: "Cada persona lee solo su perfil, y nadie se cambia el rol"
+    -- /spec
+    CREATE SCHEMA IF NOT EXISTS private;
+    GRANT USAGE ON SCHEMA private TO authenticated, service_role;
+
+    CREATE OR REPLACE FUNCTION private.current_user_role() RETURNS text
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+    AS $$ SELECT role FROM public.profiles WHERE id = (SELECT auth.uid()); $$;
+    REVOKE EXECUTE ON FUNCTION private.current_user_role() FROM PUBLIC;
+    GRANT EXECUTE ON FUNCTION private.current_user_role() TO authenticated, service_role;
+
+    REVOKE ALL ON TABLE public.profiles FROM anon, authenticated;
+    GRANT SELECT, UPDATE (display_name, avatar_url) ON TABLE public.profiles TO authenticated;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.profiles TO service_role;
+
+    DROP POLICY IF EXISTS "profiles_select_public" ON public.profiles;
+    DROP POLICY IF EXISTS "profiles_select_own_or_admin" ON public.profiles;
+    CREATE POLICY "profiles_select_own_or_admin" ON public.profiles
+      FOR SELECT TO authenticated
+      USING ((SELECT auth.uid()) = id OR (SELECT private.current_user_role()) = 'admin');
+
+    DROP POLICY IF EXISTS "profiles_insert_via_trigger_only" ON public.profiles;
+    DROP POLICY IF EXISTS "profiles_admin_update_role" ON public.profiles;
+    DROP POLICY IF EXISTS "profiles_update_own_safe" ON public.profiles;
+    DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
+    CREATE POLICY "profiles_update_own" ON public.profiles
+      FOR UPDATE TO authenticated
+      USING ((SELECT auth.uid()) = id)
+      WITH CHECK ((SELECT auth.uid()) = id AND role = (SELECT private.current_user_role()));
+    ```
+
+    - Si tu app le muestra a alguien datos de otra persona (una lista de usuarios, quién creó algo), va a
+      dejar de verlos: sumá una policy que diga quién ve a quién. Si un admin cambiaba roles desde la app,
+      pasalo a una edge function.
+    - Si escribiste otras policies de lectura sobre `profiles`, siguen valiendo: se suman, y gana la más
+      abierta.
+    - Copiá `supabase/tests/database/profiles.test.sql`, agregá el número de tu migración en su primera
+      línea (lo pide ARCH-39) y corré `npx supabase test db`.
+33. La CLI de Supabase y su configuración: `npm i -D supabase@^3`. Si tenés `config.jsonc` y `config.toml`,
+    la CLI usa el primero: dejá uno. `npx supabase config validate` dice qué cambiar, y el de Koa está en
+    `templates/supabase/config.toml`; no pongas `auto_expose_new_tables = false` hasta que todas tus tablas
+    tengan su `GRANT`. Copiá `templates/supabase/gitignore.template` como `supabase/.gitignore`. En
+    `package.json`, `supabase:diff` pasa a ser `supabase db diff`, y se suma
+    `"supabase:test": "supabase test db"`.
+34. Las reglas nuevas: además de lo del paso 31, copiá de `scripts/lib/` `sql-schema`, `sql-permissions`,
+    `versioned-credentials` y `rules-budget` (`.js`), y `scripts/set-env.js`. En
+    `qa-guardrails.allowlist.json` agregá `sqlPermissions`, como el del boilerplate, con `after` en tu
+    última migración: las reglas miran de ahí en adelante. Para lo anterior, corré una vez
+    `npx supabase issues --type security`. Si activaste Realtime para una tabla desde el panel, ARCH-49 la
+    va a marcar: escribilo en una migración, con el bloque que trae la skill `supabase-data-model`.
 
 ### Sabido y no resuelto
 

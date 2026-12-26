@@ -195,8 +195,9 @@ Two mechanisms only fire when the agent is heading somewhere it shouldn't:
   stops explaining the fix and orders an escalation to a human, closing the escape hatches by
   name (shell, renaming, splitting the change).
 - **Approval Gate** (inside `bash-guard`) — `supabase db push`, `db reset`, `migration repair`,
-  `link` and destructive `psql` need a person. Writing the migration is the agent's job;
-  applying it against a real database is not.
+  `link`, destructive SQL and changes to the hosted project need a person, also when an npm script
+  wraps them. Writing the migration and testing it on the local database is the agent's job;
+  applying it against a real one is not.
 
 ### Discovery Gate in action
 
@@ -458,7 +459,7 @@ npm run claude:test-hooks   # Unit-test the harness hooks themselves
 npm run lint:arch:provocar  # Does every rule FIRE against its own violation?
 npm run smoke:scripts       # Can every package.json script actually fail?
 npm run contracts:doc       # Regenerate docs/CONTRATOS.md from the registry
-npm run supabase:start      # Local Supabase (plus stop / reset / diff / types)
+npm run supabase:start      # Local Supabase (plus stop / reset / test / diff / types)
 ```
 
 ## Beyond Claude Code

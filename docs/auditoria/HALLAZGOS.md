@@ -177,6 +177,12 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-058` | S2 | `L-06` (marco, tokens) | Defectos que el build no ve: clases que no hacían nada sobre `.card`, un botón de tema que decía lo contrario, el menú cerrado del celular que recibía el foco, texto ilegible sobre la portada | resuelto · con un test cada uno, y el contraste de los degradados en `ARCH-25` |
 | `INC-030` | **S2** | `R-08` (`screen-contract.md`), `G-08`, `layout-blueprints.md`, `LAYOUTS.md` | La regla de pantallas describía una receta, y el generador, los esqueletos y el dashboard enseñaban otra | resuelto · una sola receta, con el dashboard como referencia |
 | `DEC-010` | S2 | `K-03` (`verify`) | El chequeo de pantalla completa medía el scroll del documento, que en el marco nunca se mueve: no podía fallar | resuelto · mide la hoja del contenido |
+| `HUE-059` | **S1** | `L-06` (migraciones de fábrica) | `profiles` se leía entera con cualquier cuenta, correos incluidos; y en un proyecto nuevo de Supabase no se leía nada, por falta de `GRANT` | resuelto · con un test pgTAP que viaja al proyecto |
+| `HUE-060` | S2 | `G-05` (`installer.js`), `L-06` | La configuración de Supabase de Koa no se aplicaba en ningún proyecto nuevo: `supabase init` dejaba otra que le gana. La CLI 3 además la rechazaba, y los scripts `supabase:*` pedían una CLI que nadie instalaba | resuelto · un solo archivo, validado con la CLI instalada |
+| `HUE-061` | S2 | `G-06` (`scaffolder.js`) | Inject Only le sumaba las migraciones de Koa a un proyecto con su propia base | resuelto · no las copia si ya hay configuración o `supabase-js` |
+| `HUE-062` | **S1** | `H-07` (`bash-guard`) | El Approval Gate no veía el mismo comando dentro de un script de npm, ni los de la CLI 3 que cambian el proyecto alojado | resuelto · `lib/approval-gate.js`, con sus tests |
+| `HUE-063` | S3 | `H-12` (`failure-tracker`), `H-14` (`hotfix-autoclose`) | Los hooks escribían la fecha de UTC: en América, desde la tarde, la del día siguiente | resuelto · `lib/fecha.js` |
+| `DEC-011` | S2 | `S-01` (linter), `H-04` (guard) | `SEC-RLS-01` a `03` miran si hay policies, no lo que las rodea: permisos, funciones con los del dueño, vistas y Realtime | resuelto · cinco reglas sobre el acumulado de las migraciones |
 
 ---
 
@@ -4120,5 +4126,112 @@ del documento. En el marco de Koa el documento nunca scrollea: lo hace la hoja d
 daba bien siempre, también con una página de tres pantallas de alto.
 
 **Qué se hizo:** mide el contenedor marcado con `[appPageScroll]`, y se probó con una página que falla.
+
+**Estado:** resuelto
+
+---
+
+## HUE-059 · Cualquier cuenta leía el correo de todas
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `L-06` (migraciones de fábrica) · **Contexto:** B
+
+La policy de lectura de `profiles` era `auth.role() = 'authenticated'`: alcanza con tener sesión, y
+registrarse es libre. Con una cuenta recién creada se pedía `profiles?select=email` y volvían los correos
+de todo el mundo. Además cada quien podía escribir otro correo en su fila, sin pasar por Auth.
+
+Y en el otro extremo: ninguna migración daba un `GRANT`. Supabase dejó de hacerlo por su cuenta en los
+proyectos nuevos, así que ahí toda consulta terminaba en 42501, incluida la del perfil propio.
+
+Los tests no lo vieron porque miran el texto de las migraciones, y las dos cosas son válidas como SQL. El
+linter tampoco: la tabla tenía RLS y tenía policy.
+
+**Qué se hizo:** permisos escritos, lectura solo del perfil propio (un admin, todos), y `UPDATE` por
+columnas, sin `role` ni `email`. Se midió contra Postgres 17 entrando por la API como una persona, antes y
+después, con y sin la exposición automática. `profiles.test.sql` deja esa prueba en el proyecto.
+
+**Estado:** resuelto
+
+---
+
+## HUE-060 · La configuración de Supabase de Koa nunca se aplicaba
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-05` (`lib/installer.js`), `L-06` · **Contexto:** A y B
+
+El CLI copiaba `supabase/config.toml` y después corría `supabase init`, que hoy escribe `config.jsonc`. Con
+los dos, la CLI usa el segundo sin decir nada: el proyecto arrancaba con la política de contraseñas y la
+dirección de los enlaces de Supabase, no con las que la app espera.
+
+Aplicarla tampoco habría servido: la CLI 3 ya no acepta la sección `[inbucket]`, y con ella no levanta. Y
+los scripts `supabase:*` del proyecto llamaban a una CLI que nadie había instalado.
+
+**Qué se hizo:** no se corre `supabase init`; la CLI queda como dependencia del proyecto, con el major
+fijo; y el archivo trae solo lo que Koa decide. La prueba de integración lo valida con la CLI instalada y
+exige que haya uno solo.
+
+**Estado:** resuelto
+
+---
+
+## HUE-061 · Inject Only le sumaba migraciones a una base ajena
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`lib/scaffolder.js`) · **Contexto:** A
+
+`supabase/` no es parte del harness, así que se copiaba archivo por archivo sin pisar lo que hubiera. En un
+proyecto con su base, eso suma dos migraciones de enero de 2024: `db push` las encuentra fuera de orden, y
+la segunda cambia permisos y policies de una tabla `profiles` que puede no ser la de Koa.
+
+**Qué se hizo:** si hay `config.toml`, `config.jsonc` o `supabase-js` en `package.json`, `supabase/` no se
+copia y el CLI lo dice. Una carpeta exportada por Wikiflow, que trae migraciones y todavía nada más, sí la
+recibe.
+
+**Estado:** resuelto
+
+---
+
+## HUE-062 · El Approval Gate se rodeaba con un script de npm
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `H-07` (`bash-guard`) · **Contexto:** B
+
+Miraba el texto del comando. `supabase db reset` se bloqueaba y `npm run supabase:reset`, que Koa mismo
+agrega al `package.json`, corría. Tampoco conocía lo que trajo la CLI 3: `migration down`, SQL por
+`db query`, y los comandos que cambian el proyecto alojado sin tocar la base (`config push`, `secrets set`,
+borrar funciones o ramas).
+
+**Qué se hizo:** la decisión vive en `lib/approval-gate.js`, que abre los scripts de `package.json` con sus
+`pre` y `post`, y el aviso muestra qué comando corre adentro. Lo local queda libre: una migración se prueba
+con `migration up` y `test db`, sin pedir permiso.
+
+**Estado:** resuelto
+
+---
+
+## HUE-063 · Los hooks fechaban con el día de UTC
+
+- **Tipo / severidad:** `HUE` · S3 · **Unidad:** `H-12` (`failure-tracker`), `H-14` (`hotfix-autoclose`) · **Contexto:** B
+
+`toISOString().split('T')[0]`, lo mismo que `ARCH-32` prohíbe en la app. En América, un hotfix cerrado un
+martes a la noche quedaba fechado el miércoles.
+
+**Qué se hizo:** `lib/fecha.js` da el día en la zona del equipo. El test corre en dos zonas separadas por
+26 horas: a cualquier hora, en una de las dos el día no es el de UTC.
+
+**Estado:** resuelto
+
+---
+
+## DEC-011 · Permisos, funciones, vistas y Realtime también se revisan
+
+- **Tipo / severidad:** `DEC` · S2 · **Unidad:** `S-01` (linter), `H-04` (`pre-write-guard`) · **Contexto:** B
+
+Tener RLS y una policy no alcanza. Una vista lee con los permisos de su dueño y devuelve lo que la policy
+esconde; una función `SECURITY DEFINER` también, y nace ejecutable por cualquiera; una tabla sin `GRANT` no
+se lee; y un canal de Realtime sobre una tabla sin publicar se conecta y no recibe nada. Ninguna da un
+error que apunte a la causa.
+
+**Qué se hizo:** `SEC-RLS-04` a `07` y `ARCH-49`, sobre el estado que queda después de aplicar todas las
+migraciones en orden, que ya armaba `sql-schema.js` para el índice de la base. El guard repite las tres que
+se pueden decidir con un archivo a la vista (`04`, `05` y `07`); para las otras hay que ver el conjunto. Se
+probaron sobre un proyecto real con más de trescientas migraciones, y sus falsas alarmas se corrigieron en
+el parser. `sqlPermissions.after` permite adoptarlas sin arreglar primero todo lo anterior.
 
 **Estado:** resuelto

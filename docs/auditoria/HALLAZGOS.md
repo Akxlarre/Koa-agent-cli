@@ -158,7 +158,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-040` | **S1** | `G-05` (`installer.js`) | Un proyecto recién creado no podía correr `npm ci` ni instalar otra librería, y no pasaba sus propios chequeos: nadie los había corrido con dependencias instaladas | resuelto · Vitest y NgRx fijados, y una prueba de integración que crea el proyecto y le pasa todo |
 | `HUE-041` | **S1** | `G-05` (`installer.js`), linter | El hook que formatea al editar apagaba ARCH-25 sin que nadie se enterara, y el proyecto nacía con otro formato que el suyo: 109 de 153 archivos de `src/` | resuelto · la regla entiende las dos comillas y advierte si no puede correr; el CLI formatea al crear |
 | `HUE-042` | **S1** | `H-00` (`settings.json`), todos los hooks | Un `cd` del agente apagaba los 19 hooks por el resto de la sesión, sin que nadie se enterara | resuelto · la ruta del script sale de `CLAUDE_PROJECT_DIR` y cada hook busca la raíz del proyecto antes que nada |
-| `HUE-043` | S2 | `H-07` (`bash-guard.js`) | Bash Guard solo reconoce un destino que diga `src/app/`: `cd src/app && cat > core/x.ts` escribe código sin que ningún guard lo vea | abierto |
+| `HUE-043` | S2 | `H-07` (`bash-guard.js`) | Bash Guard solo reconocía un destino que dijera `src/app/`: `cd src/app && cat > core/x.ts` escribía código sin que ningún guard lo viera | resuelto · cada destino se resuelve contra la carpeta donde corre su comando y se decide sobre la ruta completa |
 | `HUE-044` | **S1** | `K-01` (`/plan`), `validate-file-contains.js` | `/plan` y `/review` escribían en `.claude/temp/`, donde Claude Code pide permiso siempre: sin nadie que apruebe, el plan se pierde y su validador frena el cierre nueve veces | resuelto · lo que escribe el agente va en `tmp/`, y el validador avisa una vez por problema |
 | `HUE-045` | S2 | `G-06` (`scaffolder.js`) | Inject Only pisaba `.claude/settings.local.json`: los permisos que la persona había aprobado, en un archivo que suele estar fuera de git | resuelto · se siembra una vez y después es de la persona |
 
@@ -3666,24 +3666,32 @@ el cambio para una persona, así que queda listo y sin aplicar:
 
 ---
 
-## HUE-043 · Bash Guard no reconoce un destino relativo
+## HUE-043 · Bash Guard no reconocía un destino relativo
 
 - **Tipo / severidad:** `HUE` · S2 · **Unidad:** `H-07` (`bash-guard.js`) · **Contexto:** B
 
-Apareció al arreglar `HUE-042`. Bash Guard busca `src/app/…` escrito en el comando:
+Apareció al arreglar `HUE-042`. Bash Guard buscaba `src/app/…` escrito en el comando:
 
-| Comando | Qué hace el guard |
+| Comando | Qué hacía el guard |
 |---|---|
-| `cat > src/app/core/x.ts` | bloquea |
-| `cd src/app && cat > core/x.ts` | deja pasar |
-| `cat > core/x.ts`, con el agente ya en `src/app` | deja pasar |
+| `cat > src/app/core/x.ts` | bloqueaba |
+| `cd src/app && cat > core/x.ts` | dejaba pasar |
+| `cat > core/x.ts`, con el agente ya en `src/app` | dejaba pasar |
 
-El archivo se escribe sin Architect Guard ni Discovery Gate. `npm run lint:arch` sí lo revisa después.
+El archivo se escribía sin Architect Guard ni Discovery Gate. `npm run lint:arch` sí lo revisaba
+después. Pasaba lo mismo con `tee`, `touch`, `cp`, `mv` y los borrados (`cd src && rm -rf app`).
 
-**Qué haría falta:** resolver cada destino contra la carpeta donde corre el comando. `lib/payload.js`
-ya la entrega en `carpeta`, y `commit-guard` ya sabe leer un `cd` encadenado (`alcance()`).
+Buscar en el texto también frenaba de más: en `rm -rf dist && cd src/app && npx vitest run`, el `rm`
+«alcanzaba» el `src/app` de otro comando, y `cp src/app/x.ts /tmp/` se tomaba por una creación.
 
-**Estado:** abierto
+**Qué se hizo:** `lib/shell.js` parte la línea en sus comandos y sigue cada `cd`. El guard resuelve lo
+que cada uno escribe o borra contra la carpeta donde corre, decide sobre la ruta completa y la muestra
+en el mensaje. `shell.test.js` corre las mismas líneas en bash y compara qué archivos aparecieron.
+
+Lo que no sabe leer (`bash -c "…"`, `xargs`, `sudo`, el cuerpo de un heredoc) lo sigue buscando en el
+texto: ahí un destino relativo todavía pasa.
+
+**Estado:** resuelto
 
 ---
 

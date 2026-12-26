@@ -7,37 +7,77 @@
  *   2. Operaciones destructivas sobre directorios críticos del proyecto
  *   3. Instalación/desinstalación de dependencias sin confirmación explícita
  *
+ * Las dos primeras deciden sobre la ruta completa de cada archivo, no sobre lo que dice el comando:
+ * `cd src/app && cat > core/x.ts` crea `src/app/core/x.ts` sin nombrarlo (HUE-043).
+ *
  * Exit codes:
  *   0 = permitir el comando
  *   2 = bloquear el comando
  */
 
-// SEC-04: Limit stdin to 10 MB to prevent memory exhaustion.
 require('./lib/raiz.js').entrar();
 
-const MAX_STDIN_BYTES = 10 * 1024 * 1024;
-let data = '';
-let dataSize = 0;
-process.stdin.on('data', chunk => {
-  dataSize += chunk.length;
-  if (dataSize > MAX_STDIN_BYTES) { process.exit(0); }
-  data += chunk;
-});
-process.stdin.on('end', () => {
-  try {
-    const input = JSON.parse(data);
-    const command = input.tool_input?.command || '';
+const path = require('path');
+const payload = require('./lib/payload.js');
+const { leer, resolver } = require('./lib/shell.js');
 
-    // SEC-07: Normalize whitespace (tabs, multiple spaces) before matching
-    // to prevent bypass via tab characters or non-standard spacing.
-    const normalizedCmd = command.replace(/\t/g, ' ').replace(/  +/g, ' ');
+/**
+ * Los archivos que un comando toca, con la ruta vista desde la raíz del proyecto.
+ *
+ *   escribe  lo que crea o pisa
+ *   borra    lo que elimina; `arrasa`, la parte que elimina con `-r`
+ *   textos   lo que este hook no sabe leer (`bash -c "…"`, `xargs`, el cuerpo de un heredoc). Ahí solo
+ *            queda buscar la ruta escrita.
+ */
+function efectos({ command, carpeta, cwd: raiz }) {
+  const e = { escribe: [], borra: [], arrasa: [], textos: [] };
+
+  for (const cmd of leer(command, carpeta)) {
+    const anotar = (lista, rutas) => lista.push(...rutas.map(
+      (r) => path.relative(raiz, resolver(r, cmd.carpeta)).replace(/\\/g, '/')));
+    // `git mv` y `git rm` hacen lo mismo que `mv` y `rm`.
+    const [programa, ...args] = cmd.palabras[0] === 'git' ? cmd.palabras.slice(1) : cmd.palabras;
+    const operandos = args.filter((a) => !a.startsWith('-'));
+
+    anotar(e.escribe, cmd.escribe);
+    switch (path.basename(programa ?? '')) {
+      case 'tee':
+      case 'touch':
+        anotar(e.escribe, operandos);
+        break;
+      case 'cp':
+      case 'mv':
+      case 'install': {
+        const destino = operandos.pop() ?? '';
+        // Sin extensión es una carpeta: `cp /tmp/x.ts .` escribe `./x.ts`.
+        const esArchivo = path.extname(destino) && !destino.endsWith('/');
+        anotar(e.escribe, esArchivo ? [destino] : operandos.map((o) => path.join(destino, path.basename(o))));
+        break;
+      }
+      case 'rm':
+        anotar(e.borra, operandos);
+        if (args.some((a) => /^-\w*[rR]|^--recursive$/.test(a))) anotar(e.arrasa, operandos);
+        break;
+      default:
+        e.textos.push(cmd.texto);
+    }
+  }
+  return e;
+}
+
+payload.read().then((input) => {
+  try {
+    const { command } = input;
+    const { escribe, borra, arrasa, textos } = efectos(input);
+    const enTexto = (re) => textos.some((t) => re.test(t));
 
     // ═══════════════════════════════════════════════════════════════════════
     // 1. Bloquear creación de archivos fuente via Bash
     // ═══════════════════════════════════════════════════════════════════════
-    // SEC-07: Use both original and normalized command. Patterns now also catch
-    // heredoc redirections (<<EOF) and process substitution variants.
-    //
+    const fuente = escribe.find((r) =>
+      /(?<![\w-])(?:src\/app\/.+\.(?:ts|html|scss)|supabase\/migrations\/.+\.sql)(?![\w.-])/.test(r));
+
+    // Lo que sigue es para `textos`.
     // El destino de una redireccion es UN token: `[^\s|;&<>]*` no cruza `;`, `|`,
     // `&` ni espacios. Antes era `.*`, y `npm run test 2>&1 && vitest src/app/x.spec.ts`
     // quedaba bloqueado: el `>` de `2>&1` "alcanzaba" una ruta de otro comando.
@@ -58,15 +98,14 @@ process.stdin.on('end', () => {
       /\bng\s+(?:g|generate)\b/,
     ];
 
-    for (const pattern of fileCreationPatterns) {
-      if (pattern.test(command) || pattern.test(normalizedCmd)) {
-        process.stderr.write(
-          `\u{1F6AB} BASH GUARD: No crear archivos de codigo fuente mediante Bash.\n` +
-          `Usa las herramientas Edit o Write para crear y modificar archivos .ts, .html, .scss y .sql.\n` +
-          `Esto permite que los guardrails arquitectonicos validen tu codigo.`
-        );
-        process.exit(2);
-      }
+    if (fuente || fileCreationPatterns.some(enTexto)) {
+      process.stderr.write(
+        `\u{1F6AB} BASH GUARD: No crear archivos de codigo fuente mediante Bash.\n` +
+        (fuente ? `Destino: ${fuente}\n` : '') +
+        `Usa las herramientas Edit o Write para crear y modificar archivos .ts, .html, .scss y .sql.\n` +
+        `Esto permite que los guardrails arquitectonicos validen tu codigo.`
+      );
+      process.exit(2);
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -74,26 +113,32 @@ process.stdin.on('end', () => {
     // ═══════════════════════════════════════════════════════════════════════
     // SEC-07: Patterns now match -rf, -fr, -r -f (any order) and double-dash
     // separator (rm -rf -- src/app) to prevent flag-reordering bypasses.
+    //
+    // Un worktree vive en `.claude/worktrees/`: lo de adentro es otro checkout, no el harness.
     const destructivePatterns = [
       {
+        ruta: arrasa.find((r) =>
+          /(?<![\w@-])(?:src\/app|\.claude(?!\/worktrees\/[^/]+\/)|indices|supabase)(?![\w.-])/.test(r)),
         re: /\brm\b.*-[a-zA-Z]*r[a-zA-Z]*\b.*(?:src\/app|\.claude|indices|supabase)/,
         msg: 'Eliminacion recursiva de directorio critico',
       },
       {
+        ruta: borra.find((r) => /(?<![\w-])(?:\.claude\/(?:hooks|settings)|architect\.js)/.test(r)),
         re: /\brm\b.*(?:\.claude\/hooks|\.claude\/settings|architect\.js)/,
         msg: 'Eliminacion de archivos del sistema de guardrails',
       },
       {
+        ruta: escribe.find((r) => /^\.claude\/(?:settings(?:\.local)?\.json$|hooks\/)/.test(r)),
         re: />\s*(?:\.claude\/settings(?:\.local)?\.json|\.claude\/hooks\/)/,
         msg: 'Sobreescritura de configuracion de guardrails',
       },
     ];
 
-    for (const { re, msg } of destructivePatterns) {
-      if (re.test(command) || re.test(normalizedCmd)) {
+    for (const { ruta, re, msg } of destructivePatterns) {
+      if (ruta || enTexto(re)) {
         process.stderr.write(
           `\u{1F6E1}\u{FE0F} BASH GUARD: Operacion destructiva bloqueada.\n` +
-          `Razon: ${msg}\n` +
+          `Razon: ${msg}${ruta ? ` (${ruta})` : ''}\n` +
           `Si realmente necesitas hacer esto, pide al humano que lo ejecute manualmente.`
         );
         process.exit(2);
@@ -107,6 +152,10 @@ process.stdin.on('end', () => {
     // Una migracion aplicada contra una base remota no lo es: no hay undo,
     // y `db reset` borra los datos. Estas operaciones las autoriza un humano,
     // no el agente — aunque el propio humano se lo haya pedido en el prompt.
+    //
+    // SEC-07: Normalize whitespace (tabs, multiple spaces) before matching
+    // to prevent bypass via tab characters or non-standard spacing.
+    const normalizedCmd = command.replace(/\t/g, ' ').replace(/  +/g, ' ');
     const dbApprovalPatterns = [
       {
         re: /\bsupabase\b[^|;&]*\bdb\s+push\b/,

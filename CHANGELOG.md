@@ -260,6 +260,12 @@ métodos (`HUE-036`).
   npx vitest run src/app/x.spec.ts` quedaba bloqueado. Ahora el destino de `>` es un solo
   token, que no cruza `;`, `|` ni `&`. Y `tee src/app/foo.ts`, que escribe sin `>`, pasaba:
   ahora se bloquea.
+- **`bash-guard` dejaba pasar un destino relativo.** Buscaba `src/app/` en el texto, así que
+  `cd src/app && cat > core/x.ts` creaba código sin que ningún guard lo viera. Ahora resuelve cada
+  archivo contra la carpeta donde corre su comando, también en `tee`, `touch`, `cp`, `mv` y `rm`, y te
+  dice qué ruta encontró. Decidir sobre la ruta destraba lo que frenaba de más:
+  `rm -rf dist && cd src/app && …`, o copiar un archivo de `src/app` a otro lado. Y protege
+  `.claude/hooks/` y `settings.json` de cualquiera de esos comandos, no solo de `>` (`HUE-043`).
 - **`text-brand`, `bg-brand` y `badge-brand` no pasaban AA.** Apuntaban a `--ds-brand`
   (sky-500, 2.77:1 sobre blanco). Ahora usan `--brand-strong` (sky-700 en claro, sky-400 en
   oscuro) y `--brand-strong-text` encima; `contrast-check` (ARCH-25) los verifica en los dos

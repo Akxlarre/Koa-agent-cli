@@ -179,7 +179,6 @@ describe('ACO-012 — un solo dueño de la entrada, y la lista solo se achica', 
 
   /** Los hooks que TODAVÍA leen stdin por su cuenta. Medido, no supuesto. */
   const A_MANO = [
-    'bash-guard.js',
     'discovery-tracker.js',
     'failure-tracker.js',
     'pre-write-guard.js',

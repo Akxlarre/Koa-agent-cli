@@ -187,6 +187,10 @@ tenga las rules y skills presentes **sin tener que leerlas manualmente**.
     código a disco **sin que el Architect Guard llegue a ver el contenido**.
   - **Operaciones destructivas** — `rm -rf` sobre directorios críticos.
   - **Approval Gate de base de datos** — ver abajo.
+- **Decide sobre la ruta completa**: las dos primeras capas resuelven cada archivo contra la carpeta
+  donde corre su comando (`lib/shell.js` sigue los `cd`). `cd src/app && cat > core/x.ts` se bloquea y
+  `cd e2e && cat > x.spec.ts` no. Lo que no sabe leer, como `bash -c "…"`, lo busca en el texto: ahí
+  solo ve la ruta si está escrita entera.
 
 #### Approval Gate (dentro de bash-guard)
 

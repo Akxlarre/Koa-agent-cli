@@ -7,7 +7,7 @@ hooks:
     - hooks:
         - type: command
           command: >-
-            node $CLAUDE_PROJECT_DIR/.claude/hooks/validators/validate-file-contains.js
+            node "${CLAUDE_PROJECT_DIR}/.claude/hooks/validators/validate-file-contains.js"
             --directory specs
             --pattern "ROADMAP.md"
             --recursive

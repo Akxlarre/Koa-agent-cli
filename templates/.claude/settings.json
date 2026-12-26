@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/session-start.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/session-start.js\""
           }
         ]
       }
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/prompt-context.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/prompt-context.js\""
           }
         ]
       }
@@ -27,19 +27,19 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/sdd/spec-gate.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/sdd/spec-gate.js\""
           },
           {
             "type": "command",
-            "command": "node .claude/hooks/pre-write-guard.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/pre-write-guard.js\""
           },
           {
             "type": "command",
-            "command": "node .claude/hooks/harness-gate.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/harness-gate.js\""
           },
           {
             "type": "command",
-            "command": "node .claude/hooks/sdd/plan-injector.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/sdd/plan-injector.js\""
           }
         ]
       },
@@ -48,15 +48,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/bash-guard.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/bash-guard.js\""
           },
           {
             "type": "command",
-            "command": "node .claude/hooks/spec-diff-check.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/spec-diff-check.js\""
           },
           {
             "type": "command",
-            "command": "node .claude/hooks/commit-guard.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/commit-guard.js\""
           }
         ]
       }
@@ -67,7 +67,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/discovery-tracker.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/discovery-tracker.js\""
           }
         ]
       },
@@ -76,11 +76,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/write-tracker.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/write-tracker.js\""
           },
           {
             "type": "command",
-            "command": "node .claude/scripts/post-edit.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/scripts/post-edit.js\""
           }
         ]
       }
@@ -90,7 +90,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/failure-tracker.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/failure-tracker.js\""
           }
         ]
       }
@@ -100,7 +100,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/compact-recovery.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/compact-recovery.js\""
           }
         ]
       }
@@ -110,7 +110,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/sdd/hotfix-autoclose.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/sdd/hotfix-autoclose.js\""
           }
         ]
       }
@@ -120,7 +120,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/subagent-cleanup.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/subagent-cleanup.js\""
           }
         ]
       }
@@ -130,15 +130,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/spec-reflection.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/spec-reflection.js\""
           },
           {
             "type": "command",
-            "command": "node .claude/hooks/sync-check.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/sync-check.js\""
           },
           {
             "type": "command",
-            "command": "node .claude/hooks/context-guardian.js"
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/context-guardian.js\""
           }
         ]
       }

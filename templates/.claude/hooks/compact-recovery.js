@@ -14,6 +14,8 @@
  * stdout → se agrega directamente al contexto de Claude.
  */
 
+require('./lib/raiz.js').entrar();
+
 const fs = require('fs');
 const path = require('path');
 const os = require('os');

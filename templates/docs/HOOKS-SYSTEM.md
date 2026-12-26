@@ -579,6 +579,23 @@ Edita `.claude/settings.json` y elimina el bloque del hook que quieres desactiva
 
 En Claude Code, ejecuta `/hooks` y usa el toggle al final del menú.
 
+### Agregar un hook propio
+
+Cada hook corre en la carpeta donde está parado el agente, y un `cd src/app` la cambia para el resto
+de la sesión. Con una ruta relativa, desde ahí el hook no encuentra su archivo y sale en 1, que no
+bloquea: queda apagado sin avisar. Hacen falta dos cosas:
+
+```json
+{ "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/mi-hook.js\"" }
+```
+
+```js
+require('./lib/raiz.js').entrar(); // primera línea: desde acá las rutas son las del proyecto
+```
+
+El payload de `lib/payload.js` ya trae las dos carpetas: `cwd` es la raíz del proyecto y `carpeta`,
+donde está el agente. `raiz.test.js` corre desde una subcarpeta todo lo que cablea `settings.json`.
+
 ### Agregar reglas nuevas al Architect Guard
 
 Edita `.claude/hooks/pre-write-guard.js` y agrega checks en la sección 3 (Architect Guard).
@@ -676,7 +693,7 @@ hooks:
     - hooks:
         - type: command
           command: >-
-            node $CLAUDE_PROJECT_DIR/.claude/hooks/validators/validate-file-contains.js
+            node "${CLAUDE_PROJECT_DIR}/.claude/hooks/validators/validate-file-contains.js"
             --directory .claude/temp --pattern "task-spec-*.md"
             --require-file --contains "## Objetivo" --contains "## Criterio de done"
 ---

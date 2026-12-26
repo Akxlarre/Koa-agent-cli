@@ -20,6 +20,8 @@
  *   2 — el auto-indexer no pudo correr; una vez por causa, y nunca encadenado
  */
 
+require('./lib/raiz.js').entrar();
+
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');

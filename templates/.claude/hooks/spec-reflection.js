@@ -34,6 +34,8 @@
  *   2 = avisar al agente (stderr) que quedan pendientes
  */
 
+require('./lib/raiz.js').entrar();
+
 const fs = require('fs');
 const path = require('path');
 

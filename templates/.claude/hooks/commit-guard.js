@@ -41,6 +41,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const payload = require('./lib/payload.js');
 const paths = require('./lib/paths.js');
+const { buscarRaiz, entrar } = require('./lib/raiz.js');
 
 /** COMMIT-02. Un `generate feature` entero son ~250 líneas sin sus specs. */
 const LIMITE_LINEAS = 400;
@@ -198,11 +199,14 @@ function revisar(cwd, alc) {
 }
 
 if (require.main === module) {
+  entrar();
   payload.read().then((input) => {
     try {
       const alc = alcance(input.command || '');
       if (!alc) return process.exit(0);
-      const cwd = alc.dir ? path.resolve(input.cwd, alc.dir) : input.cwd;
+      // El repo es el de la carpeta donde corre el commit, que puede no ser la de este proyecto.
+      const dir = path.resolve(input.carpeta, alc.dir || '.');
+      const cwd = buscarRaiz(dir) ?? dir;
       if (!juzgable(cwd)) return process.exit(0);
 
       const violaciones = revisar(cwd, alc);

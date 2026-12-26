@@ -118,13 +118,14 @@ function blockReason(result) {
   return null;
 }
 
-/** Corre un comando de settings.json (`node .claude/hooks/x.js`) con el payload por stdin. */
-function runCommand(command, payload, root) {
-  const parts = command.trim().split(/\s+/);
+/** Corre un comando de settings.json (`node "${CLAUDE_PROJECT_DIR}/…/x.js"`) con el payload por stdin. */
+function runCommand(raw, payload, root) {
+  const command = raw.trim().replaceAll('${CLAUDE_PROJECT_DIR}', () => root);
+  const script = /^node\s+(?:"([^"]+)"|(\S+))$/.exec(command);
   const opts = { input: JSON.stringify(payload), cwd: root, encoding: 'utf8', timeout: 60_000,
     env: { ...process.env, CLAUDE_PROJECT_DIR: root } };
-  return parts[0] === 'node'
-    ? spawnSync(process.execPath, parts.slice(1), opts)
+  return script
+    ? spawnSync(process.execPath, [script[1] ?? script[2]], opts)
     : spawnSync(command, { ...opts, shell: true });
 }
 

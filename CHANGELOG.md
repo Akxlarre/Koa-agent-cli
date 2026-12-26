@@ -18,6 +18,13 @@ tests para ponerlos en verde, y que agregue cosas que nadie pidió.
 
 ### Lo que más importa si ya tenés un proyecto generado
 
+**Los hooks se apagaban cuando el agente hacía `cd`.** Claude Code corre cada hook en la carpeta
+actual, y los comandos de `settings.json` eran relativos. Después de un `cd src/app`, ningún hook
+encontraba su archivo y todos fallaban sin bloquear nada: Architect Guard, Commit Guard, Approval
+Gate, los checks de RLS. Ahora la ruta sale de `CLAUDE_PROJECT_DIR` y cada hook busca la raíz del
+proyecto antes de empezar, también dentro de un worktree. **Llega con Inject Only.** Si editaste tu
+`settings.json` a mano o tenés hooks propios, mirá el paso 22 de la migración (`HUE-042`).
+
 **Se entrega por slices, no por capas.** `tasks.md` tiene un bloque `## Slice` por AC: test
 en rojo commiteado solo, lo mínimo para el verde, `verify` en el navegador, `/review` de su
 diff, commit. El orden por dependencias sigue, pero **dentro** del slice. `plan.md` trae una
@@ -377,6 +384,11 @@ métodos (`HUE-036`).
 21. Copiá `scripts/architect.js` con `scripts/lib/contrast-check.js` y
     `scripts/lib/provocacion.js`. Después corré `npx prettier --write src` y commitealo solo: es
     un diff grande y puro formato, que si no vas a ir pagando archivo por archivo.
+22. Corré Inject Only para que los hooks no se apaguen con un `cd`. Si no querés pisar tu
+    `settings.json`, copiá `.claude/hooks/` y `.claude/scripts/post-edit.js`, y cambiá cada
+    `node .claude/…/x.js` por `node "${CLAUDE_PROJECT_DIR}/.claude/…/x.js"` (en el JSON, con las
+    comillas escapadas). A un hook propio agregale además `require('./lib/raiz.js').entrar();`
+    como primera línea.
 
 ---
 

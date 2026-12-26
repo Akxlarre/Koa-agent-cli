@@ -26,6 +26,8 @@
  * Exit 0 siempre: este hook limpia, nunca bloquea nada.
  */
 
+require('./lib/raiz.js').entrar();
+
 const fs = require('fs');
 const payload = require('./lib/payload.js');
 const session = require('./lib/session.js');

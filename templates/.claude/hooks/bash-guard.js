@@ -13,6 +13,8 @@
  */
 
 // SEC-04: Limit stdin to 10 MB to prevent memory exhaustion.
+require('./lib/raiz.js').entrar();
+
 const MAX_STDIN_BYTES = 10 * 1024 * 1024;
 let data = '';
 let dataSize = 0;

@@ -27,6 +27,8 @@
  * Ahora pasa por budget.avisar(), cuyo default es no repetir (ADR-002 §2).
  */
 
+require('./lib/raiz.js').entrar();
+
 const fs = require('fs');
 const path = require('path');
 const payload = require('./lib/payload.js');

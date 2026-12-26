@@ -80,6 +80,9 @@ ambos en `.claude/temp/session/{sessionId}/discovery.flag`, y `pre-write-guard.j
 `templates/.claude/tests/*.test.js` son tests de contrato de los hooks
 (`node --test`). Todo hook nuevo lleva su archivo de test.
 
+Y todo hook empieza con `require('./lib/raiz.js').entrar();`, antes de tocar una ruta: Claude Code
+lo corre en la carpeta donde está parado el agente, y un `cd` la cambia (`HUE-042`).
+
 Esto no es opcional: `compact-recovery.js` estuvo con un error de sintaxis durante
 varias versiones — fallaba en silencio en cada compactación — precisamente porque
 ningún test lo ejecutaba nunca.

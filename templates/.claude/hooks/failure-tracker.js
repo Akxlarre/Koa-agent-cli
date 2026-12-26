@@ -23,6 +23,8 @@
  *            AUTO-GENERATED y lo de afuera se preserva.
  */
 
+require('./lib/raiz.js').entrar();
+
 const fs = require('fs');
 const path = require('path');
 const lessons = require('./lib/lessons.js');

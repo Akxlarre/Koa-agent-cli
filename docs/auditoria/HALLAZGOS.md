@@ -156,6 +156,8 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-039` | **S1** | `G-06` (`scaffolder.js`) | El `.gitignore` de Koa no llegaba a ningún proyecto nuevo: `ng new` ya había creado el suyo. `.env`, `context/` y `.claude/temp/` se commiteaban | resuelto · se agrega al de `ng new`, y `.claude/.gitignore` cubre lo del harness |
 | `HUE-040` | **S1** | `G-05` (`installer.js`) | Un proyecto recién creado no podía correr `npm ci` ni instalar otra librería, y no pasaba sus propios chequeos: nadie los había corrido con dependencias instaladas | resuelto · Vitest y NgRx fijados, y una prueba de integración que crea el proyecto y le pasa todo |
 | `HUE-041` | **S1** | `G-05` (`installer.js`), linter | El hook que formatea al editar apagaba ARCH-25 sin que nadie se enterara, y el proyecto nacía con otro formato que el suyo: 109 de 153 archivos de `src/` | resuelto · la regla entiende las dos comillas y advierte si no puede correr; el CLI formatea al crear |
+| `HUE-042` | **S1** | `H-00` (`settings.json`), todos los hooks | Un `cd` del agente apagaba los 19 hooks por el resto de la sesión, sin que nadie se enterara | resuelto · la ruta del script sale de `CLAUDE_PROJECT_DIR` y cada hook busca la raíz del proyecto antes que nada |
+| `HUE-043` | S2 | `H-07` (`bash-guard.js`) | Bash Guard solo reconoce un destino que diga `src/app/`: `cd src/app && cat > core/x.ts` escribe código sin que ningún guard lo vea | abierto |
 
 ---
 
@@ -3619,3 +3621,61 @@ advertencia; el fixture usa el texto formateado; y el CLI corre `prettier` al cr
 integración exige que nazca formateado y con el linter en cero advertencias.
 
 **Estado:** resuelto
+
+---
+
+## HUE-042 · Un `cd` del agente apagaba todos los hooks
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `H-00` (`settings.json`) y todos los hooks · **Contexto:** B
+
+Lo mostró la medición de capas. En una de las corridas, la tercera acción del agente fue
+`cd .claude/rules`, y los 18 hooks que siguieron fallaron con `Cannot find module`.
+
+Claude Code corre cada hook en la carpeta actual, y un `cd` la cambia por el resto de la sesión.
+Los comandos de `settings.json` eran relativos (`node .claude/hooks/x.js`), así que desde una
+subcarpeta `node` no encontraba el archivo y salía en 1. Un hook que sale en 1 no bloquea: Architect
+Guard, Commit Guard, Approval Gate y el resto quedaban apagados sin un solo aviso al agente.
+
+Arreglar solo la ruta del script no alcanzaba. Los hooks arman el resto de sus rutas con
+`process.cwd()` y con el `cwd` del payload, y los dos siguen al `cd`: habrían arrancado para no
+encontrar los índices, el brief ni el estado de la sesión.
+
+Los tests no lo podían ver: los 1.087 corrían cada hook desde la raíz.
+
+**Medido en vivo**, con el mismo pedido en los dos proyectos (`cd src/app` y después escribir un
+componente con `@Input()`):
+
+| | Hooks que fallaron | El componente prohibido |
+|---|---|---|
+| Antes | 9 de 14 | se escribió |
+| Después | 0 de 12 | bloqueado por ARCH-27 y ARCH-04 |
+
+**Qué se hizo:** los comandos usan `"${CLAUDE_PROJECT_DIR}/…"`, y cada hook empieza entrando a la
+raíz del proyecto (`lib/raiz.js`). La raíz se busca subiendo desde la carpeta actual, no se toma de
+la variable: dentro de un worktree la variable sigue apuntando al checkout original. `raiz.test.js`
+corre desde una subcarpeta todo lo que cablea `settings.json`, y exige que un hook nuevo entre a la
+raíz.
+
+**Estado:** resuelto en el payload. El harness de este repositorio (`.claude/`) tiene el mismo
+defecto en sus tres hooks; su File Protector reserva ese cambio para una persona.
+
+---
+
+## HUE-043 · Bash Guard no reconoce un destino relativo
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `H-07` (`bash-guard.js`) · **Contexto:** B
+
+Apareció al arreglar `HUE-042`. Bash Guard busca `src/app/…` escrito en el comando:
+
+| Comando | Qué hace el guard |
+|---|---|
+| `cat > src/app/core/x.ts` | bloquea |
+| `cd src/app && cat > core/x.ts` | deja pasar |
+| `cat > core/x.ts`, con el agente ya en `src/app` | deja pasar |
+
+El archivo se escribe sin Architect Guard ni Discovery Gate. `npm run lint:arch` sí lo revisa después.
+
+**Qué haría falta:** resolver cada destino contra la carpeta donde corre el comando. `lib/payload.js`
+ya la entrega en `carpeta`, y `commit-guard` ya sabe leer un `cd` encadenado (`alcance()`).
+
+**Estado:** abierto

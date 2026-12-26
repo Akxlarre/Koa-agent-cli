@@ -135,7 +135,7 @@ describe('integración con los hooks reales', () => {
   }
 
   before(() => {
-    proyecto = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-antigravity-'));
+    proyecto = fs.mkdtempSync(path.join(os.tmpdir(), 'koa $& antigravity-'));
     fs.cpSync(path.join(RAIZ, 'templates', '.claude'), path.join(proyecto, '.claude'), { recursive: true });
     fs.cpSync(path.join(RAIZ, 'templates', 'indices'), path.join(proyecto, 'indices'), { recursive: true });
     fs.cpSync(ADAPTER, path.join(proyecto, '.agents'), { recursive: true });

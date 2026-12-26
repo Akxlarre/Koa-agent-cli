@@ -48,6 +48,8 @@
  *   2 = falta contenido: stderr explica exactamente qué agregar
  */
 
+require('../lib/raiz.js').entrar();
+
 const fs = require('fs');
 const path = require('path');
 

@@ -42,6 +42,8 @@
  *   2 = bloquear la operación (stderr se envía a Claude como feedback)
  */
 
+require('./lib/raiz.js').entrar();
+
 const path = require('path');
 const fs = require('fs');
 const payload = require('./lib/payload.js');

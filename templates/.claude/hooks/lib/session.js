@@ -27,6 +27,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { raizDelProyecto } = require('./raiz.js');
 
 /** Ciclos de vida declarables (ADR-002 §1). `turno` lo gestiona cada hook. */
 const LIFETIMES = ['turno', 'sesion', 'permanente'];
@@ -55,10 +56,7 @@ function sessionId(payload) {
   const crudo = campo(payload, 'session_id', 'sessionId');
   const desdePayload = typeof crudo === 'string' ? crudo.trim() : '';
   if (desdePayload) return sanear(desdePayload);
-  const base = payload && typeof payload.cwd === 'string' && payload.cwd
-    ? payload.cwd
-    : process.cwd();
-  return 'proj-' + crypto.createHash('sha1').update(base).digest('hex').slice(0, 8);
+  return 'proj-' + crypto.createHash('sha1').update(proyectoDe(payload)).digest('hex').slice(0, 8);
 }
 
 /**
@@ -87,13 +85,16 @@ function campo(payload, ...nombres) {
  * El proyecto sale del payload cuando viene —Claude Code entrega `cwd` como
  * campo común— y solo cae a `process.cwd()` si no. Usar siempre `process.cwd()`
  * hacía que un proceso que escribe desde otro directorio (un test, un script)
- * dejara el estado en el lugar equivocado.
+ * dejara el estado en el lugar equivocado. Y se busca la raíz desde ahí: tras un
+ * `cd`, ese `cwd` es una subcarpeta (HUE-042).
  */
 function rootDir(payload) {
-  const base = payload && typeof payload.cwd === 'string' && payload.cwd
-    ? payload.cwd
-    : process.cwd();
-  return path.join(base, '.claude', 'temp', 'session');
+  return path.join(proyectoDe(payload), '.claude', 'temp', 'session');
+}
+
+function proyectoDe(payload) {
+  const cwd = payload && typeof payload.cwd === 'string' ? payload.cwd : '';
+  return raizDelProyecto(cwd || process.cwd());
 }
 
 /**

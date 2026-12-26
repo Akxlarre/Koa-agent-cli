@@ -32,6 +32,8 @@
  * Exit 0 siempre: este hook informa, nunca bloquea un prompt del humano.
  */
 
+require('./lib/raiz.js').entrar();
+
 const fs = require('fs');
 const path = require('path');
 const payload = require('./lib/payload.js');

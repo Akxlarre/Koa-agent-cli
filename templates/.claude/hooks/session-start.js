@@ -24,6 +24,8 @@
  * stdout → se agrega al contexto de Claude.
  */
 
+require('./lib/raiz.js').entrar();
+
 const fs = require('fs');
 const path = require('path');
 const payload = require('./lib/payload.js');

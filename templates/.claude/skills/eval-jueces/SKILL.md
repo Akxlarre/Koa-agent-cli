@@ -69,7 +69,7 @@ fuera de ambas listas si es ruido, y se reporta.
 
 2. **Por cada fixture, uno a la vez:**
 
-   a. Escribe su bloque ```diff en `.claude/temp/review-diff.patch`.
+   a. Escribe su bloque ```diff en `tmp/review-diff.patch`.
 
    b. Lanza el juez que dice el frontmatter con el `Task` tool, con el mismo
       prompt que usaria `/review`: la ruta del patch y una frase de que se supone
@@ -88,7 +88,7 @@ fuera de ambas listas si es ruido, y se reporta.
       marco `RECHAZADO`.
 
    Van de a uno porque los jueces leen una ruta fija
-   (`.claude/temp/review-diff.patch`): dos en paralelo se pisarian el archivo.
+   (`tmp/review-diff.patch`): dos en paralelo se pisarian el archivo.
 
 3. Clasifica cada resultado:
 

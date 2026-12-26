@@ -25,6 +25,13 @@ Gate, los checks de RLS. Ahora la ruta sale de `CLAUDE_PROJECT_DIR` y cada hook 
 proyecto antes de empezar, también dentro de un worktree. **Llega con Inject Only.** Si editaste tu
 `settings.json` a mano o tenés hooks propios, mirá el paso 22 de la migración (`HUE-042`).
 
+**`/plan` no podía guardar su plan sin que lo aprobaras.** Lo escribía en `.claude/temp/`, y Claude
+Code pide permiso por cada escritura en `.claude/`, sin regla ni hook que lo evite. Si nadie
+aprobaba, el plan se perdía y su validador frenaba el cierre nueve veces pidiendo un archivo
+imposible. Ahora el plan y el diff de `/review` van en `tmp/`, que tu `.gitignore` ya excluye, y el
+validador avisa una sola vez. **Llega con Inject Only**; si tenés un plan a medias, mirá el paso 23
+(`HUE-044`).
+
 **Se entrega por slices, no por capas.** `tasks.md` tiene un bloque `## Slice` por AC: test
 en rojo commiteado solo, lo mínimo para el verde, `verify` en el navegador, `/review` de su
 diff, commit. El orden por dependencias sigue, pero **dentro** del slice. `plan.md` trae una
@@ -389,6 +396,9 @@ métodos (`HUE-036`).
     `node .claude/…/x.js` por `node "${CLAUDE_PROJECT_DIR}/.claude/…/x.js"` (en el JSON, con las
     comillas escapadas). A un hook propio agregale además `require('./lib/raiz.js').entrar();`
     como primera línea.
+23. Si tenés un plan a medio hacer, movelo para que los hooks lo sigan viendo:
+    `mkdir -p tmp && mv .claude/temp/task-spec-*.md tmp/`. Si una skill o un hook tuyo lee
+    `.claude/temp/review-diff.patch`, apuntalo a `tmp/review-diff.patch`.
 
 ---
 

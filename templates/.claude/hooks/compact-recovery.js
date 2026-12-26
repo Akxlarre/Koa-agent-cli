@@ -164,7 +164,7 @@ if (contextAdded) {
 // Los pasos ya completados ([x]) se descartan — el agente no necesita recordar
 // lo que ya hizo, solo lo que le falta.
 try {
-  const specDir = path.join(cwd, '.claude', 'temp');
+  const specDir = path.join(cwd, 'tmp');
   if (fs.existsSync(specDir)) {
     const specs = fs.readdirSync(specDir)
       .filter(f => f.startsWith('task-spec-') && f.endsWith('.md'))
@@ -180,7 +180,7 @@ try {
         output += '─── Task-spec activo: ' + latest + ' ───\n';
         output += 'Pendiente (los pasos completados se omiten a proposito):\n';
         output += pending.join('\n') + '\n\n';
-        output += 'Lee .claude/temp/' + latest + ' si necesitas el objetivo completo.\n';
+        output += 'Lee tmp/' + latest + ' si necesitas el objetivo completo.\n';
         output += '─── Fin task-spec ───\n\n';
       }
     }

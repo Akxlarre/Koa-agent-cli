@@ -45,7 +45,7 @@ ninguno aunque toque veinte.
 2. Deja el diff en un archivo para el juez:
 
    ```bash
-   mkdir -p .claude/temp && git diff HEAD > .claude/temp/review-diff.patch
+   mkdir -p tmp && git diff HEAD > tmp/review-diff.patch
    ```
 
    Redirigido a archivo, no a tu contexto: el diff completo puede ser enorme y no
@@ -66,7 +66,7 @@ ninguno aunque toque veinte.
    igual.
 
    Pasales: la ruta del patch y, en una frase, que se supone que hace el cambio
-   (sacala del task-spec activo en `.claude/temp/` si existe).
+   (sacala del task-spec activo en `tmp/` si existe).
 
    - **Riesgo 🟡** — solo `code-judge`.
    - **Riesgo 🔴** — `code-judge` **y** `security-judge`, lanzados **en la misma

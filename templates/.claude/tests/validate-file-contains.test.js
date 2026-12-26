@@ -105,14 +105,54 @@ describe('VALIDATE FILE CONTAINS — contrato con /plan', () => {
   test('valida el task-spec real que genera la skill /plan', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-vfc-plan-'));
     created.push(root);
-    fs.mkdirSync(path.join(root, '.claude', 'temp'), { recursive: true });
-    fs.writeFileSync(path.join(root, '.claude', 'temp', 'task-spec-20260101-120000.md'),
+    fs.mkdirSync(path.join(root, 'tmp'));
+    fs.writeFileSync(path.join(root, 'tmp', 'task-spec-20260101-120000.md'),
       '# Task Spec\n## Objetivo\nx\n## Artefactos afectados\ny\n## Reglas que aplican\nz\n' +
       '## Pasos de ejecucion\n- [ ] a\n## Criterio de done\n- [ ] b\n');
-    const args = ['-d', '.claude/temp', '-p', 'task-spec-*.md', '--require-file',
+    const args = ['-d', 'tmp', '-p', 'task-spec-*.md', '--require-file',
       '-c', '## Objetivo', '-c', '## Artefactos afectados', '-c', '## Reglas que aplican',
       '-c', '## Pasos de ejecucion', '-c', '## Criterio de done'];
     assert.equal(run(root, args).exitCode, 0);
+  });
+});
+
+describe('HUE-044 — un aviso, una vez: insistir no destraba lo que el agente no puede cumplir', () => {
+  const ARGS = ['-d', 'tmp', '-p', 'task-spec-*.md', '--require-file', '-c', '## Objetivo', '-c', '## Done'];
+
+  function proyecto() {
+    const root = makeProject();
+    fs.mkdirSync(path.join(root, 'tmp'));
+    return root;
+  }
+  /** Un cierre. `encadenado`: el agente ya viene de un freno de Stop y quiere cerrar otra vez. */
+  function cerrar(root, encadenado) {
+    const r = spawnSync('node', [HOOK, ...ARGS], {
+      cwd: root, encoding: 'utf8',
+      input: JSON.stringify({ session_id: 's1', cwd: root, hook_event_name: 'Stop', stop_hook_active: encadenado }),
+    });
+    return { exitCode: r.status, stderr: r.stderr };
+  }
+  const spec = (root, texto) => fs.writeFileSync(path.join(root, 'tmp', 'task-spec-20260101-120000.md'), texto);
+
+  test('le negaron el archivo: frena una vez, no nueve', () => {
+    const root = proyecto();
+    assert.deepEqual([false, true, true].map((e) => cerrar(root, e).exitCode), [2, 0, 0]);
+  });
+
+  test('si arregló una cosa y falta otra, frena de nuevo', () => {
+    const root = proyecto();
+    assert.equal(cerrar(root, false).exitCode, 2);
+    spec(root, '## Objetivo\nx\n');
+    const r = cerrar(root, true);
+    assert.equal(r.exitCode, 2, 'el archivo ya está, pero le falta una sección');
+    assert.match(r.stderr, /## Done/);
+    spec(root, '## Objetivo\nx\n## Done\ny\n');
+    assert.equal(cerrar(root, true).exitCode, 0);
+  });
+
+  test('el próximo pedido lo vuelve a exigir', () => {
+    const root = proyecto();
+    assert.deepEqual([false, true, false].map((e) => cerrar(root, e).exitCode), [2, 0, 2]);
   });
 });
 

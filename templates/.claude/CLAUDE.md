@@ -117,7 +117,7 @@ después de consultar.
 
 **Dos** tienen los permisos acotados de verdad: ni `code-judge` ni `security-judge`
 tienen `Write`, `Edit` **ni `Bash`** — reciben el diff como archivo
-(`.claude/temp/review-diff.patch`, que deja `/review`). Con `Bash` podrían escribir
+(`tmp/review-diff.patch`, que deja `/review`). Con `Bash` podrían escribir
 usando `>`, y "el juez no arregla nada" pasaría a ser una promesa en vez de un hecho.
 
 Cuando el diff toca la BD corren **los dos en paralelo, y manda el peor veredicto**. Un

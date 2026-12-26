@@ -54,6 +54,8 @@ registro, **gana el registro**.
 
 **Contrato del task-spec** — lo comparten cinco piezas:
 
+- Vive en `tmp/`, como todo lo que escribe el agente: en `.claude/` Claude Code pide
+  permiso por cada escritura y ningún hook lo evita (`HUE-044`).
 - Nombre `task-spec-YYYYMMDD-HHMMSS.md`. Los hooks toman el spec **más reciente por
   orden alfabético**, lo que solo coincide con el orden cronológico si el timestamp
   mantiene ese formato.

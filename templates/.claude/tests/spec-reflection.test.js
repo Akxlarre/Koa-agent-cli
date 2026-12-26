@@ -21,9 +21,10 @@ function makeProject({ spec, writes } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-spec-'));
   created.push(root);
   fs.mkdirSync(path.join(root, '.claude', 'temp'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'tmp'));
 
   if (spec) {
-    fs.writeFileSync(path.join(root, '.claude', 'temp', spec.name), spec.body);
+    fs.writeFileSync(path.join(root, 'tmp', spec.name), spec.body);
   }
   if (writes) {
     fs.writeFileSync(
@@ -99,7 +100,7 @@ describe('SPEC REFLECTION', () => {
     });
     assert.equal(runHook(root).exitCode, 2);
     fs.writeFileSync(
-      path.join(root, '.claude', 'temp', 'task-spec-20260101-120000.md'),
+      path.join(root, 'tmp', 'task-spec-20260101-120000.md'),
       '## Done\n- [x] a\n- [x] b\n- [ ] c\n'
     );
     assert.equal(runHook(root).exitCode, 2, 'con menos pendientes debe volver a avisar');
@@ -113,7 +114,7 @@ describe('SPEC REFLECTION', () => {
       },
     });
     fs.writeFileSync(
-      path.join(root, '.claude', 'temp', 'task-spec-20260202-120000.md'),
+      path.join(root, 'tmp', 'task-spec-20260202-120000.md'),
       '## Done\n- [x] nuevo\n- [ ] pendiente-nuevo\n'
     );
     const r = runHook(root);
@@ -121,7 +122,18 @@ describe('SPEC REFLECTION', () => {
     assert.ok(!r.stderr.includes('pendiente-viejo'));
   });
 
-  test('fail-open: sin .claude/temp no revienta', () => {
+  test('sin .claude/temp avisa igual, y una sola vez', () => {
+    // El plan vive en tmp/ y la memoria del aviso en .claude/temp/, que en un clon recien hecho no
+    // existe. Si no la crea, bloquea en cada Stop con lo mismo.
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-spec-clon-'));
+    created.push(root);
+    fs.mkdirSync(path.join(root, 'tmp'));
+    fs.writeFileSync(path.join(root, 'tmp', 'task-spec-20260101-120000.md'), '## Done\n- [x] a\n- [ ] b\n');
+    assert.equal(runHook(root).exitCode, 2);
+    assert.equal(runHook(root).exitCode, 0);
+  });
+
+  test('fail-open: sin plan ni .claude/temp no revienta', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-spec-empty-'));
     created.push(root);
     assert.equal(runHook(root).exitCode, 0);
@@ -173,7 +185,7 @@ describe('HUE-004 — CERRADO: "nada marcado" no es una sola situacion', () => {
   test('marcar una casilla cambia el aviso, no lo silencia', () => {
     const root = makeProject({ spec: SPEC, writes: ['src/app/x.ts'] });
     assert.equal(runHook(root).exitCode, 2);
-    fs.writeFileSync(path.join(root, '.claude', 'temp', SPEC.name),
+    fs.writeFileSync(path.join(root, 'tmp', SPEC.name),
       '## Done\n- [x] a\n- [ ] b\n');
     const r = runHook(root);
     assert.equal(r.exitCode, 2, 'la firma incluye cuantas van marcadas');
@@ -250,7 +262,7 @@ describe('DERIVA DE ALCANCE — lo escrito contra "## Artefactos afectados"', ()
     const root = specRecienAprobado(conArtefactos(['src/app/features/b/b.component.ts'], '- [x] a\n'));
     escribio(root, ['src/app/features/b/b.component.ts', 'src/app/features/extra/extra.component.ts']);
     assert.equal(runHook(root).exitCode, 2);
-    fs.writeFileSync(path.join(root, '.claude', 'temp', NOMBRE),
+    fs.writeFileSync(path.join(root, 'tmp', NOMBRE),
       conArtefactos(['src/app/features/b/b.component.ts', 'src/app/features/extra/extra.component.ts'], '- [x] a\n'));
     assert.equal(runHook(root).exitCode, 0);
   });

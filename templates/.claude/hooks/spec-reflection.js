@@ -40,20 +40,19 @@ const fs = require('fs');
 const path = require('path');
 
 const cwd = process.cwd();
+const PLAN_DIR = path.join(cwd, 'tmp');
 const TEMP_DIR = path.join(cwd, '.claude', 'temp');
 const SEEN_FILE = path.join(TEMP_DIR, 'spec-reflection-seen.json');
 const BASE_FILE = path.join(TEMP_DIR, 'spec-scope-base.json');
 
 function bail() { process.exit(0); }
 
-if (!fs.existsSync(TEMP_DIR)) bail();
-
 // ─── Localizar el task-spec activo ───────────────────────────────────────────
 // /plan usa timestamps YYYYMMDD-HHMMSS, asi que el orden alfabetico es
 // tambien el cronologico y el ultimo del sort es el mas reciente.
 let specName;
 try {
-  const specs = fs.readdirSync(TEMP_DIR)
+  const specs = fs.readdirSync(PLAN_DIR)
     .filter(f => f.startsWith('task-spec-') && f.endsWith('.md'))
     .sort();
   specName = specs[specs.length - 1];
@@ -61,10 +60,14 @@ try {
 
 if (!specName) bail();
 
-const specPath = path.join(TEMP_DIR, specName);
+const specPath = path.join(PLAN_DIR, specName);
 
 let raw;
 try { raw = fs.readFileSync(specPath, 'utf-8'); } catch { bail(); }
+
+// La memoria de este hook (foto y avisos) va aparte del plan, en una carpeta que puede no existir
+// todavia. Sin ella el aviso saldria igual en cada Stop.
+try { fs.mkdirSync(TEMP_DIR, { recursive: true }); } catch { /* fail-open */ }
 
 // ─── Escrituras de la sesion ─────────────────────────────────────────────────
 // Sirve para dos cosas: decidir si «ninguna casilla marcada» es un spec recien

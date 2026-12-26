@@ -255,7 +255,7 @@ hooks:
         - type: command
           command: >-
             node $CLAUDE_PROJECT_DIR/.claude/hooks/validators/validate-file-contains.js
-            --directory .claude/temp --pattern "task-spec-*.md" --require-file
+            --directory tmp --pattern "task-spec-*.md" --require-file
             --contains "## Objetivo" --contains "## Criterio de done"
 ```
 

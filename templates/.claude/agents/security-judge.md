@@ -132,7 +132,7 @@ Cuando rechaces algo de S1-S4, apunta a esta migracion como el patron a seguir.
 
 ## Procedimiento
 
-1. Lee el diff en `.claude/temp/review-diff.patch`. Lo deja ahi la skill
+1. Lee el diff en `tmp/review-diff.patch`. Lo deja ahi la skill
    `/review` antes de invocarte. Si no existe o esta vacio, dilo y termina — no
    inventes una auditoria ni intentes obtener el diff por tu cuenta.
 2. Para cada migracion tocada, lee **el estado acumulado**, no solo el hunk. Una

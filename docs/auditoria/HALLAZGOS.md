@@ -158,6 +158,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-041` | **S1** | `G-05` (`installer.js`), linter | El hook que formatea al editar apagaba ARCH-25 sin que nadie se enterara, y el proyecto nacía con otro formato que el suyo: 109 de 153 archivos de `src/` | resuelto · la regla entiende las dos comillas y advierte si no puede correr; el CLI formatea al crear |
 | `HUE-042` | **S1** | `H-00` (`settings.json`), todos los hooks | Un `cd` del agente apagaba los 19 hooks por el resto de la sesión, sin que nadie se enterara | resuelto · la ruta del script sale de `CLAUDE_PROJECT_DIR` y cada hook busca la raíz del proyecto antes que nada |
 | `HUE-043` | S2 | `H-07` (`bash-guard.js`) | Bash Guard solo reconoce un destino que diga `src/app/`: `cd src/app && cat > core/x.ts` escribe código sin que ningún guard lo vea | abierto |
+| `HUE-044` | **S1** | `K-01` (`/plan`), `validate-file-contains.js` | `/plan` y `/review` escribían en `.claude/temp/`, donde Claude Code pide permiso siempre: sin nadie que apruebe, el plan se pierde y su validador frena el cierre nueve veces | resuelto · lo que escribe el agente va en `tmp/`, y el validador avisa una vez por problema |
 
 ---
 
@@ -3679,3 +3680,42 @@ El archivo se escribe sin Architect Guard ni Discovery Gate. `npm run lint:arch`
 ya la entrega en `carpeta`, y `commit-guard` ya sabe leer un `cd` encadenado (`alcance()`).
 
 **Estado:** abierto
+
+---
+
+## HUE-044 · `/plan` escribía donde Claude Code siempre pide permiso
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `K-01` (`/plan`), `K-02` (`/review`) y `validate-file-contains.js` · **Contexto:** B
+
+También lo mostró la medición de capas. En las seis corridas con Koa donde el agente quiso guardar un
+plan, la escritura en `.claude/temp/task-spec-….md` fue negada.
+
+`.claude/` es una ruta protegida de Claude Code. En los modos normales cada escritura pide permiso; en
+`dontAsk` y en `claude -p`, donde nadie responde, se niega. Se probó: no lo habilitan ni una regla
+`allow` ni un hook que devuelva `permissionDecision: "allow"` (el mismo hook sí habilita otra carpeta).
+
+Dos consecuencias:
+
+- **Sin plan no hay lo que cuelga de él.** Spec Reflection, los pendientes de Prompt Context y los de
+  Compact Recovery leen ese archivo.
+- **El validador pedía un imposible.** `/plan` exige el archivo al cerrar, y no llevaba la cuenta de lo
+  que ya había dicho, contra lo que decidió `ADR-002` §2 («el default es no repetir»). Cada cierre
+  volvía a frenar hasta el tope de Claude Code.
+
+**Medido en vivo**, con el mismo `/plan`:
+
+| | ¿Guardó el plan? | Frenos seguidos | Turnos |
+|---|---|---|---|
+| Antes | no | 9 | 21 |
+| Después | sí | 0 | 10 |
+| Después, sin permiso para escribir | — | 1 | 8 |
+
+**Qué se hizo:** el plan y `review-diff.patch` van en `tmp/`, que `ng new` ya ignora. El estado que
+escriben los hooks se queda en `.claude/temp/`: no pasa por ese permiso. `contracts.test.js` exige que
+ningún artefacto escrito por el agente vuelva a `.claude/`. El validador frena una vez por problema
+dentro de la misma cadena de cierres, y el próximo pedido lo vuelve a exigir.
+
+**Qué queda igual a propósito:** `/eval-jueces` guarda su base en `.claude/evals/`, y crear o editar
+reglas, skills y hooks también pide permiso. Son cambios al harness y los aprueba una persona.
+
+**Estado:** resuelto

@@ -660,7 +660,7 @@ proyecto: recibe qué buscar por flags. Un validador, muchos usos.
 
 ```bash
 node .claude/hooks/validators/validate-file-contains.js \
-  --directory .claude/temp \
+  --directory tmp \
   --pattern "task-spec-*.md" \
   --max-age 60 \
   --require-file \
@@ -680,6 +680,15 @@ Sin `--require-file`, "no hay archivo" significa "nada que validar" y sale con 0
 Mal configurado (sin `--contains`) tampoco bloquea: un validador roto no debe
 frenar al agente.
 
+Frena **una vez por problema**. Si el agente vuelve a cerrar con lo mismo sin resolver es
+porque no puede —le negaron la escritura, o no quisiste el archivo— y repetírselo no lo
+destraba. Tu próximo pedido lo vuelve a exigir.
+
+> **Lo que escribe el agente va en `tmp/`, no en `.claude/`.** Claude Code pide permiso por cada
+> escritura en `.claude/`, y ni una regla `allow` ni un hook lo evitan. Por eso el plan de `/plan` y
+> el diff de `/review` viven en `tmp/`, que tu `.gitignore` ya excluye. El estado que escriben los
+> hooks sí va en `.claude/temp/`: no pasa por ese permiso.
+
 ### Hooks declarados en el frontmatter de una skill
 
 Las skills pueden declarar sus propios hooks, que corren solo mientras esa skill
@@ -694,7 +703,7 @@ hooks:
         - type: command
           command: >-
             node "${CLAUDE_PROJECT_DIR}/.claude/hooks/validators/validate-file-contains.js"
-            --directory .claude/temp --pattern "task-spec-*.md"
+            --directory tmp --pattern "task-spec-*.md"
             --require-file --contains "## Objetivo" --contains "## Criterio de done"
 ---
 ```

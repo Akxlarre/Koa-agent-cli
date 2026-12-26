@@ -23,6 +23,7 @@ function makeProject() {
   created.push(root);
   fs.mkdirSync(path.join(root, 'indices'), { recursive: true });
   fs.mkdirSync(path.join(root, '.claude', 'temp'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'tmp'));
   return root;
 }
 
@@ -70,7 +71,7 @@ describe('COMPACT RECOVERY', () => {
   test('re-inyecta solo las casillas pendientes del task-spec', () => {
     const root = makeProject();
     fs.writeFileSync(
-      path.join(root, '.claude', 'temp', 'task-spec-20260101-120000.md'),
+      path.join(root, 'tmp', 'task-spec-20260101-120000.md'),
       '# Spec\n- [x] paso-ya-hecho\n- [ ] paso-pendiente\n'
     );
     const r = runHook(root);
@@ -81,7 +82,7 @@ describe('COMPACT RECOVERY', () => {
   test('omite la seccion de task-spec si no queda nada pendiente', () => {
     const root = makeProject();
     fs.writeFileSync(
-      path.join(root, '.claude', 'temp', 'task-spec-20260101-120000.md'),
+      path.join(root, 'tmp', 'task-spec-20260101-120000.md'),
       '# Spec\n- [x] todo hecho\n'
     );
     const r = runHook(root);

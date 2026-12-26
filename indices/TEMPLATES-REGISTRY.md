@@ -175,7 +175,7 @@
 | `security-judge.md` | Veredicto por criterio de seguridad (S1–S8), cada rechazo con camino de explotación | opus | Read, Grep, Glob |
 
 `code-judge` y `security-judge` **no tienen `Bash`** a propósito: reciben el diff como
-archivo (`.claude/temp/review-diff.patch`, que deja `/review`). Con shell podrían escribir
+archivo (`tmp/review-diff.patch`, que deja `/review`). Con shell podrían escribir
 con `>` y la regla "el juez no arregla nada" dependería de su buen comportamiento.
 
 Los dos jueces cubren **ejes distintos** y `/review` los lanza en paralelo cuando el diff

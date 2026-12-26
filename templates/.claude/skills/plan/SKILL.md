@@ -8,7 +8,7 @@ hooks:
         - type: command
           command: >-
             node "${CLAUDE_PROJECT_DIR}/.claude/hooks/validators/validate-file-contains.js"
-            --directory .claude/temp
+            --directory tmp
             --pattern "task-spec-*.md"
             --max-age 60
             --require-file
@@ -19,7 +19,7 @@ hooks:
             --contains "## Criterio de done"
 ---
 
-Antes de escribir cualquier codigo, crea un task-spec en `.claude/temp/task-spec-{TIMESTAMP}.md`.
+Antes de escribir cualquier codigo, crea un task-spec en `tmp/task-spec-{TIMESTAMP}.md`.
 
 Usa formato `YYYYMMDD-HHMMSS` para el timestamp: los hooks toman **el ultimo spec
 por orden alfabetico**, y ese formato hace que orden alfabetico y cronologico
@@ -31,7 +31,7 @@ coincidan.
    reutilizar y que crear sin volcarte los indices enteros al contexto.
    (Esto tambien satisface el Discovery Gate.)
 
-2. Crea el archivo de spec en `.claude/temp/`:
+2. Crea el archivo de spec en `tmp/`:
 
 ```markdown
 # Task Spec — {TIMESTAMP}

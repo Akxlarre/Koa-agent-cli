@@ -126,14 +126,14 @@ try {
 
 // ─── 3. Task-spec con trabajo pendiente de una sesión anterior ──────────────
 try {
-  const tempDir = path.join(cwd, '.claude', 'temp');
-  if (fs.existsSync(tempDir)) {
-    const specs = fs.readdirSync(tempDir)
+  const planDir = path.join(cwd, 'tmp');
+  if (fs.existsSync(planDir)) {
+    const specs = fs.readdirSync(planDir)
       .filter(f => f.startsWith('task-spec-') && f.endsWith('.md'))
       .sort();
     const latest = specs[specs.length - 1];
     if (latest) {
-      const pending = fs.readFileSync(path.join(tempDir, latest), 'utf-8')
+      const pending = fs.readFileSync(path.join(planDir, latest), 'utf-8')
         .split('\n')
         .filter(l => /^\s*-\s*\[ \]/.test(l))
         .map(l => l.trim());

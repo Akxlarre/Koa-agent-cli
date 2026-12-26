@@ -21,6 +21,7 @@ function makeProject({ indices = {}, brief, spec } = {}) {
   created.push(root);
   fs.mkdirSync(path.join(root, 'indices'), { recursive: true });
   fs.mkdirSync(path.join(root, '.claude', 'temp'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'tmp'));
 
   for (const [name, body] of Object.entries(indices)) {
     fs.writeFileSync(path.join(root, 'indices', `${name}.md`), body);
@@ -30,7 +31,7 @@ function makeProject({ indices = {}, brief, spec } = {}) {
     fs.writeFileSync(path.join(root, 'context', 'brief.md'), brief);
   }
   if (spec) {
-    fs.writeFileSync(path.join(root, '.claude', 'temp', spec.name), spec.body);
+    fs.writeFileSync(path.join(root, 'tmp', spec.name), spec.body);
   }
   return root;
 }

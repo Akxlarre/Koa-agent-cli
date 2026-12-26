@@ -119,7 +119,7 @@ const CONTRACTS = {
   },
 
   'task-spec': {
-    path: '.claude/temp/task-spec-YYYYMMDD-HHMMSS.md',
+    path: 'tmp/task-spec-YYYYMMDD-HHMMSS.md',
     format: 'encabezados ## exactos + casillas "- [ ]" / "- [x]"; el nombre ordena por fecha. '
         + 'Las rutas entre backticks de "## Artefactos afectados" son una declaracion: '
         + 'spec-reflection las coteja con session-writes.json',
@@ -136,7 +136,9 @@ const CONTRACTS = {
     nota: 'El contrato con mas consumidores. Era el unico de los cinco sin test (HUE-006): '
         + 'los cinco consumidores tenian el suyo, y lo que NO tenia ninguno era lo que los '
         + 'ata — los encabezados, el orden del nombre y las casillas. Eso prueba '
-        + '.claude/tests/task-spec.test.js, corriendo los consumidores de verdad.',
+        + '.claude/tests/task-spec.test.js, corriendo los consumidores de verdad. Vive en tmp/ '
+        + 'porque lo escribe el agente, y Claude Code pide permiso por cada escritura en '
+        + '.claude/, sin regla ni hook que lo evite (HUE-044).',
   },
 
   'blueprint.json': {
@@ -191,13 +193,13 @@ const CONTRACTS = {
   },
 
   'review-diff.patch': {
-    path: '.claude/temp/review-diff.patch',
-    format: 'diff unificado; canal entre /review y el subagente code-judge',
-    producers: ['.claude/skills/review/SKILL.md'],
-    consumers: ['.claude/agents/code-judge.md'],
+    path: 'tmp/review-diff.patch',
+    format: 'diff unificado; canal entre /review y los jueces',
+    producers: ['.claude/skills/review/SKILL.md', '.claude/skills/eval-jueces/SKILL.md'],
+    consumers: ['.claude/agents/code-judge.md', '.claude/agents/security-judge.md'],
     lifetime: 'turno',
     scope: 'sesion',
-    nota: 'ACO-011: no estaba declarado en ningun lado.',
+    nota: 'ACO-011: no estaba declarado en ningun lado. En tmp/ por lo mismo que el task-spec.',
   },
 
   'DETAIL:BEGIN': {

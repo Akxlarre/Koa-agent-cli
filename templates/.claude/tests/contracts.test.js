@@ -129,6 +129,28 @@ describe('EL `path` DECLARADO ES EL QUE EL PRODUCTOR ESCRIBE (ACO-003)', () => {
   });
 });
 
+describe('LO QUE ESCRIBE EL AGENTE NO VIVE EN .claude/ (HUE-044)', () => {
+  // Claude Code pide permiso por cada escritura en `.claude/`, y ni una regla `allow` ni un hook lo
+  // evitan. `/plan` guardaba ahí su spec: con alguien delante, una aprobación por casilla; sin nadie
+  // (`claude -p`), el plan se perdía. Lo que escribe un hook no pasa por ese permiso.
+  const delAgente = C.all().filter((e) => (e.producers || []).some((p) => p.endsWith('.md')));
+
+  test('hay artefactos que mirar', () => assert.ok(delAgente.length >= 3));
+
+  for (const entry of delAgente) {
+    test(`${entry.id} → ${entry.path}`, () => {
+      assert.ok(!entry.path.startsWith('.claude/'), `lo escribe ${entry.producers.join(', ')}`);
+    });
+  }
+
+  test('quien escribe y quien lee el diff de /review nombran la misma ruta', () => {
+    const diff = C.CONTRACTS['review-diff.patch'];
+    for (const pieza of C.piezasDe(diff)) {
+      assert.ok(fs.readFileSync(enRepo(pieza), 'utf-8').includes(diff.path), `${pieza} no dice ${diff.path}`);
+    }
+  });
+});
+
 describe('LIFETIME Y SCOPE — los dos campos que los ADR agregaron', () => {
   const LIFETIMES = ['turno', 'sesion', 'permanente'];
   const SCOPES = ['sesion', 'hilo', 'proyecto'];

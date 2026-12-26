@@ -61,9 +61,9 @@ import { MIRRORS as AGENT_MIRRORS, diffMirror, readTree } from './lib/agents-mir
 import { findCredentialLiterals, isUnitTestFixture, isLocalState, compareCredentialCounts } from './lib/versioned-credentials.js';
 import {
     countUnitSkips, countFocused, countFixedWaits, countE2eSkips, countVitestExcludedSpecs, compareHygiene,
-    findUnguardedFunctions, findStaleGuardExemptions, findUntestedPermissionMigrations,
-    findDuplicateMigrationVersions, findDestructiveMigrations,
+    findUntestedPermissionMigrations, findDuplicateMigrationVersions, findDestructiveMigrations,
 } from './lib/test-discipline.js';
+import { findUnguardedFunctions, findStaleGuardExemptions, readsUnverifiedToken } from './lib/edge-functions.js';
 import { scopeSignalsWithoutGuard, swrGaps, hasGridWithoutFillScreen } from './lib/pattern-guards.js';
 import { findSharedRoleViolations, findStaleOrganisms, loadOrganismAllowlist } from './lib/shared-roles.js';
 import { findMissingReferences, parseScopeTable, findScopeGaps, SCOPES } from './lib/harness-scope.js';
@@ -214,9 +214,14 @@ const RULES = {
         fix: 'Un test desactivado no protege nada y un .only apaga el resto del archivo. Arréglalo o bórralo; en e2e espera la condición (expect(locator).toBeVisible(), expect.poll), no el reloj.',
     },
     'ARCH-38': {
-        name: 'Edge function without a shared auth guard',
+        name: 'Edge function that does not check its caller',
         doc: 'docs/HOOKS-SYSTEM.md',
-        fix: 'Valida a quien llama con un guard de supabase/functions/_shared/ (un módulo *auth*, *authz* o *guard*). Si la función valida de otra forma o no toca datos, decláralo con su motivo en edgeFunctions.withoutSharedGuard de scripts/lib/qa-guardrails.allowlist.json.',
+        fix: "Comprueba a quien llama: `withSupabase({ auth: 'user' }, …)` de npm:@supabase/server ('secret' para un cron o un webhook tuyo), o un guard de supabase/functions/_shared/ (un módulo *auth*, *authz* o *guard*). 'none' y 'publishable' dejan pasar a cualquiera. Si la función valida de otra forma o no toca datos, decláralo con su motivo en edgeFunctions.withoutSharedGuard de scripts/lib/qa-guardrails.allowlist.json.",
+    },
+    'ARCH-54': {
+        name: 'Token read without verifying its signature',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: "Leer un token no prueba quién lo mandó: cualquiera arma uno con el `role` que quiera. Una persona: `withSupabase({ auth: 'user' }, …)` de npm:@supabase/server, o `auth.getUser(token)`. Un cron o un webhook tuyo: `auth: 'secret'`, que compara la clave secreta. No cuentes con que `verify_jwt` ya lo miró: con las claves nuevas de Supabase hay que apagarlo. Si lo verifica otro archivo, decláralo con su motivo en edgeFunctions.unverifiedToken de scripts/lib/qa-guardrails.allowlist.json.",
     },
     'ARCH-39': {
         name: 'Permission migration without an SQL test',
@@ -1280,10 +1285,21 @@ if (iconsUsed.size > 0) {
         const exempt = allow.edgeFunctions?.withoutSharedGuard ?? {};
         for (const name of findUnguardedFunctions(functions, exempt)) {
             reportError('ARCH-38', abs(`${FUNCTIONS_DIR}/${name}/index.ts`),
-                'No importa ningún guard de autorización de _shared/. Con la clave de servicio se salta la RLS: el control de acceso es solo su propio código.');
+                'No comprueba quién la llama: ni con `withSupabase`, ni con un guard de _shared/. Con la clave de servicio se salta la RLS: el control de acceso es solo su propio código.');
         }
         for (const { name, reason } of findStaleGuardExemptions(functions, exempt)) {
             reportError('ARCH-38', abs(QA_ALLOW_PATH), `"${name}" figura como exenta, pero ${reason}. Quita la entrada.`);
+        }
+
+        // ── ARCH-54: un token leído sin verificar su firma, también en _shared/ ──
+        const tokenExempt = allow.edgeFunctions?.unverifiedToken ?? {};
+        for (const file of walkRel(FUNCTIONS_DIR, (f) => /\.[cm]?[jt]s$/.test(f) && !/[._](?:test|spec)\.[cm]?[jt]s$/.test(f))) {
+            if (readsUnverifiedToken(readRel(file) ?? '') && !(file in tokenExempt))
+                reportError('ARCH-54', abs(file), 'Lee lo que dice un token sin verificar su firma.');
+        }
+        for (const file of Object.keys(tokenExempt)) {
+            if (!readsUnverifiedToken(readRel(file) ?? ''))
+                reportError('ARCH-54', abs(QA_ALLOW_PATH), `${file} figura en edgeFunctions.unverifiedToken, pero ya no existe o ya no lee un token sin verificar. Quita la entrada.`);
         }
     }
 

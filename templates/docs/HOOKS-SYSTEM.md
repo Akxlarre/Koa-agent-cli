@@ -363,7 +363,7 @@ alojado: informa el comando exacto y espera. `supabase start`, `migration new`, 
 
   | Regla | Qué bloquea | Por qué |
   |---|---|---|
-  | `COMMIT-01` | Un commit que cambia código de producto **y además** quita o cambia aserciones de un test que ya estaba en HEAD (`expect`, `assert`, `.toBe…`, `it(`), le agrega `.skip`/`.only`, o lo borra | Es la trampa para llegar a verde: tocar el test en el mismo commit que el código, donde el diff no lo deja ver |
+  | `COMMIT-01` | Un commit que cambia código de producto **y además** quita o cambia aserciones de un test que ya estaba en HEAD (`expect`, `assert`, `.toBe…`, `it(`), le agrega `.skip`/`.only`/`.ignore`, o lo borra | Es la trampa para llegar a verde: tocar el test en el mismo commit que el código, donde el diff no lo deja ver |
   | `COMMIT-02` | Un commit con más de 400 líneas de código de producto | Un diff así no se revisa: se acepta. Se entrega por slices, y un slice entra en un `/review` |
 
   Lo que **no** frena, a propósito: un commit que solo toca tests (cambiar un test a la
@@ -390,7 +390,7 @@ alojado: informa el comando exacto y espera. `supabase start`, `migration new`, 
 
 ## Linter Arquitectónico Completo (`architect.js` v2.0)
 
-El linter AST se ejecuta con `npm run lint:arch` y valida **54 reglas**.
+El linter AST se ejecuta con `npm run lint:arch` y valida **55 reglas**.
 
 Analiza los `.ts`, los `.scss` y **los templates `template:` inline**, no solo los
 `.html`: el boilerplate no tiene un solo archivo `.html`, así que sin eso las reglas
@@ -464,13 +464,13 @@ tolerancia cero.
 
 <a id="arch-36"></a><a id="arch-37"></a><a id="arch-38"></a><a id="arch-39"></a><a id="arch-40"></a><a id="arch-41"></a>
 <a id="arch-42"></a><a id="arch-43"></a><a id="arch-44"></a><a id="arch-45"></a><a id="arch-46"></a><a id="arch-47"></a>
-<a id="arch-48"></a><a id="arch-49"></a>
+<a id="arch-48"></a><a id="arch-49"></a><a id="arch-54"></a>
 
 | Regla | Qué detecta | Cómo se controla |
 |---|---|---|
 | ARCH-36 | Una línea que nombra una contraseña y trae un valor con forma de credencial, o que trae una clave de servidor de Supabase (`sb_secret_…`, `service_role`), en cualquier archivo versionado (guías, skills, specs, e2e). El detector de secretos del guard solo ve asignaciones largas en código | Trinquete por archivo. Los `.spec.ts` unitarios y los `*.test.ts` de edge functions quedan fuera: sus cuentas no existen |
 | ARCH-37 | Tests desactivados (`describe.skip`, `it.skip`, `test.todo`, `xit`), specs excluidos de Vitest, `waitForTimeout` y `test.skip`/`test.fixme` en e2e. Y `.only`/`fit`/`fdescribe`, siempre: apagan el resto del archivo con el runner en verde | Trinquete global; los focalizados no tienen línea base |
-| ARCH-38 | Edge function cuyo `index.ts` no importa un guard de `supabase/functions/_shared/` (un módulo `*auth*`, `*authz*` o `*guard*`). Con la clave de servicio se salta la RLS | Excepción con motivo en `edgeFunctions.withoutSharedGuard`; una excepción vencida también falla |
+| ARCH-38 | Edge function cuyo `index.ts` no comprueba a quien la llama: ni con `withSupabase({ auth: 'user' }, …)` de `npm:@supabase/server` (`'secret'` para un cron o un servidor propio) ni con un guard de `supabase/functions/_shared/` (un módulo `*auth*`, `*authz*` o `*guard*`). `'none'` y `'publishable'` no cuentan: dejan entrar a cualquiera. Con la clave de servicio se salta la RLS | Excepción con motivo en `edgeFunctions.withoutSharedGuard`; una excepción vencida también falla |
 | ARCH-39 | Migración nueva con `CREATE/ALTER/DROP POLICY` o `SECURITY DEFINER` y ningún test de `supabase/tests/` que nombre su timestamp | Rige después de `permissionMigrations.after` |
 | ARCH-40 | Dos migraciones con la misma versión: la CLI de Supabase aplica una y salta la otra creyéndola aplicada | Siempre |
 | ARCH-41 | Migración nueva con `DROP COLUMN`, `DROP TABLE`, `RENAME` o `ALTER COLUMN … TYPE`. Volver atrás un deploy revierte el front, no la base: expand/contract | Rige después de `destructiveMigrations.after`; la fase contract se declara en `exempt` |
@@ -481,6 +481,7 @@ tolerancia cero.
 | ARCH-47 | **Solo con el preset `b2b-app`** (`blueprint.json` → `presets`). Página de `features/` con una `.bento-grid` sin `--fill-screen*`: en una app de gestión, app-like es el default de toda pantalla. Sin el preset no mira nada, porque una app editorial o de consumo quiere scroll normal | Excepción con motivo en `appLike.exceptions` (el dashboard vitrina del boilerplate ya viene declarado); una excepción vencida también falla |
 | ARCH-48 | Código que se salta el sanitizador de Angular: `bypassSecurityTrust*`, `el.innerHTML = …`, `insertAdjacentHTML`, `document.write`. Lo que guardó una persona correría como código en la sesión de otra. `srcdoc` en un `<iframe sandbox>` sin `allow-scripts` pasa | Excepción con motivo en `sanitizer.exempt` (el pipe `safe` ya viene declarado); una excepción vencida también falla |
 | ARCH-49 | Código que escucha cambios de una tabla (`postgres_changes`) que ninguna migración agrega a la publicación `supabase_realtime`. No avisa: el canal queda `SUBSCRIBED` y no llega nada, tampoco de las otras tablas de ese canal | Siempre. Si se publicó a mano en el panel, se escribe igual en una migración que se pueda repetir: sin eso, en una base nueva no funciona |
+| ARCH-54 | Código de `supabase/functions/` que lee lo que dice un token (`atob(token.split('.')[1])`, `decodeJwt`) sin verificar su firma. Cualquiera arma uno con `role: 'service_role'`. Que `verify_jwt` ya lo haya mirado no alcanza: para un cron o un webhook con las claves nuevas de Supabase hay que apagarlo | Excepción con motivo en `edgeFunctions.unverifiedToken`; una excepción vencida también falla |
 | ARCH-46 | `docs/HARNESS-SCOPE.md` no clasifica una regla, antipatrón o skill, clasifica uno que ya no existe, o usa un alcance inventado | Siempre que el archivo exista |
 
 Las excepciones viven en `scripts/lib/qa-guardrails.allowlist.json`, cada una con su motivo.

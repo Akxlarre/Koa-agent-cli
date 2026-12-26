@@ -161,7 +161,7 @@ describe('SOBRE QUE ARCHIVOS ACTUA', () => {
   beforeEach(() => conSpec());
 
   const inyecta = ['src/app/x.component.ts', 'src/main.ts', 'app/x.ts', 'lib/x.ts',
-    'supabase/migrations/1.sql', 'packages/ui/src/boton.ts'];
+    'supabase/migrations/1.sql', 'supabase/functions/enviar-mail/index.ts', 'packages/ui/src/boton.ts'];
   const noInyecta = ['specs/notas.ts', '.claude/hooks/x.js', 'docs/x.ts', 'indices/x.ts',
     'scripts/x.js', 'README.md', 'package.json', 'x.yaml', 'otro/x.ts'];
 

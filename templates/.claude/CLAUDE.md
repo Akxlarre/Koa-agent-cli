@@ -79,7 +79,7 @@ llenar tu contexto principal de output que solo necesitas una vez.
 | `index-syncer` | Escribir a mano lo que el AST no deduce: `LAYOUTS.md`, `ANTI-PATTERNS.md` | rápido |
 | `supabase-schema` | Esquema real de la BD a partir de las migraciones | rápido |
 | `code-judge` | Veredicto de diseño contra la rúbrica (lo invoca `/review`) | razonador |
-| `security-judge` | Escalada de privilegios, RLS evadible y fuga de datos (lo invoca `/review` en diffs de BD/auth) | razonador |
+| `security-judge` | Escalada de privilegios, RLS evadible y fuga de datos (lo invoca `/review` en diffs de BD, edge functions y auth) | razonador |
 
 El juez usa a propósito un modelo más capaz que el que genera el código: un
 evaluador que razona igual que el generador no detecta los errores del generador.
@@ -92,7 +92,7 @@ evaluador que razona igual que el generador no detecta los errores del generador
 | Terminaste de escribir y quieres validar | `arch-auditor` — devuelve violaciones accionables, no output de compilador |
 | Vas a escribir un Repository, una query o una migración | `supabase-schema` — el esquema real sale de las migraciones, no de tu memoria |
 | Vas a commitear algo no trivial | `/review` → `code-judge` — juzga el diseño, que es lo que el regex no ve |
-| Tocaste `supabase/migrations/`, auth o guards | `/review` → **+ `security-judge`** — los checks `SEC-RLS` ven el permiso o la policy ausente; este ve la presente y equivocada |
+| Tocaste `supabase/migrations/`, `supabase/functions/`, auth o guards | `/review` → **+ `security-judge`** — los checks `SEC-RLS` ven el permiso o la policy ausente; este ve la presente y equivocada |
 | Cambiaste un layout o descubriste un anti-patrón | `index-syncer` — los demás índices se sincronizan solos |
 
 ### Cuándo NO delegar

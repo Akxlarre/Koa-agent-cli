@@ -43,7 +43,7 @@ refactoriza. La IA ahorra escribir, no pensar.
 
 - El usuario invoca `/backlog`, `/spec-new`, `/spec-activate`, `/spec-plan`, `/spec-tasks`, `/spec-verify`, `/fix-new`, `/fix-close`, `/hotfix`, `/hotfix-close`, `/assign-new`, `/assign-list` o `/assign-claim`.
 - El usuario pide "anotá esta historia", "armemos el backlog", "creemos la spec de…", "planifiquemos el feature X", "verifica los AC", "asígnale esto a X", "qué me toca a mí", "designemos tareas al equipo".
-- Vas a tocar `src/`, `app/`, `lib/` o `supabase/migrations/` y el proyecto tiene carpeta `specs/`
+- Vas a tocar `src/`, `app/`, `lib/`, `supabase/migrations/` o `supabase/functions/` y el proyecto tiene carpeta `specs/`
   (en ese caso el `spec-gate` te bloqueará si no hay spec activa — este skill te dice cómo desbloquearlo).
 
 ## El ciclo SDD
@@ -244,8 +244,8 @@ touch specs/.active
 cp .claude/skills/sdd/templates/ROADMAP.md specs/ROADMAP.md
 ```
 
-Desde ese momento, tocar código de producción (`src/`, `app/`, `lib/`, `supabase/migrations/`)
-exige una spec activa con su `plan.md`. Para desactivarlo, basta con borrar `specs/`.
+Desde ese momento, tocar código de producción (`src/`, `app/`, `lib/`, `supabase/migrations/`,
+`supabase/functions/`) exige una spec activa con su `plan.md`. Para desactivarlo, basta con borrar `specs/`.
 
 ### Capa de Asignaciones (opcional)
 

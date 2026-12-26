@@ -22,6 +22,9 @@ Comprobados contra Postgres 17 y la CLI 3 de Supabase.
 
 - **«permission denied for table»**: falta el `GRANT`. Se mira antes que la policy, también para
   `service_role` en las edge functions.
+- **«permission denied for function»**: falta su `GRANT EXECUTE`, porque la migración inicial hace que las
+  funciones nazcan cerradas. `TO authenticated` si la usa la app o una policy, `TO service_role` si la llama
+  una edge function. Con otros parámetros, o con `DROP` y `CREATE`, es otra función: vuelve a hacer falta.
 - **`insert(…).select()` falla y `insert(…)` solo funciona**: devolver la fila es leerla. Falta la policy
   de `SELECT`.
 - **`upsert()`** necesita `GRANT` de `INSERT`, `UPDATE` y `SELECT` aunque la fila sea nueva, y policy de
@@ -75,8 +78,16 @@ La consulta va en una función `SECURITY DEFINER` de `private`.
 
 - `functions.invoke()` no lanza con un 4xx: `data` llega en `null` y `error.message` es genérico. El
   mensaje de tu función está en `await error.context.json()`.
-- `verify_jwt` no dice quién llama: deja pasar también la clave pública de la app, que tiene cualquiera.
-  La función comprueba a la persona con `auth.getUser(token)`.
+- `verify_jwt` no dice quién llama: deja pasar a cualquiera con sesión y, en un proyecto con las claves
+  antiguas, también la clave pública de la app. A la persona la comprueba `withSupabase({ auth: 'user' }, …)`
+  o `auth.getUser(token)`. El modelo está en la skill, «Una edge function».
+- **401 `INVALID_JWT` con una sesión buena**: el proyecto firma con el secreto antiguo (HS256) y `'user'` solo
+  acepta claves asimétricas. **401 al llamarla desde un cron con la clave secreta**: falta
+  `verify_jwt = false` en `config.toml`; la clave secreta no es un token.
+- Leer lo que dice un token sin verificar su firma no prueba nada: cualquiera arma uno con
+  `role: 'service_role'` (ARCH-54). Con `verify_jwt` apagado, esa función queda abierta.
 - Con la clave de servicio no hay RLS. La función comprueba que lo que le piden pertenece a quien lo pide,
-  no solo que haya iniciado sesión.
+  no solo que haya iniciado sesión: un `user_id` del cuerpo trae la fila de cualquiera.
+- `user_metadata` viene dentro del token firmado y no prueba nada: lo escribe cada persona con
+  `auth.updateUser({ data: { role: 'admin' } })`. El rol se lee de la base, aquí y en una policy.
 - Esconder un botón o un módulo en la app no cierra su función: la URL sigue contestando.

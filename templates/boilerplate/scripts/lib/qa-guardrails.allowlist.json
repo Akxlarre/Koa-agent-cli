@@ -1,10 +1,12 @@
 {
-  "$schema": "Excepciones de ARCH-38, ARCH-39, ARCH-41, ARCH-42, ARCH-43, ARCH-47, ARCH-48 y SEC-RLS-04 a 07 (scripts/architect.js). Cada entrada lleva su motivo.",
+  "$schema": "Excepciones de ARCH-38, ARCH-39, ARCH-41, ARCH-42, ARCH-43, ARCH-47, ARCH-48, ARCH-54 y SEC-RLS-04 a 07 (scripts/architect.js). Cada entrada lleva su motivo.",
   "$comoAgregarUna": "Agregar una excepción es un acto deliberado y revisable en el PR, no un trámite. El motivo dice POR QUÉ la regla no aplica a ese caso, no que 'falló el lint'. Una excepción que deja de ser verdad (la función pasó a usar un guard, el archivo se borró) hace fallar el linter: la lista tiene que seguir describiendo la realidad.",
 
   "edgeFunctions": {
-    "$withoutSharedGuard": "Edge functions que no importan un guard de supabase/functions/_shared/ (*auth*, *authz*, *guard*), y por qué eso es correcto. Ej.: un webhook que valida su propio secreto, o un formulario público protegido por origen y rate-limit.",
-    "withoutSharedGuard": {}
+    "$withoutSharedGuard": "Edge functions que no comprueban a quien llama con `withSupabase({ auth: 'user' | 'secret' })` ni con un guard de supabase/functions/_shared/ (*auth*, *authz*, *guard*), y por qué eso es correcto. Ej.: un webhook que valida la firma de quien lo manda, o un formulario público protegido por origen y rate-limit.",
+    "withoutSharedGuard": {},
+    "$unverifiedToken": "Archivo de supabase/functions/ que lee el contenido de un token sin verificar su firma (ARCH-54) → qué otro archivo la verifica antes, siempre.",
+    "unverifiedToken": {}
   },
 
   "permissionMigrations": {

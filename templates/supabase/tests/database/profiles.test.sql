@@ -7,7 +7,7 @@
 --   · todo pasa dentro de una transacción que termina en ROLLBACK, así que no deja datos.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(10);
+SELECT plan(12);
 
 -- Dos cuentas. Sus perfiles los crea el trigger, igual que en la app.
 INSERT INTO auth.users (id, email) VALUES
@@ -62,6 +62,20 @@ SELECT results_eq(
 SELECT throws_ok(
   $$ UPDATE public.profiles SET role = 'member' $$, '42501', NULL,
   'ni un admin cambia roles desde la app');
+
+-- ── Lo que se cree de acá en adelante ────────────────────────────────────────
+RESET ROLE;
+CREATE FUNCTION public.funcion_nueva() RETURNS int LANGUAGE sql AS 'SELECT 1';
+SET LOCAL ROLE authenticated;
+SELECT throws_ok(
+  'SELECT public.funcion_nueva()', '42501', NULL,
+  'una función nueva no la llama nadie hasta que tenga su GRANT');
+RESET ROLE;
+GRANT EXECUTE ON FUNCTION public.funcion_nueva() TO authenticated;
+SET LOCAL ROLE authenticated;
+SELECT lives_ok(
+  'SELECT public.funcion_nueva()',
+  'y con él la llama quien inició sesión');
 
 RESET ROLE;
 SELECT * FROM finish();

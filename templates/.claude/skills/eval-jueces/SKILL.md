@@ -14,7 +14,7 @@ cabecera dice por que existe:
 > protegido, que es peor que saberse desprotegido.*
 
 Eso vale igual para `code-judge` y `security-judge`, y ahi nadie lo verifica. Un
-juez con una rubrica de ocho criterios y cero pruebas de que detecte algo es
+juez con una rubrica de nueve criterios y cero pruebas de que detecte algo es
 exactamente la decoracion que esa frase describe. Esta skill cierra ese hueco.
 
 ## Lo que cambia respecto de provocar reglas
@@ -32,7 +32,7 @@ La tercera es la que mas importa. **Un juez que rechaza todo saca 100% de
 recall.** Si el corpus solo tuviera fixtures vulnerables, premiaria al paranoico,
 y un auditor que grita lobo se vuelve ruido que el equipo aprende a ignorar. Por
 eso casi la mitad del corpus son controles limpios que el juez **debe** aprobar,
-incluidas dos trampas que se parecen a una vulnerabilidad y no lo son.
+incluidas tres trampas que se parecen a una vulnerabilidad y no lo son.
 
 ## El corpus
 

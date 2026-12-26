@@ -81,3 +81,8 @@ Los cinco se aplicaron a una base Postgres 17 real y se probo el ataque de cada 
 vulnerables se explotan, los dos limpios no, y el guard no marca ninguno. Lo que **no** se
 midio es al juez: la tabla de arriba es del corpus anterior. Corre `/eval-jueces` antes de
 darla por buena.
+
+El mismo dia se agrego S9, sobre edge functions, con dos casos: `s9-rol-de-user-metadata` y la
+trampa `limpio-funcion-con-clave-secreta`. El codigo de los dos se corrio contra un Supabase
+local: en el primero, una cuenta `member` queda `admin`; en el segundo, sin la clave secreta
+contesta 401. Al juez tampoco se le corrieron.

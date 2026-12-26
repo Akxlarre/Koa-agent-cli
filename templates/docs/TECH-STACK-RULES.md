@@ -156,6 +156,7 @@
 <a id="sec-rls-06"></a>
 ### SEC-RLS-06: Función `SECURITY DEFINER` que cualquiera puede llamar
 - Toda función de `public` es una URL de la API, y Postgres le da `EXECUTE` a todo el mundo al crearla. Una con `SECURITY DEFINER` se salta la RLS: queda abierta incluso sin iniciar sesión.
+- La migración inicial cambia eso en este proyecto: una función nueva nace cerrada, con o sin `SECURITY DEFINER`. La que usa la app (`.rpc()`) o una política lleva su `GRANT EXECUTE … TO authenticated`; la que llama una edge function, `TO service_role`. Sin él, «permission denied for function» (42501).
 - Solución, si solo la usan políticas o triggers: crearla en el esquema `private`, que la API no publica.
 - Solución, si la llama la app: `REVOKE EXECUTE ON FUNCTION public.f(...) FROM PUBLIC, anon;` y `GRANT EXECUTE ... TO authenticated;`. Adentro, comprobar quién la llama: haber iniciado sesión no es tener permiso.
 - La reporta `lint:arch` y no el guard: `CREATE OR REPLACE` conserva los permisos que cerró otra migración, y el guard ve una sola.

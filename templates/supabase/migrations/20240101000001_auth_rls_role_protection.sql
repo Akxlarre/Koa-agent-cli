@@ -2,7 +2,7 @@
 --   tables_modified: [profiles]
 --   columns_added: [role]
 --   breaking: false
---   description: "Roles que nadie puede darse a sí mismo, lectura para admin y alta automática del perfil."
+--   description: "Roles que nadie puede darse a sí mismo, lectura para admin, alta automática del perfil y funciones que nacen cerradas."
 -- /spec
 
 -- Migration: auth_rls_role_protection
@@ -17,7 +17,15 @@ ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'member'
                            CHECK (role IN ('admin', 'member'));
 
--- 2. El rol de quien consulta. Las funciones internas viven en `private`, que la API no expone.
+-- 2. Una función nueva nace cerrada. Postgres se la abre a todo el mundo al crearla, y si está en
+--    `public` además es una URL: POST /rest/v1/rpc/nombre, también para quien no inició sesión.
+--    La que usa la app o una policy lleva su GRANT EXECUTE … TO authenticated en la misma migración;
+--    la que llama una edge function, TO service_role.
+--    A la primera línea no se le agrega IN SCHEMA: Postgres la aceptaría y no cambiaría nada.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
+
+-- 3. El rol de quien consulta. Las funciones internas viven en `private`, que la API no expone.
 --    SECURITY DEFINER porque una policy de `profiles` que consulta `profiles` a secas se llama a
 --    sí misma y Postgres corta («infinite recursion detected in policy»). Con el search_path
 --    vacío, nadie puede cambiarle a qué tabla apunta.
@@ -34,11 +42,11 @@ AS $$
   SELECT role FROM public.profiles WHERE id = (SELECT auth.uid());
 $$;
 
--- Toda función nace ejecutable por cualquiera: se cierra y se abre solo a quien la usa.
+-- El REVOKE es para la base que ya tenía la función: CREATE OR REPLACE conserva sus permisos.
 REVOKE EXECUTE ON FUNCTION private.current_user_role() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION private.current_user_role() TO authenticated, service_role;
 
--- 3. Un admin lee todos los perfiles; el resto, solo el suyo. Es UNA policy y no dos: varias para la
+-- 4. Un admin lee todos los perfiles; el resto, solo el suyo. Es UNA policy y no dos: varias para la
 --    misma operación se suman con OR (gana la más abierta) y Postgres las evalúa todas.
 DROP POLICY IF EXISTS "profiles_select_own" ON public.profiles;
 DROP POLICY IF EXISTS "profiles_select_own_or_admin" ON public.profiles;
@@ -49,7 +57,7 @@ CREATE POLICY "profiles_select_own_or_admin"
     OR (SELECT private.current_user_role()) = 'admin'
   );
 
--- 4. Cada quien edita su perfil, y de él solo estas columnas.
+-- 5. Cada quien edita su perfil, y de él solo estas columnas.
 --    RLS acota la fila, nunca la columna: con UPDATE sobre toda la tabla, cualquiera se pone
 --    role = 'admin' en la suya. Una columna nueva que la persona pueda cambiar se agrega a este
 --    GRANT; `role` y `email`, nunca.
@@ -69,7 +77,7 @@ CREATE POLICY "profiles_update_own"
 -- INSERT y DELETE no tienen GRANT ni policy: la fila entra por el trigger de abajo y sale con la
 -- cuenta (ON DELETE CASCADE).
 
--- 5. Alta: el perfil se crea con la cuenta. El rol es SIEMPRE 'member': lo que viaja en
+-- 6. Alta: el perfil se crea con la cuenta. El rol es SIEMPRE 'member': lo que viaja en
 --    raw_user_meta_data lo escribe quien se registra.
 CREATE OR REPLACE FUNCTION private.handle_new_user()
 RETURNS trigger
@@ -97,7 +105,7 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION private.handle_new_user();
 
--- 6. Cambio de correo: se hace en Auth y el perfil lo sigue. Sin esto, la copia queda vieja.
+-- 7. Cambio de correo: se hace en Auth y el perfil lo sigue. Sin esto, la copia queda vieja.
 CREATE OR REPLACE FUNCTION private.sync_profile_email()
 RETURNS trigger
 LANGUAGE plpgsql

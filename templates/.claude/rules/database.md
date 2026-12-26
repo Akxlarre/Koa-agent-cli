@@ -52,9 +52,10 @@ CREATE POLICY pedidos_insert_own ON public.pedidos
 
 - El bloque `spec` va en toda migración.
 - `(SELECT auth.uid())`: una llamada por consulta, no una por fila.
-- Por rol: `(SELECT private.current_user_role()) = 'admin'`. Tus funciones `SECURITY DEFINER` también van en `private`, con `SET search_path = ''`.
+- Por rol: `(SELECT private.current_user_role()) = 'admin'`. Tus funciones `SECURITY DEFINER` van en `private`, con `SET search_path = ''`. La que use la app o una policy lleva `GRANT EXECUTE`.
 - La policy elige filas, no columnas. Para que nadie se cambie el `role`, el `UPDATE` se da por columnas y sin ella: `GRANT UPDATE (nombre, telefono) ON …`.
 - Un cambio de permisos lleva test en `supabase/tests/database/`, con el caso prohibido.
+- Edge functions: skill `supabase-data-model`.
 
 **`USING (true)` no es el arreglo** cuando la app no lee la tabla: pasa de inaccesible a abierta en un
 commit, y sin cláusula `FOR` vale para `ALL`. Solo es defendible en `FOR SELECT` de un catálogo público.

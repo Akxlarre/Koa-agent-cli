@@ -58,7 +58,7 @@ export function findStalePermissionExemptions(state, { after = '', exempt = {} }
 }
 
 /** El objeto literal que empieza en `desde`, con sus llaves anidadas (`${id}` en un filtro). */
-function objetoLiteral(texto, desde) {
+export function objetoLiteral(texto, desde) {
   let nivel = 0;
   for (let i = desde; i < texto.length; i++) {
     if (texto[i] === '{') nivel++;

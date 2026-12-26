@@ -465,6 +465,12 @@ export const appConfig: ApplicationConfig = {
     contenido: `import { cors } from '../_shared/cors.ts';\n\nDeno.serve(() => new Response('ok', { headers: cors }));\n`,
   },
 
+  'ARCH-54': {
+    // El rol leído de un token que nadie verificó: lo arma cualquiera.
+    ruta: 'supabase/functions/_shared/fixture-auth.ts',
+    contenido: `export const rolDe = (token: string) => JSON.parse(atob(token.split('.')[1])).role;\n`,
+  },
+
   'ARCH-39': {
     // Una función SECURITY DEFINER nueva y ningún test SQL que la nombre.
     archivos: [

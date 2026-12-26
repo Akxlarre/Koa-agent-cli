@@ -29,7 +29,7 @@ Este proyecto tiene guardrails automáticos que se ejecutan sin intervención hu
 > código mientras `context/domain.md` e `indices/DATABASE.md` sigan vacíos. No viene cableado —
 > actívalo en `.claude/settings.json` cuando el dominio lo amerite.
 
-Detalle completo: @docs/HOOKS-SYSTEM.md
+Detalle completo: `docs/HOOKS-SYSTEM.md`
 
 ## Comandos del proyecto
 
@@ -53,8 +53,8 @@ Detalle completo: @docs/HOOKS-SYSTEM.md
 |---|---|
 | `/plan` | SIEMPRE antes de una tarea no trivial (>2 archivos). Genera task-spec con artefactos afectados, reglas que aplican y criterio de done. |
 | `/review` | Antes de commitear algo no trivial. Juzga el diseño contra la rúbrica del proyecto — lo que los guardrails de regex no alcanzan. |
-| `/angular-component` | Crear o refactorizar un componente Angular |
-| `/angular-signals` | Implementar estado reactivo con Signals |
+| `angular-component` | Crear o refactorizar un componente Angular |
+| `angular-signals` | Implementar estado reactivo con Signals |
 | `/sync-indices` | Completar los índices que el AST no deduce. Es la **puerta**: delega en `index-syncer` y no edita nada (`DUP-003`) |
 | `/harness-feedback` | Reportar fricción con el harness (hooks/rules/skills) al cerrar sesión — distinto de sync-indices |
 | `sdd` | Ciclo Spec-Driven Development por historias y slices. Comandos: `/backlog`, `/spec-new`, `/spec-activate`, `/spec-plan`, `/spec-tasks`, `/spec-verify`, `/fix-new`, `/fix-close`, `/hotfix`, `/hotfix-close`, `/assign-new`, `/assign-list`, `/assign-claim` (los `/assign-*` requieren `specs/AUTHORS.md`) |
@@ -146,16 +146,6 @@ Las reglas viven en `.claude/rules/` con frontmatter `paths:`. Claude Code las i
 Son **9 y 8**. Saberlo importa en las dos direcciones: creer que algo te frena cuando no
 te frena nada es tan caro como no encontrar la explicación de lo que sí te frenó. Un test
 comprueba que cada código nombrado lo emita alguien.
-
-| Archivos editados | Reglas activas |
-|---|---|
-| `src/app/**/*.ts` + `.html` | `architecture`, `facades`, `swr-pattern`, `testing-tdd`, `state-management` |
-| `src/app/core/models/**` + `core/facades/**` | `models`, `facades` |
-| `src/app/shared/**` + `features/**` | `component-selection` |
-| `src/app/**/*.html` + `shared/**` + `styles/**` | `visual-system`, `visual-tokens`, `ai-readability` |
-| `src/app/features/**` + `layout/**` | `notifications`, `layout-blueprints`, `visual-patterns` |
-| `supabase/**` + `core/services/**` + `core/repositories/**` | `database` |
-| `src/app/core/utils/**` + `shared/pipes/**` | `dates` |
 
 ## Referencias (leer bajo demanda — no cargadas automáticamente)
 

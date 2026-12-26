@@ -25,7 +25,7 @@ Ver guía completa de tokens y componentes en [BRAND_GUIDELINES.md](BRAND_GUIDEL
 
 ## Stack técnico
 
-- **Angular 20** — standalone components, signals, OnPush
+- **Angular 21** — standalone components, signals, OnPush
 - **Tailwind v4** — solo para spacing/layout base
 - **SCSS + CSS Variables** — sistema de temas y Frosted Cards
 - **GSAP 3** — todas las animaciones y transiciones de entrada
@@ -59,20 +59,20 @@ background: var(--bg-surface);
 ### Radios mínimos
 
 - Cards: `var(--radius-lg)` (14px) o mayor
-- Botones: `var(--radius-full)` (pill)
-- Chips/badges: `var(--radius-md)` (10px)
+- Botones: `var(--radius-md)` (10px)
+- Chips/badges: `var(--radius-full)` (pill)
 
 ## Bento Grid
 
 ```html
-<section class="bento-grid" [appBentoGridLayout] aria-label="Panel principal">
-  <app-feature-card title="Dashboard" size="hero" [accent]="true" />
+<section class="bento-grid" appBentoGridLayout aria-label="Panel principal">
+  <div class="bento-hero surface-hero rounded-xl p-8">…</div>
   @for (kpi of kpis(); track kpi.id) {
-    <app-kpi-card [data]="kpi" />
+    <app-kpi-card class="bento-square" [label]="kpi.label" [value]="kpi.value" />
   }
-  <app-feature-card title="Section" size="2x2">
+  <div class="bento-feature card">
     <!-- contenido -->
-  </app-feature-card>
+  </div>
 </section>
 ```
 
@@ -160,7 +160,7 @@ ese `<app-icon>` por primera vez. El linter lo atrapa antes de que llegue a prod
   [value]="facade.revenue()"
   label="Ingresos"
   prefix="$"
-  [loading]="facade.loading()"
+  [loading]="facade.isLoading()"
   appAnimateIn
 />
 ```

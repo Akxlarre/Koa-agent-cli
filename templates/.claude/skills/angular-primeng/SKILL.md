@@ -2,7 +2,7 @@
 name: angular-primeng
 description: >
   Usar componentes PrimeNG correctamente en Angular v20+.
-  Activar cuando se usen p-table, p-dropdown, p-dialog, p-calendar, p-button u otros componentes PrimeNG.
+  Activar cuando se usen p-table, p-select, p-dialog, p-datepicker, p-button u otros componentes PrimeNG.
   Incluye: tree-shaking de imports, lazy loading en tablas, theming con tokens, dark mode.
   Usar siempre junto con angular-component y design-system.
 user-invocable: false
@@ -35,7 +35,8 @@ import { ButtonModule } from 'primeng/button';
 ```html
 <!-- Para 1000+ registros, usar lazy loading -->
 <p-table [value]="data" [lazy]="true" [totalRecords]="total"
-         (onLazyLoad)="load($event)" [paginator]="true" [rows]="20">
+         (onLazyLoad)="load($event)" [paginator]="true" [rows]="20"
+         [attr.aria-label]="'Tabla de productos'">
 </p-table>
 ```
 

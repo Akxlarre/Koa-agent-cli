@@ -12,12 +12,10 @@ import { toSafeDbMessage } from '@core/utils/db-error.utils';
  * ```ts
  * @Injectable({ providedIn: 'root' })
  * export class ProductosFacade extends BaseFacade<Producto[]> {
- *   private repo = inject(SupabaseService);
+ *   private repo = inject(ProductosRepository);
  *
  *   protected override async fetchData(): Promise<Producto[]> {
- *     const { data, error } = await this.repo.findAll();
- *     if (error) throw error;
- *     return data ?? [];
+ *     return this.repo.findAll();
  *   }
  * }
  * ```

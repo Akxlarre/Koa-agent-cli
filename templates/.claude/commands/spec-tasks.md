@@ -33,7 +33,7 @@ cat specs/.active
 
 ### 2. Verificar que la spec tenga `plan.md` aprobado
 
-- Leer `specs/<active>/plan.md`
+- Leer `specs/specs/<active>/plan.md`
 - Si no existe, o es todavía el placeholder `# (vacío…` → abortar: "No hay plan. Corre /spec-plan primero."
 - Si está marcado como `Status: draft`, advertir al usuario
 
@@ -109,7 +109,7 @@ escribir código de esta spec.
 Imprime:
 
 ```
-✅ Tasks generadas: specs/<active>/tasks.md
+✅ Tasks generadas: specs/specs/<active>/tasks.md
 
 Resumen:
   - <N> slices, cada uno usable al terminarlo

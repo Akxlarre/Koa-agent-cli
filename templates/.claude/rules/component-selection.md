@@ -29,13 +29,13 @@ paths:
 | Necesidad | PrimeNG | Ya estilizado en |
 |-----------|---------|------------------|
 | Tablas con sort/filter/paginacion | `p-table` | `_primeng-overrides.scss` |
-| Inputs de texto | `p-inputText`, `p-floatLabel` | `_primeng-overrides.scss` |
-| Selects/Dropdowns | `p-dropdown`, `p-multiSelect` | `_primeng-overrides.scss` |
-| Calendarios/Fechas | `p-calendar`, `p-datePicker` | `_primeng-overrides.scss` |
+| Inputs de texto | `pInputText` (directiva), `p-floatlabel` | `_primeng-overrides.scss` |
+| Selects/Dropdowns | `p-select`, `p-multiselect` | `_primeng-overrides.scss` |
+| Calendarios/Fechas | `p-datepicker` | `_primeng-overrides.scss` |
 | Modals/Dialogos | `p-dialog`, `p-confirmDialog` | `_primeng-overrides.scss` |
 | Toasts | `p-toast` (via `ToastService`) | `_primeng-overrides.scss` |
 | Breadcrumbs | `p-breadcrumb` | `_primeng-overrides.scss` |
-| Tabs | `p-tabView` | `_primeng-overrides.scss` |
+| Tabs | `p-tabs` | `_primeng-overrides.scss` |
 | Menus | `p-menu`, `p-menubar` | `_primeng-overrides.scss` |
 | Badges | `p-badge` | `_primeng-overrides.scss` |
 | Botones con loading | `p-button` con `[loading]` | `btn-primary/secondary/ghost` utilities |
@@ -48,7 +48,7 @@ paths:
 | `app-kpi-card` | KPI con animacion GSAP de contador + trend indicator. No existe en PrimeNG. |
 | `app-empty-state` | Estado vacio unificado con icono + accion. PrimeNG no tiene equivalente. |
 | `app-alert-card` | Alerta inline con barra de severidad + accion. Diferente de `p-message`. |
-| `app-drawer` | Panel lateral animado con GSAP. `p-sidebar` no tiene las animaciones premium. |
+| `app-drawer` | Panel lateral animado con GSAP. `p-drawer` no tiene las animaciones premium. |
 | `app-icon` | Wrapper de Lucide. PrimeNG usa PrimeIcons, nosotros Lucide. |
 | `app-skeleton-block` | Atomo basico de loading con variantes (rect/circle/text). |
 

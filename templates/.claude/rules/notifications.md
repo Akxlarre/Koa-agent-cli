@@ -17,6 +17,9 @@ paths:
 | 2 — Notificaciones | `NotificationsFacade` | Historial persistente + Realtime | Sí (tabla `notifications`) |
 | 3 — Alertas | `DashboardAlertsFacade` | Estado vivo computado desde BD | No (queries on-demand) |
 
+El proyecto trae la capa 1 y, para la 2, `NotificationsService` con datos de ejemplo en memoria.
+`NotificationsFacade` y `DashboardAlertsFacade` se crean cuando el proyecto los necesita.
+
 ## Cuando usar cada capa
 
 - **Toast** -> Confirmar acciones del usuario ("Guardado", "Error al subir"), feedback inmediato

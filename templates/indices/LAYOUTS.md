@@ -26,7 +26,7 @@
 ### `dashboard`
 
 ```html
-<div class="bento-grid" [appBentoGridLayout]>
+<div class="bento-grid" appBentoGridLayout>
 
   <!-- Hero de marca (ÚNICO .card-accent implícito de la vista) -->
   <section class="bento-hero surface-hero rounded-xl p-8 flex items-center justify-between">
@@ -329,7 +329,7 @@
   <!-- Header con filtro de fechas -->
   <header class="flex items-center justify-between">
     <h1 class="text-xl font-semibold text-text-primary">Analíticas</h1>
-    <p-calendar
+    <p-datepicker
       [(ngModel)]="dateRange"
       selectionMode="range"
       [readonlyInput]="true"
@@ -339,7 +339,7 @@
   </header>
 
   <!-- Strip de KPIs (SIN surface-hero) -->
-  <div class="bento-grid" [appBentoGridLayout]>
+  <div class="bento-grid" appBentoGridLayout>
     @for (kpi of facade.kpis(); track kpi.id) {
       <app-kpi-card class="bento-square" [value]="kpi.value" [label]="kpi.label" [trend]="kpi.trend" />
     } @empty {

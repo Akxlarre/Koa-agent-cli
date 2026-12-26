@@ -14,7 +14,7 @@ cuales importan diez lineas.
 ## Procedimiento
 
 1. `npm run lint:arch` — linter arquitectonico AST (codigos `ARCH-NN`).
-2. `npx tsc --noEmit -p tsconfig.app.json` — errores de tipos.
+2. `npm run typecheck` — errores de tipos en `src/` y en los specs.
 3. Si existe `.claude/temp/arch-last-failure.json`, leelo: contiene el fallo
    anterior. Si la misma violacion sigue presente, marcala como **REINCIDENTE**
    — significa que el intento de arreglo no funciono.
@@ -39,4 +39,4 @@ REINCIDENTES:
 - NUNCA arregles el codigo. Solo reportas — el agente principal decide.
 - NUNCA pegues stack traces ni output crudo del compilador. Traducelos.
 - Agrupa violaciones repetidas: "[ARCH-04] falta OnPush en 6 componentes: a, b, c…".
-- Si `lint:arch` no existe como script, dilo y corre solo `tsc`.
+- Si `lint:arch` no existe como script, dilo y corre solo `typecheck`.

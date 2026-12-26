@@ -495,11 +495,11 @@ process.stdin.on('end', () => {
           'Clases de boton: btn-primary | btn-secondary | btn-ghost (definidas en tailwind.css).',
           'Toast: inject(ToastService) → toast.success() / toast.error(). NUNCA inject(MessageService).',
           ...(STACK.gsap
-            ? ['Animaciones: inject(GsapAnimationsService) en ngAfterViewInit.']
+            ? ['Animaciones: GsapAnimationsService como campo (inject), llamado desde ngAfterViewInit.']
             : ['Animaciones: CSS transitions (.animate-fade-in-up) o View Transitions API.']),
           'Layout: consulta LAYOUTS.md → identifica el arquetipo (dashboard/list/detail/form/auth/analytics/settings/onboarding) antes de estructurar la vista.',
           'Indices: COMPONENTS.md (que existe) | ANTI-PATTERNS.md (que evitar) | LAYOUTS.md (arquetipo de página).',
-          'Skills bajo demanda: /angular-component | /angular-signals | /design-system.',
+          'Skills bajo demanda: angular-component | angular-signals | design-system.',
           '[CONTEXTO] context/brief.md — objetivo de la sesión actual. context/domain.md — entidades del negocio.'
         );
       }

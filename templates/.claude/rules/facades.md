@@ -19,7 +19,7 @@ Su responsabilidad doble y estricta es:
 2. **Gestionar el Estado:** Mantiene en memoria el estado reactivo sincrónico usando `Signals` (a través de `BaseFacade<T>`).
 
 ```
-UI  →  Facade  →  Repository  →  SupabaseService.client
+UI  →  Facade  →  Repository  →  SupabaseService.db
 ```
 
 ## 2. Nomenclatura y Ubicación
@@ -49,19 +49,16 @@ y el ciclo de vida (`initialize`, `refreshSilently`, `reset`, `dispose`) de form
 ```typescript
 import { Injectable, inject, computed } from '@angular/core';
 import { BaseFacade } from '@core/facades/base.facade';
-import { SupabaseService } from '@core/services/supabase.service';
+import { ProductosRepository } from '@core/repositories/productos.repository';
 import type { Producto } from '@core/models/producto.model';
 
 @Injectable({ providedIn: 'root' })
 export class ProductosFacade extends BaseFacade<Producto[]> {
-  private supabase = inject(SupabaseService);
+  private repo = inject(ProductosRepository);
 
   // ── fetchData (contrato obligatorio) ──────────────────────────────────────
   protected override async fetchData(): Promise<Producto[]> {
-    const { data, error } = await this.supabase.client
-      .from('productos').select('*').order('created_at', { ascending: false });
-    if (error) throw error;
-    return data ?? [];
+    return this.repo.findAll();
   }
 
   // ── Computed signals de dominio (opcionales) ──────────────────────────────
@@ -80,9 +77,9 @@ export class ProductosFacade extends BaseFacade<Producto[]> {
 ## 5. El Flujo de Trabajo (Mente-Máquina)
 1. **Pregunta:** "Necesito traer datos de la Tabla X para mostrarlos o editarlos?"
 2. **Acción 1:** Buscar en `indices/FACADES.md` si ya existe un `X.facade.ts`.
-3. **Acción 2 (Si no existe):** Crear `<Dominio>Facade`. (Agregar la query y el signal privado/público).
+3. **Acción 2 (Si no existe):** Crear `<Dominio>Facade`. La query va en su Repository.
 4. **Acción 3:** Inyectar el `<Dominio>Facade` en el Smart Component.
-5. **Acción 4:** Disparar un método del Facade (ej: `cargar()`) desde el `ngOnInit` (o constructor) y dejar que la UI se actualice sola por reactividad (vía `OnPush` y señales). Nunca esperar (await) la respuesta en la UI a menos que sea una acción bloqueante específica (ej. login).
+5. **Acción 4:** Llamar `initialize()` del Facade desde el `ngOnInit` (o constructor) y dejar que la UI se actualice sola por reactividad (vía `OnPush` y señales). Nunca esperar (await) la respuesta en la UI a menos que sea una acción bloqueante específica (ej. login).
 
 ## 6. Composición Cross-Domain (Multi-Facade)
 
@@ -98,7 +95,7 @@ export class DashboardComponent {
 
   // Composición local con computed — vive y muere con la página
   topSelling = computed(() =>
-    calculateTopSelling(this.products.list(), this.sales.list())
+    calculateTopSelling(this.products.data() ?? [], this.sales.data() ?? [])
   );
 }
 ```
@@ -130,7 +127,7 @@ export function calculateTopSelling(
   for (const sale of sales) {
     salesByProduct.set(sale.productId, (salesByProduct.get(sale.productId) ?? 0) + sale.amount);
   }
-  return products
+  return [...products] // copia: sort() muta, y este array es el signal del Facade
     .sort((a, b) => (salesByProduct.get(b.id) ?? 0) - (salesByProduct.get(a.id) ?? 0))
     .slice(0, limit);
 }
@@ -141,7 +138,7 @@ export function calculateTopSelling(
 import { calculateTopSelling } from '@core/utils/sales.utils';
 
 topSelling = computed(() =>
-  calculateTopSelling(this.products.list(), this.sales.list())
+  calculateTopSelling(this.products.data() ?? [], this.sales.data() ?? [])
 );
 ```
 
@@ -212,27 +209,25 @@ import { createRequestGuard } from '@core/utils/request-guard.utils';
 
 @Injectable({ providedIn: 'root' })
 export class ProductosFacade extends BaseFacade<Producto[]> {
-  private supabase = inject(SupabaseService);
+  private repo = inject(ProductosRepository);
   // Un guard por cada método que aplique resultados a signals.
   private readonly guard = createRequestGuard();
 
   protected override async fetchData(): Promise<Producto[]> {
-    const token = this.guard.next();          // token de ESTA llamada, antes del await
-    const { data, error } = await this.supabase.client.from('productos').select();
-    if (error) throw error;                    // el error de la fetch vigente nunca se enmascara
+    const token = this.guard.next();              // token de ESTA llamada, antes del await
+    const productos = await this.repo.findAll();  // si falla, lanza: el error nunca se enmascara
 
     // Si ya se disparó una fetch más reciente mientras esta esperaba, descartar.
     if (!this.guard.isCurrent(token)) return this.data() ?? [];
 
-    return data ?? [];
+    return productos;
   }
 }
 ```
 
 - El `next()` se pide **al inicio** del método, antes del `await` de red — así protege por igual
   la carga inicial, la re-entrada SWR y el refresh post-mutación.
-- El chequeo `isCurrent()` va **justo antes** de aplicar el resultado, nunca antes del
-  `throw error`.
+- El chequeo `isCurrent()` va **justo antes** de aplicar el resultado, después del `await`.
 - Un Facade con varios métodos de fetch independientes usa **un guard por método**, no uno
   compartido.
 
@@ -240,7 +235,7 @@ export class ProductosFacade extends BaseFacade<Producto[]> {
 
 Cuando el proyecto es multi-tenant (multi-sede, multi-hogar, multi-organización), cada Facade
 declara explícitamente si filtra por el tenant activo o tiene su propio scope. Documentá esa
-decisión en `indices/FACADES.md` con una tabla:
+decisión en `indices/FACADES.md`, fuera de los marcadores `AUTO-GENERATED`, con una tabla:
 
 | Facade | Scope | Campo a filtrar |
 |---|---|---|

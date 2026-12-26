@@ -51,7 +51,7 @@ coincidan.
 | `src/app/features/...` | Crear / Modificar / Eliminar |
 
 ## Reglas que aplican
-[Lista de reglas relevantes: ARCH-01, A11Y-01, VISUAL-03, etc.]
+[Lista de reglas relevantes: ARCH-01, A11Y-01, SEC-RLS-01, etc.]
 
 ## Pasos de ejecucion
 ### Slice 1 — [lo que se puede usar al terminarlo]

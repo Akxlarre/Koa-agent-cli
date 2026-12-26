@@ -10,6 +10,7 @@ user-invocable: false
 allowed-tools: Read, Edit, Write, Glob, Grep
 paths:
   - "supabase/**"
+  - "src/app/core/repositories/**/*.ts"
   - "src/app/core/facades/**/*.ts"
   - "src/app/core/services/supabase*"
 ---
@@ -51,7 +52,8 @@ CREATE TABLE IF NOT EXISTS profiles (
 
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 
--- Policy
+-- Policy (CREATE POLICY no acepta IF NOT EXISTS: sin el DROP, la segunda corrida falla)
+DROP POLICY IF EXISTS "Users can read own profile" ON profiles;
 CREATE POLICY "Users can read own profile"
   ON profiles FOR SELECT
   USING (auth.uid() = id);
@@ -60,32 +62,21 @@ CREATE POLICY "Users can read own profile"
 ## Patrón de query en Angular
 
 ```typescript
-// CORRECTO: siempre en un FacadeService o CoreService, nunca en componente UI
-const { data, error } = await this.supabase.client
-  .from('tabla')
-  .select('*, relacion(columna)')
-  .order('created_at', { ascending: false });
+// En un Repository (core/repositories/): ni el Facade ni la UI consultan la BD
+private client = inject(SupabaseService).db;
 
-if (error) throw error;
+async findAll(): Promise<TablaRow[]> {
+  return assertReadOk(await this.client
+    .from('tabla')
+    .select('*, relacion(columna)')
+    .order('created_at', { ascending: false }));
+}
 ```
 
 ## Realtime
 
-```typescript
-// En un CoreService — suscribirse y exponer vía toSignal()
-const channel = this.supabase.client
-  .channel('tabla-changes')
-  .on('postgres_changes', { event: '*', schema: 'public', table: 'tabla' }, payload => {
-    // actualizar signal interno
-    this._items.update(items => [...items]); // trigger re-read
-  })
-  .subscribe();
-
-// Cancelar en ngOnDestroy
-ngOnDestroy(): void {
-  this.supabase.client.removeChannel(channel);
-}
-```
+El canal se abre en el Repository y el Facade refresca con `refreshSilently()`. El patrón
+completo, con su `dispose()`, está en `.claude/rules/swr-pattern.md`.
 
 ## RLS — Checklist para tabla nueva
 

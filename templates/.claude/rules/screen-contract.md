@@ -13,7 +13,7 @@ Toda pantalla de esta app se arma con **cinco piezas y ninguna más**. No es una
 estética: es lo que hace que construir la pantalla número quince cueste la mitad que la primera,
 y que ninguna se sienta de otra app.
 
-Referencia viva: `/app/_ds` (sólo en dev). Copiá de ahí en vez de reinventar.
+Referencias: `docs/PATTERNS.md` dice qué archivo muestra cada patrón. Copiá de ahí en vez de reinventar.
 
 ## Las cinco piezas
 
@@ -32,13 +32,13 @@ Referencia viva: `/app/_ds` (sólo en dev). Copiá de ahí en vez de reinventar.
 2. **Los formularios viven en drawers, no en páginas.** Hay exactamente **dos** excepciones
    declaradas, y sólo dos:
    - El **login**, que es previo al shell.
-   - La **revisión de una boleta** (spec 0010): 20-40 líneas que hay que comparar contra la foto
-     necesitan ancho.
+   - La **revisión contra un documento** (ej. una factura y su foto): 20-40 líneas que hay que
+     comparar necesitan ancho.
 
    Cualquier otra excepción se discute contra esta regla **antes** de escribirse.
 
-3. **El estado vacío no es un error.** En la bandeja, vacío es el estado *deseable* y el copy lo
-   dice. Un "no hay datos" genérico desperdicia el único momento en que el usuario está mirando.
+3. **El estado vacío no es un error.** En una bandeja de pendientes, vacío es el estado
+   *deseable* y el copy lo dice. Un "no hay datos" genérico desperdicia el único momento en que el usuario está mirando.
 
 4. **Nada de modales.** El drawer del shell cubre el caso, no tapa el contexto, y en móvil ya es
    fullscreen — un modal en móvil es un drawer peor hecho.
@@ -79,5 +79,5 @@ Estas tres cosas **compilan perfecto** y se rompen en el navegador. Verificalas 
    del login en 1.15:1 durante meses, con el linter en verde.
 2. **La animación al destruir.** Un componente que muere a mitad de una animación GSAP deja el
    tween vivo. No hay regla que lo detecte.
-3. **Los cuatro estados.** Vacío, error y skeleton sólo se ven cuando el servidor falla — o cuando
-   los forzás a propósito, como hace la pantalla de referencia.
+3. **Los tres estados.** Vacío, error y skeleton sólo se ven cuando el servidor falla — o cuando
+   los forzás a propósito.

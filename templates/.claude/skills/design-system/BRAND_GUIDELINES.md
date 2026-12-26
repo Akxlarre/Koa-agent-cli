@@ -50,8 +50,8 @@ SCSS canónico: `src/styles/layout/_bento-grid.scss`
 ## Radios
 
 - Cards y contenedores: `var(--radius-lg)` (14px) o mayor
-- Botones: `var(--radius-full)` (pill)
-- Chips/badges: `var(--radius-md)` (10px)
+- Botones: `var(--radius-md)` (10px)
+- Chips/badges: `var(--radius-full)` (pill)
 
 ## Sistema de Iconos — Lucide
 
@@ -128,7 +128,7 @@ Superficies especiales:
 
 - **NUNCA** CSS `@keyframes` para entradas de vistas
 - **SÍ** CSS `@keyframes` para loops de estado continuo (`.indicator-live`, `.badge-pulse`)
-- Inyectar `GsapAnimationsService` en `ngAfterViewInit`
+- Inyectar `GsapAnimationsService` como campo y llamarlo desde `ngAfterViewInit` (`inject()` adentro lanza `NG0203`)
 - Métodos disponibles:
   - `animateBentoGrid(containerEl)` — stagger de celdas
   - `animateHero(el)` — entrada con blur + scale

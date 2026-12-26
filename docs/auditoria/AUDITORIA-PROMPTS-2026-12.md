@@ -1,10 +1,10 @@
 # Auditoría de prompts — diciembre de 2026
 
-Qué revisé: los textos que Koa le entrega al modelo en un proyecto generado. Qué hay acá: el informe y cuatro parches **sin aplicar**. Los parches están en `docs/auditoria/parches/`.
+Qué revisé: los textos que Koa le entrega al modelo en un proyecto generado. Qué hay acá: el informe y cuatro parches. **El 01 y el 02 ya están aplicados**; el 03 y el 04 esperan en `docs/auditoria/parches/`. El texto describe lo que había antes de aplicarlos.
 
 ## Lo más importante
 
-**`/review` deja pasar archivos nuevos sin mostrárselos a los jueces.** Usa `git diff HEAD`, que ignora lo que todavía no se agregó a git. En la prueba, una migración nueva abierta a cualquiera no apareció ni en el diff ni en la lista con la que se decide si llamar al juez de seguridad. Se arregla con el parche 01, que se puede aplicar solo.
+**`/review` deja pasar archivos nuevos sin mostrárselos a los jueces.** Usa `git diff HEAD`, que ignora lo que todavía no se agregó a git. En la prueba, una migración nueva abierta a cualquiera no apareció ni en el diff ni en la lista con la que se decide si llamar al juez de seguridad. Lo arregló el parche 01.
 
 **Las reglas de datos enseñan código que no compila y que otra regla bloquea.** Los ejemplos de `facades.md`, `swr-pattern.md` y `models.md` usan `supabase.client`, que no existe, y consultan la base desde el Facade, que es lo que `ARCH-12` prohíbe. El patrón de rollback, además, lanza un error propio en el `catch`.
 
@@ -12,18 +12,19 @@ Qué revisé: los textos que Koa le entrega al modelo en un proyecto generado. Q
 
 ## Cómo aplicar los parches
 
-En orden y desde la raíz del repo; cada uno necesita los anteriores, salvo el 01:
+En orden y desde la raíz del repo; el 04 necesita el 03:
 
 ```bash
-git apply docs/auditoria/parches/01-guards-y-review.patch
+git apply docs/auditoria/parches/03-contradicciones.patch
+git apply docs/auditoria/parches/04-texto-fechado.patch
 ```
 
-| Parche | Qué cambia | Tamaño |
-|---|---|---|
-| `01-guards-y-review` | Tres guards, y `/review` arma el diff con un script. 16 pruebas nuevas | 14 archivos |
-| `02-ejemplos-que-no-funcionan` | Ejemplos, rutas y nombres que el repo contradice | 33 archivos |
-| `03-contradicciones` | Una sola versión donde había dos. Incluye `generate feature` | 38 archivos |
-| `04-texto-fechado` | Mayúsculas, solemnidad e historia de incidentes | 37 archivos |
+| Parche | Qué cambia | Tamaño | Estado |
+|---|---|---|---|
+| `01-guards-y-review` | Tres guards, y `/review` arma el diff con un script. 16 pruebas nuevas | 14 archivos | aplicado |
+| `02-ejemplos-que-no-funcionan` | Ejemplos, rutas y nombres que el repo contradice | 33 archivos | aplicado |
+| `03-contradicciones` | Una sola versión donde había dos. Incluye `generate feature` | 38 archivos | sin aplicar |
+| `04-texto-fechado` | Mayúsculas, solemnidad e historia de incidentes | 37 archivos | sin aplicar |
 
 Las cuatro suites pasan después de cada parche: CLI 187, hooks 1154, guardrails 285 y las 44 reglas provocadas.
 
@@ -58,7 +59,7 @@ Si después de aplicar el 04 el agente razona menos de lo que quieres, sube `eff
 
 Git deja fuera de `git diff HEAD` lo que nunca se agregó. Lo ejecuté en un proyecto generado con una migración nueva que decía `using (true)`: no salió en el patch **ni en la lista con la que se clasifica el riesgo**, así que nada le indica al agente que haga falta `security-judge`.
 
-Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parche 01.
+Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → aplicado (parche 01).
 
 ### 2 · `ARCH-12` se esquiva con un salto de línea
 
@@ -67,7 +68,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 La regla dice que lo bloquea el guard, pero la expresión exige `.db.from(` en una sola línea y Prettier la parte. `this.supabase.db⏎.from(…)` en un Facade pasa, y el linter tampoco lo mira.
 
-Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parche 01.
+Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → aplicado (parche 01).
 
 ### 3 · `A11Y-01` propone dos salidas que no sirven
 
@@ -76,7 +77,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 La primera, copiada tal cual, no compila (`TS2339`: falta la comilla interna). La segunda tampoco (`TS2322`) y además no desbloquea: el guard solo busca `aria-label`.
 
-Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parche 01.
+Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → aplicado (parche 01).
 
 ### 4 · El commit no exige registrar las facades de dominio
 
@@ -85,7 +86,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 `CLAUDE.md` lo promete para «un componente o facade nuevo», pero el hook solo mira `core/services/` y `generate feature` las crea en `core/facades/`.
 
-Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parche 01.
+Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → aplicado (parche 01).
 
 ### 5 · Los ejemplos de acceso a datos no compilan, y muestran lo que la regla prohíbe
 
@@ -97,7 +98,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 `SupabaseService` expone `db`, no `client` (`TS2339`). Y las consultas van dentro del Facade, justo lo que `ARCH-12` bloquea: el agente copia el ejemplo de la regla y la misma regla lo frena.
 
-Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parche 02.
+Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → aplicado (parche 02).
 
 ### 6 · El patrón de rollback lanza un error propio
 
@@ -105,7 +106,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 `inject()` dentro del `catch` de un método async corre fuera del contexto de inyección. Lo ejecuté: lanza `NG0203`, así que el toast de error no aparece y el error original se pierde.
 
-Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parche 02.
+Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → aplicado (parche 02).
 
 ### 7 · `swr-pattern.md` enseña a escribir a mano lo que prohíbe
 
@@ -113,7 +114,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 Sesenta líneas muestran cómo implementar SWR en cada Facade y el mismo archivo dice que nunca se haga: eso ya lo trae `BaseFacade`.
 
-Grupo 2, instrucciones que se contradicen. Confianza alta. `remove` → parche 02.
+Grupo 2, instrucciones que se contradicen. Confianza alta. `remove` → aplicado (parche 02).
 
 ### 8 · Nombres de PrimeNG que ya no existen
 
@@ -123,7 +124,7 @@ Grupo 2, instrucciones que se contradicen. Confianza alta. `remove` → parche 0
 
 El proyecto instala PrimeNG 21, donde son `p-select`, `p-datepicker` y `p-tabs`.
 
-Grupo 2, dato volátil sin verificar. Confianza alta. `rewrite` → parche 02.
+Grupo 2, dato volátil sin verificar. Confianza alta. `rewrite` → aplicado (parche 02).
 
 ### 9 · Las skills usan inputs, iconos y signals inexistentes
 
@@ -133,7 +134,7 @@ Grupo 2, dato volátil sin verificar. Confianza alta. `rewrite` → parche 02.
 
 Comparado con los componentes reales: `app-kpi-card` pide `label` y `value`, `BaseFacade` expone `isLoading`, y esos dos iconos no están registrados en `app.config.ts`.
 
-Grupo 2, dato volátil sin verificar. Confianza alta. `rewrite` → parche 02.
+Grupo 2, dato volátil sin verificar. Confianza alta. `rewrite` → aplicado (parche 02).
 
 ### 10 · Cambiar la marca según la receta deja los botones celestes
 
@@ -141,7 +142,7 @@ Grupo 2, dato volátil sin verificar. Confianza alta. `rewrite` → parche 02.
 
 Apliqué la receta con verde: el fondo del botón, su hover y `--brand-strong` siguen en el celeste de fábrica, y el linter no avisa.
 
-Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parche 02.
+Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → aplicado (parche 02).
 
 ### 11 · Todas las specs nuevas reciben el ID `0001`
 
@@ -149,7 +150,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 Busca el último ID en `specs/`, pero crea las specs en `specs/specs/`, así que nunca encuentra ninguna.
 
-Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parche 02.
+Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → aplicado (parche 02).
 
 ### 12 · Cuatro comandos SDD apuntan a una ruta que no existe
 
@@ -159,7 +160,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 La ruta real es `specs/specs/<id>/`. También en `spec-verify.md`.
 
-Grupo 2, dato volátil sin verificar. Confianza alta. `rewrite` → parche 02.
+Grupo 2, dato volátil sin verificar. Confianza alta. `rewrite` → aplicado (parche 02).
 
 ### 13 · El aviso de choque entre asignaciones no puede saltar
 
@@ -167,7 +168,7 @@ Grupo 2, dato volátil sin verificar. Confianza alta. `rewrite` → parche 02.
 
 La plantilla escribe `**status:** reclamada`. Probé las dos búsquedas sobre el mismo archivo: la actual no encuentra nada.
 
-Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parche 02.
+Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → aplicado (parche 02).
 
 ### 14 · `/verify` afirma cosas falsas de su entorno
 
@@ -175,7 +176,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 Ningún hook menciona `curl` ni `wget`, y Koa no configura ningún servidor de Playwright (de `.mcp.json` miré solo la lista de nombres). El agente cree tener una herramienta que no está.
 
-Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parche 02.
+Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → aplicado (parche 02).
 
 ### 15 · `arch-auditor` no ve los errores de tipos de los tests
 
@@ -183,7 +184,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 Ese `tsconfig` excluye los `.spec.ts`. El proyecto ya trae `npm run typecheck`, que revisa los dos.
 
-Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parche 02.
+Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → aplicado (parche 02).
 
 ### 16 · `CLAUDE.md` importa un archivo que no encuentra
 
@@ -191,7 +192,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 Los `@` se resuelven desde la carpeta del archivo, o sea `.claude/docs/…`. Lo dejé como referencia y no como import corregido: cargarlo sumaría el documento entero a cada sesión.
 
-Grupo 2, dato volátil sin verificar. Confianza alta. `rewrite` → parche 02.
+Grupo 2, dato volátil sin verificar. Confianza alta. `rewrite` → aplicado (parche 02).
 
 ### 17 · `CLAUDE.md` describe mal qué reglas y comandos hay
 
@@ -201,7 +202,7 @@ Grupo 2, dato volátil sin verificar. Confianza alta. `rewrite` → parche 02.
 
 La tabla de reglas por ruta no coincide con los `paths:` reales; esas dos skills tienen `user-invocable: false`, así que no son comandos; `VISUAL-03` no existe.
 
-Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parche 02.
+Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → aplicado (parche 02).
 
 ### 18 · Instrucción de GSAP que falla al copiarla
 
@@ -210,7 +211,7 @@ Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parc
 
 Mismo `NG0203`: se inyecta como campo y se llama desde `ngAfterViewInit`.
 
-Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → parche 02.
+Grupo 2, hecho que el repositorio contradice. Confianza alta. `rewrite` → aplicado (parche 02).
 
 ### 19 · Texto de otro proyecto dentro de la plantilla
 

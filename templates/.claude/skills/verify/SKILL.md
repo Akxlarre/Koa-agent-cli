@@ -25,36 +25,23 @@ tiene checkboxes verdes es un reporte incompleto.
 
 ## Prerequisitos
 
-⚠️ El **Bash Guard** de este proyecto bloquea `curl`/`wget`. Comprobar el puerto con PowerShell:
+**El server MCP `playwright`.** Koa no lo configura. Si no tienes tools `mcp__playwright__*`, pide
+al usuario que lo agregue a `.mcp.json` y reinicie la sesión:
 
-```powershell
-if (Get-NetTCPConnection -LocalPort 4200 -State Listen -EA SilentlyContinue) { "UP" } else { "DOWN" }
+```json
+"playwright": { "command": "npx", "args": ["@playwright/mcp@latest", "--isolated"] }
+```
+
+`--isolated` da a cada proceso su propio perfil de Chrome. Sin él, dos sesiones en paralelo —o una
+que quedó huérfana— compiten por el mismo y `browser_navigate` responde `Browser is already in use`.
+
+**La app en `localhost:4200`.** Comprueba el puerto con Node, igual en cualquier sistema:
+
+```bash
+node -e "const s=require('net').connect(4200,'localhost');s.on('connect',()=>{console.log('UP');s.end()}).on('error',()=>console.log('DOWN'))"
 ```
 
 Si está `DOWN`, pedir al usuario que lance `ng serve` (no lanzarlo tú en foreground).
-
-**Gotcha de perfil bloqueado (RESUELTO en `.mcp.json`, no debería reaparecer)** — síntoma:
-`browser_navigate` responde `Browser is already in use for ...\mcp-chrome-<hash>`. Causa raíz:
-sin `--isolated`, todo lanzamiento de `@playwright/mcp` (sesión huérfana anterior **o** otra
-sesión de Claude Code corriendo en paralelo) apunta al mismo directorio de perfil determinista
-en disco, y Chrome solo deja a un proceso dueño del `SingletonLock` de ese perfil.
-
-Fix aplicado: `.mcp.json` → `"playwright"` corre con `--isolated` (perfil en memoria, único por
-proceso). Elimina el lock compartido de raíz — sesiones concurrentes ya no compiten por el mismo
-perfil. Costo aceptado: no persisten cookies entre reinicios del server MCP, pero el Paso 0 de
-este skill ya limpia `localStorage` y relogea en cada corrida, así que no cambia nada del flujo.
-
-Si el error reaparece igual (por ejemplo si alguien revierte `--isolated`), el fallback manual
-sigue siendo matar el Chrome huérfano — el perfil viaja en `--user-data-dir`, **no** en `.Path`
-del proceso, hay que filtrar por `CommandLine`:
-
-```powershell
-Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" |
-  Where-Object { $_.CommandLine -like '*mcp-chrome*' } |
-  ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-```
-
-Solo mata el Chrome del perfil MCP; el Chrome personal del usuario queda intacto.
 
 ---
 
@@ -288,7 +275,7 @@ o `inlineContainViolation > 0` (el canon vive en `.bento-fill`, **prohibido** in
 
 Luego verificar el **switch por contenedor, no por viewport**: si la página tiene drawer/panel
 lateral, abrirlo y confirmar que las columnas **se apilan** aunque el viewport siga en lg
-(usar `isDesktopLayout()`, nunca `lg:` de Tailwind).
+(el switch sale de `LayoutService.tier()`, nunca de `lg:` de Tailwind).
 
 ### 6 — Overflow horizontal y hover recortado
 

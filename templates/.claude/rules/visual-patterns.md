@@ -98,9 +98,9 @@ scrollea mal**. App-like OBLIGA a los dos juntos:
 
 ### Trampas ya resueltas (no reinventar)
 
-- **Switch de layout por CONTENEDOR, NO por `lg:` de Tailwind.** Usar
-  `isDesktopLayout() = maxVisible() === null` (= tier desktop). Con `lg:` las columnas no se
-  apilan cuando un drawer angosta `<main>`.
+- **Switch de layout por CONTENEDOR, NO por `lg:` de Tailwind.** En el Smart,
+  `LayoutService.tier() === 'desktop'`; en el Dumb, el `maxVisible() === null` que recibe. Con
+  `lg:` las columnas no se apilan cuando un drawer angosta `<main>`.
 - **`<main>` DEBE declarar `container-type: inline-size; container-name: layoutmain`.** Todo el
   bento grid responde a `@container layoutmain`. Sin eso, ninguna query matchea y el grid colapsa
   a 1 columna en cualquier ancho.

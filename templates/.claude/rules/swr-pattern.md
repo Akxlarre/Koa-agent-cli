@@ -18,18 +18,16 @@ paths:
 ```typescript
 @Injectable({ providedIn: 'root' })
 export class ProductosFacade extends BaseFacade<Producto[]> {
-  private supabase = inject(SupabaseService);
+  private repo = inject(ProductosRepository);
+  private toast = inject(ToastService);
 
   protected override async fetchData(): Promise<Producto[]> {
-    const { data, error } = await this.supabase.client
-      .from('productos').select('*').order('created_at', { ascending: false });
-    if (error) throw error;
-    return data ?? [];
+    return this.repo.findAll();
   }
 }
 ```
 
-`BaseFacade` expone: `data`, `isLoading`, `error`, `hasData`, `initialize()`, `reset()`, `dispose()`.
+`BaseFacade` expone: `data`, `isLoading`, `error`, `hasData`, `initialize()`, `retryLoad()`, `reset()`, `dispose()`.
 El Smart Component solo llama `this.facade.initialize()` en `ngOnInit`.
 
 ## Cuando aplicar cada estrategia
@@ -40,113 +38,36 @@ El Smart Component solo llama `this.facade.initialize()` en `ngOnInit`.
 | **SWR + Realtime** | Recursos compartidos con alta contención multi-usuario | Agenda (slots), Notificaciones |
 | **Solo fetch** | Datos que cambian en cada vista y no se revisitan | Detalle de alumno (por `:id`) |
 
-## Implementación en Facades
-
-### 1. Estado SWR (agregar al estado privado)
-
-```typescript
-/** Flag para evitar re-fetch completo con skeleton en re-visitas. */
-private _initialized = false;
-```
-
-### 2. Initialize con guard SWR
-
-```typescript
-async initialize(): Promise<void> {
-  if (this._initialized) {
-    // SWR: mostrar datos cacheados, refrescar en background
-    this.refreshSilently();
-    return;
-  }
-  this._initialized = true;
-
-  // Primera carga: CON skeleton
-  this._isLoading.set(true);
-  try {
-    await this.fetchData();
-  } finally {
-    this._isLoading.set(false);
-  }
-}
-```
-
-### 3. Refresh silencioso (sin skeleton)
-
-```typescript
-/**
- * Refresca datos sin mostrar skeleton.
- * Usado por: SWR re-entry, Realtime events, post-action refresh.
- */
-private async refreshSilently(): Promise<void> {
-  try {
-    await this.fetchData();
-  } catch {
-    // Fail silencioso — datos stale siguen visibles
-  }
-}
-```
-
-### 4. Método de fetch compartido
-
-Extraer la lógica de fetch a un método reutilizable que solo obtiene y setea datos, sin tocar `_isLoading`:
-
-```typescript
-private async fetchData(): Promise<void> {
-  const { data, error } = await this.supabase.client
-    .from('tabla')
-    .select('...');
-
-  if (error) throw error;
-  this._data.set(data);
-}
-```
-
-### 5. Post-action refresh (scheduling, canceling, etc.)
-
-Después de una mutación (INSERT/UPDATE/DELETE), usar refresh silencioso, NO `loadX()` con skeleton:
-
-```typescript
-async crearRegistro(payload: Payload): Promise<boolean> {
-  // ... insert en BD ...
-  await this.refreshSilently(); // <- sin skeleton
-  return true;
-}
-```
-
 ## Integración con Realtime
 
 Para recursos compartidos (agenda, notificaciones), combinar SWR con Supabase Realtime:
 
-### Suscripción
+### El canal, en el Repository
 
 ```typescript
-private realtimeChannel: RealtimeChannel | null = null;
-
-private subscribeRealtime(): void {
-  this.disposeRealtime();
-  this.realtimeChannel = this.supabase.client
-    .channel('nombre-canal')
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'tabla_base' },
-      () => this.refreshSilently(),
-    )
+/** Avisa cada cambio de la tabla. Devuelve la función que cierra el canal. */
+onChange(callback: () => void): () => void {
+  const channel = this.client
+    .channel('productos-cambios')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'productos' }, callback)
     .subscribe();
+  return () => void this.client.removeChannel(channel);
 }
 ```
 
-### Dispose
+### Suscribirse y cerrar, en el Facade
 
 ```typescript
-dispose(): void {
-  this.disposeRealtime();
+private cerrarCanal: (() => void) | null = null;
+
+override async initialize(): Promise<void> {
+  this.cerrarCanal ??= this.repo.onChange(() => this.refreshSilently());
+  await super.initialize();
 }
 
-private disposeRealtime(): void {
-  if (this.realtimeChannel) {
-    this.supabase.client.removeChannel(this.realtimeChannel);
-    this.realtimeChannel = null;
-  }
+override dispose(): void {
+  this.cerrarCanal?.();
+  this.cerrarCanal = null;
 }
 ```
 
@@ -170,7 +91,7 @@ export class MiPageComponent implements OnInit {
 
 - **Solo tablas base** — las VIEWs (`v_*`) NO disparan eventos Realtime.
 - **Filtros limitados** — solo `eq`, no rangos (`gte`, `lt`). Para filtrar por rango de fechas, escuchar todos los eventos y refrescar incondicionalmente.
-- **Idempotencia** — `subscribeRealtime()` siempre llama `disposeRealtime()` primero para evitar canales duplicados.
+- **Idempotencia** — el `??=` de `initialize()` evita abrir un segundo canal en cada re-visita.
 
 ## Patrón de Mutaciones (Optimistic-First)
 
@@ -186,15 +107,13 @@ async crearProducto(payload: NuevoProducto): Promise<boolean> {
   this._data.update(items => [optimisticItem, ...(items ?? [])]);
 
   try {
-    const { data, error } = await this.supabase.client
-      .from('productos').insert(payload).select().single();
-    if (error) throw error;
+    const creado = await this.repo.create(payload);
     // Reemplazar el ítem optimístico con el real (id correcto del servidor)
-    this._data.update(items => items?.map(i => i.id === optimisticItem.id ? data : i) ?? []);
+    this._data.update(items => items?.map(i => i.id === optimisticItem.id ? creado : i) ?? []);
     return true;
   } catch {
     this._data.set(prev); // Rollback
-    inject(ToastService).error('No se pudo crear el producto');
+    this.toast.error('No se pudo crear el producto');
     return false;
   }
 }
@@ -209,14 +128,12 @@ async actualizarProducto(id: string, patch: Partial<Producto>): Promise<boolean>
   this._data.update(items => items?.map(i => i.id === id ? { ...i, ...patch } : i) ?? []);
 
   try {
-    const { error } = await this.supabase.client
-      .from('productos').update(patch).eq('id', id);
-    if (error) throw error;
+    await this.repo.update(id, patch);
     await this.refreshSilently(); // sync final con BD
     return true;
   } catch {
     this._data.set(prev); // Rollback
-    inject(ToastService).error('No se pudo actualizar el producto');
+    this.toast.error('No se pudo actualizar el producto');
     return false;
   }
 }
@@ -231,13 +148,11 @@ async eliminarProducto(id: string): Promise<boolean> {
   this._data.update(items => items?.filter(i => i.id !== id) ?? []);
 
   try {
-    const { error } = await this.supabase.client
-      .from('productos').delete().eq('id', id);
-    if (error) throw error;
+    await this.repo.remove(id);
     return true;
   } catch {
     this._data.set(prev); // Rollback
-    inject(ToastService).error('No se pudo eliminar el producto');
+    this.toast.error('No se pudo eliminar el producto');
     return false;
   }
 }
@@ -248,10 +163,10 @@ async eliminarProducto(id: string): Promise<boolean> {
 | Regla | Razón |
 |---|---|
 | Siempre guardar `prev` antes del optimistic update | Permite rollback exacto |
-| `refreshSilently()` solo en UPDATE (no en delete/create) | Evita parpadeos innecesarios |
-| `inject(ToastService).error()` en el catch | Feedback siempre visible al usuario |
+| `refreshSilently()` solo en UPDATE | En CREATE y DELETE la lista ya quedó igual a la del servidor |
+| `this.toast.error()` en el catch, con `toast` inyectado como campo | Feedback visible; `inject()` dentro del `catch` lanza `NG0203` |
 | Retornar `boolean` (true=éxito, false=error) | El Smart Component puede reaccionar si necesita |
-| **NUNCA** llamar `initialize()` post-mutación | Mostraría skeleton; usar `refreshSilently()` |
+| **NUNCA** llamar `initialize()` post-mutación | Es la entrada del Smart Component; el Facade refresca con `refreshSilently()` |
 
 ## Prohibiciones
 

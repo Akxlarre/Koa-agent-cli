@@ -96,7 +96,7 @@ declarado", salta este paso.
 Si tiene paths:
 
 ```bash
-grep -l "status: reclamada" specs/assignments/ASG-*.md 2>/dev/null
+grep -l "status:\*\* reclamada" specs/assignments/ASG-*.md 2>/dev/null
 ```
 
 Para cada archivo de Asignación ya `reclamada` (excluyendo la que estás por reclamar), lee su sección

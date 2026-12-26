@@ -43,7 +43,8 @@ Usar `[lazy]="true"` con `(onLazyLoad)` para paginación, ordenamiento y filtrad
 
 ```html
 <p-table [value]="data" [lazy]="true" [totalRecords]="total"
-         (onLazyLoad)="load($event)" [paginator]="true" [rows]="20">
+         (onLazyLoad)="load($event)" [paginator]="true" [rows]="20"
+         [attr.aria-label]="'Tabla de productos'">
 </p-table>
 ```
 
@@ -65,7 +66,7 @@ Usar el styled mode con presets Aura o Lara. Customizar vía design tokens en `p
 
 ```typescript
 providePrimeNG({
-  theme: { preset: Aura, options: { darkModeSelector: '.dark' } }
+  theme: { preset: Aura, options: { darkModeSelector: '.fake-dark-mode' } }
 })
 ```
 

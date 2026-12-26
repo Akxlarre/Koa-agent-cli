@@ -17,8 +17,9 @@ paths:
 ## Signal Forms (Angular v21+ experimental)
 
 ```typescript
-import { Component, signal } from '@angular/core';
-import { form, FormField, required, email } from '@angular/forms/signals';
+import { Component, inject, signal } from '@angular/core';
+import { form, FormField, required, email, submit } from '@angular/forms/signals';
+import { AuthFacade } from '@core/services/auth.facade';
 
 interface LoginData { email: string; password: string; }
 
@@ -32,11 +33,12 @@ interface LoginData { email: string; password: string; }
         <p class="error">{{ loginForm.email().errors()[0].message }}</p>
       }
       <input type="password" [formField]="loginForm.password" />
-      <button type="submit" [disabled]="loginForm().invalid()">Login</button>
+      <button type="submit" data-llm-action="iniciar-sesion" [disabled]="loginForm().invalid()">Entrar</button>
     </form>
   `,
 })
 export class Login {
+  private auth = inject(AuthFacade);
   loginModel = signal<LoginData>({ email: '', password: '' });
 
   loginForm = form(this.loginModel, (s) => {
@@ -48,7 +50,8 @@ export class Login {
   onSubmit(event: Event) {
     event.preventDefault();
     submit(this.loginForm, async () => {
-      await this.authService.login(this.loginModel());
+      const { email, password } = this.loginModel();
+      await this.auth.login(email, password);
     });
   }
 }
@@ -122,7 +125,7 @@ import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
       @if (form.get('email')?.touched && form.get('email')?.invalid) {
         <p>Email inválido</p>
       }
-      <button type="submit" [disabled]="form.invalid">Enviar</button>
+      <button type="submit" data-llm-action="iniciar-sesion" [disabled]="form.invalid">Entrar</button>
     </form>
   `,
 })

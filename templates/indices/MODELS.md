@@ -9,13 +9,13 @@
 
 | Modelo | Tabla/Vista | Campos Clave | Ubicación | Estado |
 |--------|-------------|--------------|-----------|--------|
-| `User` | `users` | `id`, `first_names`, `paternal_last_name`, `email`, `role_id` | `core/models/dto/user.model.ts` | ✅ Estable |
+| — | — | Vacío hasta tu primera tabla: extiende los tipos de `supabase.types.ts` | `core/models/dto/` | — |
 
 ## UI (Modelos de Presentación — no existen en BD)
 
 | Modelo | Propósito | Campos Clave | Ubicación | Estado |
 |--------|-----------|--------------|-----------|--------|
-| `User` | Usuario para la vista (camelCase, campos derivados) | `id`, `name`, `initials`, `role` | `core/models/ui/user.model.ts` | ✅ Estable |
+| `User` | Usuario para la vista (camelCase, campos derivados) | `id`, `name`, `email`, `role`, `initials`, `avatarUrl` | `core/models/user.model.ts` | ✅ Estable |
 
 <!-- DETAIL:BEGIN -->
 ## Auto-Index — Modelos detectados por AST (generado automáticamente)

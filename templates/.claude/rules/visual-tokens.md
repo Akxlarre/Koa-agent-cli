@@ -113,7 +113,7 @@ Lo que el mensaje de error **no** puede decirte, y por eso queda escrito:
 - **El principio detrás de todas:** recomponer a mano algo que el Design System ya resuelve.
   Cuando dudes entre una clase del DS y un cluster de utilities, es el DS.
 
-> Las diez —y ARCH-23, que vive con el patrón App-like— tienen fixture de provocación (`npm run lint:arch:provocar`): están probadas
+> Las once —y ARCH-23, que vive con el patrón App-like— tienen fixture de provocación (`npm run lint:arch:provocar`): están probadas
 > disparando ante su propia violación. Por eso su prosa pudo salir de acá — cambiar prevención
 > por detección solo es honesto cuando la detección está probada.
 
@@ -129,35 +129,24 @@ Cuando un cliente requiere colores corporativos distintos al default, **no crees
 
 ### Cómo aplicar
 
-Sobreescribir **solo Layer 3 (Brand)** en `_variables.scss`:
+Sobreescribir **todos los colores de la CAPA 3 (Marca)** de `_variables.scss`, en los dos temas, y
+los dos de la CAPA 4 que no heredan: `--btn-primary-bg-hover` y `--card-shadow-hover-glow`.
+Los que deciden el contraste, para un cliente verde:
 
 ```scss
-// Antes (default del Blueprint)
 :root {
-  --ds-brand: #0ea5e9;
-  --color-primary-hover: #0284c7;
-  --gradient-hero: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+  --ds-brand: #16a34a;            // sin texto encima
+  --color-primary-dark: #15803d;  // fondo de .btn-primary, con texto blanco
+  --brand-strong: #166534;        // text-brand, bg-brand, .btn-secondary
+  --btn-primary-bg-hover: #166534;
 }
 [data-mode="dark"] {
-  --ds-brand: #38bdf8;
-  --color-primary-hover: #7dd3fc;
-}
-
-// Después (cliente "Acme Corp" con verde corporativo)
-:root {
-  --ds-brand: #16a34a;
-  --color-primary-hover: #15803d;
-  --gradient-hero: linear-gradient(135deg, #16a34a 0%, #059669 100%);
-}
-[data-mode="dark"] {
-  --ds-brand: #4ade80;
-  --color-primary-hover: #86efac;
+  --ds-brand: #4ade80;            // fondo de .btn-primary, con texto oscuro
 }
 ```
 
 ### Reglas
 
-- **SOLO** tocar Layer 3 (brand, gradientes, estados). Layers 1, 2 y 4 no cambian.
-- El dark mode del brand **debe cumplir WCAG AA** (contraste ≥ 4.5:1 sobre `--bg-surface`). Verificar en [webaim.org/resources/contrastchecker](https://webaim.org/resources/contrastchecker/).
-- Los component tokens (Layer 4) como `--btn-primary-bg` heredan automáticamente — no necesitan cambios.
+- Las CAPAS 1 y 2 no cambian. El resto de la CAPA 4 hereda.
+- Todo par de marca con texto **debe cumplir WCAG AA** (≥ 4.5:1) en los dos temas. Lo mide `npm run lint:arch` (ARCH-25).
 - **NUNCA** crear selectores `[data-brand="x"]` ni CSS condicional por cliente. Un proyecto = una marca. Si necesitas multi-tenant runtime, eso es una feature distinta que requiere `ThemeService` extendido.

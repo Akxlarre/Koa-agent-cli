@@ -21,7 +21,7 @@ allowed-tools: Read, Edit, Write, Glob, Grep
 
 | Contexto | Ancho máximo | Columnas | Footer |
 |---|---|---|---|
-| **Drawer** | `max-w-xl` (560px) | 1-col por defecto, 2-col para pares | Fijo al fondo (`shrink-0`) |
+| **Drawer** | `max-w-xl` (576px) | 1-col por defecto, 2-col para pares | Fijo al fondo (`shrink-0`) |
 | **Modal** | `max-w-lg` (512px) | 1-col siempre | Inline al final del form |
 | **Página completa** | `max-w-3xl` (768px) | 2-col en `md:`, 1-col en mobile | Sticky `bottom-0` o inline |
 | **Wizard step** | `max-w-2xl` (672px) | 1-col, progreso externo | Sticky con pasos prev/next |
@@ -56,7 +56,7 @@ Cada campo sigue esta estructura vertical **sin excepciones**:
   <!-- 4. Error (condicional, reemplaza hint cuando hay error) -->
   @if (isInvalid('campo')) {
     <span class="field-error" role="alert">
-      <app-icon name="circle-alert" [size]="12" />
+      <app-icon name="alert-circle" [size]="12" />
       Mensaje de error específico y accionable.
     </span>
   }
@@ -125,8 +125,8 @@ Si un campo necesita algo distinto, compón utilidades en el template
 <p-inputNumber
   formControlName="monto"
   mode="currency"
-  currency="CLP"
-  locale="es-CL"
+  currency="USD"
+  locale="en-US"
   placeholder="0"
   inputStyleClass="w-full field-input"
 />
@@ -155,12 +155,12 @@ Si un campo necesita algo distinto, compón utilidades en el template
 ```html
 <div class="grid grid-cols-2 gap-4">
   <div class="flex flex-col gap-1.5">
-    <label class="field-label">Año *</label>
-    <p-inputNumber formControlName="year" />
+    <label class="field-label" for="precio">Precio *</label>
+    <p-inputNumber inputId="precio" formControlName="precio" />
   </div>
   <div class="flex flex-col gap-1.5">
-    <label class="field-label">KM Actual</label>
-    <p-inputNumber formControlName="current_km" />
+    <label class="field-label" for="stock">Stock</label>
+    <p-inputNumber inputId="stock" formControlName="stock" />
   </div>
 </div>
 ```
@@ -237,7 +237,7 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
                    formControlName="nombre" placeholder="Ej: Juan" />
             @if (isInvalid('nombre')) {
               <span class="field-error" role="alert">
-                <app-icon name="circle-alert" [size]="12" />
+                <app-icon name="alert-circle" [size]="12" />
                 El nombre es obligatorio (mínimo 2 caracteres).
               </span>
             }
@@ -246,13 +246,13 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
           <!-- Par de campos -->
           <div class="grid grid-cols-2 gap-4">
             <div class="flex flex-col gap-1.5">
-              <label class="field-label">Año *</label>
-              <p-inputNumber formControlName="year" [useGrouping]="false" placeholder="2024"
+              <label class="field-label" for="precio">Precio *</label>
+              <p-inputNumber inputId="precio" formControlName="precio" placeholder="0"
                              inputStyleClass="w-full field-input" />
             </div>
             <div class="flex flex-col gap-1.5">
-              <label class="field-label">KM Actual</label>
-              <p-inputNumber formControlName="km" placeholder="0"
+              <label class="field-label" for="stock">Stock</label>
+              <p-inputNumber inputId="stock" formControlName="stock" placeholder="0"
                              inputStyleClass="w-full field-input" />
             </div>
           </div>
@@ -273,9 +273,9 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
         Cancelar
       </button>
       <button type="submit" class="btn-primary h-11 px-8 flex items-center gap-2"
-              [disabled]="form.invalid || isSaving()">
+              data-llm-action="guardar-producto" [disabled]="form.invalid || isSaving()">
         @if (isSaving()) {
-          <app-icon name="loader-2" [size]="16" class="animate-spin" />
+          <app-icon name="loader-circle" [size]="16" class="animate-spin" />
           Guardando...
         } @else {
           <app-icon name="check" [size]="16" />
@@ -324,9 +324,9 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
         Cancelar
       </button>
       <button type="submit" class="btn-primary flex items-center gap-2"
-              [disabled]="form.invalid || isSaving()">
+              data-llm-action="guardar-producto" [disabled]="form.invalid || isSaving()">
         @if (isSaving()) {
-          <app-icon name="loader-2" [size]="16" class="animate-spin" />
+          <app-icon name="loader-circle" [size]="16" class="animate-spin" />
         }
         Guardar Cambios
       </button>
@@ -353,11 +353,11 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
 <div class="flex items-center justify-end gap-3 p-5 border-t bg-surface shrink-0"
      style="border-color: var(--border-subtle)">
   <button class="btn-secondary h-11 px-6" (click)="onCancel()">Cancelar</button>
-  <button class="btn-primary h-11 px-8 flex items-center gap-2" [disabled]="saving()">
+  <button class="btn-primary h-11 px-8 flex items-center gap-2" data-llm-action="crear-producto" [disabled]="saving()">
     @if (saving()) {
-      <app-icon name="loader-2" [size]="16" class="animate-spin" />
+      <app-icon name="loader-circle" [size]="16" class="animate-spin" />
     }
-    Crear Vehículo
+    Crear producto
   </button>
 </div>
 ```
@@ -417,28 +417,15 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
 
 ### Preview de estado (badge inline)
 ```html
-<span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold"
-      [class.badge-success]="status === 'valid'"
+<span [class.badge-success]="status === 'valid'"
       [class.badge-warning]="status === 'expiring_soon'"
       [class.badge-error]="status === 'expired'">
   {{ statusLabel }}
 </span>
 ```
 
-```scss
-.badge-success {
-  background: color-mix(in srgb, var(--state-success) 12%, transparent);
-  color: var(--state-success);
-}
-.badge-warning {
-  background: color-mix(in srgb, var(--state-warning) 12%, transparent);
-  color: var(--state-warning);
-}
-.badge-error {
-  background: color-mix(in srgb, var(--state-error) 12%, transparent);
-  color: var(--state-error);
-}
-```
+`badge-success`, `badge-warning` y `badge-error` son globales (`tailwind.css`) y ya traen forma,
+padding y color: no las redeclares ni les sumes utilities de pill.
 
 ---
 
@@ -459,7 +446,7 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
 />
 @if (rut().length > 0 && !rutValido()) {
   <span class="field-error">
-    <app-icon name="circle-alert" [size]="12" />
+    <app-icon name="alert-circle" [size]="12" />
     RUT inválido. Verifica el dígito verificador.
   </span>
 } @else if (rutValido()) {
@@ -576,7 +563,7 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
 - Botón submit deshabilitado con `[disabled]` cuando `form.invalid || saving()`
 
 ### Semántica AI (`data-llm-*`)
-- Todo input crítico: `data-llm-description="descripción en inglés"`
+- Todo input crítico: `data-llm-description="qué captura el campo, en una frase"`
 - Botones de mutación: `data-llm-action="accion-kebab-case"`
 - Formularios: `data-llm-form="nombre-del-formulario"`
 

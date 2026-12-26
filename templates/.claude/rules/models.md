@@ -44,38 +44,31 @@ El Facade es el **único lugar** autorizado a importar un DTO crudo, transformar
 
 | Capa | Importa de `dto/` | Importa de `ui/` |
 |---|---|---|
-| `services/infrastructure/` | SI | NO |
-| `*.facade.ts` | SI (para leer de BD) | SI (para exponer al estado) |
+| `*.repository.ts` | SI | NO |
+| `*.facade.ts` | SI (lo devuelve el Repository) | SI (para exponer al estado) |
 | `*.component.ts` (Smart) | **Nunca** | SI |
 | `*.component.ts` (Dumb) | **Nunca** | SI |
 
 ### Ejemplo concreto de mapeo
 
 ```typescript
-// El Facade importa el DTO (datos crudos de BD) y lo transforma a UI
-import type { User as UserDto } from '@core/models/dto/user.model';   // campos snake_case de Supabase
-import type { User as UserUi } from '@core/models/ui/user.model';     // campos camelCase para la vista
+import type { AlumnoDto } from '@core/models/dto/alumno.model';  // snake_case, como la tabla
+import type { Alumno } from '@core/models/ui/alumno.model';      // camelCase, para la vista
+import { getInitialsFromDisplayName } from '@core/models/user.model';
 
-private async loadUserFromSession(authUser: SupabaseUser): Promise<void> {
-  // 1. Lee de BD -> recibe el DTO crudo
-  const { data: dbUser } = await this.supabase.client
-    .from('users')
-    .select('id, first_names, paternal_last_name, branch_id, ...')
-    .eq('supabase_uid', authUser.id)
-    .maybeSingle();
+export class AlumnosFacade extends BaseFacade<Alumno[]> {
+  private repo = inject(AlumnosRepository);
 
-  // 2. Mapeo DTO -> UI Model (esta es la responsabilidad del Facade)
-  const user: UserUi = {
-    id: authUser.id,
-    dbId: dbUser?.id,
-    name: `${dbUser.first_names} ${dbUser.paternal_last_name}`,
-    role: dbUser?.roles?.name as UserRole,
-    initials: getInitialsFromDisplayName(name),
-    firstLogin: dbUser?.first_login,
-  };
+  protected override async fetchData(): Promise<Alumno[]> {
+    const filas = await this.repo.findAll();  // el Repository devuelve el DTO crudo
+    return filas.map(fila => this.toAlumno(fila));
+  }
 
-  // 3. Expone el UI Model a través de un Signal (la UI solo ve esto)
-  this._currentUser.set(user);
+  /** DTO -> UI: esta es la responsabilidad del Facade. La UI solo ve `Alumno`. */
+  private toAlumno(fila: AlumnoDto): Alumno {
+    const nombre = `${fila.first_names} ${fila.paternal_last_name}`;
+    return { id: fila.id, nombre, iniciales: getInitialsFromDisplayName(nombre) };
+  }
 }
 ```
 

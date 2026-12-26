@@ -315,6 +315,15 @@ métodos (`HUE-036`).
   ariaLabel="…"` si significa algo.
 - **El commit no exigía registrar las facades de dominio.** `spec-diff-check` solo miraba
   `core/services/`, y `generate feature` las crea en `core/facades/`.
+- **Los ejemplos que copia el agente ahora funcionan.** `facades.md`, `swr-pattern.md` y `models.md`
+  consultaban la base desde el Facade con `supabase.client`, que no existe y que `ARCH-12` prohíbe; el
+  rollback llamaba a `inject()` dentro del `catch` y lanzaba su propio error. También se corrigieron
+  nombres de PrimeNG que cambiaron (`p-select`, `p-datepicker`, `p-tabs`), iconos e inputs que no
+  existen, y la receta de multi-marca, que dejaba los botones celestes.
+- **`/spec-new` le daba el ID `0001` a todas las specs.** Buscaba el último ID en una carpeta y las
+  creaba en otra. Cuatro comandos SDD apuntaban a una ruta que no existe.
+- **`arch-auditor` no veía los errores de tipos de los tests.** Solo compilaba la app; ahora corre
+  `npm run typecheck`.
 - **«Mecanizada» no quiere decir que la regla entera esté cubierta.** `.claude/CLAUDE.md` decía que un
   hook o el linter la bloquea; bloquea los códigos que nombra su frontmatter, y nada más (`INC-028`).
 - **`lint:arch` veía una contraseña en la caché de los índices.** Pasaba solo mientras el proyecto

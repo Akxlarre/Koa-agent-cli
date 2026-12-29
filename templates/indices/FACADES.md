@@ -9,7 +9,8 @@
 
 | Facade | Dominio | Signals Expuestos | Ubicación | Estado |
 |--------|---------|-------------------|-----------|--------|
-| `AuthFacade` | Autenticación | `currentUser`, `isAuthenticated` | `core/services/auth.facade.ts` | ✅ Estable |
+| `AuthFacade` | Autenticación | `currentUser`, `isAuthenticated`, `sessionError`, `passwordRecovery` | `core/services/auth.facade.ts` | ✅ Estable |
+| `DashboardFacade` | Inicio: las cifras y la actividad | Los de `BaseFacade` | `core/facades/dashboard.facade.ts` | ✅ Estable (trae datos de ejemplo: reemplaza su `fetchData()`) |
 
 <!-- DETAIL:BEGIN -->
 ## Auto-Index — Facades detectadas por AST (generado automáticamente)

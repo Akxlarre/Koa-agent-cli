@@ -45,6 +45,11 @@ describe('SON TRES PREGUNTAS DISTINTAS — no colapsar', () => {
     }
   });
 
+  test('una edge function pide spec, y no obliga a descubrir ni a tocar un índice (HUE-067)', () => {
+    const r = c('supabase/functions/enviar-mail/index.ts');
+    assert.deepEqual([r.isProductCode, r.needsDiscovery, r.belongsToIndex], [true, false, false]);
+  });
+
   test('y una migración anidada en docs/ tampoco — se compara por prefijo', () => {
     assert.equal(c('docs/ejemplos/supabase/migrations/y.sql').belongsToIndex, false);
   });
@@ -139,7 +144,7 @@ describe('EXENTOS POR PREFIJO — el harness no es producto', () => {
 
 describe('RAÍCES DE PRODUCTO', () => {
   const si = ['src/x.ts', 'app/x.ts', 'lib/x.ts', 'supabase/migrations/1.sql',
-    'packages/ui/src/boton.ts'];
+    'supabase/functions/enviar-mail/index.ts', 'supabase/functions/_shared/auth.ts', 'packages/ui/src/boton.ts'];
   const no = ['otro/x.ts', 'packages/ui/dist/boton.ts', 'test/x.ts'];
 
   for (const p of si) test(`${p} es producto`, () => assert.equal(c(p).isProductCode, true));

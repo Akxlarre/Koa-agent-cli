@@ -95,6 +95,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-020` | **S1** | `G-02` | `parseJsonc` se come lo que siga a `//` dentro de un string: un `tsconfig.json` con `$schema` deja el proyecto sin path aliases y sin compilar | resuelto · `stripJsonComments` recorre respetando strings; el parche de `tsconfig` pasó a requerido |
 | `HUE-022` | **S1** | `G-10` | Los 9 parches son condicionales: si `ng new` cambia de forma no fallan, no hacen nada. Ningún test de integración corre `ng new` | resuelto · `patch()` con `requerido` (los tres archivos sin los que no hay proyecto paran el CLI) + `npm run test:integracion`, que corre `ng new` de verdad |
 | `INC-028` | S3 | `R-01` | `enforcement: mecanizada` se presenta como «un hook o el linter la bloquea», y solo bloquea los códigos que nombra: el resto del archivo no lo mira nadie | resuelto · lo mostró la medición de capas: sin `screen-contract.md` la página perdió el skeleton y el linter no dijo nada |
+| `INC-029` | S3 | `S-01` (`pattern-guards.js`) | `ARCH-43` marca como error el Realtime que enseña `swr-pattern.md`: un `initialize()` que llama a `super.initialize()` ya hereda lo que la regla pide | resuelto · extender el de `BaseFacade` cuenta como tenerlo |
 | `INC-027` | S2 | `S-05` | La provocación reporta «28 reglas mudas» cuando el que no arrancó es el linter: tira la distinción que `HUE-018` construyó | resuelto · encontrado al poner las cuatro suites en CI. Corre el linter en un sandbox vacío primero: si sale distinto de 0 sin nombrar ninguna regla, el problema es el linter |
 | `HUE-034` | S2 | `S-02` | La tercera «deuda del método» que el pase declaró nunca se pagó: el camino de fallo de `lint-arch-wrapper` seguía verificado por lectura | resuelto · encontrado al revisar `PASE-GENERAL.md`. Es lo que `npm run lint:arch` invoca de verdad, y el **segundo** productor de un archivo cuyo otro productor reescribe una región entera |
 | `HUE-025` | S2 | `T-01` | La cobertura mide que la lógica sea correcta, casi nunca que el sistema la ejecute ni que alguien intente evadirla | resuelto · medido, son **dos ejes en estados opuestos**: evasión ya estaba bien (79 asserts de bloqueo contra 68 de paso), ejecución no tenía ningún mecanismo. `hook-wiring.test.js` cubre el segundo en sus tres direcciones |
@@ -161,6 +162,37 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-043` | S2 | `H-07` (`bash-guard.js`) | Bash Guard solo reconocía un destino que dijera `src/app/`: `cd src/app && cat > core/x.ts` escribía código sin que ningún guard lo viera | resuelto · cada destino se resuelve contra la carpeta donde corre su comando y se decide sobre la ruta completa |
 | `HUE-044` | **S1** | `K-01` (`/plan`), `validate-file-contains.js` | `/plan` y `/review` escribían en `.claude/temp/`, donde Claude Code pide permiso siempre: sin nadie que apruebe, el plan se pierde y su validador frena el cierre nueve veces | resuelto · lo que escribe el agente va en `tmp/`, y el validador avisa una vez por problema |
 | `HUE-045` | S2 | `G-06` (`scaffolder.js`) | Inject Only pisaba `.claude/settings.local.json`: los permisos que la persona había aprobado, en un archivo que suele estar fuera de git | resuelto · se siembra una vez y después es de la persona |
+| `HUE-046` | **S1** | `L-06` (`base.facade.ts`) | `BaseFacade` mostraba el dato equivocado en cinco casos: error que no se borra, respuesta vieja que pisa a la nueva, refresco caído sin aviso, «no hay nada» con la carga en camino y filas de la sede anterior | resuelto · numera las cargas, retira lo que contesta otra consulta y avisa del refresco fallido |
+| `HUE-047` | **S1** | `G-08`, `R-05` (`swr-pattern.md`) | Lo que escribe `generate feature`, y el patrón de escrituras que enseña la regla, perdían cambios: lo creado desaparecía, lo eliminado volvía, un borrado que RLS rechazó decía «eliminado» y un doble clic guardaba dos veces | resuelto · toda escritura termina refrescando, y la integración compila y prueba una feature de cada tipo |
+| `HUE-048` | **S1** | `L-06` (`auth.interceptor.ts`) | El interceptor agregaba el token de la sesión a todas las peticiones de `HttpClient`, también a las de terceros | resuelto · va solo a la app, a Supabase y a los orígenes declarados |
+| `HUE-049` | **S1** | `L-06` (`auth.facade.ts`, `login`, `topbar`) | La sesión estaba a medias: recuperar la contraseña no dejaba cambiarla, no había cómo salir, una sesión vencida seguía en pantalla y un perfil que no cargaba volvía `member` a un administrador | resuelto · 22 casos recorridos en un navegador con el cliente real de Supabase |
+| `HUE-050` | S2 | `H-01` (`session-start.js`), `H-13` (`compact-recovery.js`) | Cada índice entraba cortado a la sesión y se leía como si estuviera entero: de veinte componentes el agente veía cinco, y de los Facades del proyecto ninguno | resuelto · lo que no entra va por su nombre |
+| `HUE-051` | S2 | `S-03` (`indices-sync.js`) | El índice sacaba los nombres de buscar en el texto: el ejemplo de un comentario figuraba como un Facade real, y `STYLES.md` mostraba solo el valor oscuro de cada token | resuelto · los nombres salen del AST, y cada token trae sus dos valores |
+| `HUE-052` | **S1** | `L-06` (`app.config.ts`, `_primeng-overrides.scss`) | PrimeNG se veía a medias: sin rellenos ni bordes, claro en modo oscuro, en inglés y con las listas recortadas dentro de un cajón | resuelto · capas en el orden de Tailwind 4, y una vitrina de componentes mirada en los dos temas |
+| `HUE-053` | **S1** | `G-05` (`installer.js`) | `--no-primeng` y `--no-supabase` en un proyecto nuevo no instalan la librería, pero el boilerplate la importa igual: no compila | abierto · decisión de producto |
+| `HUE-054` | **S1** | `L-06` (`confirm-modal`, `kpi-card`), `G-08` | `confirm()` no mostraba nada y nunca respondía, `generate feature` borraba sin preguntar y `app-kpi-card` se quedaba en la primera cifra | resuelto · el diálogo existe, se pregunta antes de borrar y el contador sigue al dato |
+| `HUE-055` | **S1** | `L-06` (paneles, pestañas) | Un panel perdía lo escrito al cambiar de pantalla, el pie de un formulario largo quedaba fuera, `app-drawer` dejaba la página trabada y las pestañas en el celular, en blanco | resuelto · recorrido en un navegador, en escritorio y celular |
+| `HUE-056` | S2 | `L-06` (`safe.pipe.ts`) | `| safe` apagaba la protección de Angular para cualquier HTML, script o dirección | resuelto · solo la dirección de un archivo de Storage, de la app o un `blob:` |
+| `HUE-057` | S2 | `R-*`, `K-*`, README de `core/` | Los ejemplos que copia el agente no compilaban, y nada los probaba | resuelto · la integración compila 83 bloques de 43 archivos |
+| `HUE-058` | S2 | `L-06` (marco, tokens) | Defectos que el build no ve: clases que no hacían nada sobre `.card`, un botón de tema que decía lo contrario, el menú cerrado del celular que recibía el foco, texto ilegible sobre la portada | resuelto · con un test cada uno, y el contraste de los degradados en `ARCH-25` |
+| `INC-030` | **S2** | `R-08` (`screen-contract.md`), `G-08`, `layout-blueprints.md`, `LAYOUTS.md` | La regla de pantallas describía una receta, y el generador, los esqueletos y el dashboard enseñaban otra | resuelto · una sola receta, con el dashboard como referencia |
+| `DEC-010` | S2 | `K-03` (`verify`) | El chequeo de pantalla completa medía el scroll del documento, que en el marco nunca se mueve: no podía fallar | resuelto · mide la hoja del contenido |
+| `HUE-059` | **S1** | `L-06` (migraciones de fábrica) | `profiles` se leía entera con cualquier cuenta, correos incluidos; y en un proyecto nuevo de Supabase no se leía nada, por falta de `GRANT` | resuelto · con un test pgTAP que viaja al proyecto |
+| `HUE-060` | S2 | `G-05` (`installer.js`), `L-06` | La configuración de Supabase de Koa no se aplicaba en ningún proyecto nuevo: `supabase init` dejaba otra que le gana. La CLI 3 además la rechazaba, y los scripts `supabase:*` pedían una CLI que nadie instalaba | resuelto · un solo archivo, validado con la CLI instalada |
+| `HUE-061` | S2 | `G-06` (`scaffolder.js`) | Inject Only le sumaba las migraciones de Koa a un proyecto con su propia base | resuelto · no las copia si ya hay configuración o `supabase-js` |
+| `HUE-062` | **S1** | `H-07` (`bash-guard`) | El Approval Gate no veía el mismo comando dentro de un script de npm, ni los de la CLI 3 que cambian el proyecto alojado | resuelto · `lib/approval-gate.js`, con sus tests |
+| `HUE-063` | S3 | `H-12` (`failure-tracker`), `H-14` (`hotfix-autoclose`) | Los hooks escribían la fecha de UTC: en América, desde la tarde, la del día siguiente | resuelto · `lib/fecha.js` |
+| `DEC-011` | S2 | `S-01` (linter), `H-04` (guard) | `SEC-RLS-01` a `03` miran si hay policies, no lo que las rodea: permisos, funciones con los del dueño, vistas y Realtime | resuelto · cinco reglas sobre el acumulado de las migraciones |
+| `HUE-064` | S2 | `S-01` (linter), `H-04` (guard) | Los grises de Tailwind, que son el ejemplo de lo prohibido en las guías, no los frenaba nadie. La regla estaba escrita cuatro veces, y las copias ya no decían lo mismo | resuelto · una definición por árbol, comparada con el Tailwind instalado |
+| `HUE-065` | S3 | `R-02` (`facades.md`), `R-05` (`swr-pattern.md`), `notifications.md` | Tres guías decían «nada la bloquea», y había reglas que mandaban ahí | resuelto · el test cruza las dos direcciones |
+| `DEC-012` | S2 | `S-01` (linter) | Lo que se ve mal o corre donde no debe sin que falle el build: colores fijos, cards a mano, el sanitizador salteado, un efecto en un singleton y contenido repetido | resuelto · `ARCH-48` y `ARCH-50` a `53` |
+| `HUE-066` | S2 | `L-06` (migraciones de fábrica) | Una función nueva en `public` nacía abierta a cualquiera, también sin sesión; `SEC-RLS-06` solo mira las `SECURITY DEFINER` | resuelto · la migración inicial las cierra, y el test pgTAP lo prueba |
+| `HUE-067` | **S2** | `K-02` (`review`), `security-judge.md`, `H-03` (`spec-gate`) | Las edge functions corren sin RLS y quedaban fuera de todo: ni el juez de seguridad, ni la spec, ni el tope del commit, ni un modelo para copiar | resuelto · con un criterio del juez y dos casos probados |
+| `INC-031` | S3 | `S-01` (linter) | `ARCH-38` marcaba como desprotegida la función escrita con el paquete oficial de Supabase | resuelto · reconoce `withSupabase` y sus modos |
+| `DEC-013` | S2 | `S-01` (linter) | Leer lo que dice un token sin verificar su firma parece una comprobación y no lo es | resuelto · `ARCH-54` |
+| `INC-032` | S3 | `L-04` | Las guías para otros editores contaban 28 reglas, mandaban a escribir los índices a mano y no nombraban a `security-judge` | resuelto · sin el número, con el comando, y un test cruza los subagentes con los archivos que los enumeran |
+| `DEC-014` | **S2** | `S-01` (linter) | `startsWith` sobre una ruta de Storage parece un control y no lo es: con `..` en el medio se firma o se pisa el archivo de otra persona | resuelto · `ARCH-55` |
+| `HUE-068` | S2 | `security-judge.md` | El criterio de edge functions no decía que un teléfono o un documento no prueban quién escribe | resuelto · en S9, con un caso probado |
 
 ---
 
@@ -3771,5 +3803,640 @@ La idea de quitar «lo que ya bloquea el linter» partía de leer la etiqueta co
 **Qué se hizo:** `.claude/CLAUDE.md` y el README dicen qué cubre la etiqueta y qué no. La etiqueta queda
 igual. Mecanizar la forma de una pantalla es otra decisión: antes hay que resolver cómo es una página de
 lista, porque hoy dos reglas piden cosas opuestas (hallazgo 48 de la auditoría de prompts).
+
+**Estado:** resuelto
+
+---
+
+## HUE-046 · `BaseFacade` mostraba el dato equivocado en cinco casos
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `L-06` (`base.facade.ts`) · **Contexto:** B
+
+De esta clase hereda todo Facade de dominio, también los que escribe `generate feature`. Cada caso se
+reprodujo con un test antes de tocar nada:
+
+| Qué pasa | Qué veía la persona |
+|---|---|
+| La primera carga falla y la visita siguiente carga bien | El error, para siempre: nadie lo borraba |
+| `reset()` con una carga en curso | Lo recién vaciado volvía a aparecer |
+| Falla un refresco | Datos viejos, sin ningún aviso |
+| Dos cargas seguidas, con el guard que enseñaba `facades.md` §9 | «No hay nada», con la segunda todavía en camino |
+| Cambia la sede y la carga falla | Las filas de la sede anterior bajo el nombre de la nueva |
+
+**Cómo apareció:** al comparar con Autoescuela, que los fue resolviendo a mano, Facade por Facade.
+
+**Qué se hizo:** `BaseFacade` numera las cargas y solo la última toca el estado; si cambia `queryKey()`,
+retira lo visible; al cargar bien borra el error; y expone `refreshFailed`. `facades.md` §9 enseña
+`queryKey()` en lugar del guard a mano, `swr-pattern.md` dice qué mostrar en cada falla y `ARCH-42` pide
+lo mismo que la regla.
+
+**Qué no cubre:** nada obliga a una página a mostrar `refreshFailed()`. `generate feature` lo trae puesto;
+en las páginas que ya existen es trabajo de cada proyecto.
+
+**Estado:** resuelto
+
+---
+
+## INC-029 · `ARCH-43` bloqueaba el patrón que enseña su propia regla
+
+- **Tipo / severidad:** `INC` · S3 · **Unidad:** `S-01` (`pattern-guards.js`) · **Contexto:** B
+
+`swr-pattern.md` muestra cómo sumar Realtime: sobreescribir `initialize()`, abrir el canal y llamar a
+`super.initialize()`. `ARCH-43` pide que un Facade con `initialize()` propio nombre `_initialized` y
+`refreshSilently()`, y el ejemplo no nombra el primero: lo hereda. Quien copiaba el ejemplo recibía un
+error que le pedía rehacer a mano lo que `BaseFacade` ya hace.
+
+**Qué se hizo:** llamar a `super.initialize()` cuenta como tener las piezas. El ejemplo de la regla es
+ahora un caso de la micro-suite.
+
+**Estado:** resuelto
+
+---
+
+## HUE-047 · Las escrituras que enseña Koa perdían cambios
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `G-08` (`generate feature`), `R-05` (`swr-pattern.md`) · **Contexto:** A y B
+
+`HUE-037` arregló que lo generado compilara. Faltaba ver si hacía lo que dice. Reproducido con tests
+sobre las tres features que escribe el CLI:
+
+| Qué pasa | Qué veía la persona |
+|---|---|
+| Crea o elimina con un refresco en camino | Lo creado desaparece, o lo eliminado vuelve: esa respuesta leyó la base antes del cambio |
+| Crea cuando la lista no había cargado | Una lista de una sola fila, como si no hubiera más |
+| Elimina una fila que RLS no le deja tocar | «Producto eliminado». Supabase responde sin error y con cero filas |
+| Abre una ficha y la lectura falla | «Producto no encontrado» |
+| Doble clic en «Guardar» | Dos registros: el botón esperaba un `isLoading()` que `crear()` nunca toca |
+
+Las tres primeras también estaban en `swr-pattern.md`, que decía que crear y eliminar no necesitan
+refrescar. De ahí las copia el agente cuando no usa el generador.
+
+**Qué se hizo:** una sola forma para todas las escrituras, que termina con `refreshSilently()` salga bien
+o mal y no convierte `null` en `[]`. El repository generado usa `assertReadOk` y `assertWriteOk`, como
+pide `database.md`. El formulario tiene su propio `isSaving`. El código sale con el formato del proyecto
+(`HUE-041`). La prueba de integración genera las tres features, y el proyecto las compila y corre sus tests.
+
+**Qué cambia para un proyecto viejo:** lo generado usa piezas que puede no tener. El CLI las nombra al
+terminar y dice de dónde copiarlas, en vez de dejar que falle la compilación.
+
+**Estado:** resuelto
+
+---
+
+## HUE-048 · El token de la sesión viajaba a cualquier sitio
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `L-06` (`auth.interceptor.ts`) · **Contexto:** B
+
+`authInterceptor` agregaba `Authorization: Bearer <token>` a toda petición de `HttpClient`, sin mirar a
+dónde iba. El README lo presentaba como la ventaja: «si conectas una API externa, necesitas el token
+inyectado». Con ese token cualquiera actúa como la persona, con sus permisos de RLS, hasta que vence.
+Alcanzaba con que un proyecto consultara un servicio de terceros con `HttpClient`.
+
+**Cómo apareció:** al leer el interceptor para rehacer la sesión.
+
+**Qué se hizo:** el token va a la propia app, a `environment.supabase.url` y a los orígenes declarados en
+`provideCoreAuth({ tokenOrigins })`. Se compara el origen completo, así que ni un subdominio, ni un
+dominio parecido, ni el mismo sin cifrar lo reciben.
+
+**Qué cambia para un proyecto viejo:** si llama a otra API propia, tiene que declararla. Si no, esa API
+responde 401.
+
+**Estado:** resuelto
+
+---
+
+## HUE-049 · La sesión estaba a medias
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `L-06` (`auth.facade.ts`, `login`, `topbar`) · **Contexto:** B
+
+Medido en un navegador, con el cliente real de Supabase contra un servidor de prueba:
+
+| Qué pasa | Qué hacía la app generada |
+|---|---|
+| Abre el enlace de «recuperar contraseña» | Entraba directo, sin pedir una nueva |
+| Quiere salir | No había botón: ningún componente llamaba a `logout()` |
+| La sesión vence o se cierra en otra pestaña | Seguía mostrando la pantalla, sin usuario |
+| Un administrador recarga y el perfil no carga | Quedaba como `member`, sin aviso |
+| Entra otra cuenta en otra pestaña | Cambiaba el nombre, pero los Facades guardaban los datos de la anterior |
+| Su contraseña tiene 7 caracteres | El login la rechazaba sin consultar al servidor |
+| Pidió una pantalla sin sesión | El login lo llevaba siempre al inicio |
+
+**Cómo apareció:** Autoescuela los fue resolviendo uno por uno, y al compararla se vio que Koa los
+seguía generando.
+
+**Qué se hizo:** todo cambio de sesión entra por `onAuthStateChange`. Salir, o descubrir otra cuenta,
+carga la página de nuevo: los Facades son singletons y es lo único que garantiza que ninguno conserve
+datos. El perfil que no se pudo leer es un error, no un rol. Hay pantalla de contraseña nueva y menú de
+usuario, con sus tests.
+
+**Qué se vio solo en el navegador:** después de salir, «Atrás» traía la página de la memoria con los
+datos a la vista. El navegador recortado que usan las pruebas no guarda páginas en memoria, así que
+pasaba en verde; con el completo falló.
+
+**Estado:** resuelto
+
+---
+
+## HUE-050 · El agente leía la mitad de cada índice
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `H-01` (`session-start.js`), `H-13` (`compact-recovery.js`) · **Contexto:** B
+
+Session Start corta cada índice en 2.500 caracteres y en `DETAIL:BEGIN`. El corte caía a mitad de la tabla,
+y una lista a medias se lee como si fuera entera: `COMPONENTS.md` mostraba cinco componentes de veinte. De
+`FACADES.md` no llegaba ninguno del proyecto, porque la tabla generada va después del marcador. Encima el
+Discovery Gate se levantaba, así que nada le decía al agente que lo que iba a escribir ya existía.
+
+**Qué se hizo:** `budget.resumirIndice()` corta en un renglón entero y agrega «También existen: …» con los
+nombres de lo que quedó afuera. Lo usan los dos hooks. De paso, Session Start deja de mostrar como objetivo
+un `context/brief.md` sin llenar (`DEC-006`).
+
+**Estado:** resuelto
+
+---
+
+## HUE-051 · El índice listaba lo que solo estaba en un comentario
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `S-03` (`indices-sync.js`) · **Contexto:** B
+
+Los nombres salían de expresiones regulares sobre el texto del archivo, y los ejemplos de los comentarios
+contaban: el de `BaseFacade` figuraba como un `ProductosFacade` real. Un `input()` con `alias` aparecía con
+el nombre interno, que en la plantilla no existe, y un `model()` no aparecía.
+
+`STYLES.md` tenía otro problema: cada token se declara dos veces, en claro y en oscuro, y quedaba el último.
+El agente veía los valores del modo oscuro como si fueran los únicos.
+
+**Qué se hizo:** nombres, inputs, outputs y dependencias salen del AST. Cada token muestra sus dos valores.
+
+**Estado:** resuelto
+
+---
+
+## HUE-052 · PrimeNG se veía a medias
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `L-06` (`app.config.ts`, `_primeng-overrides.scss`) · **Contexto:** B
+
+La configuración era la de Tailwind 3: nombraba capas (`tailwind-base`, `tailwind-utilities`) que Tailwind 4
+no crea. PrimeNG quedaba antes que el reset, y el reset le borraba rellenos, bordes y fondos.
+
+| Qué pasa | Por qué |
+|---|---|
+| Tablas, campos y diálogos sin rellenos ni bordes | La capa de PrimeNG perdía contra `base` |
+| Claro con la app en modo oscuro | `darkModeSelector: ".fake-dark-mode"`, una clase que nadie pone |
+| «No records found», meses en inglés | Sin traducción cargada |
+| Las opciones de un `p-select` salen cortadas | Se dibujaban dentro del cajón, que tiene scroll |
+| Un lector de pantalla dice solo «botón» al cerrar | PrimeNG no le pone nombre a la X |
+
+**Cómo apareció:** Autoescuela lo venía corrigiendo a mano, componente por componente. Eran demasiados
+parches para que la causa fuera cada componente.
+
+**Qué se hizo:** `core/config/primeng.config.ts` lo resuelve una vez para toda la app, y
+`_primeng-overrides.scss` pasó de reglas con `!important` a las variables que PrimeNG publica. Un test
+marca una variable `--p-*` mal escrita, que de otro modo se ignora en silencio.
+
+**Estado:** resuelto
+
+---
+
+## HUE-053 · `--no-primeng` y `--no-supabase` dejan un proyecto que no compila
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `G-05` (`installer.js`) · **Contexto:** A
+
+Las dos opciones evitan instalar la librería (`installer.js`), pero el boilerplate se copia igual: 14
+archivos importan `primeng` y 3 importan `@supabase/supabase-js`. Visto leyendo el código; no se compiló un
+proyecto así. En Inject Only no pasa, porque ahí `src/` no se copia y el proyecto pone sus dependencias.
+
+**Qué se puede hacer:** en un proyecto nuevo, rechazar la opción con un mensaje claro, o instalar siempre
+las dos librerías. Escribir un boilerplate sin ellas es otro producto: el login, la sesión y la base de
+datos dependen de Supabase.
+
+**Estado:** abierto · decisión de producto
+
+---
+
+## HUE-054 · Una pregunta que no aparecía y una cifra que no cambiaba
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `L-06` (`confirm-modal`, `kpi-card`), `G-08` · **Contexto:** A y B
+
+`ConfirmModalService` guardaba la pregunta en una signal y devolvía una promesa. El componente que debía
+mostrarla no existía: el README decía que «el host `app-confirm-modal` debe estar en el layout», y no estaba
+en ningún lado. Quien esperaba la respuesta esperaba para siempre.
+
+`generate feature` ni lo intentaba: el botón de eliminar borraba al primer clic.
+
+`app-kpi-card` animaba su número con GSAP, que reemplazaba el texto que Angular mantenía. Desde ahí, un
+valor nuevo cambiaba el input y no la pantalla.
+
+**Qué se hizo:** `app-confirm-modal` vive en `app.component.ts`, lo generado pregunta antes de borrar y el
+contador parte de la cifra que está a la vista.
+
+**Estado:** resuelto
+
+---
+
+## HUE-055 · Los paneles perdían lo escrito o dejaban la página trabada
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `L-06` (`layout-drawer`, `drawer`, `tabs`, `click-outside`) · **Contexto:** B
+
+Visto en un navegador, en escritorio y celular:
+
+| Qué hace la persona | Qué pasaba |
+|---|---|
+| Cambia de pantalla con un formulario a medias | Se perdía sin preguntar; la pregunta solo cubría la X, el fondo y Escape |
+| Abre un formulario largo | Los botones de guardar quedaban debajo del borde de la pantalla |
+| Abre `app-drawer` | Salía por debajo de la barra |
+| Cambia de pantalla con `app-drawer` abierto | La pantalla siguiente no se podía desplazar |
+| Elige en un `p-select` dentro de un panel | El panel se cerraba: la lista se dibuja en el `body` y contaba como un clic afuera |
+| Abre otra ficha en el mismo panel | Quedaba el estado de la anterior |
+| Mira unas pestañas sin ícono en el celular | Estaban en blanco |
+
+**Qué se hizo:** toda salida pasa por `mayLeave()`, también la navegación (`drawerChangesGuard`). El cajón
+se dibuja en el `body` y se limpia al destruirse. Cada `open()` es un panel nuevo.
+
+**Estado:** resuelto
+
+---
+
+## HUE-056 · El pipe `safe` confiaba en cualquier cosa
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `L-06` (`safe.pipe.ts`), `G-10` · **Contexto:** A y B
+
+`[innerHTML]="x | safe: 'html'"` llamaba a `bypassSecurityTrustHtml` sin mirar el valor, y lo mismo con scripts,
+estilos y direcciones. Con un dato que escribió otra persona, eso es correr su código dentro de la app, con
+la sesión de quien mira.
+
+Además no servía para lo único que hacía falta: la política de seguridad de `index.html` no tenía
+`frame-src`, así que el visor de un documento mostraba un recuadro gris.
+
+**Qué se hizo:** queda un solo modo, la dirección de un `<iframe>`, y solo para archivos de Supabase
+Storage, de la app o un `blob:`. Lo demás queda en blanco. Para HTML alcanza `[innerHTML]`, que Angular ya
+limpia.
+
+**Estado:** resuelto
+
+---
+
+## HUE-057 · Los ejemplos de la documentación no compilaban
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `R-*`, `K-*`, README de `core/` · **Contexto:** B
+
+Las reglas y skills traen ejemplos que el agente copia. Usaban inputs que el componente no tiene, clases que
+no generan CSS y nombres de PrimeNG de otra versión. El agente los copiaba, el build fallaba o —peor— la
+plantilla los ignoraba en silencio.
+
+**Qué se hizo:** `test/integracion/ejemplos-docs.mjs` saca los bloques de código de la documentación, los
+envuelve en un componente y los pasa por el compilador de Angular dentro de un proyecto recién generado.
+
+**Estado:** resuelto
+
+---
+
+## HUE-058 · Defectos que solo se ven usando la app
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `L-06` (marco, tokens) · **Contexto:** B
+
+Todos con el build, el linter y los tests en verde:
+
+- `.card` y `.field-input` estaban fuera de las capas de CSS y le ganaban a cualquier utilidad: `card p-0`
+  no cambiaba nada.
+- Sobre la portada, los botones quedaban celeste sobre celeste, y el blanco no llegaba al contraste mínimo
+  contra el degradado de marca. `ARCH-25` medía colores planos y no degradados.
+- El botón del tema recorría tres estados y su nombre describía otro.
+- En el celular, el menú cerrado estaba corrido hacia afuera pero seguía recibiendo el foco del teclado.
+- `[class^="page-"]` le ponía márgenes a todo lo que empezara con `page-`, títulos incluidos.
+- `app-section-hero` descartaba en `slim` lo que se le pusiera adentro: con dos `<ng-content>` iguales,
+  Angular manda el contenido siempre al último.
+- El menú de una acción de la cabecera se abría, pero no se podía recorrer con las flechas.
+
+**Cómo apareció:** al poner lado a lado la misma pantalla en Koa y en Autoescuela, y después recorrer cada
+una en claro, oscuro y celular con un medidor de accesibilidad.
+
+**Estado:** resuelto
+
+---
+
+## INC-030 · La receta de pantallas decía una cosa y el código enseñaba otra
+
+- **Tipo / severidad:** `INC` · **S2** · **Unidad:** `R-08` (`screen-contract.md`), `G-08`, `layout-blueprints.md`, `LAYOUTS.md` · **Contexto:** A y B
+
+`screen-contract.md` describe cinco piezas: cabecera compacta con cifras, un panel que llena la ventana,
+filas, formularios en el panel lateral y los tres estados. Es la receta que Autoescuela usa de verdad.
+
+Lo que el agente tenía para copiar era otra cosa: `generate feature` escribía un título suelto y un
+formulario en su propia página, `layout-blueprints.md` y `LAYOUTS.md` ponían tarjetas de KPI encima del
+contenido, y el dashboard era una vitrina de celdas declarada como excepción a `ARCH-47`.
+
+Entre una regla y un archivo para copiar, gana el archivo. Por eso las pantallas de un proyecto nuevo no se
+parecían a las que la regla describe.
+
+**Qué se hizo:** las cuatro fuentes enseñan la misma receta, el dashboard la cumple y ya no necesita la
+excepción. Los cinco esqueletos de `LAYOUTS.md` se compilan y se miraron en escritorio y celular.
+
+**Estado:** resuelto
+
+---
+
+## DEC-010 · El chequeo de pantalla completa no podía fallar
+
+- **Tipo / severidad:** `DEC` · S2 · **Unidad:** `K-03` (`verify`) · **Contexto:** B
+
+La skill `verify` comprobaba que una página llenara la ventana comparando `scrollHeight` y `clientHeight`
+del documento. En el marco de Koa el documento nunca scrollea: lo hace la hoja del contenido. El chequeo
+daba bien siempre, también con una página de tres pantallas de alto.
+
+**Qué se hizo:** mide el contenedor marcado con `[appPageScroll]`, y se probó con una página que falla.
+
+**Estado:** resuelto
+
+---
+
+## HUE-059 · Cualquier cuenta leía el correo de todas
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `L-06` (migraciones de fábrica) · **Contexto:** B
+
+La policy de lectura de `profiles` era `auth.role() = 'authenticated'`: alcanza con tener sesión, y
+registrarse es libre. Con una cuenta recién creada se pedía `profiles?select=email` y volvían los correos
+de todo el mundo. Además cada quien podía escribir otro correo en su fila, sin pasar por Auth.
+
+Y en el otro extremo: ninguna migración daba un `GRANT`. Supabase dejó de hacerlo por su cuenta en los
+proyectos nuevos, así que ahí toda consulta terminaba en 42501, incluida la del perfil propio.
+
+Los tests no lo vieron porque miran el texto de las migraciones, y las dos cosas son válidas como SQL. El
+linter tampoco: la tabla tenía RLS y tenía policy.
+
+**Qué se hizo:** permisos escritos, lectura solo del perfil propio (un admin, todos), y `UPDATE` por
+columnas, sin `role` ni `email`. Se midió contra Postgres 17 entrando por la API como una persona, antes y
+después, con y sin la exposición automática. `profiles.test.sql` deja esa prueba en el proyecto.
+
+**Estado:** resuelto
+
+---
+
+## HUE-060 · La configuración de Supabase de Koa nunca se aplicaba
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-05` (`lib/installer.js`), `L-06` · **Contexto:** A y B
+
+El CLI copiaba `supabase/config.toml` y después corría `supabase init`, que hoy escribe `config.jsonc`. Con
+los dos, la CLI usa el segundo sin decir nada: el proyecto arrancaba con la política de contraseñas y la
+dirección de los enlaces de Supabase, no con las que la app espera.
+
+Aplicarla tampoco habría servido: la CLI 3 ya no acepta la sección `[inbucket]`, y con ella no levanta. Y
+los scripts `supabase:*` del proyecto llamaban a una CLI que nadie había instalado.
+
+**Qué se hizo:** no se corre `supabase init`; la CLI queda como dependencia del proyecto, con el major
+fijo; y el archivo trae solo lo que Koa decide. La prueba de integración lo valida con la CLI instalada y
+exige que haya uno solo.
+
+**Estado:** resuelto
+
+---
+
+## HUE-061 · Inject Only le sumaba migraciones a una base ajena
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`lib/scaffolder.js`) · **Contexto:** A
+
+`supabase/` no es parte del harness, así que se copiaba archivo por archivo sin pisar lo que hubiera. En un
+proyecto con su base, eso suma dos migraciones de enero de 2024: `db push` las encuentra fuera de orden, y
+la segunda cambia permisos y policies de una tabla `profiles` que puede no ser la de Koa.
+
+**Qué se hizo:** si hay `config.toml`, `config.jsonc` o `supabase-js` en `package.json`, `supabase/` no se
+copia y el CLI lo dice. Una carpeta exportada por Wikiflow, que trae migraciones y todavía nada más, sí la
+recibe.
+
+**Estado:** resuelto
+
+---
+
+## HUE-062 · El Approval Gate se rodeaba con un script de npm
+
+- **Tipo / severidad:** `HUE` · **S1** · **Unidad:** `H-07` (`bash-guard`) · **Contexto:** B
+
+Miraba el texto del comando. `supabase db reset` se bloqueaba y `npm run supabase:reset`, que Koa mismo
+agrega al `package.json`, corría. Tampoco conocía lo que trajo la CLI 3: `migration down`, SQL por
+`db query`, y los comandos que cambian el proyecto alojado sin tocar la base (`config push`, `secrets set`,
+borrar funciones o ramas).
+
+**Qué se hizo:** la decisión vive en `lib/approval-gate.js`, que abre los scripts de `package.json` con sus
+`pre` y `post`, y el aviso muestra qué comando corre adentro. Lo local queda libre: una migración se prueba
+con `migration up` y `test db`, sin pedir permiso.
+
+**Estado:** resuelto
+
+---
+
+## HUE-063 · Los hooks fechaban con el día de UTC
+
+- **Tipo / severidad:** `HUE` · S3 · **Unidad:** `H-12` (`failure-tracker`), `H-14` (`hotfix-autoclose`) · **Contexto:** B
+
+`toISOString().split('T')[0]`, lo mismo que `ARCH-32` prohíbe en la app. En América, un hotfix cerrado un
+martes a la noche quedaba fechado el miércoles.
+
+**Qué se hizo:** `lib/fecha.js` da el día en la zona del equipo. El test corre en dos zonas separadas por
+26 horas: a cualquier hora, en una de las dos el día no es el de UTC.
+
+**Estado:** resuelto
+
+---
+
+## DEC-011 · Permisos, funciones, vistas y Realtime también se revisan
+
+- **Tipo / severidad:** `DEC` · S2 · **Unidad:** `S-01` (linter), `H-04` (`pre-write-guard`) · **Contexto:** B
+
+Tener RLS y una policy no alcanza. Una vista lee con los permisos de su dueño y devuelve lo que la policy
+esconde; una función `SECURITY DEFINER` también, y nace ejecutable por cualquiera; una tabla sin `GRANT` no
+se lee; y un canal de Realtime sobre una tabla sin publicar se conecta y no recibe nada. Ninguna da un
+error que apunte a la causa.
+
+**Qué se hizo:** `SEC-RLS-04` a `07` y `ARCH-49`, sobre el estado que queda después de aplicar todas las
+migraciones en orden, que ya armaba `sql-schema.js` para el índice de la base. El guard repite las tres que
+se pueden decidir con un archivo a la vista (`04`, `05` y `07`); para las otras hay que ver el conjunto. Se
+probaron sobre un proyecto real con más de trescientas migraciones, y sus falsas alarmas se corrigieron en
+el parser. `sqlPermissions.after` permite adoptarlas sin arreglar primero todo lo anterior.
+
+**Estado:** resuelto
+
+---
+
+## HUE-064 · Los grises de Tailwind no los frenaba nadie
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `S-01` (`architect.js`), `H-04` (`pre-write-guard`) · **Contexto:** B
+
+`text-gray-500` es el ejemplo de lo prohibido en `architecture.md` y en `visual-tokens.md`. `ARCH-08` estaba
+escrita cuatro veces, dos en el linter y dos en el guard. Una ya se había quedado atrás (en `.scss` no veía
+los degradados) y a las cuatro les faltaban los grises: `gray`, `slate`, `zinc`, `neutral` y `stone`. Tampoco
+miraban un borde de un solo lado (`border-t-red-500`), un `divide-*`, un trazo o una sombra. Y un componente
+con el template adentro salía reportado dos veces.
+
+**Qué se hizo:** una definición para el linter (`scripts/lib/hardcoded-colors.js`) y su par en CommonJS para
+el guard (`hooks/lib/colores.js`); un test exige que digan lo mismo. En un proyecto generado, otro la compara
+con el Tailwind instalado: sus 26 familias, las 51 utilidades que reciben un color, y ninguna falsa alarma en
+las más de 8.000 clases que no son de color. Si una versión nueva trae otra familia, ese test lo dice.
+
+**Estado:** resuelto
+
+---
+
+## HUE-065 · La guía a la que mandaba un bloqueo decía que nada bloqueaba
+
+- **Tipo / severidad:** `HUE` · S3 · **Unidad:** `R-02` (`facades.md`), `R-05` (`swr-pattern.md`), `notifications.md` · **Contexto:** B
+
+`HUE-027` hizo que cada guía declarara si la respalda un mecanismo, y su test lo mira desde la guía: ¿el
+código que cita lo emite alguien? Nadie miraba desde el bloqueo. `ARCH-42` manda a `facades.md`, `ARCH-43` a
+`swr-pattern.md` y `ARCH-28` a `notifications.md`, y las tres decían `social`: quien llegaba con un bloqueo
+leía que nada la bloquea.
+
+**Qué se hizo:** la partición real es 12 y 5. El test nuevo saca de `RULES` y del texto de cada bloqueo del
+guard a qué guía mandan, y exige que esa guía nombre el código en su frontmatter.
+
+**Estado:** resuelto
+
+---
+
+## DEC-012 · Lo que se ve mal o corre donde no debe, sin que falle el build
+
+- **Tipo / severidad:** `DEC` · S2 · **Unidad:** `S-01` (linter) · **Contexto:** B
+
+Salen de una app real que creció con el harness. Cada una compila, pasa los tests y se descubre mirando la
+pantalla, o no se descubre:
+
+- **`ARCH-48`** — `bypassSecurityTrust*`, `innerHTML =` desde TypeScript, `document.write`. Se declara con su
+  motivo en `sanitizer.exempt`. `srcdoc` en un `<iframe sandbox>` sin scripts pasa: es la forma correcta de
+  mostrar un HTML ajeno.
+- **`ARCH-50`** — blanco, negro o un valor crudo. Con trinquete, porque a veces es lo correcto: el papel de un
+  PDF es blanco. Un velo (`bg-black/50`) y lo que solo se imprime no cuentan.
+- **`ARCH-51`** — `effect()` en un Facade. Ya estaba prohibido en `facades.md`, y nada lo miraba.
+- **`ARCH-52`** — dos `<ng-content>` iguales. Se probó con la versión de Angular del proyecto: el contenido
+  va al último, y la rama del primero queda vacía.
+- **`ARCH-53`** — `bg-surface` + borde + radio, que es `.card` escrita a mano. En esa app había 40 en 32
+  combinaciones: cuatro radios, tres sombras, cuatro rellenos. También con trinquete.
+
+Quedaron afuera a propósito los colores en hexadecimal dentro de un `.scss` o de un gráfico, que tienen
+demasiados usos legítimos, y los recuadros punteados, que son un estado vacío y no una card.
+
+**Estado:** resuelto
+
+---
+
+## HUE-066 · Una función nueva nacía abierta
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `L-06` (migraciones de fábrica) · **Contexto:** B
+
+Postgres le da `EXECUTE` a todo el mundo sobre cada función que se crea, y toda función de `public` es una URL
+de la API. `SEC-RLS-06` atrapa la peor versión, la `SECURITY DEFINER`, y no dice nada del resto. Cerrar las
+tablas nuevas (`auto_expose_new_tables = false`) no alcanza a las funciones: medido en una base local, con esa
+opción puesta `anon` seguía pudiendo llamar a una función recién creada.
+
+**Qué se hizo:** dos `ALTER DEFAULT PRIVILEGES` en la migración inicial. La que cierra a `PUBLIC` va sin
+`IN SCHEMA`: con él, Postgres la acepta y no cambia nada. Se corrió dos veces sobre una base nueva y sobre una
+que tenía la versión anterior, y las extensiones que se instalan después siguen funcionando.
+
+**Estado:** resuelto
+
+---
+
+## HUE-067 · Las edge functions quedaban fuera de todos los controles
+
+- **Tipo / severidad:** `HUE` · **S2** · **Unidad:** `K-02` (`review`), `security-judge.md`, `H-03` (`spec-gate`) · **Contexto:** B
+
+Una edge function corre con la clave de servicio, que se salta la RLS. Es el código donde un descuido cuesta
+más, y era el menos mirado:
+
+- `/review` llamaba al juez de seguridad por migraciones, auth y guards. Una función no estaba en la lista.
+- El juez no tenía un criterio para ella.
+- `RAICES_PRODUCTO` nombraba `supabase/migrations/` y no `supabase/functions/`: ni spec, ni tope de líneas, ni la
+  protección de los tests en el commit.
+- La guía se cargaba y solo hablaba de SQL. La propia migración inicial manda escribir una («cambiar un rol va
+  en una edge function»), sin un ejemplo.
+
+**Qué se hizo:** las cuatro cosas, con `belongsToIndex` en falso como decidió `HUE-015`. El criterio S9 tiene dos
+casos en el corpus, y su código se corrió contra un Supabase local. En el vulnerable, que lee el rol de
+`user_metadata`, una cuenta `member` queda `admin` en dos llamadas. En la trampa, con el `user_id` en el cuerpo y
+`auth: 'secret'`, quien no tiene la clave recibe 401. Un test cruza ahora la rúbrica de cada juez con su corpus.
+
+**Lo que no se midió:** al juez con el criterio nuevo. `/eval-jueces` gasta uso del modelo y lo corre una persona.
+
+**Estado:** resuelto
+
+---
+
+## INC-031 · La regla de edge functions rechazaba la forma oficial
+
+- **Tipo / severidad:** `INC` · S3 · **Unidad:** `S-01` (linter) · **Contexto:** B
+
+`ARCH-38` pedía importar un guard de `supabase/functions/_shared/`. Supabase publicó `@supabase/server`, que
+comprueba a quien llama en la firma de la función, y con él no hay nada que importar de `_shared/`: la regla
+marcaba como desprotegida la función mejor escrita, y la salida que ofrecía era declararla como excepción.
+
+**Qué se hizo:** la regla reconoce `withSupabase`, `createSupabaseContext` y `verifyAuth`, y mira el modo. `'user'`
+y `'secret'` cuentan; `'none'`, `'publishable'` o un valor que no se puede leer, no. Se probó contra los ejemplos de la
+documentación del paquete.
+
+**Estado:** resuelto
+
+---
+
+## DEC-013 · Leer un token no es verificarlo
+
+- **Tipo / severidad:** `DEC` · S2 · **Unidad:** `S-01` (linter) · **Contexto:** B
+
+`JSON.parse(atob(token.split('.')[1])).role === 'service_role'` parece un control de acceso. La parte del medio de un
+token se lee sin ninguna clave, así que también se escribe sin ninguna. Mientras Supabase verifique el token antes
+(`verify_jwt`), no se nota. Pero Supabase pide apagar esa opción en una función que se llama con la clave secreta, y el
+mismo código, sin un solo cambio, pasa a dejar entrar a cualquiera. Probado en un Supabase local: con la opción prendida
+un token inventado recibe 401; apagada, entra como `service_role`.
+
+**Qué se hizo:** `ARCH-54` mira todo `supabase/functions/`, `_shared/` incluido, que es donde suele vivir ese código. Si el
+archivo también verifica la firma (`getUser`, `jwtVerify`, `withSupabase`), no dice nada: leer el contenido después de
+verificarlo es normal. Partir el nombre de un archivo por el punto y abrir un base64, tampoco.
+
+**Estado:** resuelto
+
+---
+
+## INC-032 · Las guías para otros editores habían quedado viejas
+
+- **Tipo / severidad:** `INC` · S3 · **Unidad:** `L-04` (adapters) · **Contexto:** B
+
+Los cuatro adapters decían «the 28-rule linter» cuando ya eran 55: el número vivía en un texto que ningún test
+miraba. Los de Cursor y Windsurf cerraban la sesión con «update `indices/*.md`». Desde que los índices salen del
+código, eso es trabajo perdido: lo que se escribe entre los marcadores desaparece en la próxima corrida. Y
+`AGENTS.md` enumeraba cinco subagentes de seis: faltaba `security-judge`.
+
+**Qué se hizo:** el número se fue en vez de corregirse, y el paso de cierre nombra `npm run indices:sync` y los dos
+índices que sí se escriben a mano. `rules-enforcement.test.js` revisa las dos cosas en cada adapter, y
+`agent-contracts.test.js` cruza los subagentes que existen con `CLAUDE.md` y `AGENTS.md`.
+
+**Estado:** resuelto
+
+---
+
+## DEC-014 · Una ruta que empieza bien puede terminar en otra carpeta
+
+- **Tipo / severidad:** `DEC` · S2 · **Unidad:** `S-01` (linter) · **Contexto:** B
+
+`if (!ruta.startsWith(miCarpeta)) return` parece dejar a cada quien en lo suyo. `mia/../de-otra/foto` lo pasa. `fetch`
+acorta los `..` antes de mandar la dirección, también escritos `%2e%2e`, y Storage recibe `de-otra/foto`. `storage-js` solo
+frena la ruta que se sale del bucket. Probado en un Supabase local, con la clave de servicio: `createSignedUrl` firma el
+archivo de otra persona, y `upload` con `upsert` lo reemplaza. El nombre de un archivo subido por formulario sirve igual.
+Con la sesión de quien llama no pasa: la policy del bucket mira la ruta final y contesta «Object not found».
+
+**Qué se hizo:** `ARCH-55` avisa cuando un dato del pedido llega a Storage como ruta sin que nadie lo valide entero. Sigue
+el dato dentro del bloque que lee el pedido, no cuando pasa a otra función: eso quedó en el criterio S9 del juez, porque
+seguirlo de verdad pide un análisis que este linter no hace. Se midió sobre 91 archivos de funciones: sin falsas alarmas.
+
+**Estado:** resuelto
+
+---
+
+## HUE-068 · Un formulario público podía cambiar la cuenta de alguien que ya existe
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `security-judge.md` · **Contexto:** B
+
+Un formulario sin sesión pide el teléfono para no duplicar a la persona. Si ya existe, «actualiza sus datos», y entre
+ellos el correo de su cuenta. Quien solo sabía el teléfono pide «Recuperar contraseña» con su propio correo y entra.
+Ninguna regla puede verlo: la función es pública a propósito y valida bien el formato de todo. La rúbrica del juez hablaba
+de ids, roles y precios, no de un dato que mucha gente sabe tomado como prueba de quién es.
+
+**Qué se hizo:** S9 lo nombra, `errores-silenciosos.md` lo explica y el corpus suma `s9-cuenta-por-telefono`, cuyo código
+se corrió contra un Supabase local: la cuenta de un `admin` queda con el correo de quien ataca. Al juez no se le corrió.
 
 **Estado:** resuelto

@@ -103,12 +103,42 @@ describe('HUE-027 — cada regla declara si bloquea o solo pide', () => {
     assert.deepEqual(mienten.map((r) => `${r.nombre} (${r.citados.join(', ')})`), []);
   });
 
-  test('la partición es la medida: 9 mecanizadas, 8 sociales', () => {
+  test('la partición es la medida: 12 mecanizadas, 5 sociales', () => {
     // No es una lista de nombres a mano —eso se desactualiza (HUE-003)—: es el
     // conteo, para que agregar una regla sin decidir su enforcement se note.
     const mec = TODAS.filter((r) => r.declara === 'mecanizada').length;
-    assert.equal(mec, 9, `${mec} mecanizadas`);
-    assert.equal(TODAS.length - mec, 8);
+    assert.equal(mec, 12, `${mec} mecanizadas`);
+    assert.equal(TODAS.length - mec, 5);
+  });
+});
+
+describe('HUE-065 — la guía a la que manda un bloqueo sabe de ese bloqueo', () => {
+  // Los tests de arriba miran desde la guía: ¿el código que cita lo emite alguien? Faltaba mirar
+  // desde el bloqueo. ARCH-28 mandaba a `notifications.md`, y ARCH-42 y ARCH-43 a `facades.md` y
+  // `swr-pattern.md`: las tres decían «social», así que quien llegaba leía que nada lo frenaba.
+  const bloques = [
+    // El linter: cada entrada de RULES.
+    ...architect().matchAll(/^ {4}'([A-Z0-9]+(?:-[A-Z]+)?-\d{2})': \{([\s\S]*?)^ {4}\},/gm),
+    // El guard: el texto de cada bloqueo.
+    ...fs.readFileSync(path.join(CLAUDE, 'hooks', 'pre-write-guard.js'), 'utf-8')
+      .matchAll(/'\[([A-Z0-9]+(?:-[A-Z]+)?-\d{2})\]([\s\S]*?)\n\s*\);/g),
+  ];
+  const destinos = bloques.flatMap(([, id, texto]) =>
+    [...new Set([...texto.matchAll(/\.claude\/rules\/([\w-]+\.md)/g)].map((m) => m[1]))]
+      .map((guia) => ({ id, guia })));
+
+  test('hay destinos que mirar, del linter y del guard', () => {
+    assert.ok(destinos.length >= 25, `solo ${destinos.length}`);
+    assert.ok(destinos.some((d) => d.id === 'ARCH-53'), 'los del linter');
+    assert.ok(destinos.some((d) => d.id === 'ARCH-28'), 'los del guard');
+  });
+
+  test('y cada una lo nombra en su frontmatter', () => {
+    const calladas = destinos.filter(({ id, guia }) => {
+      const texto = fs.readFileSync(path.join(REGLAS, guia), 'utf-8');
+      return !(texto.split(/^---$/m)[1] || '').includes(id);
+    });
+    assert.deepEqual(calladas.map((d) => `${d.id} → ${d.guia}`), []);
   });
 });
 
@@ -195,6 +225,14 @@ describe('HUE-029 — en los adapters las reglas son prosa, y ahora lo dicen', (
       assert.match(txt, /not guardrails/,
         'sin el aviso, el archivo se lee como si el harness corriera en ese editor');
       assert.match(txt, /lint:arch/, 'y tiene que decir cómo verificar de verdad');
+    });
+
+    test(`${rel} no cuenta reglas ni manda a escribir los índices a mano`, () => {
+      const txt = fs.readFileSync(f, 'utf-8');
+      // Decían «the 28-rule linter» cuando ya eran 55: ese número nadie lo actualiza.
+      assert.ok(!/\b\d+[- ]rules?\b/i.test(txt), 'un número de reglas envejece solo');
+      // Lo que se escribe entre los marcadores desaparece en la próxima corrida del generador.
+      if (/\bSYNC\b/.test(txt)) assert.match(txt, /npm run indices:sync/);
     });
 
     test(`${rel} no dice que algo se hace cumplir en cada edición`, () => {

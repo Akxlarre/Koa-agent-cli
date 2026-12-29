@@ -1,79 +1,63 @@
-# Angular PrimeNG Best Practices
+# PrimeNG — ejemplos
 
-> Usar junto con el skill `angular-component`.
+Las reglas están en [SKILL.md](SKILL.md).
 
----
+## Tabla paginada en el servidor
 
-## 1. Tree-Shake PrimeNG Imports
-
-**Impact: MEDIUM** (Reduce bundle size)
-
-Importar componentes PrimeNG individualmente usando la API standalone. No importar módulos completos.
-
-**Incorrecto:**
-
-```typescript
-import { ButtonModule } from 'primeng/button';
-@NgModule({ imports: [ButtonModule, TableModule, DialogModule] })
-```
-
-**Correcto:**
+El Facade trae una página por vez; la tabla le avisa cuál, y con qué orden.
 
 ```typescript
 @Component({
-  imports: [Button, Select, Table], // Solo lo que se necesita
+  selector: 'app-productos',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TableModule, EmptyStateComponent],
+  template: `
+    <p-table
+      [value]="facade.data() ?? []"
+      [lazy]="true"
+      [paginator]="true"
+      [rows]="20"
+      [totalRecords]="facade.total()"
+      [loading]="facade.isLoading()"
+      [pt]="{ table: { 'aria-label': 'Productos' } }"
+      (onLazyLoad)="load($event)"
+    >
+      <ng-template #header>
+        <tr>
+          <th scope="col" pSortableColumn="nombre">Nombre <p-sortIcon field="nombre" /></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-producto>
+        <tr>
+          <td>{{ producto.nombre }}</td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td><app-empty-state message="No hay productos todavía" /></td>
+        </tr>
+      </ng-template>
+    </p-table>
+  `,
 })
+export class ProductosComponent {
+  protected readonly facade = inject(ProductosFacade);
+
+  protected load(event: TableLazyLoadEvent): void {
+    this.facade.loadPage({
+      from: event.first ?? 0,
+      size: event.rows ?? 20,
+      orderBy: event.sortField as string | undefined,
+      ascending: event.sortOrder !== -1,
+    });
+  }
+}
 ```
 
----
-
-## 2. PrimeNG Table con Lazy Loading
-
-**Impact: HIGH** (Maneja 100k+ registros eficientemente)
-
-Usar `[lazy]="true"` con `(onLazyLoad)` para paginación, ordenamiento y filtrado server-side.
-
-**Incorrecto:**
+## Campo de un formulario
 
 ```html
-<p-table [value]="allData"></p-table>
+<label class="field-label" for="estado">Estado</label>
+<p-select inputId="estado" class="w-full" [options]="estados" optionLabel="nombre" optionValue="id" formControlName="estado" />
 ```
-
-**Correcto:**
-
-```html
-<p-table [value]="data" [lazy]="true" [totalRecords]="total"
-         (onLazyLoad)="load($event)" [paginator]="true" [rows]="20"
-         [attr.aria-label]="'Tabla de productos'">
-</p-table>
-```
-
----
-
-## 3. Sistema de Theming de PrimeNG
-
-**Impact: MEDIUM** (Diseño consistente con tokens)
-
-Usar el styled mode con presets Aura o Lara. Customizar vía design tokens en `providePrimeNG()`.
-
-**Incorrecto:**
-
-```css
-.p-button { background: #1976d2 !important; }
-```
-
-**Correcto:**
-
-```typescript
-providePrimeNG({
-  theme: { preset: Aura, options: { darkModeSelector: '.fake-dark-mode' } }
-})
-```
-
----
-
-## 4. Dark Mode en este proyecto
-
-El dark mode se controla con `ThemeService` y `[data-mode='dark']` en el documentElement.
-
-Para evitar conflictos con PrimeNG, usar `darkModeSelector: '.fake-dark-mode'` (clase inexistente) en `providePrimeNG()`. Los estilos dark de PrimeNG se aplican vía `_primeng-overrides.scss` con `[data-mode='dark']`.

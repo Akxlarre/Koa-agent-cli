@@ -1,10 +1,14 @@
 {
-  "$schema": "Excepciones de ARCH-38, ARCH-39, ARCH-41, ARCH-42, ARCH-43 y ARCH-47 (scripts/architect.js). Cada entrada lleva su motivo.",
+  "$schema": "Excepciones de ARCH-38, ARCH-39, ARCH-41, ARCH-42, ARCH-43, ARCH-47, ARCH-48, ARCH-54, ARCH-55 y SEC-RLS-04 a 07 (scripts/architect.js). Cada entrada lleva su motivo.",
   "$comoAgregarUna": "Agregar una excepción es un acto deliberado y revisable en el PR, no un trámite. El motivo dice POR QUÉ la regla no aplica a ese caso, no que 'falló el lint'. Una excepción que deja de ser verdad (la función pasó a usar un guard, el archivo se borró) hace fallar el linter: la lista tiene que seguir describiendo la realidad.",
 
   "edgeFunctions": {
-    "$withoutSharedGuard": "Edge functions que no importan un guard de supabase/functions/_shared/ (*auth*, *authz*, *guard*), y por qué eso es correcto. Ej.: un webhook que valida su propio secreto, o un formulario público protegido por origen y rate-limit.",
-    "withoutSharedGuard": {}
+    "$withoutSharedGuard": "Edge functions que no comprueban a quien llama con `withSupabase({ auth: 'user' | 'secret' })` ni con un guard de supabase/functions/_shared/ (*auth*, *authz*, *guard*), y por qué eso es correcto. Ej.: un webhook que valida la firma de quien lo manda, o un formulario público protegido por origen y rate-limit.",
+    "withoutSharedGuard": {},
+    "$unverifiedToken": "Archivo de supabase/functions/ que lee el contenido de un token sin verificar su firma (ARCH-54) → qué otro archivo la verifica antes, siempre.",
+    "unverifiedToken": {},
+    "$requestPaths": "Archivo de supabase/functions/ que usa un dato del pedido como ruta de Storage (ARCH-55) → dónde se valida entero, antes de llegar ahí.",
+    "requestPaths": {}
   },
 
   "permissionMigrations": {
@@ -21,17 +25,29 @@
     "exempt": {}
   },
 
-  "appLike": {
-    "$exceptions": "Solo con el preset b2b-app (blueprint.json → presets). Página de features/ con una .bento-grid sin modificador de pantalla completa (ARCH-47), y por qué: una grilla interna de una página que ya es app-like, o una pantalla que de verdad necesita scroll de página.",
-    "exceptions": {
-      "src/app/features/dashboard/dashboard.component.ts": "Vitrina del design system que trae el boilerplate (hero de dos filas, celdas tall), no una pantalla de trabajo. Reemplázala por tu primera pantalla real y quita esta entrada."
+  "sqlPermissions": {
+    "$after": "Timestamp de la última migración anterior a SEC-RLS-04 a 07. Vacío = rigen para todas. Un proyecto que ya tenía migraciones pone ahí la última, y revisa las viejas una vez con `npx supabase issues --type security`.",
+    "after": "",
+    "$exempt": "Tabla, vista o función (con su esquema si no es public) → por qué no le aplica.",
+    "exempt": {}
+  },
+
+  "sanitizer": {
+    "$exempt": "Archivo que se salta el sanitizador de Angular (ARCH-48) → de dónde sale el valor y por qué nadie de afuera puede elegirlo.",
+    "exempt": {
+      "src/app/core/pipes/safe.pipe.ts": "Compara el sitio de la dirección con TRUSTED_SITES antes de confiar; cualquier otra queda en about:blank."
     }
   },
 
+  "appLike": {
+    "$exceptions": "Solo con el preset b2b-app (blueprint.json → presets). Página de features/ con una .bento-grid sin modificador de pantalla completa (ARCH-47), y por qué: una grilla interna de una página que ya es app-like, o una pantalla que de verdad necesita scroll de página.",
+    "exceptions": {}
+  },
+
   "facades": {
-    "$scopeSignals": "Signals de ALCANCE: los que cambian QUÉ datos se piden (la organización, el proyecto o el espacio activo). Un Facade que lee uno sin createRequestGuard() falla ARCH-42. Vacío hasta que el dominio tenga uno: entonces se declara acá, sin paréntesis.",
+    "$scopeSignals": "Signals de ALCANCE: los que cambian QUÉ datos se piden (la organización, el proyecto o el espacio activo). Un Facade que lee uno sin declarar queryKey() falla ARCH-42. Vacío hasta que el dominio tenga uno: entonces se declara acá, sin paréntesis.",
     "scopeSignals": [],
-    "$withoutRequestGuard": "Facade que lee una señal de alcance y no necesita guard de orden, y por qué (ej.: es el que DEFINE esa señal).",
+    "$withoutRequestGuard": "Facade que lee una señal de alcance y cuyos datos no dependen de ella, y por qué (ej.: es el que DEFINE esa señal).",
     "withoutRequestGuard": {},
     "$withoutSwr": "Facade que define su propio initialize() y al que no le aplica SWR (ARCH-43), y por qué (ej.: abre una suscripción una sola vez y es idempotente).",
     "withoutSwr": {}

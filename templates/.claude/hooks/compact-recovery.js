@@ -9,7 +9,8 @@
  *   - Inyección SELECTIVA: solo los índices que el agente ya había leído
  *     (más los 3 core siempre). Lee el discovery flag para decidir.
  *   - Inyección PARCIAL: corta en <!-- DETAIL:BEGIN --> para inyectar
- *     solo las tablas de Quick Reference, no los ejemplos de código.
+ *     solo las tablas de Quick Reference, no los ejemplos de código, y de lo
+ *     que queda afuera dice el nombre (HUE-050).
  *
  * stdout → se agrega directamente al contexto de Claude.
  */
@@ -36,8 +37,6 @@ payload.read().then((PAYLOAD) => {
 });
 
 function reinyectar(PAYLOAD, cwd) {
-const DETAIL_MARKER = '<!-- DETAIL:BEGIN -->';
-
 // El mismo techo por indice que session-start. Sin el, HUE-017: los indices
 // entraban enteros y los cuatro context/*.md en crudo.
 const MAX_INDEX_CHARS = 2500;
@@ -106,7 +105,7 @@ for (const [name, relativePath] of indicesEnDisco(cwd)) {
   // HUE-017: no habia tope. Se corta en DETAIL:BEGIN y se aplica el mismo
   // techo por indice que usa session-start, para que una compactacion no
   // devuelva mas contexto del que el runtime acaba de liberar.
-  const content = budget.recortar(fs.readFileSync(fullPath, 'utf-8').trim(),
+  const content = budget.resumirIndice(fs.readFileSync(fullPath, 'utf-8'),
     { maxChars: MAX_INDEX_CHARS });
   if (!content) continue;
 

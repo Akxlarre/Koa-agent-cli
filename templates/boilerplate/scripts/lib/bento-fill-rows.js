@@ -10,7 +10,7 @@
  * superponen y el scroll interno de `.bento-fill` deja de funcionar. En el navegador se
  * ve como celdas encimadas y contenido cortado — no como un error, que es lo peor.
  *
- * La forma correcta es la que usa autoescuela: en un grid fill-screen TODA celda hija
+ * La forma correcta: en un grid fill-screen TODA celda hija
  * ocupa UNA sola fila. Se usa `.bento-banner` (full-width, `grid-row: span 1`) y los KPIs
  * van como grid/flex DENTRO del banner, no como celdas sueltas del bento.
  *

@@ -1,5 +1,5 @@
 /**
- * Pruebas de ARCH-37 a ARCH-41.
+ * Pruebas de ARCH-37 y de ARCH-39 a ARCH-41.
  *
  *   node --test scripts/lib/test-discipline.test.mjs
  *
@@ -11,7 +11,6 @@ import assert from 'node:assert/strict';
 
 import {
   countUnitSkips, countFocused, countFixedWaits, countE2eSkips, countVitestExcludedSpecs, compareHygiene,
-  importsSharedGuard, findUnguardedFunctions, findStaleGuardExemptions,
   changesPermissions, findUntestedPermissionMigrations, findDuplicateMigrationVersions,
   findDestructiveDdl, findDestructiveMigrations,
 } from './test-discipline.js';
@@ -33,23 +32,6 @@ test('ARCH-37: el trinquete solo puede bajar', () => {
   const r = compareHygiene({ unitSkips: 2, e2eFixedWaits: 0 }, { unitSkips: 1, e2eFixedWaits: 3 });
   assert.deepEqual(r.regressions, [{ metric: 'unitSkips', now: 2, before: 1 }]);
   assert.deepEqual(r.improvements, [{ metric: 'e2eFixedWaits', now: 0, before: 3 }]);
-});
-
-test('ARCH-38: un guard de _shared se reconoce por su nombre', () => {
-  assert.equal(importsSharedGuard("import { requireUser } from '../_shared/auth.ts';"), true);
-  assert.equal(importsSharedGuard("import { x } from '../_shared/staff-authz.ts';"), true);
-  assert.equal(importsSharedGuard("import { cors } from '../_shared/cors.ts';"), false);
-});
-
-test('ARCH-38: función sin guard, exenta, y exención vencida', () => {
-  const fns = [
-    { name: 'publica', source: '' },
-    { name: 'sin-guard', source: '' },
-    { name: 'con-guard', source: "from '../_shared/auth.ts'" },
-  ];
-  const exempt = { publica: 'formulario público', 'con-guard': 'x', borrada: 'y' };
-  assert.deepEqual(findUnguardedFunctions(fns, exempt), ['sin-guard']);
-  assert.deepEqual(findStaleGuardExemptions(fns, exempt).map((e) => e.name), ['con-guard', 'borrada']);
 });
 
 test('ARCH-39: política o SECURITY DEFINER sin test que nombre la migración', () => {

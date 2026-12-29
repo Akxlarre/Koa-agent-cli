@@ -51,7 +51,7 @@ describe('BASH GUARD — creacion de archivos', () => {
   });
 });
 
-describe('BASH GUARD — redirecciones acotadas (ASG-b-097/098)', () => {
+describe('BASH GUARD — redirecciones acotadas', () => {
   const permitidos = [
     'npm run test:ci src/app/foo.spec.ts 2>&1',
     'npx vitest run src/app/features/x/x.component.spec.ts 2>&1 | tail -20',
@@ -98,6 +98,7 @@ describe('BASH GUARD — operaciones destructivas', () => {
   });
 });
 
+// Qué frena y qué no, caso por caso: approval-gate.test.js.
 describe('APPROVAL GATE — operaciones DB irreversibles', () => {
   test('bloquea supabase db push', () => {
     const r = runHook('npx supabase db push');

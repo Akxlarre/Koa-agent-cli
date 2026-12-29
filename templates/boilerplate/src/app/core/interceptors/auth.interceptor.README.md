@@ -1,39 +1,24 @@
-# Auth Interceptor
+# authInterceptor
 
 ## Propósito
 
-Interceptor funcional (`HttpInterceptorFn`, Angular 15+) que gestiona la autenticación en peticiones HTTP.
+Agrega `Authorization: Bearer <token>` a las peticiones de `HttpClient`. Ante un **401** renueva la
+sesión y reintenta una sola vez.
 
-- Añade `Authorization: Bearer <token>` automáticamente a cada request realizado con `HttpClient`.
-- Si el servidor responde con **401**, refresca la sesión con Supabase y reintenta la petición con el nuevo token.
+El SDK de Supabase no pasa por `HttpClient` y ya manda su token: esto es para llamar a tu propia API o a
+una Edge Function con `HttpClient`.
 
-## ¿Por qué existe?
+## A quién se lo manda
 
-El `auth.interceptor` existe porque si el día de mañana conectas una **API externa** o usas **Supabase Edge Functions** vía `HttpClient`, necesitas el Bearer token inyectado automáticamente. Sin él, tendrías que añadir manualmente el header `Authorization` en cada llamada.
+Con el token de la sesión se puede actuar como la persona, así que viaja solo a:
 
-## ¿Por qué es el único interceptor?
+- la propia app (rutas relativas),
+- el proyecto de Supabase (`environment.supabase.url`),
+- los orígenes declarados en `provideCoreAuth({ tokenOrigins: ['https://api.miempresa.com'] })`.
 
-En un stack con Supabase, la mayoría de las llamadas a datos van por el **Supabase JS SDK** (`supabase.client.from(...)`), que **no pasa por Angular `HttpClient`** y por lo tanto **no pasa por interceptors**. Crear interceptors adicionales (error global, loading, retry) sería sobre-ingeniería para un template, ya que solo afectarían a la minoría de requests que usan `HttpClient`.
-
-```
-Supabase SDK  →  NO pasa por HttpClient  →  NO pasa por interceptors
-HttpClient    →  SÍ pasa por interceptors →  auth.interceptor lo cubre
-```
+A cualquier otro sitio la petición sale sin tocar. Si tu API responde 401 y la petición no lleva
+`Authorization`, falta declarar su origen.
 
 ## Registro
 
-Se activa mediante `provideCoreAuth()` en `app.config.ts`:
-
-```typescript
-import { provideCoreAuth } from '@core/auth/provide-core-auth';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideCoreAuth(), // registra HttpClient + authInterceptor
-  ]
-};
-```
-
-## Dependencias
-
-- `SupabaseService` — obtiene sesión actual y refresca tokens.
+Lo registra `provideCoreAuth()` en `app.config.ts`.

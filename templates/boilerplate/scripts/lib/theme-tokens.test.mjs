@@ -8,18 +8,16 @@ const theme = parseThemeTokens('src/tailwind.css');
 console.log(`tokens: ${theme.tokens.size} | vocab: ${theme.vocab.size}`);
 
 // AC4: los 4 patrones de la lista negra vieja + AC2: formas cortas muertas
-// NOTA (fix-033): 'text-secondary'/'text-muted' vuelven a DEAD — a4675ee las había
-// resucitado agregando alias --color-secondary/--color-muted al @theme; fix-033
-// revirtió esos alias (AP-015) y migró los 31 usos reales a la forma canónica
-// text-text-*. El guardrail ARCH-18 (findForbiddenThemeAliases, abajo) impide que
-// alguien vuelva a agregarlos.
+// 'text-secondary' y 'text-muted' son DEAD a propósito: un alias --color-secondary o
+// --color-muted en el @theme las haría válidas, y eso lo impide ARCH-18
+// (findForbiddenThemeAliases, abajo).
 const DEAD = [
   'bg-bg-base', 'text-state-error', 'bg-surface-hover', 'border-divider',
   'text-primary', 'text-brand-contrast', 'divide-divider',
   'text-secondary', 'text-muted', 'text-disabled',
 ];
 // AC1/AC3/AC-E1/AC-E2: válidas o fuera del vocabulario del DS
-// 'text-2xs' es el token de 10px formalizado en fix-032.
+// 'text-2xs' es el token de 10px.
 const VALID = [
   'text-text-primary', 'bg-surface/50', 'dark:text-text-muted', 'text-sm', 'text-center',
   'bg-gradient-primary', 'from-brand', 'text-warning', 'border-border-subtle',
@@ -48,7 +46,7 @@ const binding = findDeadTokenClasses(`[class.text-primary]="cond()"`, theme);
 if (binding.length === 1) console.log('DEAD ok   [class.text-primary] (AC-E3)');
 else { console.error('FALLO: AC-E3 binding no detectado'); failures++; }
 
-// ── ARCH-18 (fix-033): alias bare prohibidos en @theme ──────────────────────
+// ── ARCH-18: alias bare prohibidos en @theme ──────────────────────
 const cleanTheme = `@theme {\n  --color-brand-muted: var(--x);\n  --color-border-muted: var(--y);\n}\n`;
 const cleanResult = findForbiddenThemeAliases(cleanTheme);
 if (cleanResult.length === 0) console.log('PASS ok   @theme limpio (solo sufijos legítimos) → 0 violaciones');
@@ -67,7 +65,7 @@ if (JSON.stringify(dirtyKeys) === JSON.stringify(['--color-muted', '--color-seco
 const realTheme = findForbiddenThemeAliases(
   (await import('fs')).readFileSync('src/tailwind.css', 'utf-8'),
 );
-if (realTheme.length === 0) console.log('PASS ok   src/tailwind.css real → sin alias prohibidos (post fix-033)');
+if (realTheme.length === 0) console.log('PASS ok   src/tailwind.css real → sin alias prohibidos');
 else { console.error(`FALLO: src/tailwind.css tiene alias prohibidos: ${JSON.stringify(realTheme)}`); failures++; }
 
 if (failures > 0) { console.error(`\n${failures} caso(s) fallidos`); process.exit(1); }

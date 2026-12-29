@@ -1,5 +1,5 @@
 ---
-enforcement: mecanizada  # ARCH-11, ARCH-15, ARCH-16, ARCH-17, ARCH-18, ARCH-19, ARCH-22, ARCH-23, ARCH-24, ARCH-25, ARCH-26, ARCH-34
+enforcement: mecanizada  # ARCH-08, ARCH-11, ARCH-15, ARCH-16, ARCH-17, ARCH-18, ARCH-19, ARCH-22, ARCH-23, ARCH-24, ARCH-25, ARCH-26, ARCH-34, ARCH-50
 paths:
   - "src/app/**/*.html"
   - "src/app/**/*.scss"
@@ -22,7 +22,7 @@ paths:
 - Fondos: `bg-canvas` (página), `bg-surface` (cards), `bg-elevated`, `bg-subtle`
 - Marca con texto: `text-brand`, `bg-brand` + `text-brand-text`, `badge-brand` (`--brand-strong`, AA)
 - Marca sin texto (iconos, bordes, acentos): `var(--ds-brand)`
-- **NUNCA**: `text-red-500`, `bg-[#ff0000]`, u otras utilities de colores arbitrarios de Tailwind. Usa siempre variables abstractas.
+- **NUNCA** un color de la paleta (`text-gray-500`, ARCH-08) ni uno fijo (`bg-white`, `bg-[#ff0000]`, ARCH-50): no siguen al tema
 
 ## Iconos — Sistema Lucide (OBLIGATORIO)
 
@@ -77,17 +77,15 @@ Combinar con `.card-tinted` para máximo contraste visual en KPIs.
 > `.section-eyebrow` (`text-sm`, natural, `text-text-secondary`): la primera etiqueta un dato, la
 > segunda da contexto legible antes de un título.
 
-## Lo que el linter ya detecta — ARCH-11, 15–19, 22, 24, 25, 26, 34
+## Lo que el linter ya detecta
 
-Once reglas mecánicas que `npm run lint:arch` verifica y cuyo mensaje de error **ya trae el
-fix completo**. No se documentan acá en prosa: leerlas en cada edición cuesta contexto todos
-los días para prevenir algo que se detecta el día que pasa.
+Lo verifica `npm run lint:arch`, y el mensaje de error ya trae el arreglo.
 
 <a id="arch-11"></a><a id="arch-15"></a><a id="arch-16"></a><a id="arch-17"></a>
 <a id="arch-18"></a><a id="arch-19"></a><a id="arch-22"></a>
-<a id="arch-24"></a><a id="arch-25"></a><a id="arch-26"></a><a id="arch-34"></a>
+<a id="arch-24"></a><a id="arch-25"></a><a id="arch-26"></a><a id="arch-34"></a><a id="arch-50"></a>
 
-| Regla | Qué recompone a mano |
+| Regla | Qué detecta |
 |---|---|
 | ARCH-15 | Pill/badge: `rounded-full` + micro-texto + `px-` |
 | ARCH-16 | Utilities de tamaño encima de un `.btn-*` |
@@ -100,10 +98,11 @@ los días para prevenir algo que se detecta el día que pasa.
 | ARCH-25 | Par texto/fondo por debajo de AA, en cualquiera de los dos temas |
 | ARCH-26 | Token del `@theme` con nombre de escala nativa (`--color-base` → `text-base`) |
 | ARCH-34 | `transition-(--token)` con un token shorthand: escribe `transition-property` y cae a `all` |
+| ARCH-50 | Blanco o negro opaco y valores crudos. Un velo (`bg-black/50`) no cuenta |
 
 Lo que el mensaje de error **no** puede decirte, y por eso queda escrito:
 
-- **ARCH-15/16/17/19/24 son ratcheadas.** `scripts/lib/class-discipline.baseline.json` registra
+- **ARCH-15/16/17/19/24/50/53 son ratcheadas.** `scripts/lib/class-discipline.baseline.json` registra
   la deuda tolerada por archivo y solo se reporta una regresión. Koa arranca **sin baseline**:
   tolerancia cero. Se adopta deuda a propósito con `npm run lint:arch -- --update-ds-baseline`.
 - **ARCH-25 solo mide los pares que alguien declaró.** Al agregar un par texto/fondo nuevo al
@@ -113,15 +112,11 @@ Lo que el mensaje de error **no** puede decirte, y por eso queda escrito:
 - **El principio detrás de todas:** recomponer a mano algo que el Design System ya resuelve.
   Cuando dudes entre una clase del DS y un cluster de utilities, es el DS.
 
-> Las once —y ARCH-23, que vive con el patrón App-like— tienen fixture de provocación (`npm run lint:arch:provocar`): están probadas
-> disparando ante su propia violación. Por eso su prosa pudo salir de acá — cambiar prevención
-> por detección solo es honesto cuando la detección está probada.
-
 ## Modo claro/oscuro
 
 - Controlado por `ThemeService` con `[data-mode='dark']` en el documentElement
 - `this.themeService.setColorMode('dark' | 'light' | 'system')`
-- PrimeNG: usar `darkModeSelector: '.fake-dark-mode'` para evitar conflictos
+- PrimeNG sigue al mismo atributo (`core/config/primeng.config.ts`)
 
 ## Personalización de marca por cliente (Multi-Brand)
 

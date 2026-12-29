@@ -2,8 +2,7 @@ import { inject } from "@angular/core";
 import { Router, type CanActivateFn } from "@angular/router";
 import { AuthFacade } from "@core/services/auth.facade";
 import type { UserRole } from "@core/models/user.model";
-
-const READY_TIMEOUT_MS = 10_000;
+import { sessionRedirect } from "./auth.guard";
 
 /**
  * roleGuard — factory de guard de autorización por rol.
@@ -26,33 +25,16 @@ const READY_TIMEOUT_MS = 10_000;
 export const roleGuard = (
   requiredRole: UserRole | UserRole[],
 ): CanActivateFn =>
-  async () => {
+  async (_route, state) => {
     const auth = inject(AuthFacade);
     const router = inject(Router);
 
-    // Esperar a que la sesión inicial resuelva, con timeout de seguridad
-    try {
-      await Promise.race([
-        auth.whenReady,
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("Auth timeout")), READY_TIMEOUT_MS),
-        ),
-      ]);
-    } catch {
-      return router.createUrlTree(["/login"]);
-    }
+    const redirect = await sessionRedirect(auth, router, state.url);
+    if (redirect) return redirect;
 
-    const user = auth.currentUser();
-
-    // No autenticado → al login
-    if (!user) return router.createUrlTree(["/login"]);
-
-    const allowed = Array.isArray(requiredRole)
-      ? requiredRole
-      : [requiredRole];
+    const allowed = [requiredRole].flat();
+    const role = auth.currentUser()?.role;
 
     // Rol insuficiente → redirigir al dashboard (no revelar que la ruta existe)
-    if (!allowed.includes(user.role)) return router.createUrlTree(["/app"]);
-
-    return true;
+    return (role && allowed.includes(role)) || router.createUrlTree(["/app"]);
   };

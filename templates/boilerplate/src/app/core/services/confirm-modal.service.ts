@@ -59,10 +59,7 @@ export class ConfirmModalService {
    * acciones que quedan auditadas). Resuelve con el motivo sin espacios a los
    * costados si confirma, o `null` si cancela.
    *
-   * El modal que renderiza este servicio tiene que mostrar el campo cuando
-   * `config().reason` existe, escribir con `setReason()` y deshabilitar el botón de
-   * confirmar mientras `reasonValid()` sea false. `accept()` igual no resuelve con un
-   * motivo inválido: el botón deshabilitado es UX, no la garantía.
+   * `accept()` no resuelve con un motivo inválido: el botón deshabilitado es UX, no la garantía.
    */
   confirmWithReason(config: ConfirmConfig & { reason: ConfirmReasonConfig }): Promise<string | null> {
     return new Promise<string | null>((resolve) => {

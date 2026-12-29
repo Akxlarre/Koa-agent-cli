@@ -31,22 +31,27 @@ body.modal-open {
   overflow: hidden;
 }
 
-/* Modal overlay wrapper — estilos globales.
-   El div se crea via document.createElement (fuera de encapsulación Angular),
-   por lo que necesita !important para garantizar posicionamiento. */
-.modal-overlay__wrapper {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  pointer-events: auto !important;
-  overflow: auto;
+/* Capa de un modal abierto (`[appModalOverlay]` la crea en el <body>).
+   z-index: sobre la barra (10), el menú (50) y el drawer del layout (60); bajo los paneles de
+   PrimeNG, que empiezan en 1000, para que un select de adentro se vea. */
+.modal-overlay__wrapper,
+.modal-overlay__wrapper > * {
+  position: fixed;
+  inset: 0;
 }
 
-.modal-overlay__wrapper > * {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  pointer-events: auto !important;
+.modal-overlay__wrapper {
+  z-index: 70;
+}
+
+/* Un <app-drawer-form> llena su panel: lo que lo envuelve (el componente abierto, un <form>) le pasa
+   el alto. Sin esto, con un formulario largo los botones del pie quedan fuera de la pantalla.
+   En `base`, para que cualquier clase del envoltorio mande. */
+@layer base {
+  [data-drawer-panel] :has(app-drawer-form) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
 }

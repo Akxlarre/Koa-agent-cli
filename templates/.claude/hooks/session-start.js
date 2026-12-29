@@ -30,8 +30,7 @@ const fs = require('fs');
 const path = require('path');
 const payload = require('./lib/payload.js');
 const session = require('./lib/session.js');
-
-const DETAIL_MARKER = '<!-- DETAIL:BEGIN -->';
+const budget = require('./lib/budget.js');
 
 // SessionStart tambien recibe su payload por stdin: de ahi salen `session_id`
 // —la misma clave que usan los otros tres hooks del discovery flag— y `source`,
@@ -78,20 +77,14 @@ const CORE_INDICES = ['COMPONENTS', 'SERVICES', 'FACADES'];
 const parts = [];
 const injectedIndices = [];
 
-// ─── 1. Índices core (solo Quick Reference) ─────────────────────────────────
+// ─── 1. Índices core (Quick Reference, y el nombre de todo lo que no entra) ──
 for (const name of CORE_INDICES) {
   const rel = `indices/${name}.md`;
   const full = path.join(cwd, rel);
   try {
     if (!fs.existsSync(full)) continue;
-    let content = fs.readFileSync(full, 'utf-8').trim();
+    const content = budget.resumirIndice(fs.readFileSync(full, 'utf-8'), { maxChars: MAX_INDEX_CHARS });
     if (!content) continue;
-
-    const cutoff = content.indexOf(DETAIL_MARKER);
-    if (cutoff > -1) content = content.slice(0, cutoff).trim();
-    if (content.length > MAX_INDEX_CHARS) {
-      content = content.slice(0, MAX_INDEX_CHARS).trimEnd() + '\n… (truncado — lee el archivo para el resto)';
-    }
 
     parts.push(`--- ${rel} ---\n${content}`);
     injectedIndices.push(name);
@@ -116,10 +109,10 @@ try {
       }
     }
 
-    // Solo inyectar si tiene contenido real: la plantilla es casi toda comentarios HTML.
-    const stripped = raw.replace(/<!--[\s\S]*?-->/g, '').trim();
-    if (stripped.length >= 80) {
-      parts.push(`--- context/brief.md (objetivo de esta sesión) ---\n${stripped}`);
+    // Solo si alguien lo llenó: el andamiaje de la plantilla no es un objetivo (DEC-006).
+    if (!budget.isPlaceholder(raw)) {
+      const objetivo = raw.replace(/<!--[\s\S]*?-->/g, '').trim();
+      parts.push(`--- context/brief.md (objetivo de esta sesión) ---\n${objetivo}`);
     }
   }
 } catch { /* fail-open */ }

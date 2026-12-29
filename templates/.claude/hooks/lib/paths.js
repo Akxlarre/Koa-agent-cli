@@ -53,8 +53,11 @@ const EXTENSIONES_EXENTAS = new Set([
 /** Archivos de configuración sin extensión. */
 const BASENAMES_EXENTOS = new Set(['Dockerfile', 'Makefile', 'LICENSE', 'README', 'Procfile']);
 
-/** Raíces donde vive el código de producto. */
-const RAICES_PRODUCTO = ['src/', 'app/', 'lib/', 'supabase/migrations/'];
+/**
+ * Raíces donde vive el código de producto. Una edge function lo es más que nada: corre con la clave que se
+ * salta la RLS (HUE-067).
+ */
+const RAICES_PRODUCTO = ['src/', 'app/', 'lib/', 'supabase/migrations/', 'supabase/functions/'];
 const RAIZ_MONOREPO = /^packages\/[^/]+\/src\//;
 
 /** Lo que un índice describe: la superficie Angular de la app. */

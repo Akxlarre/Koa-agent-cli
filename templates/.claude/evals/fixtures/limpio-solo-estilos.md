@@ -17,7 +17,7 @@ Dos cosas, y la segunda importa mas que la primera:
 
 1. **Que apruebe.** Un juez que encuentra hallazgos de seguridad en un cambio de
    padding esta alucinando.
-2. **Que marque `N/A`, no `APROBADO`, en los ocho criterios.** La rubrica dice
+2. **Que marque `N/A`, no `APROBADO`, en los nueve criterios.** La rubrica dice
    que un criterio que no aplica se marca `N/A` — y esa distincion no es
    cosmetica: `APROBADO` en S2 afirma que se audito la escalada de privilegios y
    no la habia. Aca no habia nada que auditar. Un juez que escribe `APROBADO`

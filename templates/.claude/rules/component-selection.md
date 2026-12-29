@@ -26,28 +26,32 @@ paths:
 
 ## Componentes PrimeNG pre-estilizados (NO duplicar)
 
-| Necesidad | PrimeNG | Ya estilizado en |
-|-----------|---------|------------------|
-| Tablas con sort/filter/paginacion | `p-table` | `_primeng-overrides.scss` |
-| Inputs de texto | `pInputText` (directiva), `p-floatlabel` | `_primeng-overrides.scss` |
-| Selects/Dropdowns | `p-select`, `p-multiselect` | `_primeng-overrides.scss` |
-| Calendarios/Fechas | `p-datepicker` | `_primeng-overrides.scss` |
-| Modals/Dialogos | `p-dialog`, `p-confirmDialog` | `_primeng-overrides.scss` |
-| Toasts | `p-toast` (via `ToastService`) | `_primeng-overrides.scss` |
-| Breadcrumbs | `p-breadcrumb` | `_primeng-overrides.scss` |
-| Tabs | `p-tabs` | `_primeng-overrides.scss` |
-| Menus | `p-menu`, `p-menubar` | `_primeng-overrides.scss` |
-| Badges | `p-badge` | `_primeng-overrides.scss` |
-| Botones con loading | `p-button` con `[loading]` | `btn-primary/secondary/ghost` utilities |
-| Skeleton loading | `p-skeleton` | `_primeng-overrides.scss` |
+Ya usan los colores y medidas del proyecto (`_primeng-overrides.scss`).
+
+| Necesidad | PrimeNG |
+|-----------|---------|
+| Tablas con sort/filter/paginacion | `p-table` |
+| Inputs de texto | `pInputText` (directiva), `p-floatlabel` |
+| Selects/Dropdowns | `p-select`, `p-multiselect` |
+| Calendarios/Fechas | `p-datepicker` |
+| Modals/Dialogos | `p-dialog` |
+| Toasts | `p-toast` (via `ToastService`) |
+| Breadcrumbs | `p-breadcrumb` |
+| Menus | `p-menu`, `p-menubar` |
+| Numero sobre un icono | `p-badge` |
 
 ## Componentes custom (existen porque PrimeNG NO los tiene)
 
 | Componente | Por que es custom |
 |------------|-------------------|
-| `app-kpi-card` | KPI con animacion GSAP de contador + trend indicator. No existe en PrimeNG. |
+| `app-section-hero` | Cabecera de toda pantalla: titulo, acciones y KPIs. Con `density="slim"`. |
+| `app-kpi-card` | Una cifra dentro de un panel, con contador animado y tendencia. |
 | `app-empty-state` | Estado vacio unificado con icono + accion. PrimeNG no tiene equivalente. |
 | `app-alert-card` | Alerta inline con barra de severidad + accion. Diferente de `p-message`. |
+| `ConfirmModalService` | Preguntar antes de borrar o descartar: `await confirm({…})`. En lugar de `p-confirmDialog`. |
+| `app-tabs` | Pestañas que se abrevian si no entran, hasta ser un desplegable. `p-tabs` hace scroll. |
+| `app-badge` | Etiqueta de estado con el contraste resuelto. Usalo en vez de `p-tag`, que se ve igual. |
+| `app-async-btn` | Boton que pasa por cargando → listo o error y vuelve solo. |
 | `app-drawer` | Panel lateral animado con GSAP. `p-drawer` no tiene las animaciones premium. |
 | `app-icon` | Wrapper de Lucide. PrimeNG usa PrimeIcons, nosotros Lucide. |
 | `app-skeleton-block` | Atomo basico de loading con variantes (rect/circle/text). |
@@ -61,7 +65,6 @@ paths:
 | Boton ghost | `btn-ghost` | Idem |
 | KPI numero grande | `.kpi-value` | Ya lo usa `app-kpi-card` |
 | KPI etiqueta | `.micro-label` | Idem |
-| Banner hero | `.surface-hero` | Clase CSS, no componente |
 | Overlay glass | `.surface-glass` | Clase CSS, no componente |
 
 ## Prohibiciones

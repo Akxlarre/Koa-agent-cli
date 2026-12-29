@@ -11,7 +11,7 @@
 
 <a id="arch-02"></a>
 ### ARCH-02: Facade-only injection (en componentes vista)
-- Prohibido inyectar `*Service` directo en `*.component.ts` de `features/` y `shared/` (excepto servicios de infraestructura explícitos).
+- Prohibido inyectar `*Service` directo en `*.component.ts` de `features/` y `shared/`, salvo los que solo actúan sobre la pantalla: `GsapAnimationsService` (animar), `ToastService` (avisar) y `ConfirmModalService` (preguntar).
 - Solución: inyecta un `*FacadeService` y deja los services internos en `core/`.
 
 <a id="arch-03"></a>
@@ -41,8 +41,9 @@
 
 <a id="arch-08"></a>
 ### ARCH-08: No hardcoded Tailwind colors
-- Prohibido `text-red-500`, `bg-blue-200`, etc. en `.ts` y `.html`.
+- Prohibido cualquier color de la paleta de Tailwind, también los grises (`text-red-500`, `bg-gray-100`, `border-t-slate-200`), en `.ts`, `.html` y los estilos de `src/app/`: no siguen al tema ni a la marca.
 - Solución: tokens semánticos (`text-text-primary`, `text-text-muted`, `bg-surface`, `bg-canvas`, `text-brand`; `var(--ds-brand)` solo sin texto encima).
+- Un color fijo (`bg-white`, `bg-[#ff0000]`) es ARCH-50 y va con trinquete: a veces es lo correcto, como el papel de un PDF.
 
 <a id="arch-09"></a>
 ### ARCH-09: Complexity warning (shared components)
@@ -90,9 +91,9 @@
 
 <a id="sec-env-01"></a>
 ### SEC-ENV-01: Credencial real en un environment file
-- Prohibido escribir un JWT de Supabase (`eyJ…`) o una URL de proyecto real en `src/environments/**`.
-- Solución: variables de entorno + `scripts/set-env.js`, que las inyecta en build.
-- Por qué: `environment.ts` se commitea. Un placeholder (`your-anon-key-here`) no dispara la regla; un JWT de verdad sí.
+- Prohibido escribir una clave de Supabase (`sb_publishable_…`, `sb_secret_…` o un JWT `eyJ…`) o una URL de proyecto real en `src/environments/**`.
+- Solución: variables de entorno + `scripts/set-env.js`, que las inyecta en build y rechaza la clave de servidor: con ella se salta la RLS, y ese archivo lo baja cualquier visitante.
+- Por qué: `environment.ts` se commitea. Un placeholder (`your-publishable-key-here`) no dispara la regla; una clave de verdad sí.
 - Lo emite `pre-write-guard`.
 
 <a id="a11y-01"></a>
@@ -125,14 +126,46 @@
 ### SEC-RLS-02: Política permisiva sobre una escritura
 - Prohibido `USING (true)` / `WITH CHECK (true)` en `FOR ALL`, `INSERT`, `UPDATE` o `DELETE`.
 - **Sin cláusula `FOR`, Postgres asume `ALL`** — el caso más permisivo, y el más fácil de escribir por accidente.
-- Solución: `USING (auth.uid() = user_id)` o una condición por rol.
+- Solución: `USING ((SELECT auth.uid()) = user_id)` o una condición por rol. Con el `SELECT`, Postgres llama a la función una vez por consulta y no una vez por fila.
 - `FOR SELECT USING (true)` **sí** está permitido: una tabla de catálogo pública es legítima, y es la única forma en que `true` se defiende.
 - Por qué importa junto a SEC-RLS-01: el arreglo natural de "la tabla está bloqueada" es abrirla del todo. Se pasa de inaccesible a totalmente abierta en un commit, y ambos extremos compilan.
 
 <a id="sec-rls-03"></a>
 ### SEC-RLS-03: Tabla sin RLS activado
-- Solo lo reporta `lint:arch`, que ve todas las migraciones juntas.
+- La política no filtra nada hasta que la tabla tiene RLS: quien tenga permiso sobre la tabla lee todas las filas.
 - Solución: `ALTER TABLE public.tabla ENABLE ROW LEVEL SECURITY;`
+
+<a id="sec-rls-04"></a>
+### SEC-RLS-04: Tabla sin permisos escritos
+- Supabase mira dos cosas en orden: el permiso sobre la tabla (`GRANT`) y después la política. Sin permiso, toda consulta falla con `42501 permission denied for table`, aunque la política esté bien.
+- Por qué se escribe: en un proyecto nuevo de Supabase una tabla puede nacer sin permisos para la API; en uno anterior nace con todos, incluso para quien no inició sesión. Con el `REVOKE` y el `GRANT` en la migración, los dos se comportan igual.
+- Solución: cerrar y dar solo lo que la app usa.
+  ```sql
+  REVOKE ALL ON TABLE public.tabla FROM anon, authenticated;
+  GRANT SELECT, INSERT, UPDATE ON TABLE public.tabla TO authenticated;
+  GRANT ALL ON TABLE public.tabla TO service_role;  -- si la usa una edge function
+  ```
+- Si no la toca nadie por la API, alcanza con el `REVOKE`: queda escrito que es a propósito.
+
+<a id="sec-rls-05"></a>
+### SEC-RLS-05: Función `SECURITY DEFINER` sin `search_path` fijo
+- Corre con los permisos de quien la creó. Sin `search_path`, el que decide a qué tabla apunta un nombre suelto es quien la llama.
+- Y falla lejos de su causa: el trigger que crea el perfil al registrarse no encuentra `profiles` y el alta entera devuelve «Database error saving new user».
+- Solución: `SET search_path = ''` y cada nombre con su esquema (`public.profiles`).
+
+<a id="sec-rls-06"></a>
+### SEC-RLS-06: Función `SECURITY DEFINER` que cualquiera puede llamar
+- Toda función de `public` es una URL de la API, y Postgres le da `EXECUTE` a todo el mundo al crearla. Una con `SECURITY DEFINER` se salta la RLS: queda abierta incluso sin iniciar sesión.
+- La migración inicial cambia eso en este proyecto: una función nueva nace cerrada, con o sin `SECURITY DEFINER`. La que usa la app (`.rpc()`) o una política lleva su `GRANT EXECUTE … TO authenticated`; la que llama una edge function, `TO service_role`. Sin él, «permission denied for function» (42501).
+- Solución, si solo la usan políticas o triggers: crearla en el esquema `private`, que la API no publica.
+- Solución, si la llama la app: `REVOKE EXECUTE ON FUNCTION public.f(...) FROM PUBLIC, anon;` y `GRANT EXECUTE ... TO authenticated;`. Adentro, comprobar quién la llama: haber iniciado sesión no es tener permiso.
+- La reporta `lint:arch` y no el guard: `CREATE OR REPLACE` conserva los permisos que cerró otra migración, y el guard ve una sola.
+
+<a id="sec-rls-07"></a>
+### SEC-RLS-07: Vista que se salta la RLS
+- Una vista consulta con los permisos de quien la creó: devuelve las filas que la política de la tabla esconde.
+- Solución: `CREATE VIEW public.v_tabla WITH (security_invoker = true) AS …`
+- `CREATE OR REPLACE VIEW` sin el `WITH` **borra** la opción: se repite cada vez que se redefine la vista.
 
 ## 1. Patrones de Diseño Arquitectónico Obligatorios
 
@@ -168,7 +201,7 @@ Antes de crear un componente presentacional, consulta en este orden:
 ## 4. Base de Datos & Base de Trabajo (Supabase Migrations)
 - Todo esquema DDL va en la carpeta `supabase/migrations/` (Naming convention: `YYYYMMDDHHMMSS_<dominio>_<tipo>_<descripcion>.sql`).
 - Las tablas, sus columnas y sus políticas de Row Level Security (RLS) se leen en `indices/DATABASE.md`; `npm run indices:sync` lo regenera desde las migraciones.
-- Si usas Supabase realtime, actualiza tus servicios usando RxJS `Observable` -> `toSignal()`.
+- Permisos, funciones y vistas: `SEC-RLS-04` a `SEC-RLS-07`, arriba. Lo que falla sin dar error (Realtime, `upsert`, Storage, edge functions): `.claude/skills/supabase-data-model/references/errores-silenciosos.md`.
 
 ## 5. Estilos & Motion (Tailwind v4 + SCSS + View Transitions)
 - **Tailwind v4:** Usar de forma predeterminada para el 90% del styling (utilidades como `p-4`, `flex`, `bg-surface`, `text-text-muted`). NUNCA usar colores Tailwind arbitrarios. TODO debe mapear a nuestros tokens de diseño.

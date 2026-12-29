@@ -32,10 +32,13 @@ const GITIGNORE_NG_NEW = [
 const LOCAL = [
     '.env', '.env.local', 'context/domain.md',
     '.claude/temp/session-writes.json', '.claude/logs/hooks.log', '.claude/author.local.json',
+    'supabase/.temp/cli-latest', 'supabase/.branches/_current_branch', 'supabase/.env.keys', 'supabase/.env.local',
 ];
 const DEL_REPO = [
     '.env.example', '.mcp.json', 'indices/COMPONENTS.md', 'specs/ROADMAP.md',
     '.claude/settings.json', '.claude/author.local.json.example', '.vscode/extensions.json',
+    'supabase/config.toml', 'supabase/migrations/20240101000000_auth_create_profiles.sql',
+    'supabase/tests/database/profiles.test.sql', 'supabase/.gitignore',
 ];
 
 const creados = [];

@@ -1,38 +1,23 @@
 import {
   Component,
   ChangeDetectionStrategy,
+  computed,
+  effect,
   inject,
+  input,
+  linkedSignal,
   signal,
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { AuthFacade } from "@core/services/auth.facade";
-import { validateEmail } from "@core/utils";
+import { authNoticeText, evaluatePassword, validateEmail } from "@core/utils";
+import { IconComponent } from "@shared/components/icon/icon.component";
+import { PasswordRequirementsComponent } from "@shared/components/password-requirements/password-requirements.component";
 
-// SEC-T01: Client-side constraints — validated BEFORE calling the auth API
-// to prevent unnecessary network calls and provide instant feedback.
-const PASSWORD_MIN_LENGTH = 8;
 const DISPLAY_NAME_MAX_LENGTH = 100;
 
-// SEC-T05: Map raw Supabase/network error messages to user-safe strings.
-// Prevents leaking internal API details (table names, query hints, stack traces).
-function sanitizeAuthError(rawMessage: string): string {
-  const msg = (rawMessage ?? "").toLowerCase();
-  if (msg.includes("invalid login credentials") || msg.includes("invalid credentials"))
-    return "Correo o contraseña incorrectos.";
-  if (msg.includes("email not confirmed"))
-    return "Confirma tu correo antes de iniciar sesión.";
-  if (msg.includes("user already registered") || msg.includes("already been registered"))
-    return "Ya existe una cuenta con ese correo.";
-  if (msg.includes("password should be") || msg.includes("password is too short"))
-    return `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`;
-  if (msg.includes("rate limit") || msg.includes("too many requests"))
-    return "Demasiados intentos. Espera unos minutos antes de intentar de nuevo.";
-  if (msg.includes("network") || msg.includes("fetch"))
-    return "Error de conexión. Verifica tu internet e intenta de nuevo.";
-  // Generic fallback — never show raw server messages
-  return "Ocurrió un error. Intenta de nuevo o contacta a soporte.";
-}
+type LoginMode = "login" | "register" | "reset";
 
 /**
  * LoginComponent — Página pública de inicio de sesión.
@@ -46,20 +31,20 @@ function sanitizeAuthError(rawMessage: string): string {
   selector: "app-login",
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule],
+  imports: [FormsModule, IconComponent, PasswordRequirementsComponent],
   template: `
     <div
       class="flex min-h-[100dvh] items-center justify-center bg-canvas bg-[image:var(--gradient-subtle)] p-4"
     >
       <div
-        class="w-full max-w-[420px] rounded-xl border border-border-subtle bg-surface p-8 shadow-lg"
+        class="card w-full max-w-[420px] rounded-xl p-8 shadow-lg"
       >
         <!-- Logo / Brand -->
         <div class="mb-6 text-center">
           <div
-            class="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-lg bg-[var(--gradient-primary)]"
+            class="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-lg bg-[image:var(--gradient-primary)] text-[var(--color-primary-text)]"
           >
-            <span class="text-2xl brightness-[10]">🧠</span>
+            <app-icon name="lock" [size]="24" />
           </div>
           <h1
             class="m-0 mb-2 font-display text-2xl font-bold text-text-primary"
@@ -91,13 +76,24 @@ function sanitizeAuthError(rawMessage: string): string {
           </p>
         </div>
 
+        <!-- Aviso: por qué llegó acá -->
+        @if (notice(); as text) {
+          <div
+            class="mb-4 flex items-center gap-2 rounded-md border border-[var(--state-warning-border)] bg-[var(--state-warning-bg)] px-4 py-3 text-sm text-text-primary"
+            role="status"
+          >
+            <app-icon name="info" [size]="16" class="text-warning" />
+            {{ text }}
+          </div>
+        }
+
         <!-- Error message -->
         @if (errorMsg()) {
           <div
             class="mb-4 flex items-center gap-2 rounded-md border border-[var(--state-error-border)] bg-[var(--state-error-bg)] px-4 py-3 text-sm text-error"
             role="alert"
           >
-            <span class="error-icon">⚠</span>
+            <app-icon name="alert-circle" [size]="16" />
             {{ errorMsg() }}
           </div>
         }
@@ -108,7 +104,7 @@ function sanitizeAuthError(rawMessage: string): string {
             class="mb-4 flex items-center gap-2 rounded-md border border-[var(--state-success-border)] bg-[var(--state-success-bg)] px-4 py-3 text-sm text-success"
             role="status"
           >
-            <span class="success-icon">✓</span>
+            <app-icon name="check-circle" [size]="16" />
             {{ successMsg() }}
           </div>
         }
@@ -154,8 +150,14 @@ function sanitizeAuthError(rawMessage: string): string {
                 [(ngModel)]="password"
                 name="password"
                 required
-                autocomplete="current-password"
+                [autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
               />
+              @if (mode() === "register") {
+                <app-password-requirements
+                  [requirements]="passwordCheck().requirements"
+                  [strength]="passwordCheck().strength"
+                />
+              }
             </div>
           }
 
@@ -189,7 +191,7 @@ function sanitizeAuthError(rawMessage: string): string {
           >
             @if (loading()) {
               <span
-                class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-[rgba(255,255,255,0.3)] border-t-current"
+                class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current"
               ></span>
             }
             @switch (mode()) {
@@ -255,70 +257,94 @@ export class LoginComponent {
   private readonly auth = inject(AuthFacade);
   private readonly router = inject(Router);
 
-  readonly mode = signal<"login" | "register" | "reset">("login");
+  /** Query params de la URL, que llegan por `withComponentInputBinding()`. */
+  readonly returnUrl = input<string>();
+  readonly aviso = input<string>();
+
+  /** Con un enlace vencido, lo que sigue es pedir otro. */
+  readonly mode = linkedSignal<LoginMode>(() =>
+    this.aviso()?.startsWith("enlace-") ? "reset" : "login",
+  );
   readonly loading = signal(false);
   readonly errorMsg = signal("");
   readonly successMsg = signal("");
+  /** Por qué está acá sin haberlo pedido. Lo que responda el formulario lo reemplaza. */
+  readonly notice = computed(() =>
+    this.errorMsg() || this.successMsg()
+      ? null
+      : (this.auth.sessionError() ?? authNoticeText(this.aviso())),
+  );
 
-  email = "";
-  password = "";
-  displayName = "";
+  readonly email = signal("");
+  readonly password = signal("");
+  readonly displayName = signal("");
 
-  switchMode(newMode: "login" | "register" | "reset"): void {
+  readonly passwordCheck = computed(() =>
+    evaluatePassword(this.password(), { name: this.displayName(), email: this.email() }),
+  );
+
+  constructor() {
+    // Todas las formas de entrar pasan por acá: este formulario, el registro, otra pestaña y una
+    // sesión guardada que tardó en cargar.
+    effect(() => {
+      if (!this.auth.isAuthenticated() || this.auth.passwordRecovery()) return;
+      void this.router.navigateByUrl(this.destination()).finally(() => this.loading.set(false));
+    });
+  }
+
+  /** Solo pantallas de la app: la URL la escribe cualquiera. */
+  private destination(): string {
+    const url = this.returnUrl();
+    return url?.startsWith("/app") ? url : "/app";
+  }
+
+  switchMode(newMode: LoginMode): void {
     this.mode.set(newMode);
     this.errorMsg.set("");
     this.successMsg.set("");
   }
 
   async onSubmit(): Promise<void> {
-    this.errorMsg.set("");
+    // El segundo clic de un doble clic llega antes de que el botón se vea deshabilitado.
+    if (this.loading()) return;
     this.successMsg.set("");
 
     // SEC-T01: Client-side validation — fail fast before hitting the network.
-    const validationError = this.validate();
-    if (validationError) {
-      this.errorMsg.set(validationError);
-      return;
-    }
+    this.errorMsg.set(this.validate() ?? "");
+    if (this.errorMsg()) return;
 
     this.loading.set(true);
+    const email = this.email().trim();
 
     try {
       switch (this.mode()) {
         case "login": {
-          const { error } = await this.auth.login(this.email.trim(), this.password);
-          if (error) {
-            this.errorMsg.set(sanitizeAuthError(error.message)); // SEC-T05
-          } else {
-            this.router.navigate(["/app"]);
-          }
+          const { error } = await this.auth.login(email, this.password());
+          if (error) this.errorMsg.set(error.message);
           break;
         }
 
         case "register": {
-          const { error } = await this.auth.signUp(
-            this.email.trim(),
-            this.password,
-            { data: { display_name: this.displayName.trim() || undefined } },
-          );
-          if (error) {
-            this.errorMsg.set(sanitizeAuthError(error.message)); // SEC-T05
-          } else {
-            this.successMsg.set(
-              "Cuenta creada. Revisa tu correo para confirmar tu registro.",
-            );
+          const { data, error } = await this.auth.signUp(email, this.password(), {
+            data: { display_name: this.displayName().trim() || undefined },
+          });
+          if (error) this.errorMsg.set(error.message);
+          else if (!data?.session) {
             this.switchMode("login");
+            // Supabase no avisa si el correo ya tenía cuenta: el mensaje cubre los dos casos.
+            this.successMsg.set(
+              "Revisa tu correo para confirmar tu cuenta. Si ya tenías una, inicia sesión.",
+            );
           }
           break;
         }
 
         case "reset": {
-          const { error } = await this.auth.resetPasswordForEmail(this.email.trim());
-          if (error) {
-            this.errorMsg.set(sanitizeAuthError(error.message)); // SEC-T05
-          } else {
+          const { error } = await this.auth.resetPasswordForEmail(email);
+          if (error) this.errorMsg.set(error.message);
+          else {
             this.successMsg.set(
-              "Se envió un enlace de recuperación a tu correo.",
+              "Si ese correo tiene una cuenta, te enviamos un enlace para crear una contraseña nueva.",
             );
           }
           break;
@@ -327,27 +353,24 @@ export class LoginComponent {
     } catch {
       this.errorMsg.set("Ocurrió un error inesperado. Intenta de nuevo.");
     } finally {
-      this.loading.set(false);
+      // Si entró, el botón sigue ocupado hasta que cambie la pantalla.
+      this.loading.set(this.auth.isAuthenticated());
     }
   }
 
   /** SEC-T01: Validates form fields before any network call. Returns error string or null. */
   private validate(): string | null {
-    const email = this.email.trim();
+    const email = this.email().trim();
     if (!email) return "El correo es obligatorio.";
     if (!validateEmail(email)) return "El correo no tiene un formato válido.";
+    if (this.mode() === "reset") return null;
 
-    if (this.mode() !== "reset") {
-      if (!this.password) return "La contraseña es obligatoria.";
-      if (this.password.length < PASSWORD_MIN_LENGTH)
-        return `La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`;
-    }
+    if (!this.password()) return "La contraseña es obligatoria.";
+    if (this.mode() === "login") return null;
 
-    if (this.mode() === "register") {
-      const name = this.displayName.trim();
-      if (name.length > DISPLAY_NAME_MAX_LENGTH)
-        return `El nombre no puede superar los ${DISPLAY_NAME_MAX_LENGTH} caracteres.`;
-    }
+    if (!this.passwordCheck().valid) return "La contraseña no cumple los requisitos.";
+    if (this.displayName().trim().length > DISPLAY_NAME_MAX_LENGTH)
+      return `El nombre no puede superar los ${DISPLAY_NAME_MAX_LENGTH} caracteres.`;
 
     return null;
   }

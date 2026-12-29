@@ -23,12 +23,14 @@ git apply docs/auditoria/parches/04-texto-fechado.patch
 |---|---|---|---|
 | `01-guards-y-review` | Tres guards, y `/review` arma el diff con un script. 16 pruebas nuevas | 14 archivos | aplicado |
 | `02-ejemplos-que-no-funcionan` | Ejemplos, rutas y nombres que el repo contradice | 33 archivos | aplicado |
-| `03-contradicciones` | Una sola versión donde había dos. Incluye `generate feature` | 38 archivos | sin aplicar |
-| `04-texto-fechado` | Mayúsculas, solemnidad e historia de incidentes | 37 archivos | sin aplicar |
+| `03-contradicciones` | Una sola versión donde había dos | 35 archivos | sin aplicar |
+| `04-texto-fechado` | Mayúsculas, solemnidad e historia de incidentes | 36 archivos | sin aplicar |
 
-Las cuatro suites pasan después de cada parche: CLI 187, hooks 1154, guardrails 285 y las 44 reglas provocadas.
+El 03 y el 04 se rehicieron el 26 de diciembre, porque el repo cambió mucho debajo. Salió del 03 lo que otros cambios ya habían resuelto: el generador, Realtime en `database.md` y cuándo rige app-like. Entró el ejemplo de Facade de `AGENTS.md`, que enseñaba `toSignal()` y `catchError` en lugar de `BaseFacade`.
 
-Esta auditoría no corrió tus prompts, así que no midió qué efecto tiene ningún cambio en tu proyecto. Prueba cada cambio antes de confiar en él. Lo que sí hice fue compilar los ejemplos corregidos con `ngc`, ejecutar los guards y generar, construir y probar una feature con el parche 03.
+Las cuatro suites pasan después de cada parche: CLI 216, hooks 1275, guardrails 362 y las 56 reglas provocadas. Con los dos aplicados, los 83 ejemplos de la documentación compilan.
+
+Esta auditoría no corrió tus prompts, así que no midió qué efecto tiene ningún cambio en tu proyecto. Prueba cada cambio antes de confiar en él. Lo que sí hice fue compilar los ejemplos corregidos con `ngc` y ejecutar los guards.
 
 Si después de aplicar el 04 el agente razona menos de lo que quieres, sube `effort` en lugar de volver a las mayúsculas.
 
@@ -230,7 +232,7 @@ Grupo 2, dato volátil sin verificar. Confianza alta. `rewrite` → parche 02 y 
 - `templates/AGENTS.md` — línea 151: «skeleton.component.ts»
 - `templates/.claude/rules/visual-patterns.md` — línea 139: «crear componentes separados tipo `*-skeleton.component.ts`»
 
-Una regla exige crear el archivo que otra prohíbe. Gana la prohibición: es la más nueva y es lo que hace `app-kpi-card`. El parche incluye `generate feature`, que hoy crea el archivo prohibido.
+Una regla exige crear el archivo que otra prohíbe. Gana la prohibición: es la más nueva y es lo que hace `app-kpi-card`. `generate feature`, que creaba el archivo prohibido, ya se reescribió aparte.
 
 Grupo 2, instrucciones que se contradicen. Confianza alta. `rewrite` → parche 03.
 
@@ -250,7 +252,7 @@ Grupo 2, instrucciones que se contradicen. Confianza alta. `rewrite` → parche 
 
 El README y el linter (`ARCH-47`) lo exigen solo con el preset `b2b-app`; la regla, siempre.
 
-Grupo 2, instrucciones que se contradicen. Confianza alta. `rewrite` → parche 03.
+Grupo 2, instrucciones que se contradicen. Confianza alta. `rewrite` → resuelto fuera de los parches: es el default de toda página, y con el preset además lo exige el linter.
 
 ### 23 · Cuándo extraer una función repetida
 
@@ -275,8 +277,9 @@ Grupo 2, instrucciones que se contradicen. Confianza alta. `rewrite` → parche 
 - `templates/.claude/rules/database.md` — línea 85: «usar RxJS `Observable`»
 - `templates/.claude/rules/architecture.md` — línea 89: «`RxJS` → flujos asíncronos en Servicios»
 - `templates/docs/TECH-STACK-RULES.md` — línea 150: «utiliza `catchError`»
+- `templates/AGENTS.md` — línea 105: «expose data to templates with `toSignal()`»
 
-Piden Observable + `toSignal()`; el código real usa promesas en el Repository y signals en `BaseFacade`. Decide el código.
+Piden Observable + `toSignal()`; el código real usa promesas en el Repository y signals en `BaseFacade`. Decide el código. Lo de `database.md` ya se corrigió aparte.
 
 Grupo 2, instrucciones que se contradicen. Confianza alta. `rewrite` → parche 03.
 
@@ -421,7 +424,7 @@ Grupo 2, dato volátil sin verificar. Confianza media. `rewrite` → parche 04.
 
 Una regla los prohíbe en páginas; otra define el arquetipo, y `generate feature --type form` crea una. Es una decisión de producto.
 
-Grupo 2, instrucciones que se contradicen. Confianza baja o sin dirección clara. `flag`: lo decide la persona.
+Grupo 2, instrucciones que se contradicen. Confianza baja o sin dirección clara. `flag` → resuelto hacia `screen-contract.md`: el formulario va en el panel lateral (`INC-030`).
 
 ### 40 · Modelos en la raíz de `core/models/`
 
@@ -498,4 +501,4 @@ Grupo 2, dato volátil sin verificar. Confianza baja o sin dirección clara. `fl
 
 La primera regla pide hero y panel a pantalla completa en toda sección. La segunda, y el índice, piden para una lista título plano, columna simple y nada de `bento-grid`. Apareció en la [medición de capas](MEDICION-CAPAS-2026-12.md): el mismo pedido dio una página o la otra según cuál de las dos reglas estaba.
 
-Grupo 2, instrucciones que se contradicen. Confianza baja o sin dirección clara. `flag`: lo decide la persona.
+Grupo 2, instrucciones que se contradicen. Confianza baja o sin dirección clara. `flag` → resuelto hacia `screen-contract.md`: cabecera y un panel que llena la ventana (`INC-030`).

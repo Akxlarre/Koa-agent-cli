@@ -13,13 +13,16 @@
 |------------|------------------------|-------------|-----------|--------|
 | `app-skeleton-block` | `variant:('rect'\|'circle'\|'text')` `width?:string` `height?:string` | Bloque placeholder para estados de carga | `shared/components/skeleton-block/skeleton-block.component.ts` | ✅ Estable |
 | `app-icon` | `name:string` (req, kebab-case) `size?:number` (def 16) `color?:string` `ariaHidden?:boolean` | Wrapper Lucide — SIEMPRE con `[attr.aria-label]` si es icono de acción | `shared/components/icon/icon.component.ts` | ✅ Estable |
+| `app-badge` | `variant?:('success'\|'warning'\|'error'\|'info'\|'neutral'\|'brand')`; el texto va adentro | Etiqueta de estado, con el contraste ya resuelto. Una armada a mano la frena ARCH-15 | `shared/components/badge/badge.component.ts` | ✅ Estable |
 
 ## Moléculas (Molecules)
 *Agrupación de átomos que forman una unidad funcional simple.*
 
 | Componente | API (inputs / outputs) | Descripción | Ubicación | Estado |
 |------------|------------------------|-------------|-----------|--------|
-| `app-kpi-card` | `value:number` (req) `label:string` (req) `suffix?:string` `prefix?:string` `trend?:number` `trendLabel?:string` `accent?:boolean` `loading?:boolean` | KPI numérico con animación counter, badge de tendencia y skeleton interno (`loading`) | `shared/components/kpi-card/kpi-card.component.ts` | ✅ Estable |
+| `app-kpi-card` | `value:number` (req) `label:string` (req) `suffix?:string` `prefix?:string` `trend?:number` `trendLabel?:string` `accent?:boolean` `loading?:boolean` | Una cifra dentro de un panel, con contador animado, tendencia y skeleton interno (`loading`). Las cifras de una pantalla van en `kpis` de `app-section-hero` | `shared/components/kpi-card/kpi-card.component.ts` | ✅ Estable |
+| `app-section-hero` | `title:string` (req) `density?:('full'\|'slim')` `actions?` `kpis?` `chips?` `icon?` `subtitle?` `contextLine?` `backRoute?` `backLabel?` `loading?` → `actionClick:string` `kpiClick:string` `backClicked` | La cabecera de toda pantalla: título, acciones, chips y KPIs. `density="slim"` donde se trabaja; sin `density`, la portada de una bienvenida. Lo que se le ponga adentro va a la derecha, antes de las acciones | `shared/components/section-hero/section-hero.component.ts` | ✅ Estable |
+| `app-tabs` | `tabs:TabOption[]` (req) `activeId:string` (req) `variant?:('line'\|'segmented'\|'pill')` `ariaLabel?` `idPrefix?` `uppercase?` → `activeIdChange:string` | Pestañas. Si no entran se abrevian, y al final son un desplegable. Con `idPrefix="pedidos"`, el panel lleva `id="pedidos-panel-<id>"` | `shared/components/tabs/tabs.component.ts` | ✅ Estable |
 
 ## Moléculas — Feedback
 *Comunicación de estados del sistema al usuario.*
@@ -28,6 +31,7 @@
 |------------|------------------------|-------------|-----------|--------|
 | `app-empty-state` | `message:string` (req) `subtitle?:string` `icon?:string` `actionLabel?:string` `actionIcon?:string` → `action:OutputEmitterRef<void>` | Estado vacío con acción opcional | `shared/components/empty-state/empty-state.component.ts` | ✅ Estable |
 | `app-alert-card` | `title:string` (req) `severity?:('error'\|'warning'\|'info'\|'success')` `actionLabel?:string` `dismissible?:boolean` → `action:OutputEmitterRef<void>` `dismissed:OutputEmitterRef<void>` | Alerta contextual con acción y dismiss | `shared/components/alert-card/alert-card.component.ts` | ✅ Estable |
+| `app-error-state` | `message:string` (req) `title?:string` `retryLabel?:string` → `retry` | La carga falló y no hay datos que mostrar; con botón para reintentar | `shared/components/error-state/error-state.component.ts` | ✅ Estable |
 
 ## Moléculas — Acciones y listas
 
@@ -53,8 +57,8 @@
 
 | Componente | API (inputs / outputs) | Descripción | Ubicación | Estado |
 |------------|------------------------|-------------|-----------|--------|
-| `app-drawer` | `isOpen:boolean` (req) `title:string` (req) `icon?:string` `hasFooter?:boolean` → `closed:OutputEmitterRef<void>`. Body via `ng-content`, footer via `[drawer-footer]` | Panel lateral deslizante con proyección de contenido | `shared/components/drawer/drawer.component.ts` | ✅ Estable |
-| `app-drawer-form` | `hasFooter?:boolean` `maxWidthRem?:number` | Cuerpo canónico de un formulario dentro del drawer del layout: superficie, scroll propio y footer fijo vía `ngProjectAs="[drawer-form-footer]"` | `shared/components/drawer-form/drawer-form.component.ts` | ✅ Estable |
+| `app-drawer` | `isOpen:boolean` (req) `title:string` (req) `icon?:string` `hasFooter?:boolean` → `closed:OutputEmitterRef<void>`. Body via `ng-content`, footer via `[drawer-footer]` | Panel lateral que declara la propia página, por encima de la barra superior. Para editar o ver un registro desde cualquier parte está el del layout (`LayoutDrawerFacadeService`) | `shared/components/drawer/drawer.component.ts` | ✅ Estable |
+| `app-drawer-form` | `hasFooter?:boolean` `maxWidthRem?:number` | El cuerpo de todo formulario: va en el panel lateral, con superficie, scroll propio y footer fijo vía `ngProjectAs="[drawer-form-footer]"`. Uno completo lo crea `npx create-koa-agent generate feature <dominio> --type form` | `shared/components/drawer-form/drawer-form.component.ts` | ✅ Estable |
 
 ## Organismos (Organisms)
 *Para tablas, formularios y modals usa PrimeNG — ver regla component-selection.md.*
@@ -68,17 +72,22 @@
 
 | Componente | Tipo | Propósito | Ubicación | Estado |
 |------------|------|-----------|-----------|--------|
-| `AppShellComponent` | Smart | Layout principal: sidebar + topbar + router-outlet | `layout/app-shell.component.ts` | ✅ Estable |
-| `SidebarComponent` | Smart | Sidebar de navegación con pill hovers, theme toggle y avatar | `layout/sidebar.component.ts` | ✅ Estable |
-| `TopbarComponent` | Smart | Barra superior con badge de notificaciones y menú de usuario | `layout/topbar.component.ts` | ✅ Estable |
+| `AppShellComponent` | Smart | El marco: menú, barra, la hoja del contenido y el panel lateral. Pone el margen de todas las páginas: una pantalla no agrega el suyo | `layout/app-shell.component.ts` | ✅ Estable |
+| `SidebarComponent` | Smart | Menú lateral. Sus opciones salen de `MenuConfigService` | `layout/sidebar.component.ts` | ✅ Estable |
+| `TopbarComponent` | Smart | Barra superior: dónde estás, el tema, las notificaciones y tu cuenta | `layout/topbar.component.ts` | ✅ Estable |
+| `NotificationsPanelComponent` | Dumb | Lo que se ve al tocar la campana. Los datos se los pasa la barra | `layout/notifications-panel.component.ts` | ✅ Estable |
+| `AccountDrawerComponent` | Smart | «Mi cuenta», en el panel lateral: perfil, contraseña y ajustes de la persona. Un ajuste nuevo es una fila más | `layout/account-drawer.component.ts` | ✅ Estable |
+| `LayoutDrawerComponent` | Smart | El panel lateral del shell. Se maneja con `LayoutDrawerFacadeService`; no hace falta tocarlo | `layout/layout-drawer.component.ts` | ✅ Estable |
+| `ConfirmModalComponent` | Smart | El diálogo de `ConfirmModalService`. Ya está en `app.component.ts`: no lo agregues a una página | `layout/confirm-modal.component.ts` | ✅ Estable |
 
 ## Páginas / Vistas (Pages)
 *Smart components enrutables que consumen Facades.*
 
 | Ruta / Componente | Facades | Ubicación | Estado |
 |-------------------|---------|-----------|----|
-| `/app/dashboard` — `DashboardComponent` | `AuthFacade`, `GsapAnimationsService` | `features/dashboard/dashboard.component.ts` | ✅ Estable (datos estáticos — conectar Facade) |
-| `/login` — `LoginComponent` | `AuthService` | `features/auth/login.component.ts` | ✅ Estable |
+| `/app/dashboard` — `DashboardComponent` | `DashboardFacade`, `AuthFacade` | `features/dashboard/dashboard.component.ts` | ✅ Estable. Es la pantalla de referencia: de acá se parte para hacer otra |
+| `/login` — `LoginComponent` | `AuthFacade` | `features/auth/login/login.component.ts` | ✅ Estable |
+| `/reset-password` — `ResetPasswordComponent` | `AuthFacade` | `features/auth/reset-password/reset-password.component.ts` | ✅ Estable |
 | `/**` — `NotFoundComponent` | — | `features/not-found/not-found.component.ts` | ✅ Estable |
 
 <!-- DETAIL:BEGIN -->

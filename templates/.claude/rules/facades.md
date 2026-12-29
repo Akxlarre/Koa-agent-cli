@@ -1,5 +1,5 @@
 ---
-enforcement: social
+enforcement: mecanizada  # ARCH-12, ARCH-42, ARCH-51
 paths:
   - "src/app/core/facades/**/*.ts"
   - "src/app/core/services/**/*.ts"
@@ -15,7 +15,7 @@ El Facade es el corazón del "Flujo de Datos" y la única forma permitida para q
 Un Facade es un Servicio de Angular (`@Injectable`) que actúa como el **único punto de entrada** para un "Dominio" o "Feature" (Ej: Productos, Usuarios, Dashboard).
 
 Su responsabilidad doble y estricta es:
-1. **Orquestar datos:** Inyecta Repositories (`core/repositories/`) para leer y escribir en Supabase. **NUNCA llama `.db.from()` directamente** — eso es responsabilidad exclusiva del Repository.
+1. **Orquestar datos:** Inyecta Repositories (`core/repositories/`) para leer y escribir en Supabase. **NUNCA llama `.db.from()` directamente** (ARCH-12) — eso es responsabilidad exclusiva del Repository.
 2. **Gestionar el Estado:** Mantiene en memoria el estado reactivo sincrónico usando `Signals` (a través de `BaseFacade<T>`).
 
 ```
@@ -110,7 +110,7 @@ export class DashboardComponent {
 
 ### Prohibiciones
 
-- **NUNCA** crear "Orchestrator Facades" ni Facades que inyectan otros Facades — esto introduce dependencias circulares y singletons permanentes innecesarios.
+- **NUNCA** crear "Orchestrator Facades" ni Facades que inyectan otros Facades — esto introduce dependencias circulares y singletons permanentes innecesarios. La excepción es el Facade de scope (sección 10).
 - **NUNCA** duplicar lógica de combinación en múltiples Smart Components. Si se repite, extraer a `core/utils/` como función pura.
 - **NUNCA** poner lógica de negocio pesada (rankings, agregaciones, filtros complejos) dentro del `computed()` del Smart Component. Extraer a una función pura en `core/utils/` y llamarla desde el `computed()`.
 
@@ -163,10 +163,12 @@ El Facade es el **único lugar** donde se permite transformar un DTO de base de 
 
 > **Regla de oro:** No crees modelos de UI por burocracia. El objetivo es claridad, no capas artificiales.
 
+<a id="arch-51"></a>
+
 ## 8. Reactividad: el `effect()` vive en el Smart Component, NO en el Facade
 
 **PROHIBIDO** poner `effect()` dentro de un Facade para auto-recargar datos cuando cambia un
-filtro global. La reactividad es responsabilidad del Smart Component, que tiene ciclo de vida
+filtro global (ARCH-51). La reactividad es responsabilidad del Smart Component, que tiene ciclo de vida
 acotado:
 
 ```typescript
@@ -194,42 +196,36 @@ export class ProductosFacade extends BaseFacade<Producto[]> {
 }
 ```
 
-## 9. Guard contra respuestas fuera de orden (`requestId`)
+## 9. Datos que dependen de un filtro: `queryKey()`
 
-Como el `effect()` del Smart Component puede disparar cargas varias veces seguidas (el usuario
-cambiando de filtro rápido, o un `refreshSilently()` post-mutación solapándose con una carga en
-curso), una respuesta de red vieja puede llegar **después** de una más nueva y pisar el estado
-con datos que ya no corresponden al filtro vigente — sin ningún error visible.
-
-Todo Facade cuyo `fetchData()` dependa de un filtro que el usuario puede cambiar debe protegerse
-con `createRequestGuard()` (`@core/utils/request-guard.utils`):
+`BaseFacade` ya descarta las respuestas que llegan tarde: solo cuenta la última carga pedida. Lo
+que no puede saber es qué consulta contestan los datos. Si `fetchData()` depende de un filtro, un
+período o una sede, decláralo:
 
 ```typescript
-import { createRequestGuard } from '@core/utils/request-guard.utils';
-
 @Injectable({ providedIn: 'root' })
 export class ProductosFacade extends BaseFacade<Producto[]> {
   private repo = inject(ProductosRepository);
-  // Un guard por cada método que aplique resultados a signals.
-  private readonly guard = createRequestGuard();
+  private scope = inject(ScopeFacade);
+
+  protected override queryKey(): string | null {
+    return this.scope.selectedId();
+  }
 
   protected override async fetchData(): Promise<Producto[]> {
-    const token = this.guard.next();              // token de ESTA llamada, antes del await
-    const productos = await this.repo.findAll();  // si falla, lanza: el error nunca se enmascara
-
-    // Si ya se disparó una fetch más reciente mientras esta esperaba, descartar.
-    if (!this.guard.isCurrent(token)) return this.data() ?? [];
-
-    return productos;
+    return this.repo.findByScope(this.scope.selectedId());
   }
 }
 ```
 
-- El `next()` se pide **al inicio** del método, antes del `await` de red — así protege por igual
-  la carga inicial, la re-entrada SWR y el refresh post-mutación.
-- El chequeo `isCurrent()` va **justo antes** de aplicar el resultado, después del `await`.
-- Un Facade con varios métodos de fetch independientes usa **un guard por método**, no uno
-  compartido.
+Cuando la clave cambia, lo visible se retira y vuelve el skeleton. Sin `queryKey()`, las filas de
+la sede anterior quedan en pantalla bajo el nombre de la nueva, y si la carga falla se quedan ahí.
+Con varios filtros, únelos en un texto: `` `${sede}|${periodo}` ``. El linter lo exige (ARCH-42) con
+las signals que declares en `facades.scopeSignals` de `scripts/lib/qa-guardrails.allowlist.json`.
+
+Un método que aplica resultados a **otras** signals (una búsqueda, un KPI aparte) no pasa por
+`BaseFacade`. Protégelo con `createRequestGuard()` (`@core/utils/request-guard.utils`): `next()`
+antes del `await`, `isCurrent()` justo antes de aplicar el resultado, y un guard por método.
 
 ## 10. Facades con scope de tenant
 
@@ -247,8 +243,7 @@ decisión en `indices/FACADES.md`, fuera de los marcadores `AUTO-GENERATED`, con
   duplicado en cada Facade de dominio.
 - **PROHIBIDO** redefinir la interfaz del tenant localmente dentro de un Facade: vive en
   `@core/models/`.
-- Un Facade con scope de tenant **siempre** necesita el guard de la sección 9: cambiar de tenant
-  es precisamente el caso que produce respuestas fuera de orden.
+- Un Facade con scope de tenant **siempre** declara `queryKey()` (sección 9) con el `id` activo.
 - El filtro por tenant en el cliente **no reemplaza RLS**. La política de Row Level Security en
   Supabase es la frontera de seguridad real; el filtro del Facade es solo UX. Ver `database.md`.
 

@@ -1,168 +1,143 @@
 import {
-    ChangeDetectionStrategy,
-    Component,
-    ElementRef,
-    computed,
-    effect,
-    inject,
-    input,
-    output,
-    viewChild,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  effect,
+  inject,
+  input,
+  output,
+  viewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { IconComponent } from '../icon/icon.component';
+import { ModalFocusDirective } from '@core/directives/modal-focus.directive';
+import { ModalOverlayDirective } from '@core/directives/modal-overlay.directive';
 import { PressFeedbackDirective } from '@core/directives/press-feedback.directive';
 import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { IconComponent } from '../icon/icon.component';
 
 /**
- * DrawerComponent — Componente de panel lateral premium animado con GSAP.
- * Usado para ver detalles, formularios o tablas complementarias al dashboard
- * sin perder contexto.
- * 
- * Sigue las reglas estrictas de UI: 
- * - Usa \`var(--overlay-backdrop)\`, \`var(--bg-surface)\`, etc.
- * - Cambios de estado manejados vía Signal Inputs/Outputs (OnPush).
- * - Cero keyframes de CSS, toda la animación pasa por GsapAnimationsService.
+ * DrawerComponent — panel lateral para ver un detalle o editar sin salir de la página.
+ *
+ * Tapa la pantalla entera, con la barra y el menú. El foco entra al abrir (al botón de cerrar, o al
+ * control que tenga `data-modal-autofocus`) y vuelve a donde estaba al cerrar.
+ *
+ * `closed` avisa cuando el panel terminó de salir: ahí la página pone `isOpen` en `false`. También
+ * puede ponerlo por su cuenta, por ejemplo después de guardar.
  */
 @Component({
-    selector: 'app-drawer',
-    standalone: true,
-    imports: [CommonModule, IconComponent, PressFeedbackDirective],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    template: `
-    @if (isOpen()) {
-      <!-- Backdrop (overlay) -->
-      <div
-        #backdrop
-        class="fixed inset-0 z-40"
-        style="background: var(--overlay-backdrop); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);"
-        (click)="close()"
-        aria-hidden="true"
-      ></div>
+  selector: 'app-drawer',
+  standalone: true,
+  imports: [IconComponent, ModalFocusDirective, ModalOverlayDirective, PressFeedbackDirective],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div [appModalOverlay]="isOpen()">
+      @if (isOpen()) {
+        <!-- Backdrop (overlay) -->
+        <div
+          #backdrop
+          class="fixed inset-0 z-40 bg-[var(--overlay-backdrop)] backdrop-blur-xs"
+          (click)="close()"
+          aria-hidden="true"
+        ></div>
 
-      <!-- Drawer Panel -->
-      <div
-        #panel
-        class="fixed inset-y-0 right-0 z-50 flex flex-col w-full md:w-[50%] shadow-2xl"
-        style="background: var(--bg-surface);"
-        role="dialog"
-        aria-modal="true"
-        [attr.aria-labelledby]="titleId"
-      >
-        <!-- Header -->
-        <header
-          class="flex items-center justify-between px-6 py-4 border-b shrink-0 bg-transparent"
-          style="border-color: var(--border-subtle);"
+        <!-- Drawer Panel -->
+        <div
+          #panel
+          data-drawer-panel
+          class="fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-surface shadow-2xl outline-none md:w-1/2"
+          role="dialog"
+          aria-modal="true"
+          [attr.aria-labelledby]="titleId"
+          appModalFocus
+          (keydown.escape)="onEscape($event)"
         >
-          <div class="flex items-center gap-3">
-            @if (icon()) {
-              <div 
-                class="flex items-center justify-center rounded-lg w-8 h-8" 
-                style="background: var(--color-primary-tint); color: var(--color-primary);"
-              >
-                 <app-icon [name]="icon()!" [size]="18" />
-              </div>
-            }
-            <h2 [id]="titleId" class="m-0 text-lg font-semibold" style="color: var(--text-primary);">
-              {{ title() }}
-            </h2>
-          </div>
-          <button
-            appPressFeedback
-            (click)="close()"
-            class="flex items-center justify-center w-8 h-8 rounded-full border-none bg-transparent cursor-pointer transition-colors"
-            style="color: var(--text-muted);"
-            onmouseover="this.style.color='var(--text-primary)'; this.style.backgroundColor='var(--bg-subtle)';"
-            onmouseout="this.style.color='var(--text-muted)'; this.style.backgroundColor='transparent';"
-            aria-label="Cerrar panel"
-          >
-            <app-icon name="x" [size]="20" />
-          </button>
-        </header>
+          <!-- Header -->
+          <header class="flex shrink-0 items-center justify-between border-b border-border-subtle px-6 py-4">
+            <div class="flex items-center gap-3">
+              @if (icon(); as name) {
+                <div
+                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-brand"
+                  style="background: var(--color-primary-tint);"
+                >
+                  <app-icon [name]="name" [size]="18" />
+                </div>
+              }
+              <h2 [id]="titleId" class="m-0 text-lg font-semibold text-text-primary">{{ title() }}</h2>
+            </div>
+            <button
+              type="button"
+              appPressFeedback
+              (click)="close()"
+              class="tap-area flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-none bg-transparent text-text-muted transition-colors hover:bg-subtle hover:text-text-primary"
+              aria-label="Cerrar panel"
+              data-llm-action="close-drawer"
+            >
+              <app-icon name="x" [size]="20" />
+            </button>
+          </header>
 
-        <!-- Body -->
-        <div class="flex-1 px-6 py-6 overflow-y-auto" style="background: var(--bg-surface);">
-          <ng-content></ng-content>
-        </div>
-        
-        <!-- Footer (opcional via select) -->
-        @if (hasFooter()) {
-            <footer class="px-6 py-4 border-t shrink-0" style="background: var(--bg-elevated); border-color: var(--border-subtle);">
+          <!-- Body -->
+          <div class="flex-1 overflow-y-auto px-6 py-6">
+            <ng-content></ng-content>
+          </div>
+
+          <!-- Footer (opcional via select) -->
+          @if (hasFooter()) {
+            <footer class="shrink-0 border-t border-border-subtle bg-elevated px-6 py-4">
               <ng-content select="[drawer-footer]"></ng-content>
             </footer>
-        }
-      </div>
-    }
+          }
+        </div>
+      }
+    </div>
   `,
-    host: {
-        // Si necesitas manejar escape key: 
-        '(window:keydown.escape)': 'closeOnEscape($event)',
-    }
 })
 export class DrawerComponent {
-    // Inputs
-    readonly isOpen = input.required<boolean>();
-    readonly title = input.required<string>();
-    readonly icon = input<string>();
-    readonly hasFooter = input<boolean>(false);
+  // Inputs
+  readonly isOpen = input.required<boolean>();
+  readonly title = input.required<string>();
+  readonly icon = input<string>();
+  readonly hasFooter = input<boolean>(false);
 
-    // Outputs
-    readonly closed = output<void>();
+  // Outputs
+  readonly closed = output<void>();
 
-    // ElementRefs for GSAP
-    private backdropEl = viewChild<ElementRef<HTMLElement>>('backdrop');
-    private panelEl = viewChild<ElementRef<HTMLElement>>('panel');
+  // ElementRefs for GSAP
+  private readonly backdropEl = viewChild<ElementRef<HTMLElement>>('backdrop');
+  private readonly panelEl = viewChild<ElementRef<HTMLElement>>('panel');
 
-    private gsapService = inject(GsapAnimationsService);
+  private readonly gsap = inject(GsapAnimationsService);
 
-    // A11y ID
-    readonly titleId = `drawer-title-${Math.random().toString(36).substring(2, 9)}`;
+  /** Está saliendo. Si la página lo cierra o lo reabre antes de que termine, esa salida ya no cuenta. */
+  private leaving = false;
 
-    constructor() {
-        // Escuchar el cambio a isOpen()
-        effect(() => {
-            const open = this.isOpen();
-            const backdrop = this.backdropEl();
-            const panel = this.panelEl();
+  // A11y ID
+  readonly titleId = `drawer-title-${Math.random().toString(36).substring(2, 9)}`;
 
-            if (open && backdrop && panel) {
-                // Ejecutar animación de entrada inmediatamente
-                this.gsapService.animateDrawerEnter(backdrop.nativeElement, panel.nativeElement);
-                // Prevenir scroll en el body
-                document.body.style.overflow = 'hidden';
-            }
-        });
-    }
+  constructor() {
+    effect(() => {
+      const backdrop = this.backdropEl()?.nativeElement;
+      const panel = this.panelEl()?.nativeElement;
+      this.leaving = false;
+      if (backdrop && panel) this.gsap.animateDrawerEnter(backdrop, panel);
+    });
+    inject(DestroyRef).onDestroy(() => (this.leaving = false));
+  }
 
-    close() {
-        this.executeCloseAnimation();
-    }
+  close(): void {
+    const backdrop = this.backdropEl()?.nativeElement;
+    const panel = this.panelEl()?.nativeElement;
+    if (!backdrop || !panel || this.leaving) return;
+    this.leaving = true;
+    this.gsap.animateDrawerLeave(backdrop, panel, () => {
+      if (this.leaving) this.closed.emit();
+    });
+  }
 
-    closeOnEscape(event: Event) {
-        if (this.isOpen()) {
-            this.executeCloseAnimation();
-        }
-    }
-
-    private executeCloseAnimation() {
-        const backdrop = this.backdropEl();
-        const panel = this.panelEl();
-
-        if (backdrop && panel) {
-            // Restore scroll
-            document.body.style.overflow = '';
-
-            // Animate out, then emit closed
-            this.gsapService.animateDrawerLeave(
-                backdrop.nativeElement,
-                panel.nativeElement,
-                () => {
-                    this.closed.emit();
-                }
-            );
-        } else {
-            document.body.style.overflow = '';
-            this.closed.emit();
-        }
-    }
+  /** Escape cierra solo lo que está arriba: no sigue hacia lo de atrás ni pisa a un select abierto. */
+  protected onEscape(event: Event): void {
+    if (event.defaultPrevented) return;
+    event.stopPropagation();
+    this.close();
+  }
 }

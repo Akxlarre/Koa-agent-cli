@@ -90,7 +90,7 @@ ronda entera y llegaba después de que el agente ya había decidido qué hacer.
 
 | Hook | Evento | Qué inyecta |
 |---|---|---|
-| `session-start.js` | SessionStart | Índices core (Quick Reference), objetivo de `context/brief.md`, pendientes del último task-spec |
+| `session-start.js` | SessionStart | Índices core (Quick Reference; de lo que no entra, el nombre), objetivo de `context/brief.md`, pendientes del último task-spec |
 | `prompt-context.js` | UserPromptSubmit | El "Out of scope" del brief y las casillas abiertas del spec |
 
 **Session Start levanta el Discovery Gate.** Escribe el mismo flag que
@@ -134,13 +134,16 @@ objetivo equivocado.
 | No `@supabase/supabase-js` | .ts (UI) | Import directo en capa de presentación |
 | No `@angular/animations` | .ts | Usar GSAP en vez de animations |
 | OnPush obligatorio | .component.ts | Solo en Write (archivo completo) |
-| No colores hardcodeados | .ts, .html, .scss | `text-red-500`, `bg-blue-200`, etc. |
+| No colores de la paleta | .ts, .html, .scss | `text-gray-500`, `bg-blue-200`, etc.: no siguen al tema (`ARCH-08`) |
 | No `@keyframes` | .scss, .css | Usar GSAP para animaciones |
 | No Facade en Dumb comp. | shared/.component.ts | Dumb components no inyectan Facades |
 | Naming de migraciones | supabase/migrations/ | Formato: YYYYMMDDHHMMSS_dominio_tipo_desc.sql |
 | RLS obligatorio | .sql con CREATE TABLE | Toda tabla nueva debe tener RLS activado |
 | `SEC-RLS-01` | .sql con CREATE TABLE | RLS activado sin ninguna `CREATE POLICY` — la tabla queda inaccesible |
 | `SEC-RLS-02` | .sql con CREATE POLICY | `USING (true)` / `WITH CHECK (true)` en ALL/INSERT/UPDATE/DELETE. Permitido en FOR SELECT |
+| `SEC-RLS-04` | .sql con CREATE TABLE | Tabla sin `GRANT` ni `REVOKE`: queda inaccesible o abierta según el proyecto de Supabase |
+| `SEC-RLS-05` | .sql con CREATE FUNCTION | `SECURITY DEFINER` sin `SET search_path` |
+| `SEC-RLS-07` | .sql con CREATE VIEW | Vista sin `security_invoker = true`: se salta la RLS de sus tablas |
 
 ### Hooks del harness y del SDD
 
@@ -199,15 +202,23 @@ Una migración aplicada contra una base remota no lo es.
 
 | Comando | Por qué necesita un humano |
 |---|---|
-| `supabase db push` | Ejecuta DDL sin rollback automático |
-| `supabase db reset` | Borra todos los datos |
+| `supabase db push` | Ejecuta DDL sin rollback automático. Hasta la CLI 2 iba a la base remota; desde la 3 va a la local salvo `--remote`, y el hook no sabe cuál tiene el proyecto: se bloquea siempre |
+| `supabase db reset`, `migration down` | Borran todos los datos |
 | `supabase migration repair` | Reescribe el historial de migraciones |
+| `supabase migration up`/`squash` con `--remote`, `--linked` o `--db-url` | Lo mismo que `db push`, contra la base remota |
 | `supabase link` | Define contra qué base apuntan los comandos siguientes |
-| `psql … DROP/TRUNCATE/DELETE/ALTER` | Cambios de esquema fuera de migraciones versionadas |
+| `psql` o `supabase db query` con DROP/TRUNCATE/DELETE/ALTER | Cambios de esquema fuera de migraciones versionadas |
+| `supabase db query` contra la base remota sin `--read-only` | Puede escribir en datos reales |
+| `supabase config push`, `secrets set`/`unset`, `backups restore`, `projects`/`branches`/`functions delete`, `storage rm`/`mv` sin `--local` | Cambian el proyecto alojado, no tu copia |
 
-El agente **sí** escribe la migración en `supabase/migrations/`. Lo que no hace es
-aplicarla: informa el comando exacto y espera. `supabase start`, `migration new` y
-`gen types` no se ven afectados.
+Un script de npm se juzga por lo que corre: `npm run supabase:reset` se bloquea porque
+`package.json` dice que es `supabase db reset`, y el aviso muestra ese comando.
+
+El agente **sí** escribe la migración en `supabase/migrations/` y **sí** la prueba en la
+base local: `npx supabase migration up` aplica las pendientes sin borrar datos y
+`npm run supabase:test` corre los tests SQL. Lo que no hace es aplicarla al proyecto
+alojado: informa el comando exacto y espera. `supabase start`, `migration new`, `db diff` y
+`gen types` tampoco se ven afectados. Las reglas están en `hooks/lib/approval-gate.js`.
 
 ### 4. Compact Recovery (`compact-recovery.js`)
 - **Evento**: PostCompact
@@ -356,15 +367,16 @@ aplicarla: informa el comando exacto y espera. `supabase start`, `migration new`
 
   | Regla | Qué bloquea | Por qué |
   |---|---|---|
-  | `COMMIT-01` | Un commit que cambia código de producto **y además** quita o cambia aserciones de un test que ya estaba en HEAD (`expect`, `assert`, `.toBe…`, `it(`), le agrega `.skip`/`.only`, o lo borra | Es la trampa para llegar a verde: tocar el test en el mismo commit que el código, donde el diff no lo deja ver |
+  | `COMMIT-01` | Un commit que cambia código de producto **y además** quita o cambia aserciones de un test que ya estaba en HEAD (`expect`, `assert`, `.toBe…`, `it(`), le agrega `.skip`/`.only`/`.ignore`, o lo borra | Es la trampa para llegar a verde: tocar el test en el mismo commit que el código, donde el diff no lo deja ver |
   | `COMMIT-02` | Un commit con más de 400 líneas de código de producto | Un diff así no se revisa: se acepta. Se entrega por slices, y un slice entra en un `/review` |
 
   Lo que **no** frena, a propósito: un commit que solo toca tests (cambiar un test a la
   vista es legítimo, y es justo el commit del test en rojo de cada slice); agregar tests
   nuevos o casos nuevos a un spec existente; el primer commit del repo; y los merges,
   rebases y cherry-picks, que traen trabajo ya hecho. Para el tamaño no cuentan tests,
-  docs, índices, config ni los tipos que genera `supabase gen types`. El tope está puesto
-  para que un `generate feature` entero (~250 líneas sin sus specs) entre con aire.
+  docs, índices, config ni los tipos que genera `supabase gen types`. Un `generate feature`
+  entra entero, salvo el listado (~450 líneas sin sus specs): va en dos commits, los datos y la
+  pantalla, y el generador lo dice al terminar.
 
   Qué entra en el commit se calcula **antes** de que el comando corra: en
   `git add -A && git commit` todavía no hay nada stageado cuando el hook mira. Por eso
@@ -382,7 +394,7 @@ aplicarla: informa el comando exacto y espera. `supabase start`, `migration new`
 
 ## Linter Arquitectónico Completo (`architect.js` v2.0)
 
-El linter AST se ejecuta con `npm run lint:arch` y valida **44 reglas**.
+El linter AST se ejecuta con `npm run lint:arch` y valida **56 reglas**.
 
 Analiza los `.ts`, los `.scss` y **los templates `template:` inline**, no solo los
 `.html`: el boilerplate no tiene un solo archivo `.html`, así que sin eso las reglas
@@ -390,17 +402,21 @@ de markup no auditarían nada.
 
 **Arquitectura (AST + regex):**
 
+<a id="arch-52"></a>
+
 | Regla | Qué detecta | Método |
 |---|---|---|
 | ARCH-01 | `@supabase/supabase-js` en UI | AST (import declaration) |
-| ARCH-02 | `inject(*Service)` en componentes vista | AST (call expression) |
+| ARCH-02 | `inject(*Service)` en componentes de `features/` y `shared/`, salvo `ToastService`, `ConfirmModalService` y `GsapAnimationsService` | AST (call expression) |
 | ARCH-03 | Falta `.spec.ts` para facades/services de `core/` | File existence |
 | ARCH-04 | Falta OnPush | AST (decorator) |
 | ARCH-05 | `@angular/animations` | AST (import declaration) |
 | ARCH-06 | `*ngIf` / `*ngFor` / `[ngClass]` / `[ngStyle]` | Regex en markup |
 | ARCH-07 | `@keyframes` en estilos de componente | Regex en .scss/.css |
-| ARCH-08 | Colores Tailwind hardcodeados | Regex en markup |
+| ARCH-08 | Color de la paleta de Tailwind, también los grises: `text-gray-500`, `border-t-red-500` | Regex en `.ts`, `.html` y estilos de `src/app` |
 | ARCH-09 / ARCH-10 | Complejidad (componentes shared, facades) | AST (line span) |
+| ARCH-51 | `effect()` dentro de un Facade: vive toda la sesión y no se apaga nunca | AST (call expression) |
+| ARCH-52 | Dos `<ng-content>` iguales en un template, por ejemplo uno en cada rama de un `@if`. Angular manda el contenido al último: la otra rama queda vacía, sin error | Regex en markup |
 
 **Design system:**
 
@@ -423,8 +439,10 @@ de markup no auditarían nada.
 | ARCH-17 | Tamaño de fuente arbitrario `text-[NNpx]` fuera de la escala |
 | ARCH-19 | Cluster tipográfico ad-hoc en vez de `.micro-label` / `.item-title` / `.section-eyebrow` |
 | ARCH-24 | Cluster de input ad-hoc (borde + fondo + padding + radio sobre un campo) en vez de `.field-input` / `.field-label` |
+| ARCH-50 | Color fijo: blanco o negro opaco (`bg-white`, `text-white`) o un valor crudo (`bg-[#ff0000]`). En modo oscuro deja texto claro sobre blanco. No cuentan un velo (`bg-black/50`) ni lo que solo se imprime (`print:bg-white`) |
+| ARCH-53 | Card armada a mano (`bg-surface` + borde + radio) en vez de `.card`. No cuentan un menú flotante, un campo compuesto, un borde punteado ni el marco de un icono |
 
-Estas cinco usan un **ratchet**: `scripts/lib/class-discipline.baseline.json` registra la
+Estas siete usan un **ratchet**: `scripts/lib/class-discipline.baseline.json` registra la
 deuda tolerada por archivo y solo se reporta una **regresión** (un archivo supera su cuota).
 El proyecto solo puede mejorar. Tras limpiar deuda, fijá la mejora con
 `npm run lint:arch -- --update-ds-baseline`. Koa arranca **sin baseline**, es decir con
@@ -450,20 +468,25 @@ tolerancia cero.
 
 <a id="arch-36"></a><a id="arch-37"></a><a id="arch-38"></a><a id="arch-39"></a><a id="arch-40"></a><a id="arch-41"></a>
 <a id="arch-42"></a><a id="arch-43"></a><a id="arch-44"></a><a id="arch-45"></a><a id="arch-46"></a><a id="arch-47"></a>
+<a id="arch-48"></a><a id="arch-49"></a><a id="arch-54"></a><a id="arch-55"></a>
 
 | Regla | Qué detecta | Cómo se controla |
 |---|---|---|
-| ARCH-36 | Una línea que nombra una contraseña y trae un valor con forma de credencial, en cualquier archivo versionado (guías, skills, specs, e2e). El detector de secretos del guard solo ve asignaciones largas en código | Trinquete por archivo. Los `.spec.ts` unitarios y los `*.test.ts` de edge functions quedan fuera: sus cuentas no existen |
+| ARCH-36 | Una línea que nombra una contraseña y trae un valor con forma de credencial, o que trae una clave de servidor de Supabase (`sb_secret_…`, `service_role`), en cualquier archivo versionado (guías, skills, specs, e2e). El detector de secretos del guard solo ve asignaciones largas en código | Trinquete por archivo. Los `.spec.ts` unitarios y los `*.test.ts` de edge functions quedan fuera: sus cuentas no existen |
 | ARCH-37 | Tests desactivados (`describe.skip`, `it.skip`, `test.todo`, `xit`), specs excluidos de Vitest, `waitForTimeout` y `test.skip`/`test.fixme` en e2e. Y `.only`/`fit`/`fdescribe`, siempre: apagan el resto del archivo con el runner en verde | Trinquete global; los focalizados no tienen línea base |
-| ARCH-38 | Edge function cuyo `index.ts` no importa un guard de `supabase/functions/_shared/` (un módulo `*auth*`, `*authz*` o `*guard*`). Con la clave de servicio se salta la RLS | Excepción con motivo en `edgeFunctions.withoutSharedGuard`; una excepción vencida también falla |
+| ARCH-38 | Edge function cuyo `index.ts` no comprueba a quien la llama: ni con `withSupabase({ auth: 'user' }, …)` de `npm:@supabase/server` (`'secret'` para un cron o un servidor propio) ni con un guard de `supabase/functions/_shared/` (un módulo `*auth*`, `*authz*` o `*guard*`). `'none'` y `'publishable'` no cuentan: dejan entrar a cualquiera. Con la clave de servicio se salta la RLS | Excepción con motivo en `edgeFunctions.withoutSharedGuard`; una excepción vencida también falla |
 | ARCH-39 | Migración nueva con `CREATE/ALTER/DROP POLICY` o `SECURITY DEFINER` y ningún test de `supabase/tests/` que nombre su timestamp | Rige después de `permissionMigrations.after` |
 | ARCH-40 | Dos migraciones con la misma versión: la CLI de Supabase aplica una y salta la otra creyéndola aplicada | Siempre |
 | ARCH-41 | Migración nueva con `DROP COLUMN`, `DROP TABLE`, `RENAME` o `ALTER COLUMN … TYPE`. Volver atrás un deploy revierte el front, no la base: expand/contract | Rige después de `destructiveMigrations.after`; la fase contract se declara en `exempt` |
-| ARCH-42 | Facade que lee una señal de alcance (la organización o el espacio activo) sin `createRequestGuard()`: una respuesta vieja pisa a la nueva | Las señales las declara el proyecto en `facades.scopeSignals`; sin lista, no mira nada |
-| ARCH-43 | Facade con `initialize()` propio sin `_initialized` ni `refreshSilently()`: cada re-visita vuelve al skeleton. Los que extienden `BaseFacade` ya los heredan | Excepción en `facades.withoutSwr` |
+| ARCH-42 | Facade que lee una señal de alcance (la organización o el espacio activo) y no declara `queryKey()`: al cambiar, lo del alcance anterior queda en pantalla como si fuera del nuevo | Las señales las declara el proyecto en `facades.scopeSignals`; sin lista, no mira nada |
+| ARCH-43 | Facade con `initialize()` propio sin `_initialized` ni `refreshSilently()`: cada re-visita vuelve al skeleton. Los que extienden `BaseFacade` ya los heredan, también si lo amplían con `super.initialize()` | Excepción en `facades.withoutSwr` |
 | ARCH-44 | Componente de `shared/` que inyecta un Facade de dominio sin estar declarado como organismo, u organismo que inyecta uno transversal (`AuthFacade`). `LayoutDrawerFacadeService` es plomería de UI y no cuenta | `scripts/lib/shared-organisms.allowlist.json`, que también lee el guard de escritura |
 | ARCH-45 | `docs/PATTERNS.md` cita un archivo que no existe | Siempre |
 | ARCH-47 | **Solo con el preset `b2b-app`** (`blueprint.json` → `presets`). Página de `features/` con una `.bento-grid` sin `--fill-screen*`: en una app de gestión, app-like es el default de toda pantalla. Sin el preset no mira nada, porque una app editorial o de consumo quiere scroll normal | Excepción con motivo en `appLike.exceptions` (el dashboard vitrina del boilerplate ya viene declarado); una excepción vencida también falla |
+| ARCH-48 | Código que se salta el sanitizador de Angular: `bypassSecurityTrust*`, `el.innerHTML = …`, `insertAdjacentHTML`, `document.write`. Lo que guardó una persona correría como código en la sesión de otra. `srcdoc` en un `<iframe sandbox>` sin `allow-scripts` pasa | Excepción con motivo en `sanitizer.exempt` (el pipe `safe` ya viene declarado); una excepción vencida también falla |
+| ARCH-49 | Código que escucha cambios de una tabla (`postgres_changes`) que ninguna migración agrega a la publicación `supabase_realtime`. No avisa: el canal queda `SUBSCRIBED` y no llega nada, tampoco de las otras tablas de ese canal | Siempre. Si se publicó a mano en el panel, se escribe igual en una migración que se pueda repetir: sin eso, en una base nueva no funciona |
+| ARCH-54 | Código de `supabase/functions/` que lee lo que dice un token (`atob(token.split('.')[1])`, `decodeJwt`) sin verificar su firma. Cualquiera arma uno con `role: 'service_role'`. Que `verify_jwt` ya lo haya mirado no alcanza: Supabase pide apagarlo en una función que se llama con la clave secreta | Excepción con motivo en `edgeFunctions.unverifiedToken`; una excepción vencida también falla |
+| ARCH-55 | Edge function que, con la clave de servicio, usa como ruta de Storage un dato del pedido sin validarlo entero (también el nombre de un archivo subido). `mia/../de-otra/foto` pasa un `startsWith('mia/')` y llega como `de-otra/foto`: se firma, o se pisa, el archivo de otra persona. No sigue el dato si pasa a otra función: eso lo mira `security-judge` | Excepción con motivo en `edgeFunctions.requestPaths`; una excepción vencida también falla |
 | ARCH-46 | `docs/HARNESS-SCOPE.md` no clasifica una regla, antipatrón o skill, clasifica uno que ya no existe, o usa un alcance inventado | Siempre que el archivo exista |
 
 Las excepciones viven en `scripts/lib/qa-guardrails.allowlist.json`, cada una con su motivo.
@@ -480,12 +503,22 @@ Los guardrails viven en `scripts/lib/` con sus propios tests: `npm run lint:arch
 | SEC-RLS-01 | Tabla con RLS activado pero **ninguna** `CREATE POLICY` en todas las migraciones juntas | Agregado entre todas las migraciones |
 | SEC-RLS-02 | Política permisiva (`USING (true)` / `WITH CHECK (true)`) en `FOR ALL/INSERT/UPDATE/DELETE` (o sin cláusula `FOR`, que Postgres interpreta como `ALL`) | Regex por sentencia `CREATE POLICY` |
 | SEC-RLS-03 | Tabla creada sin `ENABLE ROW LEVEL SECURITY` en ninguna migración | Agregado entre todas las migraciones |
+| SEC-RLS-04 | Tabla sin permisos escritos para la API (`GRANT` o `REVOKE`) | Esquema acumulado |
+| SEC-RLS-05 | Función `SECURITY DEFINER` sin `search_path` fijo | La última definición de cada función |
+| SEC-RLS-06 | Función `SECURITY DEFINER` de `public` que se puede llamar sin iniciar sesión | Permisos acumulados: `CREATE OR REPLACE` los conserva |
+| SEC-RLS-07 | Vista de `public` sin `security_invoker` | La última definición de cada vista |
+
+De la 04 a la 07 rigen desde la migración que diga `sqlPermissions.after` en
+`scripts/lib/qa-guardrails.allowlist.json`: vacío, desde la primera, que es como nace un
+proyecto. En uno que ya tiene tablas, la fecha de su última migración: el linter pide lo
+nuevo y lo viejo se corrige con calma. Lo que quede así a propósito va en
+`sqlPermissions.exempt` con su motivo; una excepción vencida también falla.
 
 ### RLS: por qué el hook y el linter no son redundantes
 
 Es el único caso donde los dos miran lo mismo con criterios distintos, y es a propósito:
 
-- **El hook** (`pre-write-guard.js`, ARCH Guard) ve un archivo en el momento de escribirlo.
+- **El hook** (`hooks/lib/guard-sql.js`, desde `pre-write-guard.js`) ve un archivo en el momento de escribirlo.
   Exige el par tabla+política **juntos**, que es la convención del blueprint (sus propias
   migraciones lo hacen así).
 - **El linter** ve todas las migraciones a la vez. Reconstruye el esquema acumulado y

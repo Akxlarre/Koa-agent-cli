@@ -121,6 +121,58 @@ function recortar(texto, { maxChars = 0, cutAt = DETAIL_MARKER } = {}) {
   return out;
 }
 
+/** Los nombres que un indice lista: lo que va entre comillas invertidas en la primera celda de cada fila. */
+function nombresDeTabla(texto) {
+  const nombres = [];
+  for (const linea of String(texto || '').split('\n')) {
+    const celda = /^\s*\|((?:\\\||[^|])*)\|/.exec(linea);
+    if (!celda) continue;
+    for (const [, nombre] of celda[1].matchAll(/`([^`]+)`/g)) {
+      // UTILS y MODELS listan rutas: alcanza con el archivo.
+      nombres.push(/^src\//.test(nombre) ? path.posix.basename(nombre) : nombre);
+    }
+  }
+  return [...new Set(nombres)];
+}
+
+/**
+ * Un indice dentro del techo: lo que entra va completo, y de todo lo demas va el nombre.
+ *
+ * HUE-050. `recortar` a secas deja la lista por la mitad, y una lista por la mitad se lee como si
+ * fuera entera: de veinte componentes el agente veia cinco, y de los Facades del proyecto ninguno,
+ * porque la tabla generada va despues de DETAIL:BEGIN. Encima el Discovery Gate se levantaba, asi
+ * que nada le decia que lo que buscaba ya existia.
+ */
+function resumirIndice(texto, { maxChars = 0, maxNombres = 1500 } = {}) {
+  const completo = String(texto || '');
+  const corte = completo.indexOf(DETAIL_MARKER);
+  let visible = (corte > -1 ? completo.slice(0, corte) : completo)
+    .replace(/<!--[\s\S]*?-->[^\S\n]*\n?/g, '')
+    .trim();
+
+  const avisos = [];
+  if (maxChars && visible.length > maxChars) {
+    // Hasta el ultimo renglon entero: media fila no dice nada.
+    const renglon = visible.lastIndexOf('\n', maxChars);
+    visible = visible.slice(0, renglon > 0 ? renglon : maxChars).trimEnd();
+    avisos.push('… (recortado — lee el archivo para el resto)');
+  }
+
+  const afuera = nombresDeTabla(completo).filter((n) => !visible.includes(`\`${n}\``));
+  if (afuera.length > 0) {
+    let lista = '';
+    let puestos = 0;
+    for (const n of afuera) {
+      if (lista.length + n.length + 4 > maxNombres) break;
+      lista += `${lista ? ', ' : ''}\`${n}\``;
+      puestos++;
+    }
+    const resto = afuera.length - puestos;
+    avisos.push(`También existen: ${lista}${resto > 0 ? ` y ${resto} más` : ''}`);
+  }
+  return [visible, ...avisos].filter(Boolean).join('\n');
+}
+
 /**
  * Decide si este contenido se inyecta, y en que tamano.
  *
@@ -227,6 +279,8 @@ module.exports = {
   SIN_ENTRADAS,
   contenidoReal,
   recortar,
+  nombresDeTabla,
+  resumirIndice,
   DETAIL_MARKER,
   MIN_CONTENIDO_REAL,
 };

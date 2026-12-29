@@ -108,7 +108,7 @@ export const TOPES = {
   'src/app/shared/ui/kpi-card/kpi-card.ts':     25_500, // 25.013
   'src/app/core/models/reporte.model.ts':       19_000, // 18.387
   'src/styles/tokens/_variables.scss':          10_000, //  9.131
-  'supabase/migrations/001_init.sql':            5_000, //  4.593
+  'supabase/migrations/001_init.sql':            4_300, //  4.202
 };
 
 export const RUTAS_REPRESENTATIVAS = Object.keys(TOPES);

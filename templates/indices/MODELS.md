@@ -16,6 +16,8 @@
 | Modelo | Propósito | Campos Clave | Ubicación | Estado |
 |--------|-----------|--------------|-----------|--------|
 | `User` | Usuario para la vista (camelCase, campos derivados) | `id`, `name`, `email`, `role`, `initials`, `avatarUrl` | `core/models/user.model.ts` | ✅ Estable |
+| `SectionHeroKpi`, `SectionHeroAction`, `SectionHeroChip`, `SectionHeroMenuItem` | Lo que recibe `app-section-hero` | KPI: `id`, `label`, `value`, `trend`, `sparkline`. Acción: `id`, `label`, `primary`, `route`, `menu`, `loading` | `core/models/section-hero.model.ts` | ✅ Estable |
+| `DashboardSummary`, `Activity` | Lo que muestra la pantalla de inicio | `kpis`, `activity` | `core/models/ui/dashboard.model.ts` | ✅ Estable |
 
 <!-- DETAIL:BEGIN -->
 ## Auto-Index — Modelos detectados por AST (generado automáticamente)

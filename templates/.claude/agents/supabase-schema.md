@@ -1,6 +1,6 @@
 ---
 name: supabase-schema
-description: Reconstruye el esquema real de la base de datos leyendo supabase/migrations/ y devuelve tablas, columnas, FKs y politicas RLS en forma compacta. Usar antes de escribir un Repository, una migracion nueva o una query.
+description: Reconstruye el esquema real de la base de datos leyendo supabase/migrations/ y devuelve tablas, columnas, FKs, permisos y politicas RLS en forma compacta. Usar antes de escribir un Repository, una migracion nueva o una query.
 tools: Read, Grep, Glob, Bash
 model: haiku
 ---
@@ -26,14 +26,20 @@ leer 40 archivos SQL.
 TABLA <nombre>
   columnas: id uuid PK, <col> <tipo> [NOT NULL] …
   FK: <col> → <tabla>.<col>
+  permisos: <rol> <SELECT, INSERT, UPDATE (col, col)…> | ⚠️ SIN GRANT
   RLS: HABILITADO | ⚠️ SIN HABILITAR
   politicas: <nombre> (<SELECT|INSERT|UPDATE|DELETE>) — <condicion resumida>
+  realtime: publicada   (solo si lo esta)
+
+FUNCIONES Y VISTAS (las que tocan estas tablas)
+  <esquema.nombre>(<args>) [SECURITY DEFINER] — quien la puede llamar
+  <vista> [security_invoker]
 
 DISCREPANCIAS CON indices/DATABASE.md:
   - <tabla>: <que dice el indice> vs <que dice el SQL>
 
 RIESGOS:
-  - <tabla sin RLS, politica permisiva de mas, FK sin indice>
+  - <tabla sin RLS o sin GRANT, politica permisiva de mas, vista sin security_invoker, FK sin indice>
 ```
 
 ## Reglas

@@ -152,7 +152,7 @@ colgarse—, y no instala nada.
 
 ## G-05 · `lib/installer.js` — npm y npx
 
-**Contrato.** `ng new`, instalar dependencias condicionales, `supabase init`.
+**Contrato.** `ng new` e instalar dependencias condicionales, con la CLI de Supabase (`supabase init` salió: `HUE-060`).
 
 **Lo que destaca:** tres decisiones difíciles, las tres con su porqué escrito:
 

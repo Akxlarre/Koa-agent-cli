@@ -111,6 +111,25 @@ describe('EL CAMINO FELIZ — el contrato que el scaffolder promete', () => {
         assert.ok(leerJson('angular.json').projects.demo.architect.test);
     });
 
+    test('la CSP deja llamar a Supabase y mostrar un documento suyo en un visor', () => {
+        silenciarConsola();
+        injectBoilerplate(TEMPLATES, proyecto, STACK);
+
+        const html = fs.readFileSync(path.join(proyecto, 'src', 'index.html'), 'utf8');
+        const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)?.[1] ?? '';
+        const directivas = Object.fromEntries(csp.split(';').map((d) => {
+            const [nombre, ...valores] = d.trim().split(/\s+/);
+            return [nombre, valores];
+        }));
+        // Sin `frame-src` manda `default-src 'self'` y el visor queda en gris.
+        for (const directiva of ['connect-src', 'frame-src']) {
+            for (const origen of ["'self'", 'https://*.supabase.co', 'http://localhost:54321']) {
+                assert.ok(directivas[directiva]?.includes(origen), `falta ${origen} en ${directiva}`);
+            }
+        }
+        assert.deepEqual(directivas['script-src'], ["'self'"]);
+    });
+
     test('agrega los scripts a package.json', () => {
         silenciarConsola();
         injectBoilerplate(TEMPLATES, proyecto, STACK);

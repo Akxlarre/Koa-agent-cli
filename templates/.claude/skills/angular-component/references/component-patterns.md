@@ -87,61 +87,45 @@ export class Gallery {
 Query projected content:
 
 ```typescript
-import { Component, contentChild, contentChildren, effect, signal } from '@angular/core';
+import { Component, ElementRef, computed, contentChild, contentChildren, input, model } from '@angular/core';
 
 @Component({
-  selector: 'app-tabs',
+  selector: 'app-accordion-item',
   template: `
-    <div class="tab-headers">
-      @for (tab of tabs(); track tab.label()) {
-        <button
-          [class.active]="tab === activeTab()"
-          (click)="selectTab(tab)"
-        >
-          {{ tab.label() }}
-        </button>
-      }
-    </div>
-    <div class="tab-content">
+    <button type="button" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+      {{ title() }}
+    </button>
+    @if (open()) {
       <ng-content />
-    </div>
+    }
   `,
 })
-export class Tabs {
-  // Query all projected Tab children
-  tabs = contentChildren(Tab);
-
-  // Query single projected element
-  header = contentChild('tabHeader');
-
-  activeTab = signal<Tab | undefined>(undefined);
-
-  constructor() {
-    // Set first tab as active when tabs are available
-    effect(() => {
-      const firstTab = this.tabs()[0];
-      if (firstTab && !this.activeTab()) {
-        this.activeTab.set(firstTab);
-      }
-    });
-  }
-
-  selectTab(tab: Tab) {
-    this.activeTab.set(tab);
-  }
+export class AccordionItem {
+  readonly title = input.required<string>();
+  readonly open = model(false);
 }
 
 @Component({
-  selector: 'app-tab',
-  template: `<ng-content />`,
-  host: {
-    '[class.active]': 'isActive()',
-    '[style.display]': 'isActive() ? "block" : "none"',
-  },
+  selector: 'app-accordion',
+  template: `
+    <button type="button" (click)="toggleAll()">{{ allOpen() ? 'Cerrar todo' : 'Abrir todo' }}</button>
+    <ng-content />
+  `,
 })
-export class Tab {
-  label = input.required<string>();
-  isActive = input(false);
+export class Accordion {
+  // Query all projected items
+  readonly items = contentChildren(AccordionItem);
+
+  // Query single projected element
+  readonly heading = contentChild<ElementRef<HTMLElement>>('heading');
+
+  // Derived from the items: no effect() needed
+  protected readonly allOpen = computed(() => this.items().every((item) => item.open()));
+
+  protected toggleAll(): void {
+    const open = !this.allOpen();
+    this.items().forEach((item) => item.open.set(open));
+  }
 }
 ```
 

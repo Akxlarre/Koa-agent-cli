@@ -1,488 +1,278 @@
 # Registro de Layout Blueprints
 
-> **Regla de uso:** Antes de crear una feature page, consulta la tabla de arquetipos.
-> Si el arquetipo aplica, usa el esqueleto HTML como punto de partida — no inventes estructura.
-> Reglas de selección y restricciones: `.claude/rules/layout-blueprints.md`
+> **Regla de uso:** elige el arquetipo de la pantalla con `.claude/rules/layout-blueprints.md` y parte
+> de la referencia que dice acá. No inventes estructura si un arquetipo aplica.
 
 ## Quick Reference
 
-| Arquetipo | Trigger | Hero | Grid | Componentes clave |
-|-----------|---------|------|------|-------------------|
-| `dashboard` | Inicio, overview, resumen | `.bento-hero.surface-hero` | `.bento-grid` | `app-kpi-card` (≥3), actividad `.bento-wide` |
-| `list` | Índice de entidades | Ninguno (`.page-header` plano) | Columna simple | `p-table` + `app-empty-state` |
-| `detail` | Ficha de 1 entidad | `.card.card-accent` | `grid-cols-3` (2+1) | `app-drawer`, `app-alert-card` |
-| `form` | Crear / editar entidad | Ninguno (breadcrumb plano) | `.page-narrow` centrado | PrimeNG inputs, footer acciones |
-| `auth` | Login / registro / reset | `.surface-hero` (50%) | `grid-cols-2` split | `app-alert-card` errores |
-| `analytics` | Reportes / métricas | Strip KPIs (bento, sin hero-section) | `.bento-grid` + `grid-cols-2` | `app-kpi-card`, `p-table` drill-down |
-| `settings` | Configuración / perfil | Ninguno (título plano) | `grid-cols-4` (nav 1+3) | Nav lateral, panels `.card` |
-| `onboarding` | Primer uso / wizard / setup | `.surface-hero` fullwidth | `.page-narrow` centrado | `p-stepper` |
+| Arquetipo | Trigger | De dónde partir |
+|-----------|---------|-----------------|
+| `dashboard` | Inicio, overview, resumen | `src/app/features/dashboard/dashboard.component.ts` |
+| `list` | Índice de entidades | `npx create-koa-agent generate feature <dominio>`. Para comparar columnas, cambia las filas por la tabla de abajo |
+| `detail` | Ficha de 1 registro | `npx create-koa-agent generate feature <dominio> --type detail`. Con datos al costado, el esqueleto de abajo |
+| `form` | Crear / editar | `npx create-koa-agent generate feature <dominio> --type form` |
+| `analytics` | Reportes, métricas | Esqueleto de abajo |
+| `settings` | Configuración de la app | Esqueleto de abajo. Los ajustes de cada persona son filas de `src/app/layout/account-drawer.component.ts` |
+| `onboarding` | Primer uso, asistente por pasos | Esqueleto de abajo |
+| `auth` | Login, registro, recuperar contraseña | `src/app/features/auth/login/login.component.ts` |
+
+## Layouts de este proyecto
+
+> Una pantalla que se arma distinto y se va a repetir se anota acá: cuándo usarla y qué archivo copiar.
+
+| Layout | Cuándo | Referencia |
+|--------|--------|------------|
+| — | — | — |
 
 <!-- DETAIL:BEGIN -->
 
 ## Esqueletos HTML por arquetipo
 
----
+Todos comparten el marco: el grid llena la ventana, la primera fila es la cabecera y la segunda, el
+panel que scrollea por dentro (`.claude/rules/visual-patterns.md`).
 
-### `dashboard`
+### `list` con tabla
+
+Va en el panel del listado generado, en lugar del `<ul>`: el buscador, los filtros y los estados de
+carga, error y vacío quedan como están.
 
 ```html
-<div class="bento-grid" appBentoGridLayout>
-
-  <!-- Hero de marca (ÚNICO .card-accent implícito de la vista) -->
-  <section class="bento-hero surface-hero rounded-xl p-8 flex items-center justify-between">
-    <div>
-      <h1 class="text-2xl font-semibold" style="color: var(--color-primary-text)">
-        Bienvenido, {{ facade.userName() }}
-      </h1>
-      <span class="indicator-live text-sm mt-2" style="color: var(--color-primary-text)">
-        Sistema activo
-      </span>
-    </div>
-    <div class="flex flex-col items-end">
-      <span class="micro-label" style="color: var(--color-primary-text)">Métrica principal</span>
-      <span class="kpi-value" style="color: var(--color-primary-text)">
-        {{ facade.mainMetric() }}
-      </span>
-    </div>
-  </section>
-
-  <!-- KPI cards (mínimo 3) -->
-  @for (kpi of facade.kpis(); track kpi.id) {
-    <app-kpi-card
-      class="bento-square"
-      [value]="kpi.value"
-      [label]="kpi.label"
-      [trend]="kpi.trend"
-      [suffix]="kpi.suffix"
-    />
-  } @empty {
-    <!-- Primera carga: el skeleton es INTERNO de app-kpi-card, no un componente aparte -->
-    <app-kpi-card class="bento-square" [loading]="true" />
-    <app-kpi-card class="bento-square" [loading]="true" />
-    <app-kpi-card class="bento-square" [loading]="true" />
-  }
-
-  <!-- Actividad / tabla reciente -->
-  <section class="bento-wide card rounded-xl p-6">
-    <h2 class="text-lg font-semibold text-text-primary mb-4">Actividad reciente</h2>
-    @if (facade.isLoading()) {
-      <app-skeleton-block variant="rect" width="100%" height="200px" />
-    } @else if (facade.items().length === 0) {
-      <app-empty-state icon="inbox" message="Sin actividad reciente." />
-    } @else {
-      <!-- p-table o lista de items -->
-    }
-  </section>
-
-</div>
+<p-table
+  class="min-h-0 flex-1"
+  [value]="visibles()"
+  dataKey="id"
+  sortField="fecha"
+  [sortOrder]="-1"
+  [scrollable]="true"
+  scrollHeight="flex"
+  [paginator]="visibles().length > 20"
+  [rows]="20"
+>
+  <ng-template #header>
+    <tr>
+      <th pSortableColumn="cliente">Cliente <p-sortIcon field="cliente" /></th>
+      <th pSortableColumn="fecha">Fecha <p-sortIcon field="fecha" /></th>
+      <th pSortableColumn="monto" class="text-right">Monto <p-sortIcon field="monto" /></th>
+      <th><span class="sr-only">Acciones</span></th>
+    </tr>
+  </ng-template>
+  <ng-template #body let-item>
+    <tr>
+      <td><span class="item-title">{{ item.cliente }}</span></td>
+      <td>{{ item.fecha | appDate }}</td>
+      <td class="text-right tabular-nums">{{ item.monto | number }}</td>
+      <td class="text-right">
+        <button
+          type="button"
+          class="btn-icon"
+          [attr.aria-label]="'Editar la factura de ' + item.cliente"
+          data-llm-action="editar-factura"
+          (click)="editar(item)"
+        >
+          <app-icon name="edit" />
+        </button>
+      </td>
+    </tr>
+  </ng-template>
+</p-table>
 ```
 
----
+### `detail` con datos al costado
 
-### `list`
+Dos paneles en la misma fila: en el celular quedan uno debajo del otro.
 
 ```html
-<div class="flex flex-col gap-6">
-
-  <!-- Page header (SIN surface-hero) -->
-  <header class="flex items-center justify-between gap-4">
-    <div>
-      <h1 class="text-xl font-semibold text-text-primary">Entidades</h1>
-      <p class="text-sm text-text-muted mt-1">{{ facade.totalCount() }} registros</p>
-    </div>
-    <div class="flex items-center gap-3">
-      <span class="p-input-icon-left">
-        <app-icon name="search" [size]="16" />
-        <input pInputText placeholder="Buscar..." (input)="facade.setSearch($any($event.target).value)" />
-      </span>
-      <button class="btn-primary" (click)="openCreate()" data-llm-action="open-create">
-        <app-icon name="plus" [size]="16" />
-        Nueva entidad
-      </button>
-    </div>
-  </header>
-
-  <!-- Tabla -->
-  <p-table
-    [value]="facade.items()"
+<section class="bento-grid bento-grid--fill-screen" aria-label="Cliente" appBentoReveal appBentoGridLayout>
+  <app-section-hero
+    density="slim"
+    backRoute="../"
+    backLabel="Clientes"
+    contextLine="Cliente"
+    [title]="facade.data()?.nombre ?? ''"
     [loading]="facade.isLoading()"
-    [paginator]="true"
-    [rows]="20"
-    [showCurrentPageReport]="true"
-    styleClass="p-datatable-sm"
-  >
-    <ng-template pTemplate="header">
-      <tr>
-        <th pSortableColumn="name">Nombre <p-sortIcon field="name" /></th>
-        <th>Acciones</th>
-      </tr>
-    </ng-template>
+    [actions]="[{ id: 'editar', label: 'Editar', icon: 'edit' }]"
+    (actionClick)="editar()"
+  />
 
-    <ng-template pTemplate="body" let-item>
-      <tr>
-        <td>{{ item.name }}</td>
-        <td>
-          <button class="btn-ghost" (click)="openDetail(item)" data-llm-action="open-detail">
-            <app-icon name="eye" [size]="16" />
-          </button>
-        </td>
-      </tr>
-    </ng-template>
-
-    <ng-template pTemplate="emptymessage">
-      <tr><td colspan="2">
-        <app-empty-state
-          icon="inbox"
-          message="No hay registros todavía."
-          actionLabel="Crear primero"
-          (action)="openCreate()"
-        />
-      </td></tr>
-    </ng-template>
-  </p-table>
-
-</div>
-```
-
----
-
-### `detail`
-
-```html
-<div class="flex flex-col gap-6">
-
-  <!-- Header de entidad (.card-accent — ÚNICO de la vista) -->
-  <div class="card card-accent flex items-center justify-between gap-4 p-6">
-    @if (facade.isLoading()) {
-      <app-skeleton-block variant="text" width="200px" />
-    } @else {
-      <div class="flex items-center gap-3">
-        <app-icon name="user" [size]="24" style="color: var(--ds-brand)" />
-        <div>
-          <h1 class="text-xl font-semibold text-text-primary">{{ facade.entity()?.name }}</h1>
-          <span class="text-sm text-text-muted">{{ facade.entity()?.email }}</span>
-        </div>
-      </div>
-      <div class="flex gap-2">
-        <button class="btn-secondary" (click)="showEditDrawer.set(true)" data-llm-action="open-edit-drawer">
-          <app-icon name="edit-2" [size]="16" />
-          Editar
-        </button>
-        <button class="btn-ghost" (click)="confirmDelete()">
-          <app-icon name="trash-2" [size]="16" />
-        </button>
-      </div>
-    }
-  </div>
-
-  <!-- Alert contextual (solo si hay advertencia de estado) -->
-  @if (facade.hasAlert()) {
-    <app-alert-card [severity]="facade.alertSeverity()" [title]="facade.alertTitle()">
-      {{ facade.alertMessage() }}
-    </app-alert-card>
-  }
-
-  <!-- Grid 2+1 columnas -->
-  <div class="grid grid-cols-3 gap-6">
-    <div class="col-span-2 flex flex-col gap-4">
-      <section class="card p-6">
-        <h2 class="text-base font-semibold text-text-primary mb-4">Información general</h2>
-        <!-- campos de detalle -->
-      </section>
-    </div>
-    <aside class="flex flex-col gap-4">
-      <section class="card p-4">
-        <h3 class="text-sm font-semibold text-text-secondary mb-3">Estado</h3>
-        <!-- chips, fechas, meta -->
-      </section>
-    </aside>
-  </div>
-
-  <!-- Drawer de edición (preferido sobre /edit route) -->
-  <app-drawer
-    [isOpen]="showEditDrawer()"
-    title="Editar entidad"
-    icon="edit-2"
-    [hasFooter]="true"
-    (closed)="showEditDrawer.set(false)"
-  >
-    <!-- form fields via ng-content -->
-    <div drawer-footer class="flex justify-end gap-2">
-      <button class="btn-ghost" (click)="showEditDrawer.set(false)">Cancelar</button>
-      <button class="btn-primary" (click)="save()">Guardar</button>
-    </div>
-  </app-drawer>
-
-</div>
-```
-
----
-
-### `form`
-
-```html
-<div class="page-narrow flex flex-col gap-6">
-
-  <!-- Breadcrumb / nav back (sin hero visual) -->
-  <nav class="flex items-center gap-2 text-sm text-text-muted">
-    <button class="btn-ghost" routerLink="/entidades">
-      <app-icon name="arrow-left" [size]="16" />
-      Volver
-    </button>
-  </nav>
-
-  <h1 class="text-xl font-semibold text-text-primary">Crear entidad</h1>
-
-  @if (facade.saveError()) {
-    <app-alert-card severity="error" title="No se pudo guardar">
-      {{ facade.saveError() }}
-    </app-alert-card>
-  }
-
-  <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4">
-    <div class="card p-6 flex flex-col gap-4">
-      <h2 class="text-base font-semibold text-text-primary">Información básica</h2>
-      <p-floatLabel>
-        <input pInputText id="name" formControlName="name" data-llm-description="nombre de la entidad" />
-        <label for="name">Nombre</label>
-      </p-floatLabel>
-      <!-- más campos PrimeNG -->
-    </div>
-
-    <div class="flex justify-end gap-3 pb-6">
-      <button type="button" class="btn-ghost" routerLink="/entidades">Cancelar</button>
-      <p-button
-        type="submit"
-        label="Guardar"
-        [loading]="facade.isSaving()"
-        styleClass="btn-primary"
-        data-llm-action="submit-form"
-      />
-    </div>
-  </form>
-
-</div>
-```
-
----
-
-### `auth`
-
-```html
-<!-- Split 50/50. Para forgot/reset: usar variante centrada sin hero lateral -->
-<div class="min-h-screen grid grid-cols-2">
-
-  <!-- Hero lateral de marca -->
-  <div class="surface-hero flex flex-col items-center justify-center p-12 gap-6">
-    <app-icon name="layers" [size]="48" style="color: var(--color-primary-text)" />
-    <h1 class="text-3xl font-bold" style="color: var(--color-primary-text)">Mi App</h1>
-    <p class="text-center opacity-80 max-w-xs" style="color: var(--color-primary-text)">
-      Tagline de la aplicación.
-    </p>
-  </div>
-
-  <!-- Panel del formulario -->
-  <div class="flex items-center justify-center p-12 bg-canvas">
-    <div class="card p-8 w-full max-w-sm flex flex-col gap-6">
-
-      <div>
-        <h2 class="text-xl font-semibold text-text-primary">Iniciar sesión</h2>
-        <p class="text-sm text-text-muted mt-1">Ingresa tus credenciales</p>
-      </div>
-
-      @if (authService.error()) {
-        <app-alert-card severity="error" title="Error de autenticación">
-          {{ authService.error() }}
-        </app-alert-card>
+  <div class="bento-banner bento-fill card flex flex-col overflow-hidden p-0" data-col-span="8">
+    <h2 class="item-title shrink-0 border-b border-border-subtle px-4 py-3">Compras</h2>
+    <ul class="min-h-0 flex-1 overflow-y-auto">
+      @for (compra of facade.data()?.compras; track compra.id) {
+        <li class="flex items-center justify-between gap-4 border-b border-border-subtle px-4 py-3">
+          <span class="item-title">{{ compra.producto }}</span>
+          <span class="text-sm tabular-nums text-text-secondary">{{ compra.monto | number }}</span>
+        </li>
       }
-
-      <form [formGroup]="form" (ngSubmit)="login()" class="flex flex-col gap-4">
-        <p-floatLabel>
-          <input pInputText id="email" formControlName="email" type="email" />
-          <label for="email">Email</label>
-        </p-floatLabel>
-        <p-floatLabel>
-          <input pInputText id="password" formControlName="password" type="password" />
-          <label for="password">Contraseña</label>
-        </p-floatLabel>
-        <p-button type="submit" label="Ingresar" [loading]="authService.isLoading()" styleClass="btn-primary w-full" />
-      </form>
-
-      <p class="text-sm text-center text-text-muted">
-        ¿No tienes cuenta?
-        <a routerLink="/registro" class="text-text-primary underline">Regístrate</a>
-      </p>
-
-    </div>
+    </ul>
   </div>
 
-</div>
+  <aside class="bento-banner bento-fill card flex flex-col overflow-hidden p-0" data-col-span="4">
+    <h2 class="item-title shrink-0 border-b border-border-subtle px-4 py-3">Datos</h2>
+    <dl class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+      <div>
+        <dt class="micro-label">Correo</dt>
+        <dd class="text-sm">{{ facade.data()?.correo }}</dd>
+      </div>
+    </dl>
+  </aside>
+</section>
 ```
-
----
 
 ### `analytics`
 
-```html
-<div class="flex flex-col gap-6">
+Las cifras van en la cabecera y cada gráfico en su pestaña: apilados, en un portátil no entra ninguno
+completo. El período se elige al lado del título.
 
-  <!-- Header con filtro de fechas -->
-  <header class="flex items-center justify-between">
-    <h1 class="text-xl font-semibold text-text-primary">Analíticas</h1>
-    <p-datepicker
-      [(ngModel)]="dateRange"
-      selectionMode="range"
-      [readonlyInput]="true"
-      placeholder="Rango de fechas"
-      (onSelect)="facade.setDateRange(dateRange)"
+```html
+<section class="bento-grid bento-grid--fill-screen" aria-label="Ventas" appBentoReveal appBentoGridLayout>
+  <app-section-hero
+    density="slim"
+    icon="bar-chart-2"
+    title="Ventas"
+    [kpis]="facade.kpis()"
+    [loading]="facade.isLoading()"
+    [loadingKpiCount]="4"
+  >
+    <label for="ventas-periodo" class="sr-only">Período</label>
+    <p-select
+      inputId="ventas-periodo"
+      [options]="periodos"
+      [ngModel]="periodo()"
+      (ngModelChange)="periodo.set($event)"
     />
-  </header>
+  </app-section-hero>
 
-  <!-- Strip de KPIs (SIN surface-hero) -->
-  <div class="bento-grid" appBentoGridLayout>
-    @for (kpi of facade.kpis(); track kpi.id) {
-      <app-kpi-card class="bento-square" [value]="kpi.value" [label]="kpi.label" [trend]="kpi.trend" />
-    } @empty {
-      <app-kpi-card class="bento-square" [loading]="true" />
-      <app-kpi-card class="bento-square" [loading]="true" />
-      <app-kpi-card class="bento-square" [loading]="true" />
-    }
-  </div>
-
-  <!-- Charts 2 columnas -->
-  <div class="grid grid-cols-2 gap-6">
-    <section class="card p-6">
-      <h2 class="text-base font-semibold text-text-primary mb-4">Evolución mensual</h2>
-      <!-- chart component local de features/X/components/ -->
-    </section>
-    <section class="card p-6">
-      <h2 class="text-base font-semibold text-text-primary mb-4">Distribución</h2>
-      <!-- chart component local -->
-    </section>
-  </div>
-
-  <!-- Tabla drill-down -->
-  <section class="card p-6">
-    <h2 class="text-base font-semibold text-text-primary mb-4">Detalle</h2>
-    <p-table [value]="facade.tableData()" [paginator]="true" [rows]="15">
-      <!-- columnas -->
-      <ng-template pTemplate="emptymessage">
-        <tr><td colspan="99">
-          <app-empty-state icon="bar-chart-2" message="Sin datos para el período seleccionado." />
-        </td></tr>
-      </ng-template>
-    </p-table>
-  </section>
-
-</div>
-```
-
----
-
-### `settings`
-
-```html
-<div class="flex flex-col gap-6">
-
-  <h1 class="text-xl font-semibold text-text-primary">Configuración</h1>
-
-  <div class="grid grid-cols-4 gap-6">
-
-    <!-- Nav lateral -->
-    <nav class="col-span-1 flex flex-col gap-1">
-      @for (section of sections; track section.id) {
-        <button
-          class="btn-ghost w-full text-left"
-          [class.active]="activeSection() === section.id"
-          (click)="activeSection.set(section.id)"
-        >
-          <app-icon [name]="section.icon" [size]="16" />
-          {{ section.label }}
-        </button>
-      }
-    </nav>
-
-    <!-- Panel activo -->
-    <div class="col-span-3 flex flex-col gap-4">
-      @switch (activeSection()) {
-        @case ('perfil') {
-          <section class="card p-6 flex flex-col gap-4">
-            <h2 class="text-base font-semibold text-text-primary">Perfil</h2>
-            <!-- campos de perfil -->
-            <div class="flex justify-end">
-              <button class="btn-primary" (click)="savePerfil()">Guardar cambios</button>
-            </div>
-          </section>
+  <div class="bento-banner bento-fill card flex flex-col overflow-hidden p-0">
+    <div class="shrink-0 border-b border-border-subtle px-4 py-3">
+      <app-tabs
+        variant="segmented"
+        idPrefix="ventas"
+        ariaLabel="Qué ver de las ventas"
+        [tabs]="vistas"
+        [activeId]="vista()"
+        (activeIdChange)="vista.set($event)"
+      />
+    </div>
+    <div
+      role="tabpanel"
+      tabindex="0"
+      class="flex min-h-64 flex-1 flex-col overflow-y-auto p-4"
+      [id]="'ventas-panel-' + vista()"
+      [attr.aria-labelledby]="'ventas-tab-' + vista()"
+    >
+      @switch (vista()) {
+        @case ('evolucion') {
+          <!-- El gráfico, con h-full -->
         }
-        @case ('seguridad') {
-          <!-- panel seguridad -->
-        }
-        @default {
-          <app-empty-state icon="settings" message="Selecciona una sección." />
+        @case ('detalle') {
+          <!-- La misma información en una tabla: un gráfico solo no se puede leer con un lector de pantalla -->
         }
       }
     </div>
-
   </div>
-
-</div>
+</section>
 ```
 
----
+### `settings`
+
+Una pestaña por tema. Cada ajuste es una fila con su control a la derecha, y se guarda al cambiarlo; si
+hay que escribir, un formulario en el panel lateral.
+
+```html
+<section class="bento-grid bento-grid--fill-screen" aria-label="Configuración" appBentoReveal appBentoGridLayout>
+  <app-section-hero density="slim" icon="settings" title="Configuración" />
+
+  <div class="bento-banner bento-fill card flex flex-col overflow-hidden p-0">
+    <app-tabs
+      class="shrink-0"
+      idPrefix="config"
+      ariaLabel="Temas de la configuración"
+      [tabs]="temas"
+      [activeId]="tema()"
+      (activeIdChange)="tema.set($event)"
+    />
+    <div
+      role="tabpanel"
+      tabindex="0"
+      class="min-h-0 flex-1 overflow-y-auto"
+      [id]="'config-panel-' + tema()"
+      [attr.aria-labelledby]="'config-tab-' + tema()"
+    >
+      @switch (tema()) {
+        @case ('general') {
+          <div class="flex items-center justify-between gap-4 border-b border-border-subtle px-4 py-3">
+            <div>
+              <label for="config-avisos" class="item-title">Avisos por correo</label>
+              <p class="text-sm text-text-muted">Uno por día, con lo que quedó pendiente.</p>
+            </div>
+            <p-toggleswitch
+              inputId="config-avisos"
+              [ngModel]="facade.avisos()"
+              (ngModelChange)="facade.cambiarAvisos($event)"
+            />
+          </div>
+        }
+      }
+    </div>
+  </div>
+</section>
+```
 
 ### `onboarding`
 
+Un asistente corto, una pregunta por paso. Es de las pocas pantallas que usa la portada grande.
+
 ```html
-<div class="flex flex-col min-h-screen">
+<div class="page-narrow flex flex-col gap-4">
+  <app-section-hero
+    class="min-h-56"
+    icon="layers"
+    contextLine="Bienvenida"
+    title="Configura tu cuenta"
+    subtitle="Son tres pasos. Puedes cambiar todo después."
+  />
 
-  <!-- Hero fullwidth de bienvenida -->
-  <header class="surface-hero p-12 text-center flex flex-col items-center gap-4">
-    <app-icon name="rocket" [size]="48" style="color: var(--color-primary-text)" />
-    <h1 class="text-3xl font-bold" style="color: var(--color-primary-text)">
-      Configura tu cuenta
-    </h1>
-    <p class="opacity-80" style="color: var(--color-primary-text)">
-      Solo {{ totalSteps }} pasos para empezar.
-    </p>
-  </header>
+  <div class="card p-4">
+    <p-stepper [value]="1" [linear]="true">
+      <p-step-list>
+        <p-step [value]="1">Tu negocio</p-step>
+        <p-step [value]="2">Tu equipo</p-step>
+        <p-step [value]="3">Listo</p-step>
+      </p-step-list>
 
-  <!-- Wizard de pasos -->
-  <main class="page-narrow py-12">
-    <p-stepper [(activeStep)]="activeStep">
-
-      <p-stepperPanel header="Tu negocio">
-        <ng-template pTemplate="content" let-nextCallback="nextCallback">
-          <div class="flex flex-col gap-4">
-            <!-- campos paso 1 -->
-            <div class="flex justify-end">
-              <button class="btn-primary" (click)="nextCallback.emit()">
+      <!-- Cada panel va en su ng-template #content: sin él no muestra nada -->
+      <p-step-panels>
+        <p-step-panel [value]="1">
+          <ng-template #content let-activateCallback="activateCallback">
+            <div class="flex flex-col gap-4">
+              <!-- campos del paso 1 -->
+              <button type="button" class="btn-primary self-end" (click)="activateCallback(2)">
                 Siguiente
-                <app-icon name="arrow-right" [size]="16" />
+                <app-icon name="arrow-right" />
               </button>
             </div>
-          </div>
-        </ng-template>
-      </p-stepperPanel>
+          </ng-template>
+        </p-step-panel>
 
-      <p-stepperPanel header="Tu equipo">
-        <!-- paso 2 -->
-      </p-stepperPanel>
+        <p-step-panel [value]="2">
+          <ng-template #content let-activateCallback="activateCallback">
+            <!-- paso 2 -->
+          </ng-template>
+        </p-step-panel>
 
-      <p-stepperPanel header="Listo">
-        <ng-template pTemplate="content">
-          <div class="text-center flex flex-col items-center gap-6 py-8">
-            <app-icon name="check-circle" [size]="64" style="color: var(--ds-brand)" />
-            <h2 class="text-2xl font-semibold text-text-primary">Todo listo</h2>
-            <button class="btn-primary" routerLink="/app/dashboard">
-              Ir al dashboard
-              <app-icon name="arrow-right" [size]="16" />
-            </button>
-          </div>
-        </ng-template>
-      </p-stepperPanel>
-
+        <p-step-panel [value]="3">
+          <ng-template #content>
+            <app-empty-state
+              icon="check-circle"
+              message="Todo listo"
+              actionLabel="Ir al inicio"
+              actionIcon="arrow-right"
+              (action)="terminar()"
+            />
+          </ng-template>
+        </p-step-panel>
+      </p-step-panels>
     </p-stepper>
-  </main>
-
+  </div>
 </div>
 ```

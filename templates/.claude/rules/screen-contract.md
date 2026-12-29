@@ -19,10 +19,10 @@ Referencias: `docs/PATTERNS.md` dice qué archivo muestra cada patrón. Copiá d
 
 | Pieza | Qué es | Cuándo |
 |---|---|---|
-| **Hero** | `<app-section-hero>` — título, bajada, línea de contexto y banda de KPIs | Toda pantalla de sección. `density="slim"` cuando el contenido manda |
+| **Hero** | `<app-section-hero density="slim">` — título, acciones y banda de KPIs | Toda pantalla de sección |
 | **Panel que llena** | Card con cabecera fija, cuerpo scrolleable y pie fijo | Toda lista o tabla |
 | **Fila** | `.item-title` + `.micro-label` de contexto + valor a la derecha + acciones | Todo listado |
-| **Drawer** | Detalle o formulario. Empuja el contenido en desktop, fullscreen en móvil | Todo detalle y todo formulario |
+| **Drawer** | Formulario o detalle rápido. Empuja el contenido en desktop, fullscreen en móvil | Todo formulario, y todo detalle que no necesite su propia dirección |
 | **Estados** | Vacío que explica, error con reintento, skeleton en primera carga | **Siempre los tres** |
 
 ## Reglas de composición
@@ -60,9 +60,8 @@ audita comparando ambos archivos.
 - **Desktop (≥1024px):** la pantalla llena el viewport y el scroll vive **dentro** del panel. El
   documento no scrollea.
 - **Bajo 1024px:** la pantalla mide su contenido y la página scrollea nativo.
-- En un grid `--fill-screen*`, **toda celda hija ocupa UNA fila**. `.bento-tall`, `.bento-feature`
-  y `.bento-hero` ocupan dos y desbordan el `grid-template-rows` explícito: las celdas quedan
-  superpuestas sin que el navegador avise. ARCH-23 lo bloquea.
+- En un grid `--fill-screen*`, **toda celda hija ocupa UNA fila**: `.bento-banner`. Con dos, las
+  celdas se superponen sin que el navegador avise. ARCH-23 lo bloquea.
 
 ## Vocabulario, no utilities
 

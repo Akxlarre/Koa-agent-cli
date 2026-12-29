@@ -9,14 +9,14 @@ Este proyecto tiene guardrails automáticos que se ejecutan sin intervención hu
 - **Session Start** — Al abrir la sesión se te inyectan los índices core (COMPONENTS, SERVICES, FACADES), el objetivo de `context/brief.md` y el trabajo pendiente del último task-spec. No arrancas a ciegas.
 - **Prompt Context** — Antes de cada prompt se te recuerda lo que está **fuera de alcance** esta sesión y qué queda pendiente del spec. Es lo primero que se olvida y nada en la conversación lo repite.
 - **Discovery Gate** — NO puedes escribir código en `src/app/` sin antes tener los **índices** en contexto. Session Start suele resolverlo por ti; si no, serás bloqueado hasta que leas `indices/`. Leer `context/` no lo levanta: el bloqueo pide índices. Delegar en `discovery-scout` **sí** cuenta — el flag registra quién descubrió y qué.
-- **Architect Guard** — Cada Edit/Write es validado en tiempo real. Se bloquean: `*ngIf`, `@Input()`, colores hardcodeados, imports de Supabase en UI, `@angular/animations`, `@keyframes` **en estilos de componente** (`src/app/`; la capa de motion del DS en `src/styles/` está fuera), y migraciones con problemas de RLS (`SEC-RLS-01/02`).
+- **Architect Guard** — Cada Edit/Write es validado en tiempo real. Se bloquean: `*ngIf`, `@Input()`, colores hardcodeados, imports de Supabase en UI, `@angular/animations`, `@keyframes` **en estilos de componente** (`src/app/`; la capa de motion del DS en `src/styles/` está fuera), y migraciones que dejan datos abiertos o inaccesibles: permisos, RLS, funciones y vistas (`SEC-RLS-01` a `07`).
 - **File Protector** — No puedes modificar los archivos del sistema de hooks (`.claude/hooks/`, `settings.json`, `architect.js`).
 - **Bash Guard** — No puedes crear archivos `.ts/.html/.scss` via Bash. Usa Edit/Write.
 - **Compact Recovery** — Si el contexto se compacta, los índices se re-inyectan automáticamente (PostCompact).
 - **Failure Tracker** — Los errores de tools se registran en `.claude/temp/LESSONS_LEARNED.md` con dedup y rotación automática (max 20).
 - **Circuit Breaker** — Si el mismo Edit se bloquea 3 veces por la misma violación, el guard deja de explicar el arreglo y te ordena parar y escalar al humano. No intentes rodearlo.
 - **Subagent Cleanup** — Cuando un subagente termina, su estado de hilo (dedup de avisos, anti-bucle, breaker) se borra. Lo que descubrió o escribió no: eso es de la sesión.
-- **Approval Gate** — Las operaciones irreversibles de base de datos (`supabase db push`, `db reset`, `migration repair`, `link`, SQL destructivo) las ejecuta un humano, no tú. Escribe la migración y pide que la corran.
+- **Approval Gate** — Las operaciones irreversibles de base de datos (`supabase db push`, `db reset`, `migration repair`, `link`, SQL destructivo, cambios al proyecto alojado) las ejecuta un humano, no tú, también dentro de un script de npm. Tú escribes la migración, la pruebas en la base local (`npx supabase migration up`, `npm run supabase:test`) y pides que la corran.
 - **Spec Reflection** — Al terminar de responder, se revisa el "Criterio de done" del task-spec activo y se te devuelven los puntos sin cerrar. Y lo que escribiste sin declararlo en `## Artefactos afectados`: o nadie lo pidió y se revierte, o se declara y se le avisa al humano.
 - **Commit Guard** — Un commit no puede cambiar las aserciones de un test existente junto con el código que lo pone en verde (`COMMIT-01`), ni llevar más de 400 líneas de código de producto (`COMMIT-02`). El test en rojo se commitea solo; lo que no entra en un `/review` se parte por slice.
 - **Harness Gate** — Cada edición a `.claude/rules/`, `context/learnings.md`, `indices/ANTI-PATTERNS.md`, `CLAUDE.md` o `scripts/*.js` se valida contra el Generalization Gate: bloquea lecciones que citan un track ID sin criterio de aplicabilidad, snippets de despacho por keyword-matching, código ejecutable colado en un archivo de guía, o consejos sin mecanismo colados en un script. Y en `.claude/agents/`, `.claude/skills/` y `.claude/commands/` bloquea tocar el **frontmatter que reparte permisos** (`tools:`, `hooks:`, `model:`): el texto de esos archivos es tuyo, esas claves las cambia el humano (`GATE-C1`). La prosa de este archivo no es decorativa — que `code-judge` no tenga `Bash` es la razón por la que «el juez no arregla nada» es un hecho y no una promesa. Y bloquea escribir **dentro** de una región `AUTO-GENERATED` (`GATE-D1`): eso no falla en el momento, desaparece en la próxima corrida del generador. Lo que quieras conservar va **fuera** de los marcadores, que es el lugar que existe para eso.
@@ -79,7 +79,7 @@ llenar tu contexto principal de output que solo necesitas una vez.
 | `index-syncer` | Escribir a mano lo que el AST no deduce: `LAYOUTS.md`, `ANTI-PATTERNS.md` | rápido |
 | `supabase-schema` | Esquema real de la BD a partir de las migraciones | rápido |
 | `code-judge` | Veredicto de diseño contra la rúbrica (lo invoca `/review`) | razonador |
-| `security-judge` | Escalada de privilegios, RLS evadible y fuga de datos (lo invoca `/review` en diffs de BD/auth) | razonador |
+| `security-judge` | Escalada de privilegios, RLS evadible y fuga de datos (lo invoca `/review` en diffs de BD, edge functions y auth) | razonador |
 
 El juez usa a propósito un modelo más capaz que el que genera el código: un
 evaluador que razona igual que el generador no detecta los errores del generador.
@@ -92,7 +92,7 @@ evaluador que razona igual que el generador no detecta los errores del generador
 | Terminaste de escribir y quieres validar | `arch-auditor` — devuelve violaciones accionables, no output de compilador |
 | Vas a escribir un Repository, una query o una migración | `supabase-schema` — el esquema real sale de las migraciones, no de tu memoria |
 | Vas a commitear algo no trivial | `/review` → `code-judge` — juzga el diseño, que es lo que el regex no ve |
-| Tocaste `supabase/migrations/`, auth o guards | `/review` → **+ `security-judge`** — los checks `SEC-RLS` ven la policy ausente; este ve la presente y equivocada |
+| Tocaste `supabase/migrations/`, `supabase/functions/`, auth o guards | `/review` → **+ `security-judge`** — los checks `SEC-RLS` ven el permiso o la policy ausente; este ve la presente y equivocada |
 | Cambiaste un layout o descubriste un anti-patrón | `index-syncer` — los demás índices se sincronizan solos |
 
 ### Cuándo NO delegar
@@ -143,9 +143,10 @@ Las reglas viven en `.claude/rules/` con frontmatter `paths:`. Claude Code las i
 | `mecanizada` | Un hook o el linter bloquea **los códigos que nombra su frontmatter** (`ARCH-01`, `A11Y-03`…). Cuando uno te frene, por ahí llegás a la regla que lo explica. El resto del archivo no lo bloquea nada |
 | `social` | **Nada la bloquea.** Es un acuerdo del proyecto: si la rompés, no hay guardrail que te avise — se nota en la revisión, o no se nota |
 
-Son **9 y 8**. Saberlo importa en las dos direcciones: creer que algo te frena cuando no
+Son **12 y 5**. Saberlo importa en las dos direcciones: creer que algo te frena cuando no
 te frena nada es tan caro como no encontrar la explicación de lo que sí te frenó. Un test
-comprueba que cada código nombrado lo emita alguien.
+comprueba las dos: cada código nombrado lo emite alguien, y la guía a la que manda un bloqueo
+lo nombra.
 
 ## Referencias (leer bajo demanda — no cargadas automáticamente)
 

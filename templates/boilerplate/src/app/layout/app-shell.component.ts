@@ -2,24 +2,33 @@ import {
   Component,
   ChangeDetectionStrategy,
   DestroyRef,
-  inject,
-  viewChild,
   ElementRef,
   afterNextRender,
+  inject,
+  viewChild,
 } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 
+import { PageScrollDirective } from "@core/directives/page-scroll.directive";
 import { LayoutService } from "@core/services/layout.service";
-import { GsapAnimationsService } from "@core/services/gsap-animations.service";
 import { SidebarComponent } from "./sidebar.component";
-import { LayoutDrawerComponent } from './layout-drawer.component';
+import { LayoutDrawerComponent } from "./layout-drawer.component";
 import { TopbarComponent } from "./topbar.component";
 
 /**
- * AppShellComponent — layout principal de rutas protegidas.
+ * AppShellComponent — el marco de las rutas protegidas.
  *
- * Estructura: sidebar fijo + área de contenido (topbar + router-outlet).
- * En mobile el sidebar actúa como drawer animado con GSAP.
+ * El menú y la barra son una sola superficie, sin líneas entre ellos. El contenido y el panel lateral
+ * son dos hojas apoyadas encima, con las esquinas de arriba redondeadas.
+ *
+ * El documento no scrollea en ningún ancho: scrollea la hoja del contenido. Por eso la barra queda
+ * siempre a la vista, también en el celular.
+ *
+ * El margen de la página lo pone este componente. Una pantalla no agrega el suyo: así todas empiezan
+ * a la misma altura y en la misma línea. Una pantalla que llena el alto usa `100cqh`: lo que queda
+ * libre en la hoja, sin contar la barra ni los márgenes.
+ *
+ * Las pantallas entran con la transición de `_view-transitions.scss`.
  *
  * Uso en app.routes.ts:
  * ```ts
@@ -31,12 +40,10 @@ import { TopbarComponent } from "./topbar.component";
   selector: "app-shell",
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, SidebarComponent, TopbarComponent, LayoutDrawerComponent],
+  imports: [RouterOutlet, PageScrollDirective, SidebarComponent, TopbarComponent, LayoutDrawerComponent],
   template: `
-    <!-- Backdrop mobile drawer -->
     @if (layout.sidebarOpen()) {
       <div
-        #backdropEl
         class="fixed inset-0 z-[49] cursor-pointer bg-[var(--overlay-backdrop)] lg:hidden"
         role="presentation"
         aria-hidden="true"
@@ -46,69 +53,80 @@ import { TopbarComponent } from "./topbar.component";
     }
 
     <div
-      class="grid min-h-[100dvh] grid-cols-1 bg-canvas lg:h-[100dvh] lg:grid-cols-[auto_1fr]"
+      class="shell grid h-dvh grid-cols-1 overflow-hidden bg-surface lg:grid-cols-[auto_minmax(0,1fr)]"
     >
-      <!-- Sidebar -->
-      <app-sidebar
-        #sidebarEl
-        class="fixed inset-y-0 start-0 z-50 w-[240px] -translate-x-full transition-transform duration-normal ease-standard lg:static lg:translate-x-0"
-        [class.translate-x-0]="layout.sidebarOpen()"
-      />
+      <app-sidebar />
 
-      <!-- Main: topbar + content -->
-      <!-- flex, no grid: el drawer es HERMANO de la zona de contenido y la
-           empuja. Con grid habría que declarar una columna que casi siempre
-           mide cero. -->
-      <!-- min-h-0: sin esto el drawer alto estira la fila del grid y arrastra
-           al <main>, que deja de scrollear por dentro y hace scrollear el
-           documento — rompiendo el contrato App-like justo al abrir el panel. -->
-      <div class="flex min-h-0 min-w-0 overflow-hidden">
-        <div class="grid min-h-0 min-w-0 flex-1 grid-rows-[auto_1fr] overflow-hidden">
-          <app-topbar />
+      <div class="flex min-h-0 min-w-0 flex-col">
+        <app-topbar />
 
+        <!-- El panel lateral es HERMANO del contenido y lo empuja. Cerrado es display: none, así
+             que no deja hueco. -->
+        <div class="flex min-h-0 flex-1 gap-2 lg:pr-2">
           <!--
             container-type/name: LOAD-BEARING. Todo el bento grid responde a
             @container layoutmain, no a @media. Si se quitan estas dos
             propiedades, ninguna container query matchea y el grid colapsa a
             su layout base (1 columna) en cualquier ancho de pantalla.
+            Sin padding acá: angostaría el contenedor que miden esas queries.
           -->
           <main
-            #contentEl
-            class="overflow-y-auto p-6"
-            style="view-transition-name: main-content; container-type: inline-size; container-name: layoutmain;"
+            #mainEl
+            class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-t-2xl border-t border-border-subtle bg-canvas lg:border-x"
+            style="container-type: inline-size; container-name: layoutmain;"
             role="main"
-            tabindex="-1"
           >
-            <router-outlet />
+            <!-- La transición entre pantallas va en lo que scrollea: en <main>, lo que está fuera de
+                 la vista se vería pasar por encima de la barra. -->
+            <div
+              appPageScroll
+              tabindex="-1"
+              class="shell-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-4 outline-none lg:py-6"
+              style="view-transition-name: main-content"
+            >
+              <router-outlet />
+            </div>
           </main>
-        </div>
 
-        <!-- Drawer arquitectónico: empuja el contenido en desktop, fullscreen en
-             mobile. Su ancho lo anima GSAP; en reposo mide 0 y no ocupa nada. -->
-        <app-layout-drawer />
+          <app-layout-drawer />
+        </div>
       </div>
     </div>
+  `,
+  styles: `
+    /* LOAD-BEARING: hace que 100cqh sea el alto libre de la hoja (.bento-grid--fill-screen). */
+    .shell-scroll {
+      container-type: size;
+    }
+
+    /* Con y sin barra de scroll, el contenido queda en el mismo lugar y centrado. */
+    @media (min-width: 1024px) {
+      .shell-scroll {
+        scrollbar-gutter: stable both-edges;
+      }
+    }
+
+    /* En pantalla completa (F11, app instalada) no queda nada del navegador arriba. */
+    @media (display-mode: fullscreen) {
+      .shell {
+        padding-top: var(--space-3);
+      }
+    }
   `,
   host: { style: "display: contents;" },
 })
 export class AppShellComponent {
   protected readonly layout = inject(LayoutService);
-  private readonly gsap = inject(GsapAnimationsService);
-  private readonly destroyRef = inject(DestroyRef);
 
-  private readonly contentEl = viewChild<ElementRef<HTMLElement>>("contentEl");
+  private readonly mainEl = viewChild.required<ElementRef<HTMLElement>>("mainEl");
 
   constructor() {
+    const destroyRef = inject(DestroyRef);
+
+    // Tier por CONTENEDOR: el ancho real de <main> alimenta LayoutService.tier para la densidad
+    // adaptativa (patrón App-like). Se registra una sola vez, acá — nunca en páginas individuales.
     afterNextRender(() => {
-      const el = this.contentEl()?.nativeElement;
-      if (!el) return;
-
-      this.gsap.animatePageEnter(el);
-
-      // Tier por CONTENEDOR: el ancho real de <main> alimenta LayoutService.tier
-      // para la densidad adaptativa (patrón App-like). Se registra una sola vez,
-      // acá en el shell — nunca en páginas individuales.
-      this.destroyRef.onDestroy(this.layout.observeMain(el));
+      destroyRef.onDestroy(this.layout.observeMain(this.mainEl().nativeElement));
     });
   }
 }

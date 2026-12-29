@@ -1,10 +1,10 @@
 # ModalOverlayDirective
 
-Mueve el modal al contenedor de overlay del layout para que el backdrop cubra todo el viewport (incl. topbar). Crea un wrapper con `pointer-events: auto` que bloquea el fondo sin modificar el overlay (evita bloquear el botón al abrir).
-
 ## Propósito
 
-El modal está dentro del área de contenido (`main`), que tiene un z-index menor que el topbar. Esta directiva "teleporta" el modal al contenedor de overlay del `MainLayoutComponent`, que está por encima de todo (z-index 9999).
+Mientras el modal está abierto, lo saca de la página y lo pone al final del `<body>`, para que tape también la barra de arriba y el menú.
+
+Hace falta porque la hoja del contenido tiene su propia capa (por la transición entre páginas): un `fixed inset-0 z-50` escrito en una página queda igual debajo de la barra, que está fuera de la hoja. No hay `z-index` que lo arregle desde adentro.
 
 ## Selector
 
@@ -12,34 +12,37 @@ El modal está dentro del área de contenido (`main`), que tiene un z-index meno
 
 ## Uso
 
-Aplicar en `app-modal` cuando el modal está dentro del main layout:
+En un elemento fijo, con el `@if` adentro:
 
 ```html
-<app-modal
-  [appModalOverlay]="isModalOpen()"
-  [isOpen]="isModalOpen()"
-  (closed)="isModalOpen.set(false)"
-  title="Título"
->
-  ...
-</app-modal>
+<div [appModalOverlay]="isOpen()">
+  @if (isOpen()) {
+    <div class="fixed inset-0 flex items-center justify-center" role="dialog" aria-modal="true" appModalFocus>
+      ...
+    </div>
+  }
+</div>
 ```
 
 ## Input
 
 | Input | Tipo | Descripción |
 |-------|------|-------------|
-| `appModalOverlay` | `boolean` | Cuando `true`, mueve el host al overlay container |
+| `appModalOverlay` | `boolean` | `true` mientras el modal está abierto |
+
+Mientras está en `true`, la página de atrás no hace scroll. Si se sale de la página con el modal abierto, la directiva lo quita.
 
 ## Cuándo usarla
 
-- Siempre que uses `app-modal` dentro de una página del main layout (con topbar y sidebar)
+- En un modal o panel propio, escrito dentro de una página
 
 ## Cuándo NO usarla
 
-- Modales en el login u otras rutas fuera del main layout (no hay overlay container)
+- `app-drawer` ya la trae
+- Para confirmar una acción → `ConfirmModalService`
+- Con `p-dialog`, `p-drawer` y demás de PrimeNG: ya van al `<body>` (`core/config/primeng.config.ts`)
 
 ## Dependencias
 
-- `ModalOverlayService` (el MainLayout registra el contenedor)
-- El modal debe estar dentro de una ruta que use `MainLayoutComponent`
+- `ModalOverlayService`, solo si el layout registra su propio contenedor
+- `[appModalFocus]` para el foco del teclado

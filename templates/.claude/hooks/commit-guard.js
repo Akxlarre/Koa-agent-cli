@@ -43,14 +43,17 @@ const payload = require('./lib/payload.js');
 const paths = require('./lib/paths.js');
 const { buscarRaiz, entrar } = require('./lib/raiz.js');
 
-/** COMMIT-02. Un `generate feature` entero son ~250 líneas sin sus specs. */
+/**
+ * COMMIT-02. Un `generate feature` entra sin sus specs, salvo el listado (~450 líneas), que va en dos
+ * commits: los datos y la pantalla. Lo dice al terminar.
+ */
 const LIMITE_LINEAS = 400;
 
 const ES_TEST = /\.(?:spec|test)\.[cm]?[jt]sx?$/;
-/** Lo que, quitado o cambiado, cambia lo que un test exige. */
-const ASERCION = /\bexpect\s*\(|\bassert\b|\.to[A-Z]\w*\s*\(|\b(?:it|test|describe)\s*\(/;
+/** Lo que, quitado o cambiado, cambia lo que un test exige. `assertEquals` y compañía son las de Deno. */
+const ASERCION = /\bexpect\s*\(|\bassert(?:(?:Not)?(?:Strict)?Equals|(?:Not)?Match|(?:Not)?InstanceOf|ObjectMatch|StringIncludes|ArrayIncludes|Exists|Throws|Rejects|False)?\b|\.to[A-Z]\w*\s*\(|\b(?:it|test|describe)\s*\(/;
 /** Lo que, agregado, apaga un test sin borrarlo. */
-const DESACTIVA = /\b(?:it|test|describe)\.(?:skip|only|todo)\s*\(|\bx(?:it|describe|test)\s*\(/;
+const DESACTIVA = /\b(?:it|test|describe)\.(?:skip|only|todo|ignore)\s*\(|\bignore\s*:\s*true\b|\bx(?:it|describe|test)\s*\(/;
 /** Generado por una herramienta, no escrito: no cuenta para el tamaño. */
 const GENERADO = /(?:^|\/)(?:supabase|database)\.types\.ts$|\.d\.ts$/;
 

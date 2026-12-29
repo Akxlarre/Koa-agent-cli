@@ -206,14 +206,12 @@ const CONTRACTS = {
     path: 'indices/*.md',
     format: 'marcador HTML que separa Quick Reference de los ejemplos',
     producers: ['.claude/agents/index-syncer.md'],
-    consumers: [
-      '.claude/hooks/session-start.js',
-      '.claude/hooks/compact-recovery.js',
-      '.claude/hooks/lib/budget.js',
-    ],
+    // `session-start` y `compact-recovery` lo leen por `budget.resumirIndice()`.
+    consumers: ['.claude/hooks/lib/budget.js'],
     lifetime: 'permanente',
     scope: 'proyecto',
-    nota: 'ACO-005: contrato de 3 piezas sin declarar.',
+    nota: 'ACO-005: contrato de 3 piezas sin declarar. HUE-050: los nombres de lo que queda '
+      + 'despues del marcador se inyectan igual.',
   },
 
   'last_updated:': {
@@ -234,7 +232,7 @@ const CONTRACTS = {
     lifetime: 'permanente',
     scope: 'proyecto',
     nota: 'ACO-009: la provocacion depende de que architect.js nombre el codigo de la regla. '
-        + 'Hoy esta VACIO: las 44 reglas tienen fixture (DEC-004, HUE-019).',
+        + 'Hoy esta VACIO: las 56 reglas tienen fixture (DEC-004, HUE-019).',
   },
 
   'AUTO-GENERATED:BEGIN': {

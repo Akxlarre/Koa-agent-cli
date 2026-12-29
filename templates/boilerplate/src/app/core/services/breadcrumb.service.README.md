@@ -15,7 +15,7 @@ Deriva el breadcrumb del menú lateral y la ruta actual. Fuente única de verdad
 
 - **Último item**: sin `routerLink` (página actual)
 - **Items intermedios**: con `routerLink` al primer item de la categoría
-- **Home**: raíz (Inicio → /app/dashboard)
+- **Home**: la raíz (`/`), que lleva al inicio. Ahí el camino queda vacío
 
 ## Cuándo usarlo
 

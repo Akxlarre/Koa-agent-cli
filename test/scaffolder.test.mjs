@@ -138,6 +138,47 @@ test('no pisa una migración propia y convive con los seeds', () => {
     assert.ok(exists(target, 'supabase/migrations/20240101000000_auth.sql'));
 });
 
+// ─── copyTemplates: un proyecto que ya tiene su base (HUE-061) ───────────────
+
+for (const [caso, rel, contenido] of [
+    ['supabase/config.toml', 'supabase/config.toml', 'major_version = 15'],
+    ['supabase/config.jsonc', 'supabase/config.jsonc', '{}'],
+    ['supabase-js en su package.json', 'package.json', '{"dependencies":{"@supabase/supabase-js":"^2"}}'],
+]) {
+    test(`HUE-061 — con ${caso}, la base es del proyecto y no recibe la de Koa`, () => {
+        const tmpl = makeTemplates();
+        const target = mkdtemp();
+        write(target, rel, contenido);
+
+        copyTemplates(tmpl, target, 'proyecto');
+
+        assert.ok(!exists(target, 'supabase/migrations'), 'le sumó migraciones a una base ajena');
+        assert.ok(exists(target, '.claude/CLAUDE.md'), 'el resto del harness sí llega');
+    });
+}
+
+test('HUE-061 — en un proyecto que acaba de crear el CLI, supabase-js lo puso Koa: la base llega', () => {
+    const tmpl = makeTemplates();
+    const target = mkdtemp();
+    write(target, 'package.json', '{"dependencies":{"@supabase/supabase-js":"^2"}}');
+
+    copyTemplates(tmpl, target, 'proyecto', FULL_STACK, { proyectoNuevo: true });
+
+    assert.ok(exists(target, 'supabase/migrations/20240101000000_auth.sql'));
+});
+
+test('HUE-061 — un package.json sin Supabase, o que no se puede leer, no es una base propia', () => {
+    for (const contenido of ['{"dependencies":{}}', '{ roto']) {
+        const tmpl = makeTemplates();
+        const target = mkdtemp();
+        write(target, 'package.json', contenido);
+
+        copyTemplates(tmpl, target, 'proyecto');
+
+        assert.ok(exists(target, 'supabase/migrations/20240101000000_auth.sql'), contenido);
+    }
+});
+
 test('respeta un .gitignore existente (gitignore.template no lo pisa)', () => {
     const tmpl = makeTemplates();
     const target = mkdtemp();

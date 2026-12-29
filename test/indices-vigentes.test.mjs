@@ -98,6 +98,48 @@ describe('Los índices no mienten sobre lo que existe', () => {
   }
 });
 
+// ─── Los índices que recibe el proyecto nombran cada pieza que trae ─────────
+//
+// Son lo primero que lee el agente para no duplicar. `app-tabs`, `app-badge` y diez utils
+// estuvieron versiones enteras sin figurar: el proyecto los traía y nada lo decía.
+describe('Los índices del proyecto generado nombran cada pieza del boilerplate', () => {
+  const APP = path.join(RAIZ, 'templates', 'boilerplate', 'src', 'app');
+  const leerIndice = (n) => fs.readFileSync(path.join(RAIZ, 'templates', 'indices', `${n}.md`), 'utf-8');
+
+  function archivos(dir, sufijo) {
+    return fs.readdirSync(path.join(APP, dir), { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith(sufijo) && !f.endsWith('.spec.ts'))
+      .map((f) => path.join(APP, dir, f));
+  }
+
+  const selectorDe = (f) => /^\s*selector:\s*'([^']+)'/m.exec(fs.readFileSync(f, 'utf-8'))?.[1];
+  const claseDe = (f) => /^export (?:abstract )?class (\w+)/m.exec(fs.readFileSync(f, 'utf-8'))?.[1];
+
+  const PIEZAS = [
+    ['componentes', ['COMPONENTS'], [...archivos('shared', '.component.ts'), ...archivos('layout', '.component.ts')],
+      (f) => [selectorDe(f), claseDe(f)]],
+    ['directivas', ['DIRECTIVES'], archivos('core/directives', '.directive.ts'), (f) => [claseDe(f)]],
+    ['servicios y facades', ['SERVICES', 'FACADES'],
+      [...archivos('core', '.service.ts'), ...archivos('core', '.facade.ts')], (f) => [claseDe(f)]],
+    ['utils', ['SERVICES'], archivos('core/utils', '.utils.ts'), (f) => [path.basename(f, '.ts')]],
+    ['pipes', ['PIPES'], archivos('.', '.pipe.ts'), (f) => [claseDe(f)]],
+  ];
+
+  for (const [que, indices, lista, nombres] of PIEZAS) {
+    test(`${que}: ${lista.length}, todos con su fila`, () => {
+      assert.ok(lista.length >= 3, `solo ${lista.length}: ¿cambió la carpeta?`);
+      const texto = indices.map(leerIndice).join('\n');
+      const sinFila = lista
+        // `BaseFacade` no es de ningún dominio: la explica `facades.md`.
+        .filter((f) => claseDe(f) !== 'BaseFacade')
+        .filter((f) => !nombres(f).some((n) => n && texto.includes(`\`${n}\``)))
+        .map((f) => path.relative(APP, f));
+      assert.deepEqual(sinFila, [], `faltan en templates/indices/${indices.join('.md o ')}.md`);
+    });
+  }
+});
+
 describe('Y los números que declaran salen de contarlos', () => {
   test('los artefactos compartidos que anuncia el registro son los que hay', async () => {
     // El registro dice «los 21 artefactos compartidos». Ese número se deriva de

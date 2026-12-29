@@ -1,13 +1,11 @@
 /**
- * test-discipline.js — Disciplina de tests y migraciones fuera de src/app (ARCH-37 a ARCH-41).
+ * test-discipline.js — Disciplina de tests y migraciones fuera de src/app (ARCH-37, ARCH-39 a ARCH-41).
  *
  * architect.js exige un .spec.ts a los facades y services de core/ (ARCH-03). Nada cubría las
- * otras capas: que no crezcan los tests desactivados ni las esperas fijas, que cada edge
- * function valide a quien la llama, y que un cambio de permisos o un DDL destructivo en la base
- * esté controlado.
+ * otras capas: que no crezcan los tests desactivados ni las esperas fijas, y que un cambio de
+ * permisos o un DDL destructivo en la base esté controlado.
  *
  *   ARCH-37  tests desactivados (.skip / .todo / x*), focalizados (.only / f*) y esperas fijas
- *   ARCH-38  edge function que no importa un guard de autorización de _shared/
  *   ARCH-39  migración que cambia permisos sin un test SQL que la nombre
  *   ARCH-40  dos migraciones con la misma versión
  *   ARCH-41  migración con DDL destructivo sin excepción expand/contract
@@ -72,40 +70,6 @@ export function compareHygiene(current, baseline = {}) {
     else if (now < before) improvements.push({ metric, now, before });
   }
   return { regressions, improvements };
-}
-
-// ── ARCH-38: edge function que no valida a quien la llama ──────────────────────────────────
-
-// Un guard compartido es un módulo de _shared/ cuyo nombre dice lo que hace: auth, authz o guard
-// (`_shared/auth.ts`, `_shared/staff-authz.ts`, `_shared/request-guard.ts`). La convención por
-// nombre evita que el chequeo tenga que conocer los guards de cada proyecto.
-const GUARD_IMPORT_RE = /from\s+['"]\.\.\/_shared\/[\w-]*(?:auth|authz|guard)[\w-]*(?:\.ts)?['"]/i;
-
-/**
- * Importar el guard no prueba que se lo llame, pero una función que ni lo importa seguro no lo
- * usa: es la mitad barata del chequeo.
- */
-export const importsSharedGuard = (source) => GUARD_IMPORT_RE.test(source);
-
-/**
- * @param {{ name: string, source: string }[]} functions index.ts de cada edge function
- * @param {Record<string, string>} exempt función → por qué valida de otra forma o no lo necesita
- */
-export function findUnguardedFunctions(functions, exempt = {}) {
-  return functions
-    .filter((fn) => !importsSharedGuard(fn.source) && !(fn.name in exempt))
-    .map((fn) => fn.name);
-}
-
-/** Excepciones que ya no aplican: la función pasó a usar un guard compartido, o se borró. */
-export function findStaleGuardExemptions(functions, exempt = {}) {
-  const byName = new Map(functions.map((fn) => [fn.name, fn]));
-  return Object.keys(exempt)
-    .filter((name) => !byName.has(name) || importsSharedGuard(byName.get(name).source))
-    .map((name) => ({
-      name,
-      reason: byName.has(name) ? 'ya usa un guard compartido' : 'ya no existe',
-    }));
 }
 
 // ── ARCH-39: migración que cambia permisos sin test SQL ────────────────────────────────────

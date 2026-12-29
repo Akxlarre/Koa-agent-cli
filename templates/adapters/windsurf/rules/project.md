@@ -3,7 +3,7 @@
 Full guidelines are in `AGENTS.md`. This file covers the most critical rules of the project.
 
 > **Here the rules are prose, not guardrails.** Koa's harness — the Discovery Gate, the
-> Architect Guard, the 28-rule linter — runs as *Claude Code hooks*, and this editor does
+> Architect Guard, the Approval Gate — runs as *Claude Code hooks*, and this editor does
 > not execute them. Nothing below will **block** you: if you break a rule, the error shows
 > up at build time, at review, or in production.
 >
@@ -17,7 +17,7 @@ Full guidelines are in `AGENTS.md`. This file covers the most critical rules of 
 2. **PLAN** — State which files you will touch before coding.
 3. **EXECUTE** — One usable vertical slice at a time, never layer by layer. Failing test committed alone first. Reuse existing code first.
 4. **VALIDATE** — Run `npm run lint:arch`.
-5. **SYNC** — Update `indices/*.md` at the end of the session.
+5. **SYNC** — Run `npm run indices:sync` at the end of the session. By hand, only `indices/LAYOUTS.md` and `indices/ANTI-PATTERNS.md`.
 
 ## Template Syntax
 

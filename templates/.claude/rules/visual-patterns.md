@@ -1,5 +1,5 @@
 ---
-enforcement: mecanizada  # ARCH-23
+enforcement: mecanizada  # ARCH-23, ARCH-47, ARCH-53
 paths:
   - "src/app/features/**"
   - "src/app/layout/**"
@@ -35,9 +35,9 @@ scrollea mal**. App-like OBLIGA a los dos juntos:
 
 | Clase | Uso |
 |---|---|
-| `.bento-grid--fill-screen` | Hero + celda protagonista. |
+| `.bento-grid--fill-screen` | Hero + celda protagonista. Es el de casi todas las pantallas: los KPIs van en el hero. |
 | `.bento-grid--fill-screen-2` | Hero + 2 zonas que llenan. |
-| `.bento-grid--fill-screen-kpi` | Hero + fila de KPIs separada + celda protagonista. |
+| `.bento-grid--fill-screen-kpi` | Hero + una fila que mide su contenido + celda protagonista. |
 | `.bento-fill` | Celda que **crece y scrollea internamente**. Aplica `contain: size` solo en lg+. |
 | `.bento-grid--hero-fit` | La 1ª fila se ajusta a su contenido (hero slim sin hueco debajo). |
 | `.bento-grid--rows-fit` | TODAS las filas se ajustan. Solo para grids de puros `.bento-banner`. |
@@ -57,32 +57,26 @@ scrollea mal**. App-like OBLIGA a los dos juntos:
 - Un componente que actúa como celda `.bento-fill` necesita
   `:host { display:flex; flex-direction:column; min-height:0 }` y el padre le pasa
   `class="bento-fill flex flex-col"`.
-- El descuento de topbar/gutters vive en `--app-shell-offset` (default `120px`) dentro de
-  `_bento-grid.scss`. Si cambiás la altura del topbar, ajustalo ahí — no hardcodees el `calc()`.
+- **El alto disponible es `100cqh`**, nunca `100vh` menos un número: la hoja del contenido es un
+  contenedor (`AppShellComponent`) y ya descuenta la barra y los márgenes.
+- **Los márgenes de la página los pone el marco.** Una pantalla que suma `p-6` queda corrida.
 
 ### Ejemplo mínimo
 
 ```html
-<!-- Todas las celdas son .bento-banner → 1 fila cada una.
-     Los KPIs se anidan DENTRO del banner de la fila 2. -->
-<section class="bento-grid bento-grid--fill-screen-kpi" appBentoReveal appBentoGridLayout>
+<!-- Dos celdas .bento-banner, 1 fila cada una. Los KPIs van en el hero. -->
+<section class="bento-grid bento-grid--fill-screen" aria-label="Pedidos" appBentoReveal appBentoGridLayout>
+  <app-section-hero density="slim" icon="layers" title="Pedidos" [kpis]="kpis()" [loading]="facade.isLoading()" />
 
-  <!-- Fila 1 — header -->
-  <div class="bento-banner surface-hero rounded-2xl p-6">…</div>
-
-  <!-- Fila 2 — KPIs anidados, NO celdas sueltas del bento -->
-  <div class="bento-banner grid grid-cols-2 gap-4 lg:grid-cols-4">
-    @for (k of kpis(); track k.id) {
-      <app-kpi-card [label]="k.label" [value]="k.value" />
-    }
-  </div>
-
-  <!-- Fila 3 — la celda que crece y scrollea internamente -->
-  <div class="bento-banner bento-fill card flex flex-col overflow-hidden min-h-0">
-    <ul class="flex-1 overflow-y-auto min-h-0">…</ul>
+  <!-- La celda que crece: los filtros quedan fijos y scrollea la lista. -->
+  <div class="bento-banner bento-fill card flex flex-col overflow-hidden p-0">
+    <div class="shrink-0 border-b border-border-subtle px-4 py-3">…</div>
+    <ul class="min-h-0 flex-1 overflow-y-auto">…</ul>
   </div>
 </section>
 ```
+
+La pantalla completa, con sus tres estados: `src/app/features/dashboard/dashboard.component.ts`.
 
 ### Pilar 2 — Densidad adaptativa (medir por CONTENEDOR)
 
@@ -92,15 +86,16 @@ scrollea mal**. App-like OBLIGA a los dos juntos:
 - `core/utils/layout-tier.utils.ts` → `widthToTier`, `sliceByBudget` (recorta N items al
   presupuesto de alto), `visibleWithLoadMore`, `LoadMoreState`.
 - El Smart Component resuelve el presupuesto y lo pasa al Dumb como input (ej. `maxVisible: number | null`).
-- **Estados vacíos y skeletons dentro de un `.bento-fill`** van SIEMPRE en un wrapper
-  `flex-1 flex items-center justify-center`: la celda puede medir 500px+, mucho más que la card
-  de altura natural, y sin eso quedan pegados arriba con un hueco vacío debajo.
+- **El estado vacío de un `.bento-fill` lleva `class="flex-1"`**: la celda puede medir 500px+ y sin
+  eso queda pegado arriba, con un hueco debajo. El skeleton no: dibuja las filas desde arriba, donde
+  van a aparecer.
 
 ### Trampas ya resueltas (no reinventar)
 
-- **Switch de layout por CONTENEDOR, NO por `lg:` de Tailwind.** En el Smart,
-  `LayoutService.tier() === 'desktop'`; en el Dumb, el `maxVisible() === null` que recibe. Con
-  `lg:` las columnas no se apilan cuando un drawer angosta `<main>`.
+- **Switch de layout por CONTENEDOR, NO por `lg:` de Tailwind.** Con `lg:` las columnas no se apilan
+  cuando un drawer angosta la página. Para cambiar de forma, `@2xl:`: mide la hoja del contenido, o el
+  `@container` más cercano. Para cambiar qué se muestra, `LayoutService.tier() === 'desktop'` en el
+  Smart y `maxVisible() === null` en el Dumb.
 - **`<main>` DEBE declarar `container-type: inline-size; container-name: layoutmain`.** Todo el
   bento grid responde a `@container layoutmain`. Sin eso, ninguna query matchea y el grid colapsa
   a 1 columna en cualquier ancho.
@@ -115,7 +110,7 @@ scrollea mal**. App-like OBLIGA a los dos juntos:
 ### Cuándo NO aplica (excepción, no regla)
 
 App-like es el default de toda página de contenido enrutable (excluye auth pre-shell e
-impresión). "No aplica" debe justificarse con al menos uno de estos criterios — nunca con "es un
+impresión); con el preset `b2b-app` lo exige ARCH-47. "No aplica" debe justificarse con al menos uno de estos criterios — nunca con "es un
 formulario" o "es una página de detalle" como motivo genérico:
 
 1. **Contenido genuinamente corto que nunca produce overflow.** El modificador no resuelve nada
@@ -129,7 +124,7 @@ formulario" o "es una página de detalle" como motivo genérico:
 señal de que la página necesita **reestructurarse en tabs**, para que cada sección se vuelva su
 propio `.bento-fill` sin perder funcionalidad. Los wizards con stepper tampoco quedan excluidos
 por defecto: usar un patrón full-height propio (`:host { display:flex }` +
-`@container layoutmain (min-width:1024px) { height: calc(100vh - Npx) }`).
+`@container layoutmain (min-width:1024px) { height: 100cqh }`).
 
 ## Skeletons y Estados de Carga (OBLIGATORIO)
 
@@ -164,19 +159,12 @@ Shift (CLS).
 
 ## Superficies Activas (OBLIGATORIO)
 
-- **`.surface-hero`** → banners, hero sections, headers de alta jerarquía. Aplica `var(--gradient-hero)`. El texto SIEMPRE en `var(--color-primary-text)` (blanco).
-- **`.surface-glass`** → modales flotantes, overlays, panels glassmorphism. Usa backdrop-filter blur automático.
+- **`.surface-hero`** → la portada de una bienvenida. Aplica `var(--gradient-hero)` y resuelve lo que lleva encima: el texto en `var(--color-primary-text)` y los `.btn-*` legibles sobre el degradé. La pantalla donde se trabaja no la usa: `app-section-hero` en `slim`.
+- **`.surface-glass`** → modales flotantes y overlays. Ya trae el desenfoque.
 
 ```html
-<!-- Hero section con superficie de marca -->
-<section class="bento-hero surface-hero rounded-xl">
-  <h1>Dashboard</h1>
-</section>
-
-<!-- Panel flotante con glass -->
-<div class="surface-glass rounded-lg p-4">
-  <!-- contenido de overlay -->
-</div>
+<!-- Portada: app-section-hero sin density ya la trae -->
+<app-section-hero title="Configura tu cuenta" subtitle="Son tres pasos." />
 ```
 
 ## Indicadores de Actividad
@@ -194,7 +182,8 @@ Shift (CLS).
 ## Bento Grid
 
 - Contenedor: `.bento-grid` + directiva `[appBentoGridLayout]`
-- Hijos: `.bento-square`, `.bento-wide`, `.bento-tall`, `.bento-feature`, `.bento-hero`
+- Hijos: `.bento-banner` en una pantalla app-like. En una vitrina de celdas, además `.bento-square`,
+  `.bento-wide`, `.bento-tall`, `.bento-feature` y `.bento-hero`
 - Solo **UN** `.card-accent` por sección bento
 - SCSS canónico: `src/styles/layout/_bento-grid.scss`
 
@@ -203,20 +192,23 @@ Shift (CLS).
 - `.card` — base con borde y padding estándar
 - `.card-accent` — borde superior con `var(--ds-brand)` (1 por sección)
 - `.card-tinted` — fondo primario diluido (para KPIs y highlights)
+- <a id="arch-53"></a>Lo que cambie se suma: `card p-4`, `card p-0 overflow-hidden`, `card shadow-none`. **No rearmes
+  la card** con `bg-surface` + borde + radio (ARCH-53): en una app real había 40, en 32 combinaciones
 
 ## Animaciones
 
 - **PROHIBIDO** `@angular/animations` (redundante con CSS nativo y GSAP)
 - **SIEMPRE** respetar `prefers-reduced-motion` en cualquier animación
+- La entrada de una pantalla es `appBentoReveal` en su `.bento-grid`, con o sin GSAP
 
 ### Sin GSAP (default — `blueprint.gsap: false`)
-- Entradas de vistas: clases CSS `.animate-fade-in-up`, `.animate-fade-in`, `.animate-stagger` de `src/styles/_animations.scss`
+- Otras entradas: clases CSS `.animate-fade-in-up`, `.animate-fade-in`, `.animate-stagger` de `src/styles/_animations.scss`
 - Navegación entre rutas: `withViewTransitions()` en `app.config.ts` + estilos en `src/styles/motion/_view-transitions.scss`
 - `@keyframes` permitido en cualquier archivo SCSS
 
 ### Con GSAP (`blueprint.gsap: true`, flag `--with-gsap`)
 - **OBLIGATORIO** `GsapAnimationsService` en `ngAfterViewInit`
-- Métodos clave: `animateBentoGrid()`, `animateHero()`, `animateCounter()`, `addCardHover()`
+- Métodos clave: `animateHero()`, `animateCounter()`, `addCardHover()`
 - Siempre `clearProps: 'transform'` tras animaciones de movimiento
 - **PROHIBIDO** `@keyframes` en estilos de componente (`src/app/`). Solo en design system global (`src/styles/`)
 - **PROHIBIDO** inventar `durations` o `eases` arbitrarios. Usa variables CSS (`--duration-*`, `--ease-*`)

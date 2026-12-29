@@ -120,7 +120,7 @@ my-app/
 │   ├── hooks/             # Real-time guardrails — 19 across 9 events
 │   │   └── validators/    # Generic, flag-driven structure validators
 │   ├── agents/            # 6 subagents with their own context windows
-│   ├── rules/             # 17 path-scoped rules — 9 mechanized, 8 social
+│   ├── rules/             # 17 path-scoped rules — 12 mechanized, 5 social
 │   ├── skills/            # 16 agent skills (/plan, /review, …)
 │   ├── evals/             # Fixtures with ground truth, to measure the judges
 │   └── tests/             # Unit tests for the hooks themselves
@@ -195,8 +195,9 @@ Two mechanisms only fire when the agent is heading somewhere it shouldn't:
   stops explaining the fix and orders an escalation to a human, closing the escape hatches by
   name (shell, renaming, splitting the change).
 - **Approval Gate** (inside `bash-guard`) — `supabase db push`, `db reset`, `migration repair`,
-  `link` and destructive `psql` need a person. Writing the migration is the agent's job;
-  applying it against a real database is not.
+  `link`, destructive SQL and changes to the hosted project need a person, also when an npm script
+  wraps them. Writing the migration and testing it on the local database is the agent's job;
+  applying it against a real one is not.
 
 ### Discovery Gate in action
 
@@ -313,7 +314,7 @@ Some failures no regex catches. `/review` triggers on **risk**, not on file coun
 |---|---|---|
 | 🟢 Low | Styles, docs, comments, tests | None — commit |
 | 🟡 Medium | Component logic, facades, repositories, services | `code-judge` |
-| 🔴 High | `supabase/migrations/`, auth, guards, RPC, Storage | `code-judge` **+** `security-judge`, in parallel |
+| 🔴 High | `supabase/migrations/`, `supabase/functions/`, auth, guards, RPC, Storage | `code-judge` **+** `security-judge`, in parallel |
 
 At 🔴 the **worst verdict wins**: a security `RECHAZADO` is not offset by an architectural
 `APROBADO`. Well-layered code doesn't make an open policy safe. One line in an RLS policy is
@@ -330,8 +331,8 @@ Neither judge has `Write`, `Edit` or `Bash` — they receive the diff as a file.
 they could write using `>`, and "the judge fixes nothing" would be a promise instead of a
 fact. A judge that can edit the code it judges is not a judge.
 
-**And the judges are measured.** `.claude/evals/` ships 7 fixtures with ground truth in their
-frontmatter — 4 vulnerable, 3 clean controls — and `/eval-jueces` reports recall, false
+**And the judges are measured.** `.claude/evals/` ships 10 fixtures with ground truth in their
+frontmatter — 6 vulnerable, 4 clean controls — and `/eval-jueces` reports recall, false
 positives and per-criterion precision. Run it after editing a judge's prompt, before trusting
 its verdict. You can't verify the quality of a summary; you *can* verify whether the judge
 detects what its rubric promises.
@@ -364,7 +365,8 @@ Each rule also declares in its frontmatter whether a mechanism backs it:
 | `mecanizada` | A hook or the linter blocks **the codes its frontmatter names** (`ARCH-01`, `A11Y-03`…), so an agent blocked by `[ARCH-12]` can reach the rule that explains it. Nothing enforces the rest of the file |
 | `social` | **Nothing enforces it.** It's a project agreement — break it and no guardrail says a word |
 
-It's **9 and 8**, and a test checks that something actually emits every code a rule names.
+It's **12 and 5**, and a test checks both ways: something actually emits every code a rule names,
+and the rule a block sends you to names that code.
 Believing something stops you when nothing does costs as much as being
 blocked by `[ARCH-12]` and having no way to reach the rule that explains it.
 → [Why this matters](./templates/docs/CHEQUEOS-QUE-NO-CHEQUEAN.md)
@@ -398,10 +400,15 @@ project (it checks for `blueprint.json` first):
 npx create-koa-agent generate feature products
 ```
 
-Pick the page type — **list** (bento grid + card/skeleton), **detail** (2/3 + 1/3), or **form**
-(narrow page) — and it writes every layer following the architecture: routable page,
-repository, facade with optimistic updates, and colocated Vitest specs. It never overwrites a
-file that already exists.
+Pick the page type and it writes every layer following the architecture — page, repository,
+facade with optimistic updates, and colocated Vitest specs:
+
+- **list**: a page with search, loading, empty and error states, plus the form to add and edit
+- **detail**: one record on its own route, plus its edit form
+- **form**: just the form, to open from another page
+
+Forms open in the side panel, which asks before dropping unsaved changes. The generator never
+overwrites a file that already exists, and it ends by printing the steps that are left to you.
 
 That's the skeleton of the layers, not a delivery slice. Features are built on it one user
 story at a time, each one usable and reviewed before the next — see the `sdd` skill.
@@ -453,7 +460,7 @@ npm run claude:test-hooks   # Unit-test the harness hooks themselves
 npm run lint:arch:provocar  # Does every rule FIRE against its own violation?
 npm run smoke:scripts       # Can every package.json script actually fail?
 npm run contracts:doc       # Regenerate docs/CONTRATOS.md from the registry
-npm run supabase:start      # Local Supabase (plus stop / reset / diff / types)
+npm run supabase:start      # Local Supabase (plus stop / reset / test / diff / types)
 ```
 
 ## Beyond Claude Code
@@ -530,7 +537,7 @@ npm test                  # runs all four
 npm run test:cli          # the generator
 npm run test:hooks        # the harness hooks
 npm run test:guardrails   # the linter's own logic
-npm run test:provocacion  # do the 44 rules fire against their violations?
+npm run test:provocacion  # do the 56 rules fire against their violations?
 npm run test:integracion  # creates real projects and runs their own checks
 ```
 

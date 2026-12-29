@@ -1,7 +1,7 @@
 /**
  * Paginación completa contra PostgREST.
  *
- * PostgREST corta toda respuesta en `max_rows` (1.000 en `supabase/config.toml`)
+ * PostgREST corta toda respuesta en `max_rows` (1.000 de fábrica en Supabase)
  * **sin avisar**: no hay error ni encabezado que lo delate, el reporte simplemente
  * suma menos. Para listados que deben traer todo (reportes, exportaciones), se
  * piden páginas con `range(from, to)` hasta que una venga incompleta.
@@ -29,7 +29,7 @@ export interface PageResult<T> {
   error: unknown;
 }
 
-/** Tamaño de página por defecto: el `max_rows` de `supabase/config.toml`. */
+/** El `max_rows` de fábrica. Si lo bajas (`[api]` en `supabase/config.toml`), baja también este. */
 export const POSTGREST_MAX_ROWS = 1000;
 
 export async function fetchAllPages<T>(

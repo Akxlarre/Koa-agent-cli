@@ -66,7 +66,7 @@ const userForm = form(this.userModel, (s) => {
   required(s.name, { message: 'Nombre requerido' });
   email(s.email);
   min(s.age, 18, { message: 'Debe ser mayor de edad' });
-  minLength(s.password, 8, { message: 'Mínimo 8 caracteres' });
+  minLength(s.code, 6, { message: 'Son 6 caracteres' });
   pattern(s.phone, /^\d{3}-\d{3}-\d{4}$/, { message: 'Formato: 555-123-4567' });
 
   // Validación condicional
@@ -134,7 +134,7 @@ export class LoginForm {
 
   form = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(8)]],
+    password: ['', Validators.required], // el largo mínimo se pide al crearla, no al entrar
   });
 
   onSubmit() {

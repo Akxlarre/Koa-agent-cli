@@ -18,6 +18,11 @@ tests para ponerlos en verde, y que agregue cosas que nadie pidió.
 
 ### Lo que más importa si ya tenés un proyecto generado
 
+**Cualquiera que se registrara podía leer el correo de todas las demás personas.** La migración de
+fábrica abría la tabla `profiles` entera a quien tuviera sesión, y crear una cuenta es libre si no lo
+cerraste. Ahora cada quien lee solo su perfil. **No llega con Inject Only: es el paso 32, y conviene
+empezar por ahí** (`HUE-059`).
+
 **Los hooks se apagaban cuando el agente hacía `cd`.** Claude Code corre cada hook en la carpeta
 actual, y los comandos de `settings.json` eran relativos. Después de un `cd src/app`, ningún hook
 encontraba su archivo y todos fallaban sin bloquear nada: Architect Guard, Commit Guard, Approval
@@ -37,6 +42,31 @@ que todavía no se agregó a git: una migración nueva con `using (true)` no apa
 la lista que decide si hace falta el juez de seguridad. Ahora el diff lo arma
 `.claude/scripts/review-diff.js`, con los archivos nuevos adentro y sin tocar tu stage. **Llega con
 Inject Only.**
+
+**El token de la sesión viajaba a cualquier sitio.** El interceptor agregaba `Authorization` a todas
+las peticiones de `HttpClient`, también a las de terceros: el servicio de mapas, el de facturación, el
+que fuera. Con ese token se puede actuar como la persona hasta que vence. Ahora va solo a tu app, a
+Supabase y a los orígenes que declares en `provideCoreAuth({ tokenOrigins: [...] })`. **No llega con
+Inject Only**: copiá `auth.interceptor.ts` y `provide-core-auth.ts` (paso 26). Si llamás a otra API
+tuya, declarala o va a empezar a responder 401 (`HUE-048`).
+
+**«Recuperar contraseña» no dejaba cambiarla.** El enlace del correo iniciaba la sesión y abría la app,
+sin pedir una contraseña nueva. Tampoco había forma de cerrar sesión desde la pantalla. El detalle está
+en «La sesión» más abajo, y cómo traerlo, en el paso 26 (`HUE-049`).
+
+**PrimeNG se veía a medias.** Su CSS entraba antes que el reset de Tailwind 4, así que tablas, campos y
+diálogos perdían rellenos y bordes. En modo oscuro quedaban claros, los paneles de una lista salían
+recortados dentro de un cajón y los textos estaban en inglés. **No llega con Inject Only**: es el paso 27
+(`HUE-052`).
+
+**`ConfirmModalService` no mostraba ninguna pregunta.** Estaba el servicio y faltaba el diálogo: quien
+esperaba la respuesta de `confirm()` esperaba para siempre. Las pantallas de `generate feature` borraban
+sin preguntar. Y `app-kpi-card` se quedaba en la primera cifra aunque el dato cambiara (`HUE-054`, paso 28).
+
+**`text-gray-500` nunca estuvo bloqueado.** Es el ejemplo de lo prohibido en las guías, y ni el guard ni
+el linter tenían los grises en su lista. Tampoco un borde de un solo lado, un trazo o un `divide-*`. Ahora
+sí. **Llega con Inject Only** para lo que se escriba de ahí en más; para lo que ya está, el linter del paso
+35 (`HUE-064`).
 
 **Se entrega por slices, no por capas.** `tasks.md` tiene un bloque `## Slice` por AC: test
 en rojo commiteado solo, lo mínimo para el verde, `verify` en el navegador, `/review` de su
@@ -90,15 +120,195 @@ nuevas en el linter, con fixture en la provocación: **ARCH-32** (código y temp
 sin `timeZone`, getters locales, el pipe `date`, `slice: 0 : 10`) y **ARCH-33** (migraciones:
 `CURRENT_DATE`, `now()::date`, `LOCALTIMESTAMP`, `timestamp` sin zona). Las excepciones —una
 duración entre dos instantes no es una fecha— van a `date-discipline.allowlist.json` con su
-justificación. La regla que lo explica es `.claude/rules/dates.md`: **17 reglas, 9 mecanizadas**.
+justificación. La regla que lo explica es `.claude/rules/dates.md`.
 
 **Identificadores en inglés en `core/utils/`.** `ErrorDeBd` → `DbError` y
 `mensajeSeguroDeBd` → `toSafeDbMessage`. `date.utils` pierde `toISODate()` y `formatDate()`:
 eran exactamente los dos patrones que ARCH-32 bloquea.
 
 Los códigos ARCH-27 y ARCH-28 ya estaban tomados por el guard (`@Input()` y
-`MessageService`); ARCH-29 a ARCH-31 quedan reservados para los guardrails que vienen
-(rol de `shared/`, composición de card, colores opacos).
+`MessageService`); ARCH-29 a ARCH-31 no se usan.
+
+### Pantallas que mostraban el dato equivocado
+
+**`BaseFacade` sabe qué consulta contestan los datos.** Un Facade que depende de un filtro, un
+período o una sede declara `queryKey()`. Cuando cambia, lo anterior se retira y vuelve el skeleton;
+antes, las filas de la sede vieja quedaban en pantalla con el nombre de la nueva, y si la carga
+fallaba se quedaban ahí. Las respuestas que llegan tarde se descartan solas: el guard a mano que
+enseñaba `facades.md` ya no hace falta, y además mostraba «no hay nada» con la carga en camino.
+
+**Un refresco que falla ahora se nota.** Los datos viejos siguen en pantalla, y `refreshFailed()`
+avisa que pueden estar desactualizados. También se arregló que un error de la primera carga quedara
+para siempre aunque la siguiente saliera bien, y que `reset()` dejara volver los datos que acababa
+de borrar. `swr-pattern.md` dice qué mostrar en cada caso (`HUE-046`).
+
+**Guardar ya no pierde cambios.** Si había un refresco en camino, lo recién creado desaparecía de la
+lista y lo eliminado volvía. Ahora toda escritura termina refrescando, también en lo que escribe
+`generate feature`. Las features nuevas además distinguen «no cargó» de «no existe», no dicen
+«eliminado» cuando RLS rechazó el borrado, y un doble clic en «Guardar» ya no crea dos registros
+(`HUE-047`). Lo que generaste antes no cambia solo: mirá el paso 25.
+
+**`generate feature` avisa si tu proyecto es de otra versión.** Dice qué piezas del boilerplate usa lo
+generado y tu proyecto no tiene, y de dónde copiarlas. También deja el código con tu formato.
+
+**`ARCH-43` ya no marca el Realtime que enseña la regla.** Ampliar `initialize()` llamando a
+`super.initialize()` cuenta como tener SWR (`INC-029`). `ARCH-42` acepta `queryKey()`.
+
+### La sesión: entrar, salir y recuperar la contraseña
+
+**Recuperar la contraseña funciona de punta a punta.** El enlace abre `/reset-password`, que pide la
+nueva con los mismos requisitos del registro. Hasta que se guarda no se puede entrar a la app, aunque
+se recargue la página. Un enlace vencido lo explica y ofrece pedir otro.
+
+**Hay «Cerrar sesión».** Está en el menú del avatar. Funciona sin red, cierra solo la sesión de ese
+equipo y vuelve a cargar la página, para que la cuenta siguiente no encuentre datos de la anterior ni
+con «Atrás». Un Facade nuevo no necesita limpiarse al salir.
+
+**Los cambios que pasan en otro lado se notan.** Si la sesión termina —se venció o alguien salió en
+otra pestaña—, la app vuelve al login y dice por qué. Antes seguía mostrando la pantalla. Si en otra
+pestaña entra otra cuenta, esta se carga de nuevo con los datos de esa cuenta.
+
+**Un corte de red ya no le quita los permisos a un administrador.** Si no se podía leer el perfil, la
+persona entraba como `member`, sin aviso. Ahora el login dice que no se pudo cargar la sesión.
+
+**El login vuelve a la pantalla que se había pedido** y deja entrar con contraseñas de menos de 8
+caracteres, que son las de cuentas creadas antes de la política. La política se exige al crear la
+cuenta. Los mensajes de error ya no dicen si un correo tiene cuenta.
+
+`signOut()` ahora usa `scope: 'local'`. Si necesitás «cerrar sesión en todos mis equipos», llamá a
+Supabase con `scope: 'global'`.
+
+### La base de datos: quién ve qué
+
+**`profiles` nace cerrada.** Cada persona lee su perfil y le cambia el nombre y la foto. El rol y el
+correo no los cambia nadie desde la app, ni un admin. Lo prueba `supabase/tests/database/profiles.test.sql`,
+que entra a la base como una persona real e intenta lo prohibido: es el modelo para los tests que pide
+ARCH-39, y corre con `npm run supabase:test` (`HUE-059`).
+
+**Los permisos van escritos.** Supabase dejó de abrir por su cuenta las tablas de los proyectos nuevos:
+sin un `GRANT`, la app recibe «permission denied for table…». Las migraciones de Koa no daban ninguno, así
+que ahí un proyecto recién creado no podía leer ni el perfil propio.
+
+**La configuración de Supabase de Koa no se aplicaba.** El CLI corría `supabase init` después de copiarla,
+y eso dejaba al lado un `config.jsonc` que le gana: otra política de contraseñas, y enlaces de correo que
+volvían a otra dirección. Además la CLI 3 la rechazaba. Ahora es un solo archivo, corto y válido, y la CLI
+queda instalada en el proyecto: sin tenerla aparte, los scripts `supabase:*` no andaban (`HUE-060`).
+
+**Inject Only ya no le suma migraciones a tu base.** Agregaba las de Koa, de 2024, a un proyecto con las
+suyas: fuera de orden para `db push`, y sobre una tabla `profiles` que podía ser otra. Si ya tenés
+configuración de Supabase o `supabase-js`, no las copia (`HUE-061`).
+
+**Cinco reglas sobre lo que falla sin avisar** (`DEC-011`). `npm run lint:arch` las mira sobre todas tus
+migraciones juntas, y el guard, las tres marcadas, al escribir una:
+
+| Regla | Qué encuentra |
+|---|---|
+| `SEC-RLS-04` · guard | Una tabla o vista a la que ninguna migración le da ni le quita permisos |
+| `SEC-RLS-05` · guard | Una función `SECURITY DEFINER` sin `search_path` fijo |
+| `SEC-RLS-06` | Una función `SECURITY DEFINER` que cualquiera llama sin iniciar sesión |
+| `SEC-RLS-07` · guard | Una vista sin `security_invoker`, que devuelve las filas que la RLS esconde |
+| `ARCH-49` | Un canal de Realtime sobre una tabla sin publicar: se suscribe bien y no llega nada |
+
+**`database.md` muestra una tabla completa para copiar**, con sus permisos, su índice y sus policies. La
+skill `supabase-data-model` suma `references/errores-silenciosos.md`: lo que Supabase hace mal sin dar
+error, ordenado por el síntoma que se ve en la app.
+
+**La clave del servidor no puede salir en un build.** `set-env.js` escribe la clave en un archivo que baja
+cualquier visitante; si le pasan la del servidor, que se salta la RLS, ahora se detiene. El guard y
+ARCH-36 también la reconocen. Y lee `SUPABASE_PUBLISHABLE_KEY`: Supabase retira las claves `anon` y
+`service_role` a comienzos de 2027. `SUPABASE_ANON_KEY` sigue andando.
+
+### Las funciones: las del servidor y las de la base
+
+Una edge function corre con la clave que se salta la RLS: lo único que separa a una persona de los datos de
+las demás es lo que la función compruebe. Era el código más delicado del proyecto y el que menos miraba Koa
+(`HUE-067`):
+
+- **`/review` manda al juez de seguridad** todo cambio en `supabase/functions/`. Antes solo lo llamaban las
+  migraciones, auth y los guards. Y el juez suma un criterio, S9: la función que comprueba la sesión y después
+  le cree al pedido un id, un rol o un precio. O la que no pide sesión y le cambia el correo de la cuenta a quien
+  tenga ese teléfono (`HUE-068`).
+- **Es código de producto**: con el SDD activo pide spec, y cuenta en el tope de 400 líneas. `COMMIT-01` también
+  reconoce los tests de Deno (`assertEquals`, `Deno.test.ignore`).
+- **`ARCH-54`, una regla nueva**: código que lee lo que dice un token sin verificar su firma. Cualquiera arma uno
+  con `role: 'service_role'`. Mientras `verify_jwt` esté prendido no se nota, pero Supabase pide apagarlo en una
+  función que se llama con la clave secreta.
+- **`ARCH-55`, otra**: una ruta de Storage que vino en el pedido. `mia/../de-otra/foto` pasa un
+  `startsWith('mia/')`, y con la clave de servicio se lee o se pisa el archivo de otra persona. El nombre de un
+  archivo subido también lo elige quien lo sube (`DEC-014`).
+- **`ARCH-38` acepta la forma oficial**, `withSupabase({ auth: 'user' }, …)` de `npm:@supabase/server`. Antes la
+  marcaba como función sin proteger (`INC-031`).
+- **La skill `supabase-data-model` trae una función completa para copiar**, la que cambia el rol de una persona.
+  Se probó en el runtime de Supabase: sin sesión contesta 401, a quien no es admin 403.
+
+**Una función SQL nueva nace cerrada.** Postgres deja que cualquiera llame a una función recién creada, y en
+`public` eso es una dirección abierta, también para quien no inició sesión. `SEC-RLS-06` solo miraba las
+`SECURITY DEFINER`. Ahora la migración inicial las cierra a todas, y cada una lleva su `GRANT EXECUTE`:
+a `authenticated` si la usa la app o una policy, a `service_role` si la llama una edge function. Sin él,
+«permission denied for function» (`HUE-066`).
+
+### Pantallas con el acabado de una app terminada
+
+La receta estaba escrita: `screen-contract.md` pide una cabecera compacta con sus cifras y un panel que
+llena la ventana. Pero `generate feature`, `layout-blueprints.md` y `LAYOUTS.md` enseñaban otra, con
+títulos sueltos, tarjetas de KPI encima del contenido y formularios en una página propia. El agente
+copiaba la que tenía más a mano. Ahora todas dicen lo mismo (`INC-030`).
+
+- **El dashboard es la pantalla de referencia.** Dejó de ser una vitrina de celdas: cabecera con sus
+  cifras, filtros y una lista que scrollea por dentro, con su `DashboardFacade` y los tres estados.
+- **`generate feature` escribe la pantalla completa.** El listado y la ficha traen cabecera, carga, vacío
+  y error con reintento. `--type form` ya no es una página: es un formulario para el panel lateral, que
+  pregunta antes de descartar lo escrito.
+- **El marco.** El contenido y el panel lateral son dos hojas sobre el mismo fondo. El menú se agrupa por
+  secciones (`section` en cada entrada). La campana abre las notificaciones y el avatar, «Mi cuenta»:
+  perfil, cambio de contraseña y tema.
+- **`app-section-hero`.** La banda de cifras se acomoda al ancho, el menú de una acción se recorre con las
+  flechas, y lo que pongas adentro se ve también en `density="slim"`. Sobre la portada, el texto y los
+  botones se leen.
+- **Las piezas de PrimeNG siguen el estilo del resto:** tablas, pasos, menús, avisos y selectores. Todo
+  panel abre a la misma distancia de su botón.
+- **Una clase de Tailwind le gana a `.card` y a `.field-*`.** Antes `card p-0` no hacía nada, porque esos
+  estilos estaban fuera de las capas. Si tenías clases así, ahora se van a notar.
+- **El alto y los márgenes los pone el marco.** Un panel que llena la ventana mide `100cqh`, no `100vh`
+  menos un número, y una página ya no suma su propio `padding`.
+
+### Componentes que fallaban a la vista
+
+- **El panel lateral no pierde lo escrito.** La pregunta de `setCloseGuard()` se hace siempre que sale de
+  la vista: la X, el fondo, Escape, «Volver», otro panel que se abre encima o ir a otra pantalla. Al
+  cambiar de pantalla se cierra. `guardUnsavedChanges()` arma la pregunta para un formulario.
+- **El pie de un formulario largo queda siempre a la vista.** Los botones salían de la pantalla.
+- **`app-drawer` tapa la pantalla entera.** Quedaba debajo de la barra, y si la página cambiaba con el
+  cajón abierto, la siguiente no se podía desplazar.
+- **Las pestañas en el celular.** Sin ícono y sin lugar, quedaban en blanco. Además se recorren con las
+  flechas, y las de tipo `segmented` y `pill` miden lo que miden sus nombres.
+- **`(clickOutside)` y las listas de PrimeNG.** Elegir una opción cerraba el panel que contenía la lista.
+- **El modo oscuro empieza en el login**, y el botón de la barra dice lo que va a hacer. El tema también
+  se elige en «Mi cuenta», con «Sistema» para seguir al del equipo.
+- **Contraste.** ARCH-25 mide también el texto sobre un degradado: el de la marca no llegaba con blanco
+  encima, así que ahora es más oscuro. `--state-info` y los grises del texto también se ajustaron.
+- **El iPhone ya no agranda la página al tocar un campo.**
+
+### Seis reglas para pantallas y código
+
+Salen de comparar Koa con una app real que creció con él (`DEC-012`). El mensaje de cada una trae el
+arreglo:
+
+| Regla | Qué encuentra |
+|---|---|
+| `ARCH-08` · guard | Todo color de la paleta de Tailwind, ahora también los grises, en `.ts`, `.html` y estilos |
+| `ARCH-48` | Código que se salta el sanitizador de Angular. Lo que guardó una persona correría como código en la sesión de otra |
+| `ARCH-50` · trinquete | Un color fijo, como `bg-white` o `bg-[#ff0000]`: en modo oscuro deja texto claro sobre blanco |
+| `ARCH-51` | `effect()` dentro de un Facade, que vive toda la sesión y no se apaga nunca |
+| `ARCH-52` | Dos `<ng-content>` iguales en un template. Angular llena solo el último, y la otra rama queda vacía |
+| `ARCH-53` · trinquete | Una tarjeta armada a mano en vez de `.card`. En esa app había 40, en 32 combinaciones de borde, radio y sombra |
+
+Las dos con trinquete aceptan lo que ya tenés y frenan lo que se sume. Koa mismo tenía cuatro casos, en el
+login, en la contraseña nueva y en el panel de formularios.
+
+**La guía a la que manda un bloqueo ahora habla de ese bloqueo.** `facades.md`, `swr-pattern.md` y
+`notifications.md` decían «nada la bloquea», y tres reglas mandaban ahí. Son 12 guías con un mecanismo
+detrás y 5 que son un acuerdo, y un test cruza las dos direcciones (`HUE-065`).
 
 ### Botones completos, área táctil y transiciones que animaban todo
 
@@ -193,7 +403,7 @@ queda alrededor y se rompe sin que el build se entere:
 - **Tests que no corren** (ARCH-37). `.skip`, `xit`, specs excluidos de Vitest, `waitForTimeout`
   y `test.skip` en e2e, con trinquete. `.only` falla siempre: apaga el resto del archivo con el
   runner en verde.
-- **La base** (ARCH-38 a 41). Edge function sin guard de `_shared/`; migración que cambia una
+- **La base** (ARCH-38 a 41). Edge function que no comprueba a quien la llama; migración que cambia una
   política o define `SECURITY DEFINER` sin un test SQL que la nombre; dos migraciones con la
   misma versión; `DROP`/`RENAME`/cambio de tipo sin expand/contract. Las de migraciones rigen
   para las posteriores a las iniciales de Koa.
@@ -241,6 +451,15 @@ regenera.
 **`STORES.md` se genera de verdad.** Figuraba entre los 13 automáticos y ningún script lo
 escribía; ahora lista los `signalStore()` de `core/state/` con su estado, sus computed y sus
 métodos (`HUE-036`).
+
+**El índice ya no lista lo que solo está en un comentario.** Los nombres salían de buscar en el texto, y
+el ejemplo de `BaseFacade` figuraba como un `ProductosFacade` de verdad. Ahora salen del código, con los
+nombres que ve la plantilla. `STYLES.md` muestra el valor de cada token en los dos temas; mostraba solo
+el oscuro (`HUE-051`).
+
+**La sesión nombra lo que no le entra.** Session Start corta cada índice para no llenar el contexto, y el
+agente leía la mitad como si fuera todo: de veinte componentes veía cinco, y de los Facades del proyecto
+ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
 
 ### Correcciones que cambian comportamiento
 
@@ -337,6 +556,25 @@ métodos (`HUE-036`).
 - **Los íconos se registran en `LucideAngularModule.pick()`.** Reglas, skills y comentarios
   mandaban a `provideIcons()`, que `lucide-angular` no tiene. Y las etiquetas de KPI usan
   `.micro-label`: `.kpi-label` es un alias deprecado.
+- **El visor de documentos confiaba en cualquier dirección.** `| safe: 'resourceUrl'` acepta ahora solo
+  archivos de Supabase Storage, de tu app o un `blob:`; un `javascript:` guardado en una columna queda en
+  blanco. Los modos `'html'`, `'script'`, `'style'` y `'url'` ya no existen: apagaban la protección de
+  Angular (`HUE-056`).
+- **El chequeo de pantalla completa de `verify` no podía fallar.** Medía el scroll del documento, que en
+  el marco nunca se mueve. Ahora mide el del contenido (`DEC-010`).
+- **Los ejemplos de la documentación se compilan.** Una prueba de integración pasa los bloques de reglas,
+  skills y README por el compilador de Angular: varios usaban inputs o clases que no existen (`HUE-057`).
+- **`generate feature` consultaba una tabla con guiones.** Con `ordenes-compra` escribía
+  `.from('ordenes-compra')`; ahora es `ordenes_compra`.
+- **El Approval Gate no miraba dentro de los scripts.** Bloqueaba `supabase db reset` y dejaba pasar
+  `npm run supabase:reset`. Ahora los abre, y conoce la CLI 3: suma `migration down`, el SQL destructivo
+  por `db query` y los cambios al proyecto alojado (`config push`, `secrets set`, borrar funciones o
+  ramas). Probar en la base local queda libre (`HUE-062`).
+- **Los hooks ponían la fecha de UTC.** En América, un hotfix cerrado a la noche quedaba con la fecha del
+  día siguiente (`HUE-063`).
+- **Las guías de Cursor, Windsurf y Copilot habían quedado viejas.** Hablaban de un linter de 28 reglas, que
+  son 55, y las de Cursor y Windsurf mandaban a escribir los índices a mano: `npm run indices:sync` borra lo
+  que se escribe entre sus marcadores. En `AGENTS.md` faltaba el juez de seguridad (`INC-032`).
 - **`lint-arch-wrapper` truncaba el reporte en CI.** `process.exit(1)` cortaba el proceso con
   la salida aún en buffer; ahora usa `process.exitCode`. Y `styles.scss` tenía el `@use` de
   `animations` duplicado.
@@ -432,6 +670,151 @@ métodos (`HUE-036`).
 23. Si tenés un plan a medio hacer, movelo para que los hooks lo sigan viendo:
     `mkdir -p tmp && mv .claude/temp/task-spec-*.md tmp/`. Si una skill o un hook tuyo lee
     `.claude/temp/review-diff.patch`, apuntalo a `tmp/review-diff.patch`.
+24. Copiá `core/facades/base.facade.ts` con su spec, y de `scripts/` los archivos `architect.js`,
+    `lib/pattern-guards.js` y `lib/provocacion.js`. En cada Facade que filtre por sede, período o
+    tenant, agregá `queryKey()` y quitá el guard que tuviera en `fetchData()`. En las pantallas donde
+    se decide con esos datos, mostrá el aviso de `refreshFailed()` (ejemplo en `swr-pattern.md`). Hasta
+    que copies `base.facade.ts`, las reglas nuevas hablan de dos miembros que tu clase no tiene.
+25. En los Facades que ya tenés, agregá `finally { void this.refreshSilently(); }` a cada escritura y
+    cambiá `?? []` por `?? null` al tocar `_data`. En los repositories, que `findById()` no se trague
+    el error (`assertReadOk`) y que `update()` y `remove()` usen
+    `assertWriteOk(… .select('id'), { requireRows: true })`. En los formularios de `generate feature`,
+    cambiá `facade.isLoading()` por una signal `isSaving` propia. El ejemplo completo está en
+    `swr-pattern.md`, o generá una feature de prueba y copiá de ahí.
+26. Para la sesión, corré `npm install @supabase/supabase-js@^2.119` (antes, cerrar sesión sin red la
+    dejaba guardada) y copiá con sus specs: `core/services/{auth.facade,page.service,supabase.service}.ts`,
+    `core/repositories/profiles.repository.ts`, `core/guards/`, `core/interceptors/auth.interceptor.ts`,
+    `core/auth/`, `core/utils/{auth-errors,auth-notices}.utils.ts` y `features/auth/`. Sumá la ruta
+    `reset-password` a `app.routes.ts`, el menú del avatar a `topbar.component.ts` y la línea de
+    `auth-notices.utils` a `core/utils/index.ts`. En Supabase, poné la dirección de tu app en
+    Authentication → URL Configuration → Site URL, y en local en `site_url` de `supabase/config.toml`:
+    si no coincide, el enlace de recuperar no abre la pantalla. Si solo querés lo urgente, copiá
+    `auth.interceptor.ts` y `provide-core-auth.ts`, y declará tus otras API en `tokenOrigins`.
+27. Para PrimeNG y los estilos, copiá `core/config/` y, en `app.config.ts`, reemplazá lo que le pasás a
+    `providePrimeNG()` por `PRIMENG_CONFIG`. Copiá `src/tailwind.css`, `src/styles.scss` y, de
+    `src/styles/`, `vendors/_primeng-overrides.scss`, `components/_form-fields.scss` y
+    `tokens/_variables.scss` (con tus colores: si cambiaste tokens, fusioná en vez de pisar). Después
+    probá sacar los `appendTo="body"` y los estilos con que le devolvías bordes a PrimeNG: ya no hacen
+    falta. Y buscá utilidades puestas sobre `.card` o `.field-*`, que ahora sí se aplican.
+28. Para los componentes, copiá con sus specs: de `shared/components/`, `kpi-card`, `drawer`,
+    `drawer-form`, `tabs`, `section-hero`, `empty-state` y `alert-card`; de `layout/`,
+    `confirm-modal.component.ts` y `layout-drawer.component.ts`; de `core/services/`, `confirm-modal`,
+    `modal-overlay`, `layout-drawer`, `layout-drawer.facade`, `theme` y `gsap-animations`; de
+    `core/directives/`, `click-outside`, `modal-overlay` y `search-shortcut`; y
+    `core/models/section-hero.model.ts`, `core/guards/drawer-changes.guard.ts`, `core/pipes/safe.pipe.ts`
+    y `core/utils/{color-mode,number-format,subnav-tier}.utils.ts`, con sus dos líneas nuevas en
+    `core/utils/index.ts`.
+    - Poné `<app-confirm-modal />` en `app.component.ts`, y en `app.routes.ts`,
+      `canActivateChild: [drawerChangesGuard]` en la ruta del marco. En `app.config.ts`, creá
+      `ThemeService` al arrancar, como el del boilerplate.
+    - En `index.html`, sumá a la Content-Security-Policy
+      `frame-src 'self' blob: https://*.supabase.co http://localhost:54321 http://127.0.0.1:54321;`.
+    - Lo que cambió de nombre o ya no está: `cycleColorMode()` es `toggleColorMode()`;
+      `animateThemeChange()` y `animateThemeToggleIcon()` no existen; `| safe: 'html'` es
+      `[innerHTML]`; `SectionHeroKpi` no tiene `icon`.
+29. Para el marco, copiá juntos `layout/{app-shell,sidebar,topbar,notifications-panel,account-drawer}.component.ts`,
+    `core/directives/page-scroll.directive.ts`, `core/services/{menu-config,supabase}.service.ts` (con tus
+    entradas de menú), `core/services/auth.facade.ts`, `core/utils/auth-errors.utils.ts` y
+    `src/styles/layout/{_bento-grid,_page-shell}.scss`. El alto sale ahora de `100cqh`: si escribiste
+    `calc(100vh - …)` o `--app-shell-offset`, cambialo. Sacá de tus páginas el `padding` exterior, que ya
+    lo pone el marco; adentro, las clases `page-*` dejaron de agregarlo.
+30. Si seguís con el dashboard del boilerplate, copiá `features/dashboard/`,
+    `core/facades/dashboard.facade.ts` y `core/models/ui/dashboard.model.ts`, y borrá su entrada de
+    `appLike.exceptions`: una excepción que ya no hace falta frena el linter. Las features que generaste
+    siguen andando; para darles el acabado nuevo, generá una de prueba y copiá de ahí.
+31. Para el linter y los índices, copiá todos los `.js` y `.mjs` de `scripts/` y de `scripts/lib/`:
+    reemplazan las copias sueltas de los pasos anteriores. Los `.json` de `scripts/lib/` son tus
+    excepciones: no los pises, sumales lo que les falte (`bento-classes.allowlist.json` trae clases nuevas).
+    ARCH-25 puede marcar tu degradado de marca: oscurecelo hasta que el blanco se lea. Terminá con
+    `npm run indices:sync`. `indices/LAYOUTS.md` no se pisa: si no lo editaste, copiá el nuevo.
+32. Los perfiles, **antes que todo lo demás**. Creá una migración nueva, por ejemplo
+    `supabase/migrations/20261226120000_auth_profiles_privados.sql`, con esto. Sirve en un proyecto de
+    Supabase viejo o nuevo y se puede correr dos veces. Probala con `npx supabase migration up`, y después
+    aplicala al proyecto alojado:
+
+    ```sql
+    -- spec:
+    --   tables_modified: [profiles]
+    --   columns_added: []
+    --   breaking: true
+    --   description: "Cada persona lee solo su perfil, y nadie se cambia el rol"
+    -- /spec
+    CREATE SCHEMA IF NOT EXISTS private;
+    GRANT USAGE ON SCHEMA private TO authenticated, service_role;
+
+    CREATE OR REPLACE FUNCTION private.current_user_role() RETURNS text
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+    AS $$ SELECT role FROM public.profiles WHERE id = (SELECT auth.uid()); $$;
+    REVOKE EXECUTE ON FUNCTION private.current_user_role() FROM PUBLIC;
+    GRANT EXECUTE ON FUNCTION private.current_user_role() TO authenticated, service_role;
+
+    REVOKE ALL ON TABLE public.profiles FROM anon, authenticated;
+    GRANT SELECT, UPDATE (display_name, avatar_url) ON TABLE public.profiles TO authenticated;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.profiles TO service_role;
+
+    DROP POLICY IF EXISTS "profiles_select_public" ON public.profiles;
+    DROP POLICY IF EXISTS "profiles_select_own_or_admin" ON public.profiles;
+    CREATE POLICY "profiles_select_own_or_admin" ON public.profiles
+      FOR SELECT TO authenticated
+      USING ((SELECT auth.uid()) = id OR (SELECT private.current_user_role()) = 'admin');
+
+    DROP POLICY IF EXISTS "profiles_insert_via_trigger_only" ON public.profiles;
+    DROP POLICY IF EXISTS "profiles_admin_update_role" ON public.profiles;
+    DROP POLICY IF EXISTS "profiles_update_own_safe" ON public.profiles;
+    DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
+    CREATE POLICY "profiles_update_own" ON public.profiles
+      FOR UPDATE TO authenticated
+      USING ((SELECT auth.uid()) = id)
+      WITH CHECK ((SELECT auth.uid()) = id AND role = (SELECT private.current_user_role()));
+    ```
+
+    - Si tu app le muestra a alguien datos de otra persona (una lista de usuarios, quién creó algo), va a
+      dejar de verlos: sumá una policy que diga quién ve a quién. Si un admin cambiaba roles desde la app,
+      pasalo a una edge function.
+    - Si escribiste otras policies de lectura sobre `profiles`, siguen valiendo: se suman, y gana la más
+      abierta.
+    - Copiá `supabase/tests/database/profiles.test.sql`, agregá el número de tu migración en su primera
+      línea (lo pide ARCH-39) y corré `npx supabase test db`.
+33. La CLI de Supabase y su configuración: `npm i -D supabase@^3`. Si tenés `config.jsonc` y `config.toml`,
+    la CLI usa el primero: dejá uno. `npx supabase config validate` dice qué cambiar, y el de Koa está en
+    `templates/supabase/config.toml`; no pongas `auto_expose_new_tables = false` hasta que todas tus tablas
+    tengan su `GRANT`. Copiá `templates/supabase/gitignore.template` como `supabase/.gitignore`. En
+    `package.json`, `supabase:diff` pasa a ser `supabase db diff`, y se suma
+    `"supabase:test": "supabase test db"`.
+34. Las reglas de la base llegan con el paso 31. En `qa-guardrails.allowlist.json` agregá `sqlPermissions`,
+    como el del boilerplate, con `after` en tu última migración: las reglas miran de ahí en adelante. Para lo
+    anterior, corré una vez `npx supabase issues --type security`. Si activaste Realtime para una tabla desde
+    el panel, ARCH-49 la va a marcar: escribilo en una migración, con el bloque que trae la skill
+    `supabase-data-model`.
+35. Las reglas de pantallas y código también llegan con el paso 31. En `qa-guardrails.allowlist.json`
+    agregá `sanitizer`, como el del boilerplate, y declará ahí cada archivo que se salte el sanitizador a
+    propósito, con su motivo. Después:
+    - Los grises pasan a tokens: `text-gray-500` es `text-text-muted`, `bg-gray-100` es `bg-subtle` y
+      `border-gray-200` es `border-border-subtle`.
+    - El `effect()` de un Facade va al constructor de la pantalla. Con dos `<ng-content>` iguales, dejá uno
+      dentro de un `<ng-template>` y dibujalo donde haga falta con `[ngTemplateOutlet]`.
+    - Cuando solo queden ARCH-50 y ARCH-53, registrá una vez lo que ya tenés:
+      `npm run lint:arch -- --update-ds-baseline`. De ahí en adelante se frena lo que se sume.
+36. Las funciones. Para que las de SQL nazcan cerradas, creá una migración con su bloque `spec` y estas dos
+    líneas. No cambian las que ya tenés; de ahí en más, la que use la app, una policy o una edge function
+    necesita su `GRANT EXECUTE`:
+
+    ```sql
+    ALTER DEFAULT PRIVILEGES FOR ROLE postgres REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+    ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
+    ```
+
+    Para las del servidor, copiá `test-discipline.js` y `edge-functions.js` juntos, que ya vienen con el paso 31.
+    Si ARCH-55 marca una ruta, empezá por ahí: probá mandarle `carpeta/../otra/archivo` y mirá qué contesta.
+    Si ARCH-54 marca un archivo, arreglalo **antes** de apagarle `verify_jwt` a su función: ahí es cuando queda
+    abierto. Y no cuentes con `verify_jwt` para dejar afuera a quien no inició sesión: la clave pública de la app
+    lo pasa. Lo que cierra una función es que compruebe a quien llama (ARCH-38).
+
+### Sabido y no resuelto
+
+- **`--no-primeng` y `--no-supabase` en un proyecto nuevo.** No instalan la librería, pero el boilerplate
+  la importa igual y el proyecto no compila. En Inject Only no pasa, porque ahí el código no se copia
+  (`HUE-053`).
 
 ---
 

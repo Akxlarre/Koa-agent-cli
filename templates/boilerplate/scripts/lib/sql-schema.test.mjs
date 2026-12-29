@@ -1,7 +1,7 @@
 /**
  * Micro-suite de sql-schema.js (spec 0022): `node scripts/lib/sql-schema.test.mjs`
  */
-import { splitStatements, applyStatement } from './sql-schema.js';
+import { splitStatements, applyStatement, newState } from './sql-schema.js';
 
 let failures = 0;
 const check = (label, cond, detail = '') => {
@@ -60,7 +60,7 @@ INSERT INTO demo (name) VALUES ('seed que se ignora');
 CREATE COLLATION rara (locale = 'es_CL');
 `;
 
-const state = { tables: new Map(), views: new Map(), functions: new Map(), warnings: [] };
+const state = newState();
 const stmts = splitStatements(SQL);
 for (const stmt of stmts) applyStatement(state, stmt, 'test.sql');
 

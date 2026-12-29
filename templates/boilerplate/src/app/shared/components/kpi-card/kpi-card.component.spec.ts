@@ -157,4 +157,34 @@ describe("KpiCardComponent", () => {
     const card = fixture.nativeElement.querySelector(".card");
     expect(card?.classList).toContain("card-tinted");
   });
+
+  // ── El número ──────────────────────────────────────────────────────────────
+
+  it("should write the value in the app's number format", () => {
+    fixture.componentRef.setInput("value", 24819);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector(".kpi-value")?.textContent?.trim()).toBe("24,819");
+  });
+});
+
+describe("KpiCardComponent: el valor cambia después de animar", () => {
+  it("should show the new value, counting from the one on screen", async () => {
+    // Con el servicio real: es él quien reemplaza el texto que Angular dejó en el span.
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn() }));
+    const animate = vi.spyOn(TestBed.inject(GsapAnimationsService), "animateCounter");
+    const fixture = TestBed.createComponent(KpiCardComponent);
+    fixture.componentRef.setInput("label", "Ventas");
+    fixture.componentRef.setInput("value", 100);
+    fixture.detectChanges();
+    animate.mock.results[0].value.progress(1);
+
+    fixture.componentRef.setInput("value", 250);
+    fixture.detectChanges();
+    const text = () => fixture.nativeElement.querySelector(".kpi-value").textContent.trim();
+    expect(text()).toBe("100");
+
+    animate.mock.results[1].value.progress(1);
+    expect(text()).toBe("250");
+    vi.unstubAllGlobals();
+  });
 });

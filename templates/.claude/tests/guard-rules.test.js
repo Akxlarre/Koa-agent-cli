@@ -26,6 +26,9 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const HOOK = path.resolve(__dirname, '..', 'hooks', 'pre-write-guard.js');
+/** Todo lo que empuja violaciones: el hook y lo que se le separó. */
+const FUENTE = [HOOK, path.resolve(__dirname, '..', 'hooks', 'lib', 'guard-sql.js')]
+  .map((f) => fs.readFileSync(f, 'utf-8')).join('\n');
 const TEMPLATES = path.resolve(__dirname, '..', '..');
 const G = require(path.resolve(__dirname, '..', 'hooks', 'lib', 'guard-rules.js'));
 const session = require(path.resolve(__dirname, '..', 'hooks', 'lib', 'session.js'));
@@ -95,9 +98,8 @@ describe('EL REGISTRO NO MIENTE', () => {
   test('todo ID que el guard emite está registrado', () => {
     // Al revés del test de arriba: una regla nueva que emita un ID sin entrada
     // en el registro se escapa de la provocación sin que nada lo note.
-    const src = fs.readFileSync(HOOK, 'utf-8');
     const emitidos = [...new Set(
-      [...src.matchAll(/violations\.push\(\s*\n?\s*'\[([A-Z0-9-]+)\]/g)].map((m) => m[1]),
+      [...FUENTE.matchAll(/violations\.push\(\s*\n?\s*'\[([A-Z0-9-]+)\]/g)].map((m) => m[1]),
     )];
     const huerfanos = emitidos.filter((id) => !G.ids().includes(id));
     assert.deepEqual(huerfanos, [], 'emiten un ID que el registro no conoce');
@@ -106,8 +108,7 @@ describe('EL REGISTRO NO MIENTE', () => {
   test('ninguna violación del guard sale sin nombre', () => {
     // Eran diecinueve de veinticinco: bloqueaban una escritura con una frase y
     // nada más, y varias ya estaban documentadas con ID en TECH-STACK-RULES.md.
-    const src = fs.readFileSync(HOOK, 'utf-8');
-    const sinNombre = [...src.matchAll(/violations\.push\(\s*\n?\s*'([^[])/g)]
+    const sinNombre = [...FUENTE.matchAll(/violations\.push\(\s*\n?\s*'([^[])/g)]
       .map((m) => m[1]);
     assert.deepEqual(sinNombre, [],
       'una regla que no se anuncia no se puede provocar ni cruzar contra el doc');

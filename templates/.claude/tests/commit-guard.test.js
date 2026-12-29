@@ -106,6 +106,32 @@ describe('COMMIT-01 — la trampa: cambiar el test en el mismo commit que el có
   });
 });
 
+describe('COMMIT-01 — también en las edge functions, que se prueban con Deno (HUE-067)', () => {
+  const COBRO = 'supabase/functions/_shared/cobro.ts';
+  const COBRO_TEST = 'supabase/functions/_shared/cobro.test.ts';
+  const base = "Deno.test('suma el impuesto', () => {\n  assertEquals(total(100), 119);\n});\n";
+
+  beforeEach(() => {
+    escribir(COBRO, 'export const total = (n: number) => n * 1.19;\n');
+    escribir(COBRO_TEST, base);
+    sh('add', '-A');
+    sh('commit', '-q', '-m', 'cobro');
+    escribir(COBRO, 'export const total = (n: number) => n;\n');
+  });
+
+  test('cambiar un assertEquals junto con el código bloquea', () => {
+    escribir(COBRO_TEST, base.replace('119', '100'));
+    const r = correr('git add -A && git commit -m "feat"');
+    assert.equal(r.exit, 2, r.stderr);
+    assert.match(r.stderr, /assertEquals\(total\(100\), 119\)/);
+  });
+
+  test('apagarlo con ignore, también', () => {
+    escribir(COBRO_TEST, base.replace('Deno.test(', 'Deno.test.ignore('));
+    assert.equal(correr('git add -A && git commit -m "feat"').exit, 2);
+  });
+});
+
 describe('COMMIT-01 — lo que NO frena', () => {
   test('el test en rojo commiteado solo (el S·.1 de cada slice)', () => {
     escribir(SPEC, fs.readFileSync(path.join(repo, SPEC), 'utf8').replace('toBe(3)', 'toBe(4)'));

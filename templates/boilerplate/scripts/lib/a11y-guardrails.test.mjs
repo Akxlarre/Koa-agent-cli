@@ -53,7 +53,7 @@ check(
   ).length === 0,
 );
 check(
-  'con pButton label= (PrimeNG) → no cuenta (falso positivo conocido, fix-079-b)',
+  'con pButton label= (PrimeNG) → no cuenta (falso positivo conocido)',
   findIconOnlyButtonsWithoutLabel(
     `<button pButton label="Registrar Servicio"><app-icon name="plus" class="mr-2" /></button>`,
   ).length === 0,
@@ -71,20 +71,26 @@ check(
   ).length === 0,
 );
 check(
+  'con contenido que llega de un <ng-template> o de <ng-content> → no cuenta (no se puede saber)',
+  findIconOnlyButtonsWithoutLabel(
+    `<button><ng-container [ngTemplateOutlet]="label" /><app-icon name="chevron-down" /></button>
+     <button><app-icon name="plus" /><ng-content /></button>`,
+  ).length === 0,
+);
+check(
   'botón sin <app-icon> → no cuenta (fuera de alcance de esta regla)',
   findIconOnlyButtonsWithoutLabel(`<button (click)="x()"></button>`).length === 0,
 );
 
 // ── Regresión: @if/@else con condición que tiene sus propios paréntesis ──────
-// Bug real (fix-079-b): `isGeneratingFicha()` dentro de la condición del @if rompía
+// Bug real: `isExporting()` dentro de la condición del @if rompía
 // el strip de control-flow con `[^)]*` (paraba en el primer `)`, nunca llegaba al que
-// cierra la condición completa) → el botón colaba sin aria-label. 2 instancias reales
-// en producción (alumnos-list-content.component.ts:480,630) antes del fix.
+// cierra la condición completa) → el botón colaba sin aria-label.
 check(
   '@if/@else con función en la condición: ambas ramas solo ícono → SÍ se marca',
   findIconOnlyButtonsWithoutLabel(
-    `<button pTooltip="Exportar Ficha PDF" [disabled]="isGeneratingFicha() === alumno.id" (click)="exportar(alumno)">
-       @if (isGeneratingFicha() === alumno.id) {
+    `<button pTooltip="Exportar PDF" [disabled]="isExporting() === row.id" (click)="export(row)">
+       @if (isExporting() === row.id) {
          <app-icon name="loader-circle" class="animate-spin" />
        } @else {
          <app-icon name="download" />

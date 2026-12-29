@@ -31,7 +31,7 @@ respeta. Los dos campos que más cuesta adivinar leyendo el código:
 | `indices-cache.json` | `.claude/temp/indices-cache.json` | `scripts/indices-sync.js` | `scripts/indices-sync.js`<br>`.claude/hooks/sync-check.js` | sesion | proyecto |
 | `specs/.active` | `specs/.active` | `.claude/commands/spec-activate.md`<br>`.claude/commands/hotfix.md` | `.claude/hooks/sdd/spec-gate.js`<br>`.claude/hooks/sdd/plan-injector.js`<br>`.claude/hooks/sdd/hotfix-autoclose.js` | permanente | proyecto |
 | `review-diff.patch` | `tmp/review-diff.patch` | `.claude/scripts/review-diff.js`<br>`.claude/skills/eval-jueces/SKILL.md` | `.claude/skills/review/SKILL.md`<br>`.claude/agents/code-judge.md`<br>`.claude/agents/security-judge.md` | turno | sesion |
-| `DETAIL:BEGIN` | `indices/*.md` | `.claude/agents/index-syncer.md` | `.claude/hooks/session-start.js`<br>`.claude/hooks/compact-recovery.js`<br>`.claude/hooks/lib/budget.js` | permanente | proyecto |
+| `DETAIL:BEGIN` | `indices/*.md` | `.claude/agents/index-syncer.md` | `.claude/hooks/lib/budget.js` | permanente | proyecto |
 | `last_updated:` | `context/brief.md` | *el humano* | `.claude/hooks/session-start.js`<br>`.claude/hooks/discovery-tracker.js` | permanente | proyecto |
 | `provocacion.baseline.json` | `scripts/provocacion.baseline.json` | `scripts/provocar-reglas.mjs` | `scripts/provocar-reglas.mjs` | permanente | proyecto |
 | `AUTO-GENERATED:BEGIN` | `indices/*.md, specs/ASSIGNMENTS.md, .claude/temp/LESSONS_LEARNED.md` | `scripts/indices-sync.js`<br>`scripts/assignments-sync.js`<br>`.claude/hooks/lib/lessons.js` | `scripts/indices-sync.js`<br>`scripts/assignments-sync.js`<br>`.claude/hooks/lib/lessons.js`<br>`.claude/agents/index-syncer.md`<br>`.claude/hooks/harness-gate.js` | permanente | proyecto |
@@ -113,7 +113,7 @@ ACO-011: no estaba declarado en ningun lado. En tmp/ por lo mismo que el task-sp
 
 **Formato:** marcador HTML que separa Quick Reference de los ejemplos
 
-ACO-005: contrato de 3 piezas sin declarar.
+ACO-005: contrato de 3 piezas sin declarar. HUE-050: los nombres de lo que queda despues del marcador se inyectan igual.
 
 ### `last_updated:`
 
@@ -125,7 +125,7 @@ ACO-005.
 
 **Formato:** { sinFixture: string[] } — solo puede achicarse
 
-ACO-009: la provocacion depende de que architect.js nombre el codigo de la regla. Hoy esta VACIO: las 44 reglas tienen fixture (DEC-004, HUE-019).
+ACO-009: la provocacion depende de que architect.js nombre el codigo de la regla. Hoy esta VACIO: las 56 reglas tienen fixture (DEC-004, HUE-019).
 
 ### `AUTO-GENERATED:BEGIN`
 

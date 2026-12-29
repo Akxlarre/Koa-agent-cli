@@ -1,73 +1,65 @@
-import { Directive, ElementRef, inject, input, effect } from '@angular/core';
+import { DestroyRef, Directive, ElementRef, effect, inject, input } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { ModalOverlayService } from '@core/services/modal-overlay.service';
 
 /**
- * Mueve el host al contenedor de overlay cuando el modal está abierto,
- * para que el backdrop cubra todo el viewport (incl. topbar).
- * Usar en app-modal: <app-modal appModalOverlay [isOpen]="...">
+ * Mientras `appModalOverlay` es `true`, saca el host de la página y lo pone al final del `<body>`.
+ *
+ * Hace falta porque la hoja del contenido tiene su propia capa: un `fixed inset-0 z-50` escrito en una
+ * página queda igual debajo de la barra de arriba y del menú, que están fuera de ella.
+ *
+ * Va en un elemento fijo, con el `@if` adentro:
+ *
+ * @example
+ * <div [appModalOverlay]="open()">
+ *   @if (open()) {
+ *     <div class="fixed inset-0 …" role="dialog" aria-modal="true" appModalFocus>…</div>
+ *   }
+ * </div>
  */
 @Directive({
   selector: '[appModalOverlay]',
   standalone: true,
 })
 export class ModalOverlayDirective {
-  private host = inject(ElementRef<HTMLElement>);
-  private overlay = inject(ModalOverlayService);
-  private doc = inject(DOCUMENT);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly overlay = inject(ModalOverlayService);
+  private readonly doc = inject(DOCUMENT);
 
-  /** Cuando true, mueve el host al overlay container. */
-  appModalOverlay = input<boolean>(false);
+  /** `true` mientras el modal está abierto. */
+  readonly appModalOverlay = input<boolean>(false);
 
-  private originalParent: HTMLElement | null = null;
-  private originalNextSibling: Node | null = null;
+  /** Queda donde estaba el host, para devolverlo ahí al cerrar. */
+  private readonly place = this.doc.createComment('modal');
   private wrapper: HTMLElement | null = null;
 
   constructor() {
     effect(() => {
-      const open = this.appModalOverlay();
-      const container = this.overlay.container();
-
-      if (open && container) {
-        setTimeout(() => this.moveToOverlay(container), 0);
-      } else if (!open && this.originalParent) {
-        this.moveBack();
-      }
+      if (this.appModalOverlay()) this.moveOut(this.overlay.container() ?? this.doc.body);
+      else this.moveBack();
     });
+    // Angular borra la página, no lo que está en el <body>: sin esto, salir con el modal abierto
+    // lo deja encima de la pantalla siguiente.
+    inject(DestroyRef).onDestroy(() => this.moveBack());
   }
 
-  private moveToOverlay(container: HTMLElement): void {
-    const el = this.host.nativeElement;
-    if (el.parentElement?.classList.contains('modal-overlay__wrapper')) return;
-
-    this.originalParent = el.parentElement;
-    this.originalNextSibling = el.nextSibling;
-
-    // Wrapper bloquea fondo, scroll y recibe clics. Estilos en styles.scss (globales)
-    // porque document.createElement no recibe encapsulación de Angular.
-    this.wrapper = document.createElement('div');
+  private moveOut(container: HTMLElement): void {
+    if (this.wrapper) return;
+    this.host.replaceWith(this.place);
+    // Los estilos están en styles.scss: a un elemento creado acá no lo alcanzan los del componente.
+    this.wrapper = this.doc.createElement('div');
     this.wrapper.className = 'modal-overlay__wrapper';
-    this.wrapper.style.cssText =
-      'position:fixed;inset:0;width:100%;height:100%;pointer-events:auto;overflow:auto;';
-    this.wrapper.appendChild(el);
+    this.wrapper.appendChild(this.host);
     container.appendChild(this.wrapper);
     this.doc.body.classList.add('modal-open');
   }
 
   private moveBack(): void {
-    const el = this.host.nativeElement;
-    const parent = this.originalParent;
-    if (!parent) return;
-
-    if (this.originalNextSibling) {
-      parent.insertBefore(el, this.originalNextSibling);
-    } else {
-      parent.appendChild(el);
-    }
-    this.wrapper?.remove();
+    if (!this.wrapper) return;
+    this.place.replaceWith(this.host);
+    this.wrapper.remove();
     this.wrapper = null;
-    this.originalParent = null;
-    this.originalNextSibling = null;
-    this.doc.body.classList.remove('modal-open');
+    // Con otro modal todavía abierto, el fondo sigue sin scroll.
+    if (!this.doc.querySelector('.modal-overlay__wrapper')) this.doc.body.classList.remove('modal-open');
   }
 }

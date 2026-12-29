@@ -1,6 +1,6 @@
 ---
 name: review
-description: Juzgar un cambio de codigo contra la rubrica arquitectonica y de seguridad del proyecto antes de commitear. Usar cuando la tarea toca mas de 2 archivos, cuando se creo o modifico un Facade/Repository, cuando el diff toca supabase/migrations/, auth o guards, o antes de cualquier commit no trivial.
+description: Juzgar un cambio de codigo contra la rubrica arquitectonica y de seguridad del proyecto antes de commitear. Usar cuando la tarea toca mas de 2 archivos, cuando se creo o modifico un Facade/Repository, cuando el diff toca supabase/migrations/, supabase/functions/, auth o guards, o antes de cualquier commit no trivial.
 user-invocable: true
 ---
 
@@ -21,7 +21,7 @@ no distingue.
 |---|---|---|
 | 🟢 Bajo | Solo `.scss`, docs, comentarios, tests | Ninguno — commitea |
 | 🟡 Medio | Logica de componente, facade, repository, servicio | `code-judge` |
-| 🔴 Alto | `supabase/migrations/**`, auth, guards, `has-role`, RPC, Storage | `code-judge` **+** `security-judge`, en paralelo |
+| 🔴 Alto | `supabase/migrations/**`, `supabase/functions/**`, auth, guards, `has-role`, RPC, Storage | `code-judge` **+** `security-judge`, en paralelo |
 
 Un diff 🔴 corre los dos jueces aunque toque un solo archivo. Un diff 🟢 no corre
 ninguno aunque toque veinte.
@@ -48,8 +48,8 @@ ninguno aunque toque veinte.
    el `commit-guard` bloquearia ese commit igual (`COMMIT-02`).
 
 3. Clasifica el riesgo con la tabla de arriba, mirando las rutas de esa lista. Si
-   aparece cualquier ruta 🔴 (`supabase/migrations/`, auth, guards, `has-role`),
-   el riesgo es alto — aunque sea una sola linea.
+   aparece cualquier ruta 🔴 (`supabase/migrations/`, `supabase/functions/`, auth, guards,
+   `has-role`), el riesgo es alto — aunque sea una sola linea.
 
 4. Delega en los jueces. Ambos corren con un modelo mas capaz que el generador a
    proposito: el evaluador debe razonar mejor que quien escribio el codigo, no

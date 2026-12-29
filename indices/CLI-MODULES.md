@@ -66,6 +66,7 @@ payload, que corren en el layout de un proyecto generado (ver `TEMPLATES-REGISTR
 | `test/jsonc.test.mjs` | `parseJsonc` respeta strings: un `tsconfig.json` con `$schema` no pierde los path aliases (`HUE-020`) |
 | `test/templates-sql.test.mjs` | Las migraciones que viajan al proyecto cumplen las reglas de permisos y RLS del linter y del guard, y sin sesión no se lee ningún perfil (`HUE-059`) |
 | `test/set-env.test.mjs` | `scripts/set-env.js` escribe la clave pública de Supabase, rechaza la del servidor y no la muestra en el log |
+| `test/feature-fallas-bd.test.mjs` | Lo que escribe `generate feature` no esconde fallas de la base: corre el Repository y los Facades generados contra una base que rechaza la consulta o filtra la fila, y mira qué lanza y qué dice el toast |
 | `test/generador-callado.test.mjs` | El generador de features no escribe sobre archivos existentes |
 | `test/smoke-comprobaciones.test.mjs` | **Cruza la dualidad**: `COMPROBACIONES` (payload) contra los scripts que emite `lib/scaffolder.js` (generador). Único lugar donde los dos contextos se miran (`ACO-010`) |
 | `test/eval-capas.test.mjs` | Sin llamar al modelo: cada brazo de `evals/capas/` quita de verdad su capa en el payload de hoy, y las piezas que busca siguen en el boilerplate |

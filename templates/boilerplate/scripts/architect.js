@@ -19,8 +19,8 @@
  *   7. Prohibido @keyframes en SCSS de componente (src/app/). src/styles/ —la capa
  *      de motion curada del DS— queda fuera a propósito.
  *
- * Regla activa (Regex sobre .ts y .html):
- *   8. Prohibido colores Tailwind hardcodeados (text-red-500, bg-blue-200, etc.).
+ * Regla activa (Regex sobre .ts, .html y .scss):
+ *   8. Prohibidos los colores de la paleta de Tailwind (text-gray-500, bg-blue-200, etc.).
  *
  * Uso: npm run lint:arch
  *
@@ -49,21 +49,26 @@ import { extractBentoClasses, diffBentoClasses } from './check-bento-classes.js'
 import {
     isPillWhitelisted, isTypographyWhitelisted,
     findAdhocPills, findButtonSizeOverrides, findArbitraryTextSizes, findAdhocTypography,
-    findAdhocInputClusters,
+    findAdhocInputClusters, findAdhocCards,
     buildBaseline, compareWithBaseline,
 } from './lib/class-discipline.js';
+import { findPaletteColors, findFixedColors } from './lib/hardcoded-colors.js';
+import { findSanitizerBypasses } from './lib/unsafe-html.js';
+import { findRepeatedSlots } from './lib/content-projection.js';
 import { parsearTemas, verificarPares } from './lib/contrast-check.js';
 import { findShorthandTransitionTokens, findShorthandUtilityUsages } from './lib/transition-shorthand-tokens.js';
 import { MIRRORS as AGENT_MIRRORS, diffMirror, readTree } from './lib/agents-mirror.js';
-import { findCredentialLiterals, isUnitTestFixture, compareCredentialCounts } from './lib/versioned-credentials.js';
+import { findCredentialLiterals, isUnitTestFixture, isLocalState, compareCredentialCounts } from './lib/versioned-credentials.js';
 import {
     countUnitSkips, countFocused, countFixedWaits, countE2eSkips, countVitestExcludedSpecs, compareHygiene,
-    findUnguardedFunctions, findStaleGuardExemptions, findUntestedPermissionMigrations,
-    findDuplicateMigrationVersions, findDestructiveMigrations,
+    findUntestedPermissionMigrations, findDuplicateMigrationVersions, findDestructiveMigrations,
 } from './lib/test-discipline.js';
+import { findUnguardedFunctions, findStaleGuardExemptions, readsUnverifiedToken, requestPathsInStorage } from './lib/edge-functions.js';
 import { scopeSignalsWithoutGuard, swrGaps, hasGridWithoutFillScreen } from './lib/pattern-guards.js';
 import { findSharedRoleViolations, findStaleOrganisms, loadOrganismAllowlist } from './lib/shared-roles.js';
 import { findMissingReferences, parseScopeTable, findScopeGaps, SCOPES } from './lib/harness-scope.js';
+import { parseMigrations, splitStatements } from './lib/sql-schema.js';
+import { findPermissionGaps, findStalePermissionExemptions, findUnpublishedRealtimeTables } from './lib/sql-permissions.js';
 import {
     findCodeDateViolations, findTemplateDateViolations, findSqlDateViolations,
     fixHint as dateFixHint, SQL_KINDS, isAllowed as isDateAllowed, validateAllowlist as validateDateAllowlist,
@@ -153,10 +158,20 @@ const RULES = {
         doc: '.claude/rules/visual-tokens.md',
         fix: 'Usa .field-input (y .field-label) en vez de recomponer el cluster de borde + fondo + padding + radio sobre un campo.',
     },
+    'ARCH-50': {
+        name: 'Fixed white, black or raw color value',
+        doc: '.claude/rules/visual-tokens.md',
+        fix: 'Un color fijo no cambia con el tema: en modo oscuro queda texto claro sobre blanco. Fondo: bg-surface. Texto sobre la marca: text-brand-text. Suavizado: el mismo color con alfa (border-current/30). Un velo (bg-black/50) no cuenta. Si el blanco es el correcto, como el papel de un PDF, fíjalo con `npm run lint:arch -- --update-ds-baseline`.',
+    },
+    'ARCH-53': {
+        name: 'Hand-made card',
+        doc: '.claude/rules/visual-patterns.md',
+        fix: 'Usa .card y cambia con utilidades solo lo que haga falta: `card p-4`, `card p-0 overflow-hidden`, `card shadow-none`. Dentro de otra card sobra bg-surface, que ya es el fondo.',
+    },
     'ARCH-23': {
         name: 'Fill-screen bento cell spanning 2 rows',
         doc: '.claude/rules/visual-patterns.md',
-        fix: 'En un grid App-like toda celda hija ocupa UNA fila: usa .bento-banner y anida adentro (KPIs como grid/flex dentro del banner). .bento-hero/.bento-feature/.bento-tall ocupan 2 filas y desbordan el template explícito.',
+        fix: 'En un grid App-like toda celda hija ocupa UNA fila: usa .bento-banner y anida adentro (las cifras van en [kpis] de app-section-hero). .bento-hero/.bento-feature/.bento-tall ocupan 2 filas y desbordan el template explícito.',
     },
     'ARCH-25': {
         name: 'Contrast below WCAG AA',
@@ -186,7 +201,7 @@ const RULES = {
     'ARCH-35': {
         name: 'Antigravity mirror out of sync with .claude/',
         doc: 'docs/HOOKS-SYSTEM.md',
-        fix: 'Corre `npm run agents:sync`: .agents/rules y .agents/skills son copias de .claude/, no una segunda fuente. Un huérfano (solo en .agents/) se borra o se agrega en .claude/ a mano.',
+        fix: 'Corre `npm run agents:sync`: .agents/rules y .agents/skills se generan desde .claude/, no son una segunda fuente. Un huérfano (solo en .agents/) se borra o se agrega en .claude/ a mano.',
     },
     'ARCH-36': {
         name: 'Credential written in a versioned file',
@@ -199,9 +214,19 @@ const RULES = {
         fix: 'Un test desactivado no protege nada y un .only apaga el resto del archivo. Arréglalo o bórralo; en e2e espera la condición (expect(locator).toBeVisible(), expect.poll), no el reloj.',
     },
     'ARCH-38': {
-        name: 'Edge function without a shared auth guard',
+        name: 'Edge function that does not check its caller',
         doc: 'docs/HOOKS-SYSTEM.md',
-        fix: 'Valida a quien llama con un guard de supabase/functions/_shared/ (un módulo *auth*, *authz* o *guard*). Si la función valida de otra forma o no toca datos, decláralo con su motivo en edgeFunctions.withoutSharedGuard de scripts/lib/qa-guardrails.allowlist.json.',
+        fix: "Comprueba a quien llama: `withSupabase({ auth: 'user' }, …)` de npm:@supabase/server ('secret' para un cron o un webhook tuyo), o un guard de supabase/functions/_shared/ (un módulo *auth*, *authz* o *guard*). 'none', 'publishable' y `verify_jwt` a secas dejan pasar a cualquiera. Si la función valida de otra forma o no toca datos, decláralo con su motivo en edgeFunctions.withoutSharedGuard de scripts/lib/qa-guardrails.allowlist.json.",
+    },
+    'ARCH-54': {
+        name: 'Token read without verifying its signature',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: "Leer un token no prueba quién lo mandó: cualquiera arma uno con el `role` que quiera. Una persona: `withSupabase({ auth: 'user' }, …)` de npm:@supabase/server, o `auth.getUser(token)`. Un cron o un webhook tuyo: `auth: 'secret'`, que compara la clave secreta. No cuentes con que `verify_jwt` ya lo miró: Supabase pide apagarlo en una función que se llama con la clave secreta. Si lo verifica otro archivo, decláralo con su motivo en edgeFunctions.unverifiedToken de scripts/lib/qa-guardrails.allowlist.json.",
+    },
+    'ARCH-55': {
+        name: 'Storage path taken from the request',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: "`mia/../de-otra/foto` pasa un `startsWith('mia/')` y llega a Storage como `de-otra/foto`: con la clave de servicio se firma, o se pisa, el archivo de otra persona. Arma la ruta en la función con el id de quien llama, un `crypto.randomUUID()` o un dato que validaste entero (`/^[\\w-]+$/`, una lista cerrada). El nombre de un archivo subido también lo elige quien lo sube. O usa `ctx.supabase.storage`: corre con la sesión de quien llama, y decide la policy del bucket. Si la valida otro archivo, decláralo con su motivo en edgeFunctions.requestPaths de scripts/lib/qa-guardrails.allowlist.json.",
     },
     'ARCH-39': {
         name: 'Permission migration without an SQL test',
@@ -219,14 +244,14 @@ const RULES = {
         fix: 'Expand/contract: primero agrega lo nuevo y publica el front que ya no lee lo viejo; recién en un release posterior borra o renombra, declarando la migración con su motivo en destructiveMigrations.exempt de scripts/lib/qa-guardrails.allowlist.json.',
     },
     'ARCH-42': {
-        name: 'Scope-dependent Facade without a request guard',
+        name: 'Scope-dependent Facade without queryKey()',
         doc: 'docs/HOOKS-SYSTEM.md',
-        fix: 'Usa createRequestGuard() de core/utils/request-guard.utils.ts: next() al inicio del fetch, isCurrent() justo antes de aplicar el resultado (.claude/rules/facades.md). Si no aplica, decláralo en facades.withoutRequestGuard.',
+        fix: 'Sobreescribe queryKey() con esa señal (.claude/rules/facades.md, sección 9). Si el Facade no extiende BaseFacade, usa createRequestGuard() de core/utils/request-guard.utils.ts. Si no aplica, decláralo en facades.withoutRequestGuard.',
     },
     'ARCH-43': {
         name: 'Facade initialize() without SWR',
         doc: 'docs/HOOKS-SYSTEM.md',
-        fix: 'Sigue .claude/rules/swr-pattern.md: bandera _initialized y refreshSilently() para re-entrada y post-mutación (o extiende BaseFacade, que ya los trae). Si no aplica, decláralo en facades.withoutSwr.',
+        fix: 'Extiende BaseFacade y, si necesitas sumar algo (un canal de Realtime), llama a super.initialize() (.claude/rules/swr-pattern.md). Sin BaseFacade, necesita la bandera _initialized y refreshSilently(). Si no aplica, decláralo en facades.withoutSwr.',
     },
     'ARCH-44': {
         name: 'Shared component role violated',
@@ -247,6 +272,26 @@ const RULES = {
         name: 'Page without the fill-screen layout (b2b-app preset)',
         doc: 'docs/HOOKS-SYSTEM.md',
         fix: 'Aplica bento-grid--fill-screen (o -2 / -kpi) con su celda que crece (.claude/rules/visual-patterns.md §Patrón App-like). Si es una excepción justificada (una grilla interna, un listado editorial), decláralo con su motivo en appLike.exceptions de scripts/lib/qa-guardrails.allowlist.json.',
+    },
+    'ARCH-48': {
+        name: 'Angular sanitizer bypassed',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'Un dato que guardó una persona correría como código en la sesión de otra. HTML: [innerHTML] ya le saca los scripts. Un HTML ajeno con sus estilos, como un correo: srcdoc en un <iframe sandbox="">. Un documento: el pipe safe (core/pipes/safe.pipe.ts). Un icono: <app-icon>. Si no hay otra forma y el valor no viene de una persona, declara el archivo con su motivo en sanitizer.exempt de scripts/lib/qa-guardrails.allowlist.json.',
+    },
+    'ARCH-49': {
+        name: 'Realtime channel on an unpublished table',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'En una migración: ALTER PUBLICATION supabase_realtime ADD TABLE public.tabla; Sin eso el canal dice SUBSCRIBED y no llega nada, tampoco de las otras tablas que escucha.',
+    },
+    'ARCH-51': {
+        name: 'effect() inside a Facade',
+        doc: '.claude/rules/facades.md',
+        fix: 'Un Facade vive toda la sesión: el efecto no se apaga nunca y corre aunque nadie esté mirando esos datos. Va en el constructor del Smart Component (.claude/rules/facades.md, sección 8).',
+    },
+    'ARCH-52': {
+        name: 'Two identical <ng-content> slots',
+        doc: 'docs/HOOKS-SYSTEM.md',
+        fix: 'El contenido llega solo al último. Pon un <ng-content> dentro de <ng-template #body> y, en cada lugar, <ng-container [ngTemplateOutlet]="body" />.',
     },
     'NAV-01': {
         name: 'Menu entry without a declared route',
@@ -301,7 +346,7 @@ const RULES = {
     'ARCH-08': {
         name: 'No hardcoded Tailwind colors',
         doc: 'docs/TECH-STACK-RULES.md#arch-08',
-        fix: 'Usa tokens semánticos: text-primary, text-muted, bg-surface, bg-canvas, var(--ds-brand).',
+        fix: 'Usa tokens semánticos: text-text-primary, text-text-muted, bg-surface, bg-canvas, var(--ds-brand).',
     },
     'ARCH-09': {
         name: 'Complexity warning (shared components)',
@@ -327,6 +372,26 @@ const RULES = {
         name: 'Table without RLS enabled',
         doc: 'docs/TECH-STACK-RULES.md#database',
         fix: 'ALTER TABLE public.tabla ENABLE ROW LEVEL SECURITY;',
+    },
+    'SEC-RLS-04': {
+        name: 'Table or view without explicit permissions',
+        doc: 'docs/TECH-STACK-RULES.md#sec-rls-04',
+        fix: 'Ciérrala y da solo lo que la app usa: REVOKE ALL ON TABLE public.tabla FROM anon, authenticated; GRANT SELECT, INSERT, UPDATE ON TABLE public.tabla TO authenticated; y GRANT ALL ON TABLE public.tabla TO service_role; si la usa una edge function. Si no la toca nadie por la API, deja solo el REVOKE.',
+    },
+    'SEC-RLS-05': {
+        name: 'SECURITY DEFINER function without a fixed search_path',
+        doc: 'docs/TECH-STACK-RULES.md#sec-rls-05',
+        fix: "Agrega SET search_path = '' a la función y nombra todo con su esquema (public.tabla). CREATE OR REPLACE no lo conserva: hay que repetirlo cada vez.",
+    },
+    'SEC-RLS-06': {
+        name: 'SECURITY DEFINER function anyone can call',
+        doc: 'docs/TECH-STACK-RULES.md#sec-rls-06',
+        fix: 'Si la usan solo políticas o triggers, créala en el esquema private. Si la llama la app: REVOKE EXECUTE ON FUNCTION public.f(args) FROM PUBLIC, anon; y GRANT EXECUTE … TO authenticated; y que valide adentro quién la llama. Si es pública a propósito, dilo: GRANT EXECUTE … TO anon;',
+    },
+    'SEC-RLS-07': {
+        name: 'View that bypasses RLS',
+        doc: 'docs/TECH-STACK-RULES.md#sec-rls-07',
+        fix: 'CREATE VIEW public.vista WITH (security_invoker = true) AS … CREATE OR REPLACE VIEW no lo conserva: hay que repetirlo cada vez.',
     },
 };
 
@@ -356,7 +421,7 @@ try {
 const iconsUsed = new Set();
 const iconDynamicFiles = new Set();
 
-// ─── ARCH-15/16/17/19: disciplina de clases del DS, con ratchet ───────────────
+// ─── ARCH-15/16/17/19/24/50/53: disciplina de clases del DS, con ratchet ──────
 // El baseline registra la deuda tolerada por archivo. Solo se reporta una
 // REGRESIÓN (un archivo supera su cuota); así el proyecto solo puede mejorar.
 // Tras limpiar deuda, re-baselinear con `npm run lint:arch -- --update-ds-baseline`.
@@ -368,34 +433,56 @@ const dsCounts = {
     'ARCH-17': new Map(),
     'ARCH-19': new Map(),
     'ARCH-24': new Map(),
+    'ARCH-50': new Map(),
+    'ARCH-53': new Map(),
 };
 
+const relToRoot = (filePath) => path.relative(process.cwd(), filePath).replace(/\\/g, '/');
+
+/** Suma al trinquete lo que una regla encontró en un archivo. */
+function add(rule, filePath, count, sample) {
+    if (count > 0) dsCounts[rule].set(relToRoot(filePath), { count, sample });
+}
+
 function trackClassDiscipline(filePath, content) {
-    const rel = path.relative(process.cwd(), filePath).replace(/\\/g, '/');
-    const add = (rule, count, sample) => {
-        if (count === 0) return;
-        dsCounts[rule].set(rel, { count, sample });
-    };
+    const rel = relToRoot(filePath);
 
     if (!isPillWhitelisted(rel)) {
         const pills = findAdhocPills(content);
-        add('ARCH-15', pills.length, pills[0]);
+        add('ARCH-15', filePath, pills.length, pills[0]);
     }
 
     const overrides = findButtonSizeOverrides(content);
-    add('ARCH-16', overrides.length,
+    add('ARCH-16', filePath, overrides.length,
         overrides[0] ? `${overrides[0].attr} (→ ${overrides[0].offenders.join(', ')})` : undefined);
 
     const sizes = findArbitraryTextSizes(content);
-    add('ARCH-17', sizes.length, [...new Set(sizes)].join(', '));
+    add('ARCH-17', filePath, sizes.length, [...new Set(sizes)].join(', '));
 
     if (!isTypographyWhitelisted(rel)) {
         const clusters = findAdhocTypography(content);
-        add('ARCH-19', clusters.length, [...new Set(clusters)].join(', '));
+        add('ARCH-19', filePath, clusters.length, [...new Set(clusters)].join(', '));
     }
 
     const inputs = findAdhocInputClusters(content);
-    add('ARCH-24', inputs.length, inputs[0]);
+    add('ARCH-24', filePath, inputs.length, inputs[0]);
+
+    const cards = findAdhocCards(content);
+    add('ARCH-53', filePath, cards.length, cards[0]);
+}
+
+/**
+ * ARCH-08 y ARCH-50 miran el archivo entero y no solo el template: una clase escrita en un
+ * `computed()` del .ts es la misma clase.
+ */
+function trackColors(filePath, content) {
+    const palette = findPaletteColors(content);
+    if (palette.length > 0) {
+        reportError('ARCH-08', filePath, `Colores de la paleta de Tailwind: ${palette.join(', ')}`);
+    }
+
+    const fixed = findFixedColors(content);
+    add('ARCH-50', filePath, fixed.length, [...new Set(fixed)].join(', '));
 }
 
 function checkClassDiscipline() {
@@ -553,9 +640,9 @@ function analyzeTypeScript(filePath) {
     }
 
     // ── Regla 2: Sin inject(*Service) en componentes vista ──────────────────
-    // Servicios de infraestructura permitidos en componentes (no son Facades pero
-    // son parte del design system y no acceden a datos externos directamente).
-    const ALLOWED_SERVICES_IN_COMPONENTS = ['GsapAnimationsService'];
+    // Los que solo actúan sobre la pantalla (animar, avisar, preguntar) sí se pueden
+    // inyectar: no leen ni guardan datos, así que no se saltan al Facade.
+    const ALLOWED_SERVICES_IN_COMPONENTS = ['GsapAnimationsService', 'ToastService', 'ConfirmModalService'];
 
     if (isViewComponent) {
         walkAst(sourceFile, node => {
@@ -614,17 +701,6 @@ function analyzeTypeScript(filePath) {
         }
     }
 
-    // ── Regla 8: Colores Tailwind hardcodeados en .ts ───────────────────────
-    const hardcodedColorRe =
-        /(?:text|bg|border|ring|from|to|via)-(?:red|blue|green|yellow|purple|pink|orange|teal|cyan|indigo|emerald|rose|amber|lime|sky|violet|fuchsia)-\d{2,3}/g;
-    const colorMatches = content.match(hardcodedColorRe);
-    if (colorMatches) {
-        reportError(
-            'ARCH-08', filePath,
-            `Colores Tailwind hardcodeados detectados: ${[...new Set(colorMatches)].join(', ')}`,
-        );
-    }
-
     // ── ARCH-09 (WARNING): shared/**/*.component.ts con clase >200 líneas ────
     //
     // INC-008: esto medía el span del ClassDeclaration, y en TypeScript los
@@ -669,6 +745,9 @@ function analyzeTypeScript(filePath) {
             if (!ts.isCallExpression(node)) return;
             const callee = node.expression;
             if (ts.isIdentifier(callee) && callee.text === 'inject') injectCalls++;
+            if (ts.isIdentifier(callee) && callee.text === 'effect') {
+                reportError('ARCH-51', filePath, 'Llama a effect() dentro de un Facade');
+            }
         });
 
         if (injectCalls > 5) {
@@ -752,6 +831,11 @@ function analyzeTemplateContent(content, filePath) {
         );
     }
 
+    for (const { slot, times } of findRepeatedSlots(content)) {
+        reportError('ARCH-52', filePath,
+            `<ng-content${slot && ` select="${slot}"`}> aparece ${times} veces: el contenido llega solo al último`);
+    }
+
     // ARCH-32: el pipe `date` formatea con la zona del navegador, y `slice: 0 : 10`
     // corta el ISO en UTC. Los dos muestran otro día según desde dónde se mire.
     reportDateViolations(filePath, findTemplateDateViolations(content));
@@ -776,18 +860,6 @@ function analyzeTemplateContent(content, filePath) {
                 `Usa ${replacement}.`
             );
         }
-    }
-
-    // ── Regla 8: Colores Tailwind hardcodeados en .html ─────────────────────
-    const hardcodedColorRe =
-        /(?:text|bg|border|ring|from|to|via)-(?:red|blue|green|yellow|purple|pink|orange|teal|cyan|indigo|emerald|rose|amber|lime|sky|violet|fuchsia)-\d{2,3}/g;
-    const colorMatches = content.match(hardcodedColorRe);
-    if (colorMatches) {
-        reportError(
-            'ARCH-08', filePath,
-            `Colores Tailwind hardcodeados en template: ${[...new Set(colorMatches)].join(', ')}`,
-            'Usa tokens semánticos: text-primary, text-muted, bg-surface, bg-canvas.'
-        );
     }
 }
 
@@ -877,6 +949,10 @@ function scanDirectory(dir) {
             continue;
         }
 
+        if (/\.(?:ts|html|s?css)$/.test(fullPath) && !fullPath.endsWith('.spec.ts')) {
+            trackColors(fullPath, fs.readFileSync(fullPath, 'utf-8'));
+        }
+
         // TypeScript files (excluir specs del análisis de código)
         if (fullPath.endsWith('.ts') && !fullPath.endsWith('.spec.ts')) {
             analyzeTypeScript(fullPath);
@@ -939,16 +1015,20 @@ function auditMigrations() {
 
     for (const file of files) {
         const full = path.join(dir, file);
-        const sql = fs.readFileSync(full, 'utf-8');
+        const crudo = fs.readFileSync(full, 'utf-8');
 
         // ARCH-33: CURRENT_DATE y compañía usan la zona de la sesión (UTC).
-        reportDateViolations(full, findSqlDateViolations(sql));
+        reportDateViolations(full, findSqlDateViolations(crudo));
+
+        // Sin comentarios: una tabla o una política comentada no existe.
+        const sql = splitStatements(crudo).join(';\n');
 
         for (const m of sql.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([\w".]+)/gi)) {
             const t = norm(m[1]);
             if (!createdIn.has(t)) createdIn.set(t, full);
         }
-        for (const m of sql.matchAll(/ALTER\s+TABLE\s+([\w".]+)\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY/gi)) {
+        for (const m of sql.matchAll(/DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([\w".]+)/gi)) createdIn.delete(norm(m[1]));
+        for (const m of sql.matchAll(/ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?([\w".]+)\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY/gi)) {
             rlsEnabled.add(norm(m[1]));
         }
         for (const m of sql.matchAll(/CREATE\s+POLICY[\s\S]*?\sON\s+([\w".]+)/gi)) {
@@ -971,6 +1051,7 @@ function auditMigrations() {
     }
 
     for (const [table, file] of createdIn) {
+        if (table.includes('.')) continue; // fuera de `public` no la expone la API
         if (!rlsEnabled.has(table)) {
             reportError('SEC-RLS-03', file, `La tabla \`${table}\` no tiene RLS activado`);
             continue;
@@ -1075,10 +1156,11 @@ checkClassDiscipline();
 // sigue rota para ese agente, y nada más lo delata. Sin .agents/ no hay nada que mirar.
 if (fs.existsSync(path.join(process.cwd(), '.agents'))) {
     try {
-        for (const { source, mirror } of AGENT_MIRRORS) {
+        for (const { source, mirror, transform } of AGENT_MIRRORS) {
             const { missing, stale, orphan } = diffMirror(
                 readTree(path.join(process.cwd(), source)),
                 readTree(path.join(process.cwd(), mirror)),
+                transform,
             );
             for (const rel of missing) reportError('ARCH-35', path.join(mirror, rel), `Falta la copia de ${source}/${rel}.`);
             for (const rel of stale) reportError('ARCH-35', path.join(mirror, rel), `Desfasado respecto de ${source}/${rel}.`);
@@ -1145,7 +1227,7 @@ if (iconsUsed.size > 0) {
         });
         if (git.status === 0 && git.stdout) return git.stdout.split('\n').filter(Boolean);
         return ['docs', '.claude', '.agents', 'specs', 'indices', 'context', 'e2e', '.github', 'supabase', 'src']
-            .flatMap((dir) => walkRel(dir, () => true));
+            .flatMap((dir) => walkRel(dir, (f) => !isLocalState(f)));
     };
     const credentials = {};
     for (const file of versionedFiles()) {
@@ -1160,7 +1242,7 @@ if (iconsUsed.size > 0) {
     if (!UPDATE_QA) {
         for (const r of compareCredentialCounts(credentials, qaBaseline.credentials ?? {}).regressions) {
             reportError('ARCH-36', abs(r.file), r.before === 0
-                ? 'Una línea nombra una contraseña y trae un valor con forma de credencial.'
+                ? 'Una línea trae una contraseña o una clave de servidor de Supabase.'
                 : `${r.now} líneas con forma de credencial; la línea base registra ${r.before}.`);
         }
     }
@@ -1208,10 +1290,30 @@ if (iconsUsed.size > 0) {
         const exempt = allow.edgeFunctions?.withoutSharedGuard ?? {};
         for (const name of findUnguardedFunctions(functions, exempt)) {
             reportError('ARCH-38', abs(`${FUNCTIONS_DIR}/${name}/index.ts`),
-                'No importa ningún guard de autorización de _shared/. Con la clave de servicio se salta la RLS: el control de acceso es solo su propio código.');
+                'No comprueba quién la llama: ni con `withSupabase`, ni con un guard de _shared/. Con la clave de servicio se salta la RLS: el control de acceso es solo su propio código.');
         }
         for (const { name, reason } of findStaleGuardExemptions(functions, exempt)) {
             reportError('ARCH-38', abs(QA_ALLOW_PATH), `"${name}" figura como exenta, pero ${reason}. Quita la entrada.`);
+        }
+
+        // ── ARCH-54 y ARCH-55: el token leído sin verificar y la ruta sacada del pedido, también en _shared/ ──
+        const tokenExempt = allow.edgeFunctions?.unverifiedToken ?? {};
+        const pathExempt = allow.edgeFunctions?.requestPaths ?? {};
+        for (const file of walkRel(FUNCTIONS_DIR, (f) => /\.[cm]?[jt]s$/.test(f) && !/[._](?:test|spec)\.[cm]?[jt]s$/.test(f))) {
+            const source = readRel(file) ?? '';
+            if (readsUnverifiedToken(source) && !(file in tokenExempt))
+                reportError('ARCH-54', abs(file), 'Lee lo que dice un token sin verificar su firma.');
+            const datos = file in pathExempt ? [] : requestPathsInStorage(source);
+            if (datos.length)
+                reportError('ARCH-55', abs(file), `Usa como ruta de Storage lo que vino en el pedido, sin validarlo entero: ${datos.join(', ')}.`);
+        }
+        for (const file of Object.keys(tokenExempt)) {
+            if (!readsUnverifiedToken(readRel(file) ?? ''))
+                reportError('ARCH-54', abs(QA_ALLOW_PATH), `${file} figura en edgeFunctions.unverifiedToken, pero ya no existe o ya no lee un token sin verificar. Quita la entrada.`);
+        }
+        for (const file of Object.keys(pathExempt)) {
+            if (!requestPathsInStorage(readRel(file) ?? '').length)
+                reportError('ARCH-55', abs(QA_ALLOW_PATH), `${file} figura en edgeFunctions.requestPaths, pero ya no existe o ya no usa el pedido como ruta. Quita la entrada.`);
         }
     }
 
@@ -1250,6 +1352,34 @@ if (iconsUsed.size > 0) {
         }
     }
 
+    // ── SEC-RLS-04 a 07 y ARCH-49: permisos y Realtime, sobre el estado acumulado de las migraciones ──
+    if (fs.existsSync(abs(MIGRATIONS_DIR))) {
+        const esquema = parseMigrations(abs(MIGRATIONS_DIR));
+        const permisos = allow.sqlPermissions ?? {};
+        if (typeof permisos.after === 'string') {
+            // Con el ID literal: `rule-wiring.js` comprueba el cableado leyendo este archivo.
+            const reportar = {
+                'SEC-RLS-04': (file, message) => reportError('SEC-RLS-04', file, message),
+                'SEC-RLS-05': (file, message) => reportError('SEC-RLS-05', file, message),
+                'SEC-RLS-06': (file, message) => reportError('SEC-RLS-06', file, message),
+                'SEC-RLS-07': (file, message) => reportError('SEC-RLS-07', file, message),
+            };
+            for (const g of findPermissionGaps(esquema, permisos)) {
+                reportar[g.rule](abs(`${MIGRATIONS_DIR}/${g.file}`), g.message);
+            }
+            for (const nombre of findStalePermissionExemptions(esquema, permisos)) {
+                reportError('SEC-RLS-04', abs(QA_ALLOW_PATH), `"${nombre}" figura en sqlPermissions.exempt y ya no hace falta. Quita la entrada.`);
+            }
+        }
+        const conCanal = walkRel('src/app', (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'))
+            .map((file) => ({ file, source: readRel(file) ?? '' }))
+            .filter(({ source }) => source.includes('postgres_changes'));
+        for (const { file, tabla } of findUnpublishedRealtimeTables(esquema, conCanal)) {
+            reportError('ARCH-49', abs(file),
+                `Escucha los cambios de \`${tabla}\` y ninguna migración la publica en supabase_realtime: el canal se conecta y no recibe nada.`);
+        }
+    }
+
     // ── ARCH-42 / 43: patrones de los Facades ──
     const facadeFiles = walkRel('src/app', (f) => /\.facade(?:\.service)?\.ts$/.test(f));
     const facadeAllow = allow.facades ?? {};
@@ -1260,7 +1390,7 @@ if (iconsUsed.size > 0) {
             const signals = scopeSignalsWithoutGuard(source, scopeSignals);
             if (signals.length > 0) {
                 reportError('ARCH-42', abs(file),
-                    `Lee ${signals.map((s) => `${s}()`).join(', ')} y no crea ningún guard de orden: al cambiar de alcance rápido, una respuesta vieja puede pisar a la nueva sin error visible.`);
+                    `Lee ${signals.map((s) => `${s}()`).join(', ')} y no declara queryKey(): al cambiar de alcance, lo del anterior queda en pantalla como si fuera del nuevo.`);
             }
         }
         if (!(file in (facadeAllow.withoutSwr ?? {}))) {
@@ -1277,6 +1407,21 @@ if (iconsUsed.size > 0) {
                 reportError(key === 'withoutSwr' ? 'ARCH-43' : 'ARCH-42', abs(QA_ALLOW_PATH),
                     `${file} figura en facades.${key} y ya no existe. Quita la entrada.`);
             }
+        }
+    }
+
+    // ── ARCH-48: nada llega al DOM sin pasar por el sanitizador de Angular ──
+    const sanitizerExempt = allow.sanitizer?.exempt ?? {};
+    for (const file of walkRel('src/app', (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'))) {
+        const bypasses = findSanitizerBypasses(readRel(file) ?? '');
+        if (bypasses.length > 0 && !(file in sanitizerExempt)) {
+            reportError('ARCH-48', abs(file), `Se salta el sanitizador de Angular con ${bypasses.join(', ')}.`);
+        }
+    }
+    for (const file of Object.keys(sanitizerExempt)) {
+        if (findSanitizerBypasses(readRel(file) ?? '').length === 0) {
+            reportError('ARCH-48', abs(QA_ALLOW_PATH),
+                `${file} figura en sanitizer.exempt, pero ya no existe o ya no se salta nada. Quita la entrada.`);
         }
     }
 
@@ -1380,7 +1525,14 @@ try {
         console.log(cyan, `   ℹ ARCH-25: ${sinResolver.length} par(es) no evaluables (color-mix u otros).`);
     }
 } catch (e) {
-    console.log(cyan, `   ℹ ARCH-25 no pudo correr: ${e.message}`);
+    if (e.code === 'ENOENT') {
+        console.log(cyan, `   ℹ ARCH-25 no pudo correr: ${e.message}`);
+    } else {
+        // El archivo está y no se entiende. Advertencia y no nota: una regla apagada con
+        // «0 advertencias» al final se lee como verde.
+        reportWarning('ARCH-25', 'src/styles/tokens/_variables.scss', `la regla no pudo correr. ${e.message}`,
+            'Los tokens del tema claro van en `:root { … }` y los del oscuro en `[data-mode="dark"] { … }`.');
+    }
 }
 
 console.log('');

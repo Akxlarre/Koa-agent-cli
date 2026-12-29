@@ -19,6 +19,12 @@
  * desactive el chequeo entero.
  */
 
+/** Las SEC-RLS-04 a 07 rigen desde que el proyecto declara `sqlPermissions.after`. */
+const CON_PERMISOS = {
+  ruta: 'scripts/lib/qa-guardrails.allowlist.json',
+  contenido: `{ "sqlPermissions": { "after": "" } }\n`,
+};
+
 /**
  * Un fixture es el archivo más chico que viola la regla.
  *
@@ -147,9 +153,10 @@ export class FixtureComponent {}
 
   'ARCH-22': {
     // `.grid` es también una utilidad nativa de Tailwind: las dos reglas se
-    // suman en vez de reemplazarse. Es el caso de `.overline` (fix-115-b).
+    // suman en vez de reemplazarse. Es el caso de `.overline`.
+    // Los dos bloques de tema van para no hacer hablar a ARCH-25, que avisa si faltan.
     ruta: 'src/styles/tokens/_variables.scss',
-    contenido: `.grid {\n  display: block;\n}\n`,
+    contenido: `:root {\n  --bg-base: #ffffff;\n}\n\n[data-mode='dark'] {\n  --bg-base: #111111;\n}\n\n.grid {\n  display: block;\n}\n`,
   },
 
   'ARCH-23': {
@@ -164,12 +171,25 @@ export class FixtureComponent {}
     contenido: `<input class="border-divider bg-surface px-3 rounded-lg">\n`,
   },
 
+  'ARCH-50': {
+    // Blanco opaco: en modo oscuro queda el texto claro del tema sobre blanco.
+    ruta: 'src/app/features/fixture.html',
+    contenido: `<p class="bg-white">x</p>\n`,
+  },
+
+  'ARCH-53': {
+    // Fondo + borde + radio de una card, sin la clase .card.
+    ruta: 'src/app/features/fixture.html',
+    contenido: `<div class="rounded-lg border border-border-subtle bg-surface p-4">x</div>\n`,
+  },
+
   'ARCH-25': {
     // #cccccc sobre #ffffff da 1.61:1, contra el mínimo AA de 4.5.
     // El tema oscuro tiene que existir aunque no aporte: el parser exige los dos
-    // bloques y sin el segundo la regla no corre (fail-open) en vez de fallar.
+    // bloques y sin el segundo la regla no corre: avisa en vez de fallar.
+    // Comillas simples porque así deja el archivo el formateador (HUE-041).
     ruta: 'src/styles/tokens/_variables.scss',
-    contenido: `:root {\n  --bg-base: #ffffff;\n  --text-primary: #cccccc;\n}\n\n[data-mode="dark"] {\n  --bg-base: #111111;\n}\n`,
+    contenido: `:root {\n  --bg-base: #ffffff;\n  --text-primary: #cccccc;\n}\n\n[data-mode='dark'] {\n  --bg-base: #111111;\n}\n`,
   },
 
   'ARCH-26': {
@@ -192,7 +212,7 @@ export class FixtureComponent {}
     archivos: [
       {
         ruta: 'src/styles/tokens/_variables.scss',
-        contenido: `:root {\n  --transition-color: color 150ms ease;\n}\n`,
+        contenido: `:root {\n  --transition-color: color 150ms ease;\n}\n\n[data-mode='dark'] {\n  --bg-base: #111111;\n}\n`,
       },
       {
         ruta: 'src/app/features/fixture.html',
@@ -234,10 +254,66 @@ export class FixtureComponent {}
     contenido: `CREATE TABLE public.notas (\n  id uuid PRIMARY KEY,\n  user_id uuid NOT NULL\n);\n\nALTER TABLE public.notas ENABLE ROW LEVEL SECURITY;\n\nCREATE POLICY notas_write ON public.notas\n  FOR UPDATE USING (true);\n`,
   },
 
+  // Las cuatro de permisos rigen con `sqlPermissions.after` declarado: cada fixture lo
+  // declara, y cierra lo que las otras tres pedirían.
+
+  'SEC-RLS-04': {
+    // RLS y política en orden, y ningún GRANT: en un proyecto nuevo de Supabase, 42501.
+    archivos: [
+      CON_PERMISOS,
+      {
+        ruta: 'supabase/migrations/20250101000000_fixture.sql',
+        contenido: `CREATE TABLE public.notas (\n  id uuid PRIMARY KEY,\n  user_id uuid NOT NULL\n);\n\nALTER TABLE public.notas ENABLE ROW LEVEL SECURITY;\n\nCREATE POLICY notas_read ON public.notas\n  FOR SELECT TO authenticated USING ((SELECT auth.uid()) = user_id);\n`,
+      },
+    ],
+  },
+
+  'SEC-RLS-05': {
+    archivos: [
+      CON_PERMISOS,
+      {
+        ruta: 'supabase/migrations/20250101000000_fixture.sql',
+        contenido: `CREATE FUNCTION private.fixture() RETURNS int LANGUAGE sql SECURITY DEFINER AS $$ SELECT 1 $$;\n`,
+      },
+    ],
+  },
+
+  'SEC-RLS-06': {
+    // Darle permiso a quien inició sesión no se lo quita a los demás.
+    archivos: [
+      CON_PERMISOS,
+      {
+        ruta: 'supabase/migrations/20250101000000_fixture.sql',
+        contenido: `CREATE FUNCTION public.fixture() RETURNS int LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ SELECT 1 $$;\n\nGRANT EXECUTE ON FUNCTION public.fixture() TO authenticated;\n`,
+      },
+    ],
+  },
+
+  'SEC-RLS-07': {
+    archivos: [
+      CON_PERMISOS,
+      {
+        ruta: 'supabase/migrations/20250101000000_fixture.sql',
+        contenido: `CREATE VIEW public.resumen AS SELECT 1 AS total;\n\nGRANT SELECT ON public.resumen TO authenticated;\n`,
+      },
+    ],
+  },
+
+  'ARCH-49': {
+    // El canal dice SUBSCRIBED y no recibe nada: la tabla no está en la publicación.
+    archivos: [
+      { ruta: 'supabase/migrations/20250101000000_fixture.sql', contenido: `SELECT 1;\n` },
+      {
+        ruta: 'src/app/core/repositories/fixture.repository.ts',
+        contenido: `export const escuchar = (canal: Canal, alCambiar: () => void) =>\n  canal.on('postgres_changes', { event: '*', schema: 'public', table: 'notas' }, alCambiar);\n`,
+      },
+    ],
+  },
+
   'ARCH-02': {
-    // Un componente vista inyectando un *Service directo. `GsapAnimationsService`
-    // está en la allowlist y `*FacadeService` queda fuera por sufijo: el fixture
-    // usa un nombre que no es ninguno de los dos.
+    // Un componente vista inyectando un *Service directo. Los de pantalla (animar,
+    // avisar, preguntar) están en la allowlist y `*FacadeService` queda fuera por
+    // sufijo: el fixture usa un nombre que no es ninguno de los dos.
     ruta: 'src/app/features/fixture.component.ts',
     contenido: `import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { PedidosService } from '@core/services/pedidos.service';
@@ -286,9 +362,10 @@ export class FixtureComponent {
   },
 
   'ARCH-08': {
-    // Color de la paleta cruda de Tailwind en vez de un token semántico.
+    // Un gris de la paleta de Tailwind: el ejemplo de lo prohibido en las guías, que
+    // durante varias versiones no frenó nadie (HUE-064).
     ruta: 'src/app/features/fixture.component.html',
-    contenido: `<p class="text-red-500">error</p>\n`,
+    contenido: `<p class="text-gray-500">sin datos</p>\n`,
   },
 
   'ARCH-10': {
@@ -365,7 +442,7 @@ export const appConfig: ApplicationConfig = {
     // agente sigue trabajando con la versión rota y ningún otro chequeo lo nota.
     archivos: [
       { ruta: '.claude/rules/fixture.md', contenido: `# Regla\n\nVersión corregida.\n` },
-      { ruta: '.agents/rules/fixture.md', contenido: `# Regla\n\nVersión vieja.\n` },
+      { ruta: '.agents/rules/fixture.md', contenido: `---\ntrigger: always_on\n---\n\n# Regla\n\nVersión vieja.\n` },
     ],
   },
 
@@ -386,6 +463,27 @@ export const appConfig: ApplicationConfig = {
     // Edge function sin guard de _shared/: con la clave de servicio, la RLS no la frena.
     ruta: 'supabase/functions/fixture/index.ts',
     contenido: `import { cors } from '../_shared/cors.ts';\n\nDeno.serve(() => new Response('ok', { headers: cors }));\n`,
+  },
+
+  'ARCH-54': {
+    // El rol leído de un token que nadie verificó: lo arma cualquiera.
+    ruta: 'supabase/functions/_shared/fixture-auth.ts',
+    contenido: `export const rolDe = (token: string) => JSON.parse(atob(token.split('.')[1])).role;\n`,
+  },
+
+  'ARCH-55': {
+    // Firma el archivo que le piden. El `startsWith` no alcanza: `mias/../ajenas/x` lo pasa.
+    ruta: 'supabase/functions/fixture/index.ts',
+    contenido: `import { withSupabase } from 'npm:@supabase/server@1';
+
+export default {
+  fetch: withSupabase({ auth: 'user' }, async (req, ctx) => {
+    const { ruta } = await req.json();
+    if (!ruta.startsWith('mias/')) return new Response(null, { status: 403 });
+    return Response.json(await ctx.supabaseAdmin.storage.from('documentos').createSignedUrl(ruta, 60));
+  }),
+};
+`,
   },
 
   'ARCH-39': {
@@ -425,7 +523,7 @@ export const appConfig: ApplicationConfig = {
   },
 
   'ARCH-42': {
-    // El Facade lee la señal de alcance y no crea guard de orden. Lleva su spec
+    // El Facade lee la señal de alcance y no declara queryKey(). Lleva su spec
     // para no hacer hablar a ARCH-03.
     archivos: [
       {
@@ -493,6 +591,29 @@ export class FixtureComponent {
         contenido: `<section class="bento-grid">\n  <div class="bento-wide">x</div>\n</section>\n`,
       },
     ],
+  },
+
+  'ARCH-48': {
+    // Lo que escribió una persona, puesto en el DOM sin pasar por el sanitizador.
+    ruta: 'src/app/features/fixture.utils.ts',
+    contenido: `export const mostrar = (el: HTMLElement, nota: string) => { el.innerHTML = nota; };\n`,
+  },
+
+  'ARCH-51': {
+    // Un efecto en un singleton: no se apaga nunca. Lleva su spec para no hacer hablar a ARCH-03.
+    archivos: [
+      {
+        ruta: 'src/app/core/facades/fixture.facade.ts',
+        contenido: `export class FixtureFacade {\n  constructor() {\n    effect(() => this.load());\n  }\n}\n`,
+      },
+      { ruta: 'src/app/core/facades/fixture.facade.spec.ts', contenido: `// spec\n` },
+    ],
+  },
+
+  'ARCH-52': {
+    // Uno por rama: con compact() en true, el contenido no aparece.
+    ruta: 'src/app/shared/fixture.html',
+    contenido: `@if (compact()) { <p><ng-content /></p> } @else { <div><ng-content /></div> }\n`,
   },
 
   'NAV-01': {

@@ -14,7 +14,7 @@ src/
 ├── app/
 │   ├── core/
 │   │   ├── facades/       # BaseFacade + Facades de dominio (*FacadeService)
-│   │   ├── repositories/  # Acceso tipado a Supabase — ÚNICO lugar con .client.from()
+│   │   ├── repositories/  # Acceso tipado a Supabase — ÚNICO lugar que usa SupabaseService.db
 │   │   ├── services/      # Servicios transversales (auth, toast, theme, layout…)
 │   │   ├── models/        # Interfaces de dominio y DTOs
 │   │   ├── utils/         # Funciones puras sin inyección
@@ -39,13 +39,13 @@ UI (features/ shared/)  →  Facade (core/facades/)  →  Repository (core/repos
 
 - La UI **NUNCA** inyecta `SupabaseService` ni Repositories directamente (`ARCH-01`, `ARCH-02`).
 - Los **Facades** son la única puerta de entrada para la UI. Gestionan estado vía Signals.
-- Los **Repositories** son la única capa que llama `.client.from()`. Un método por query. Retornan tipos, no objetos Supabase raw.
+- Los **Repositories** son la única capa que usa `SupabaseService.db`. Un método por query. Retornan tipos, no objetos Supabase raw.
 - `SupabaseService` expone `.db` **solo para los Repositories** (queries de tabla) y `onAuthStateChange()` para `AuthFacade` (auth events). No existe `.client` público.
 
 ## Patrón Facade y Núcleo Funcional (Functional Core)
 
 - **SIEMPRE** extender `BaseFacade<T>` de `@core/facades/base.facade` para Facades de dominio.
-- **NUNCA** llamar `.client.from()` en un Facade — usar un Repository (`ARCH-12`).
+- **NUNCA** consultar `SupabaseService.db` en un Facade — usar un Repository (`ARCH-12`).
 - **NÚCLEO FUNCIONAL (Functional Core):** Extrae la lógica compleja y transformaciones de datos a **funciones puras** en `core/utils/`. Sin `inject()`, sin `signal()`. Testeable instantáneamente sin Angular.
 
 ## Funciones Puras (`core/utils/`)
@@ -107,8 +107,8 @@ En componentes de presentación (`shared/`), **preferir siempre** las clases sem
 | Necesidad | CORRECTO | PROHIBIDO |
 |---|---|---|
 | Número KPI grande | `.kpi-value` | `text-4xl font-bold tracking-tight` |
-| Etiqueta de KPI | `.kpi-label` | `text-xs text-gray-500 uppercase` |
-| Banner/Hero section | `.surface-hero` | `bg-gradient-to-br from-blue-600 to-purple-600` |
+| Etiqueta de KPI | `.micro-label` | `text-xs text-gray-500 uppercase` |
+| Cabecera de una pantalla | `<app-section-hero>` | `bg-gradient-to-br from-blue-600 to-purple-600` |
 | Overlay glass | `.surface-glass` | `bg-white/90 backdrop-blur-md border` |
 | Estado activo/online | `.indicator-live` | `inline-flex gap-2 before:w-2 before:bg-green-500` |
 

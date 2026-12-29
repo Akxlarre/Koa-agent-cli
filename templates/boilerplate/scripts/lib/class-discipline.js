@@ -1,7 +1,7 @@
 /**
  * class-discipline.js — Detección de indisciplina de clases del Design System.
  *
- * Tres detectores puros (Data In → Data Out, sin fs) + helpers de baseline (ratchet):
+ * Detectores puros (Data In → Data Out, sin fs) + helpers de baseline (ratchet):
  *
  *   ARCH-15  findAdhocPills          — pill/badge ad-hoc (rounded-full + micro-texto + px-)
  *                                      en vez de <app-badge> o utilidades badge-*.
@@ -9,6 +9,12 @@
  *                                      montadas sobre una utilidad btn-* (mutila su contrato).
  *   ARCH-17  findArbitraryTextSizes  — tamaños de fuente arbitrarios text-[NNpx] fuera de la
  *                                      escala tipográfica (--text-*).
+ *   ARCH-19  findAdhocTypography     — un rol tipográfico recompuesto (.micro-label, .item-title).
+ *   ARCH-24  findAdhocInputClusters  — un campo recompuesto en vez de .field-input.
+ *   ARCH-53  findAdhocCards          — fondo + borde + radio de una card, en vez de .card.
+ *
+ * ARCH-50 (blanco, negro o valor crudo) usa el mismo ratchet y su detector vive en
+ * hardcoded-colors.js, con la paleta de ARCH-08.
  *
  * Ratchet: el backlog pre-existente vive en class-discipline.baseline.json.
  * El linter solo reporta REGRESIONES (archivo supera su cuota del baseline).
@@ -52,7 +58,7 @@ export function isPillWhitelisted(relPath) {
 }
 
 // Opening tag completo (nombre + atributos), no solo el class="..." — necesario para
-// el refinamiento fix-083-b: distinguir un <button> interactivo de una pill real.
+// distinguir un <button> interactivo de una pill real.
 const OPENING_TAG_RE = /<(\w[\w-]*)\b([^>]*)>/g;
 
 export function findAdhocPills(content) {
@@ -70,10 +76,8 @@ export function findAdhocPills(content) {
     // Círculo de tamaño fijo con padding raro: igual lo dejamos pasar solo si
     // tiene w- Y h- (avatar/dot), que no es un pill de contenido.
     if (FIXED_CIRCLE_RE.test(attr) && /(?:^|\s)h-(?:\d|\[)/.test(attr)) continue;
-    // Refinamiento fix-083-b (ASG-b-058): <button> con (click) es un control
-    // interactivo (filtro, toggle), no un badge de estado — 6 falsos positivos
-    // confirmados entre fix-043-m/044-m (asistencia-clase-b-content,
-    // public-context-banner ×2, entre otros). Un badge de estado real es <span>.
+    // <button> con (click) es un control interactivo (filtro, toggle), no un badge de
+    // estado: eran falsos positivos. Un badge de estado real es <span>.
     if (tagName === 'button' && /\(click\)\s*=/.test(attrsRaw)) continue;
     hits.push(attr.trim().slice(0, 90));
   }
@@ -142,6 +146,49 @@ export function findAdhocInputClusters(content) {
   return hits;
 }
 
+// ── ARCH-53: card compuesta a mano ───────────────────────────────────────────
+//
+// `bg-surface` + borde + radio es lo que define `.card`. En una app real había 40 armadas a mano, en
+// 32 combinaciones: cuatro radios, tres sombras, cuatro paddings. Se ve despareja, y ninguna cambia
+// cuando cambia el token.
+//
+// El fondo tiene que ser `bg-surface`, que es el de una card: una caja `bg-elevated` dentro de una card
+// es otra cosa. Comparten la receta y no son cards: un menú flotante, un campo compuesto
+// (`focus-within:`) y lo punteado, que es un estado vacío o una zona para soltar archivos.
+
+const CONTENEDOR_RE = /^(?:div|section|article|li|aside|header|footer|main|nav|form|fieldset|ul|ol|dl|details)$/;
+const FONDO_DE_CARD_RE = /(?:^|\s)bg-surface(?=\s|$)/;
+const BORDE_COMPLETO_RE = /(?:^|\s)border(?:-\d)?(?=\s|$)/;
+const RADIO_DE_CARD_RE = /(?:^|\s)rounded(?:-(?:md|lg|xl|[2-4]xl|\[[^\]]*\]|\([^)]*\)))?(?=\s|$)/;
+const YA_ES_SUPERFICIE_RE = /(?:^|\s)(?:card|bento-card|surface-[\w-]+)(?=\s|$)/;
+const NO_ES_CARD_RE = /(?:^|\s)(?:absolute|fixed|border-dashed|border-dotted|focus-within:\S+)(?=\s|$)/;
+
+/** El marco de un icono o de un avatar: ancho y alto fijos, hasta 64px. */
+function esCajaChica(attr) {
+  const medida = (re) => Number(attr.match(re)?.[1] ?? Infinity);
+  const lado = medida(/(?:^|\s)size-(\d+)(?=\s|$)/);
+  const ancho = medida(/(?:^|\s)w-(\d+)(?=\s|$)/);
+  const alto = medida(/(?:^|\s)h-(\d+)(?=\s|$)/);
+  return lado <= 16 || (ancho <= 16 && alto <= 16);
+}
+
+export function findAdhocCards(content) {
+  const hits = [];
+  OPENING_TAG_RE.lastIndex = 0;
+  let m;
+  while ((m = OPENING_TAG_RE.exec(content)) !== null) {
+    const [, tagName, attrsRaw] = m;
+    if (!CONTENEDOR_RE.test(tagName)) continue;
+    const classMatch = attrsRaw.match(/\bclass\s*=\s*"([^"]*)"/);
+    if (!classMatch) continue;
+    const attr = classMatch[1];
+    if (![FONDO_DE_CARD_RE, BORDE_COMPLETO_RE, RADIO_DE_CARD_RE].every((re) => re.test(attr))) continue;
+    if (YA_ES_SUPERFICIE_RE.test(attr) || NO_ES_CARD_RE.test(attr) || esCajaChica(attr)) continue;
+    hits.push(attr.trim().replace(/\s+/g, ' ').slice(0, 90));
+  }
+  return hits;
+}
+
 // ── ARCH-17: tamaños de fuente arbitrarios ───────────────────────────────────
 const ARBITRARY_TEXT_RE = /(?:^|\s)(?:[\w-]+:)?(text-\[\d+(?:\.\d+)?px\])(?=\s|$|\/)/g;
 
@@ -157,16 +204,15 @@ export function findArbitraryTextSizes(content) {
 
 // ── ARCH-19: clusters tipográficos ad-hoc ────────────────────────────────────
 // Recomposición a mano de un rol tipográfico que YA tiene clase semántica.
-// fix-078-b encontró 221 overlines escritos a mano en 25 variantes distintas
-// (14 archivos mezclaban varias entre sí) + 166 títulos de ítem en 2 pesos.
+// En un proyecto real aparecieron 221 micro-labels escritos a mano en 25 variantes
+// distintas (14 archivos mezclaban varias entre sí) + 166 títulos de ítem en 2 pesos.
 //
 // La causa raíz no fue falta de clase, sino una restricción de alcance mal puesta:
 // `.kpi-label` (que ES el overline) estaba documentada como "SOLO datos numéricos",
 // así que quien necesitaba un micro-label fuera de un KPI lo recomponía.
 //
-// NOTA: el detector marca también la familia `text-2xs` del overline, que fix-078-b
-// dejó deliberadamente sin migrar (subirla a `.overline` cambiaría 10px→12px, un
-// cambio de densidad visible en tablas). Entran al baseline como deuda conocida.
+// NOTA: el detector marca también la familia `text-2xs`. Pasarla a `.micro-label` cambia
+// 10px→12px, que en una tabla densa se nota: si no se migra, queda en el baseline.
 
 const UPPERCASE_RE = /(?:^|\s)(?:[\w-]+:)?uppercase(?=\s|$)/;
 const MUTED_RE = /(?:^|\s)(?:[\w-]+:)?text-text-muted(?=\s|$|\/)/;
@@ -208,7 +254,7 @@ export function findAdhocTypography(content) {
 // ── Ratchet / baseline ───────────────────────────────────────────────────────
 // Shape: { generatedAt, rules: { 'ARCH-15': { total, files: { relPath: n } }, ... } }
 
-export const DS_RULES = ['ARCH-15', 'ARCH-16', 'ARCH-17', 'ARCH-19', 'ARCH-24'];
+export const DS_RULES = ['ARCH-15', 'ARCH-16', 'ARCH-17', 'ARCH-19', 'ARCH-24', 'ARCH-50', 'ARCH-53'];
 
 export function buildBaseline(countsByRule) {
   const rules = {};

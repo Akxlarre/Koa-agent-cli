@@ -57,8 +57,8 @@ existe para convertir *guidelines* en *guardrails*.
 
 | Flag | Efecto | Default |
 |---|---|---|
-| `--no-supabase` | Sin `@supabase/supabase-js` ni `supabase init` | activo |
-| `--no-primeng` | Sin PrimeNG ni el provider en `app.config.ts` | activo |
+| `--no-supabase` | No instala `@supabase/supabase-js` ni la CLI de Supabase ⚠️ | activo |
+| `--no-primeng` | No instala PrimeNG ⚠️ | activo |
 | `--with-gsap` | GSAP para transiciones de página (en vez de View Transitions) | off |
 | `--with-ngrx-signals` | `@ngrx/signals` + boilerplate `core/state/` | off |
 | `--with-e2e` | `@playwright/test` + `e2e/` + `playwright.config.ts` | off |
@@ -66,6 +66,9 @@ existe para convertir *guidelines* en *guardrails*.
 | `--preset b2b-app` | App de gestión: toda página de `features/` llena la ventana (ARCH-47). También se pregunta en el prompt; se guarda en `blueprint.json` → `presets` | off |
 | `--with-antigravity` | `.agents/`: los mismos hooks de `.claude/settings.json` vía puente, más espejo de rules/skills (ARCH-35) | off |
 
+> ⚠️ En un proyecto nuevo estos dos dejan una app que no compila: el boilerplate importa las dos
+> librerías igual. Abierto, ver `HUE-053` en `docs/auditoria/HALLAZGOS.md`.
+>
 > Los flags se combinan con `koa-config.json` del cwd (`resolveStack()`).
 > Los booleanos de *desactivación* usan AND, los de *activación* usan OR.
 > Solo se leen claves de una allowlist — nunca se hace spread del objeto crudo.
@@ -78,11 +81,11 @@ bin/index.js ─────────────── orquesta. Sin lógica
    ├─▶ lib/config.js ─────── resolveStack · validateProjectName · validateBlueprintJson
    │                         BLUEPRINT_VERSION (7.0.0) · ANGULAR_MAJOR (21, pineado)
    ├─▶ lib/preflight.js ──── Node/npm/npx (fatales) · git/docker (warnings)
-   ├─▶ lib/installer.js ──── SOLO npm/npx: ng new + install + supabase init
+   ├─▶ lib/installer.js ──── SOLO npm/npx: ng new + install (con la CLI de Supabase)
    │        └─▶ lib/runner.js ── spawn puro (NPM/NPX, shell=true solo en Windows)
    ├─▶ lib/scaffolder.js ─── SOLO filesystem: copiar, parchear, blueprint.json
    ├─▶ lib/generator.js ──── subcomando `generate feature`
-   │        └─▶ lib/feature-templates.js ── 11 plantillas de código (strings puros)
+   │        └─▶ lib/feature-templates.js ── 10 plantillas de código (strings puros)
    ├─▶ lib/prompts.js ────── SOLO inquirer y los modos de TEST_MODE. Sin FS ni spawn.
    └─▶ lib/ui.js ─────────── SOLO chalk. Banner + próximos pasos.
 ```
@@ -105,7 +108,7 @@ installer nunca copia archivos; ui nunca toca el FS; preflight nunca instala nad
                            · primeng(condicional) · gsap(SIEMPRE) · supabase(condicional)
                            · vitest + @analogjs (dev) · playwright/ngrx (condicionales)
 8. copyTemplates()         todo templates/ excepto boilerplate*/ y adapters/
-9. injectBoilerplate()     src/ + scripts/ + 9 parches de configuración
+9. injectBoilerplate()     src/ + scripts/ + 8 parches de configuración
 10. rename tmp → final     ← el scaffold es ATÓMICO: se renombra recién al final
 11. writeBlueprintJson()   MERGE, no reemplazo
 12. printSuccess()
@@ -113,7 +116,7 @@ installer nunca copia archivos; ui nunca toca el FS; preflight nunca instala nad
 
 Si algo falla en los pasos 6-11, el `koa-tmp-*` se borra completo y no queda basura.
 
-### Los 9 parches de `injectBoilerplate()`
+### Los 8 parches de `injectBoilerplate()`
 
 | # | Archivo | Qué se parchea | Por qué |
 |---|---|---|---|
@@ -121,11 +124,10 @@ Si algo falla en los pasos 6-11, el `koa-tmp-*` se borra completo y no queda bas
 | 2 | `tsconfig.json` | Path aliases `@core/*`, `@shared/*`, `@features/*`, `@layout/*` | — |
 | 3 | `angular.json` | `src/tailwind.css` en styles · `inlineCritical: false` · target `test` con Vitest · `fileReplacements` de producción | Sin `fileReplacements`, un build prod sale con creds de dev |
 | 4 | `src/index.html` | Meta CSP + preconnect de Google Fonts | Incluye `localhost:54321` porque el proyecto nace apuntando a Supabase local |
-| 5 | `app.config.ts` | `providePrimeNG` + preset Aura + `cssLayer` ordenado con Tailwind | Solo si `stack.primeng` |
-| 6 | `playwright.config.ts` + `e2e/` | Solo si `--with-e2e` | — |
-| 7 | `core/state/` | NgRx Signal Store, solo si `--with-ngrx-signals` | — |
-| 8 | `app.config.ts` | `withViewTransitions()`, solo si **no** hay GSAP | Las dos vías de transición son mutuamente excluyentes |
-| 9 | `package.json` | ~25 scripts (`test:*`, `typecheck`, `lint:arch*`, `claude:*`, `supabase:*`, `indices:sync`) | Es la superficie que consumen los hooks y los subagentes |
+| 5 | `playwright.config.ts` + `e2e/` | Solo si `--with-e2e` | — |
+| 6 | `core/state/` | NgRx Signal Store, solo si `--with-ngrx-signals` | — |
+| 7 | `app.config.ts` | `withViewTransitions()`, solo si **no** hay GSAP | Las dos vías de transición son mutuamente excluyentes |
+| 8 | `package.json` | ~25 scripts (`test:*`, `typecheck`, `lint:arch*`, `claude:*`, `supabase:*`, `indices:sync`) | Es la superficie que consumen los hooks y los subagentes |
 
 ## 1.4 Quién es dueño de qué (re-runs y upgrades)
 
@@ -134,7 +136,7 @@ Correr el CLI dentro de una carpeta que ya existe **no pisa el trabajo ajeno**:
 | Zona | Comportamiento | Motivo |
 |---|---|---|
 | `.claude/`, `docs/`, `CLAUDE.md`, `AGENTS.md` (`CLI_OWNED`) | **Se sobrescribe siempre** | Es el harness: lo que el CLI mantiene y actualiza |
-| `context/`, `indices/`, `supabase/`, `.gitignore` | **Se preserva si ya existe** | Es contenido del proyecto; puede venir de Wikiflow o del auto-indexer |
+| `context/`, `indices/`, `supabase/`, `.gitignore` | **Se preserva si ya existe** | Es contenido del proyecto; puede venir de Wikiflow o del auto-indexer. En un proyecto nuevo, al `.gitignore` que crea `ng new` se le agrega el bloque de Koa |
 | `blueprint.json` | **Merge por campos** | Contrato de dos productores (ver abajo) |
 
 ### `blueprint.json` — contrato compartido
@@ -167,13 +169,19 @@ la siguiente (skill `sdd`).
 
 | `--type` | Archivos | Qué genera |
 |---|---|---|
-| `list` (default) | 7 | repository + facade + smart-page (bento-grid) + dumb-card + skeleton + 2 specs |
-| `detail` | 5 | repository + facade-detail + smart-page-detail (grid 2/3 + aside) + 2 specs |
-| `form` | 5 | repository + facade + smart-page-form (`.page-narrow`) + 2 specs |
+| `list` (default) | 6 | repository + facade + página con buscador + formulario + 2 specs |
+| `detail` | 6 | repository + facade de un registro + ficha con su ruta + formulario + 2 specs |
+| `form` | 5 | repository + facade + formulario, para abrirlo desde otra pantalla + 2 specs |
 
-Nomenclatura derivada de un solo input: `productos` → `{{domain}}=productos`,
-`{{Domain}}=Producto`, `{{Domains}}=Productos`. Verifica conflictos **antes** de escribir
-nada — o escribe todo, o no escribe ninguno.
+Las dos páginas siguen `screen-contract.md`: `app-section-hero` y un panel que llena la ventana,
+con carga, error y vacío resueltos. El formulario se abre en el panel lateral, que pregunta antes
+de descartar lo que no se guardó.
+
+Nomenclatura derivada de un solo input: `mis-productos` → `{{domain}}=mis-productos`,
+`{{Domain}}=MisProducto`, `{{Domains}}=MisProductos`, `{{table}}=mis_productos`, y para los
+textos `{{plural}}=mis productos` y `{{singular}}=mis producto` (se corrige con `--singular`).
+Verifica conflictos **antes** de escribir nada — o escribe todo, o no escribe ninguno. Por eso
+`list` y `detail` del mismo dominio no se pueden generar juntos: comparten tres nombres de archivo.
 
 ---
 
@@ -229,7 +237,7 @@ Se inyectan automáticamente **solo cuando el archivo editado coincide** con su 
 `paths:`. No cargan todas al inicio — eso es lo que las hace baratas.
 
 **Y no todas frenan igual.** Cada una lo declara en su frontmatter (`enforcement:`), y la
-partición medida es **9 y 8**:
+partición medida es **12 y 5**:
 
 | | Qué significa |
 |---|---|
@@ -279,7 +287,7 @@ verdad de quién emite cada código, así que la etiqueta no puede mentir.
 
 ▼ PreToolUse · Bash
   bash-guard.js ··········· prohíbe crear .ts/.html/.scss por Bash · rm destructivos
-                            · install/uninstall sin confirmar · Approval Gate de Supabase
+                            · Approval Gate de Supabase (lib/approval-gate.js)
   spec-diff-check.js ······ intercepta `git commit`: ¿componentes/facades nuevos sin índice? → BLOQUEA
   commit-guard.js ········· intercepta `git commit`: ¿cambia aserciones de tests existentes junto
                             con código? (COMMIT-01) ¿más de 400 líneas de producto? (COMMIT-02) → BLOQUEA
@@ -302,7 +310,8 @@ verdad de quién emite cada código, así que la etiqueta no puede mentir.
   sdd/hotfix-autoclose.js · SessionEnd: red de seguridad; cierra el hotfix que quedo abierto
   spec-reflection.js ······ devuelve las casillas `- [ ]` del task-spec que siguen abiertas
                             y lo escrito que `## Artefactos afectados` no declara (deriva de alcance)
-  sync-check.js ··········· compara mtime de session-writes vs indices/ → ¿faltó sincronizar?
+  sync-check.js ··········· ¿la sesión escribió código desde la última sincronización? → corre
+                            scripts/indices-sync.js; al agente no le pide nada
   context-guardian.js ····· "¿aprendiste algo hoy?" si learnings.md lleva >14 días quieto
 ```
 
@@ -312,7 +321,7 @@ verdad de quién emite cada código, así que la etiqueta no puede mentir.
 |---|---|
 | **File Protection** | Bloquea editar `.claude/hooks/`, `settings.json`, `architect.js` — el agente no puede desarmar sus propios frenos |
 | **Discovery Gate** | Sin el flag de índices en contexto, no se escribe en `src/app/` |
-| **Architect Guard** | Validación en tiempo real del contenido nuevo: `*ngIf`, `@Input()`, colores Tailwind hardcodeados, import de Supabase en UI, `@angular/animations`, `@keyframes`, RLS (`SEC-RLS-01/02/03`), a11y (`A11Y-03`) |
+| **Architect Guard** | Validación en tiempo real del contenido nuevo: `*ngIf`, `@Input()`, colores Tailwind hardcodeados, import de Supabase en UI, `@angular/animations`, `@keyframes`, permisos y RLS (`SEC-RLS-01…05` y `07`, en `lib/guard-sql.js`), a11y (`A11Y-01`) |
 | **Context Injection** | Inyecta el contexto relevante al tipo de archivo, con dedup por sesión (1 vez por categoría) |
 | **Circuit Breaker** | Si el mismo `{archivo, motivo}` se bloquea 3 veces, deja de explicar y ordena escalar al humano |
 
@@ -330,12 +339,12 @@ Inspirado en HarnessCompass (arXiv:2608.01918). Dos familias:
 
 | Contrato | Formato | Quién escribe | Quién lee |
 |---|---|---|---|
-| **Discovery flag** | `$TMPDIR/koa-discovery-{sessionId}.flag`, líneas con `indices/NOMBRE.md` | `discovery-tracker.js`, `session-start.js` | `pre-write-guard.js`, `compact-recovery.js` |
+| **Discovery flag** | `.claude/temp/session/{sessionId}/discovery.flag`, líneas con `indices/NOMBRE.md` | `discovery-tracker.js`, `session-start.js` | `pre-write-guard.js`, `compact-recovery.js` |
 | **session-writes** | `.claude/temp/session-writes.json` | `write-tracker.js` | `sync-check.js`, `spec-diff-check.js`, `spec-reflection.js`, `index-syncer` |
 | **task-spec** | `task-spec-YYYYMMDD-HHMMSS.md`, casillas `- [ ]`, headers `##` exactos, rutas de `## Artefactos afectados` | skill `/plan` | `spec-reflection.js`, `prompt-context.js`, `compact-recovery.js`, el validador del frontmatter de `/plan` |
 | **AUTO-GENERATED** | `<!-- AUTO-GENERATED:BEGIN/END -->` | `indices-sync.js`, `assignments-sync.js` | todo el que edite un índice a mano |
 
-> Los hooks tienen **9 tests de contrato** (`npm run claude:test-hooks`).
+> Los hooks tienen **39 archivos de tests de contrato** (`npm run claude:test-hooks`).
 > No son opcionales: `compact-recovery.js` estuvo roto durante versiones enteras
 > precisamente porque ningún test lo ejecutaba nunca.
 
@@ -347,7 +356,7 @@ Inspirado en HarnessCompass (arXiv:2608.01918). Dos familias:
 |---|---|---|---|
 | `discovery-scout` | "¿qué ya existe que pueda reutilizar?" → **veredicto corto**, nunca volcados de archivos | haiku | Read, Grep, Glob |
 | `arch-auditor` | `lint:arch` + `tsc` comprimidos a las 10 líneas que importan de miles | haiku | Bash, Read, Grep |
-| `index-syncer` | Reconcilia `indices/*.md` con el código real (arregla lo que `sync-check` solo detecta) | haiku | Bash, Read, Edit, Write, Grep, Glob |
+| `index-syncer` | Escribe a mano lo que el AST no deduce: `LAYOUTS.md` y `ANTI-PATTERNS.md` (los otros 13 los sincroniza `sync-check`) | haiku | Bash, Read, Edit, Write, Grep, Glob |
 | `supabase-schema` | Reconstruye el esquema real leyendo las migraciones en orden | haiku | Read, Grep, Glob, Bash |
 | `code-judge` | Veredicto de **diseño** contra la rúbrica — lo que ningún regex ve | **opus** | Read, Grep, Glob |
 | `security-judge` | Escalada de privilegios, RLS evadible, fuga de datos — el fallo que pasa limpio por los checks `SEC-RLS` | **opus** | Read, Grep, Glob |
@@ -358,12 +367,12 @@ con `Bash` podrían escribir con `>` y "el juez no arregla nada" pasaría de hec
 
 `/review` dispara por **riesgo**, no por conteo de archivos: 🟢 solo estilos o docs no corre
 ninguno; 🟡 lógica de componente, facade o servicio corre `code-judge`; 🔴 `supabase/migrations/`,
-auth o guards corre **los dos en paralelo, y manda el peor veredicto**. Un `RECHAZADO` de
+`supabase/functions/`, auth o guards corre **los dos en paralelo, y manda el peor veredicto**. Un `RECHAZADO` de
 seguridad no lo compensa un `APROBADO` de arquitectura: que las capas estén bien no hace
 segura una policy abierta. Un diff 🔴 corre los dos aunque toque un solo archivo.
 
-**Y a los jueces se los mide.** `.claude/evals/` trae 7 fixtures con la verdad de campo en
-su frontmatter —4 vulnerables, 3 controles limpios— y la skill `/eval-jueces` reporta recall,
+**Y a los jueces se los mide.** `.claude/evals/` trae 10 fixtures con la verdad de campo en
+su frontmatter —6 vulnerables, 4 controles limpios— y la skill `/eval-jueces` reporta recall,
 falsos positivos y precisión de criterio. Es la mitad de `HUE-023` que sí se puede mecanizar:
 la calidad de un resumen no es verificable, pero **si el juez detecta lo que su rúbrica
 promete** sí lo es. Corre después de tocar el prompt de un juez, antes de confiar en él.
@@ -406,19 +415,19 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 
 | Script | Qué comprueba | Cuándo |
 |---|---|---|
-| `architect.js` | Reglas `ARCH-*` sobre el AST real de TypeScript (no regex sobre código): UI sin Supabase, componentes sin Services inyectados, facades/services con su `.spec.ts`, `OnPush` obligatorio, sin `@angular/animations`, sin `*ngIf`/`[ngClass]`, sin `@keyframes`, sin colores Tailwind hardcodeados, disciplina de clases del DS con ratchet, contraste AA, sprawl del bento | `npm run lint:arch` · `arch-auditor` |
+| `architect.js` | Reglas `ARCH-*` sobre el AST real de TypeScript (no regex sobre código): UI sin Supabase, componentes sin Services inyectados, facades/services con su `.spec.ts`, `OnPush` obligatorio, sin `@angular/animations`, sin `*ngIf`/`[ngClass]`, sin `@keyframes`, sin colores Tailwind hardcodeados, sin `effect()` en un Facade, sin saltarse el sanitizador, disciplina de clases del DS con ratchet, contraste AA, sprawl del bento | `npm run lint:arch` · `arch-auditor` |
 | `lint-arch-wrapper.js` | Memoria de fallos: guarda el fallo en `arch-last-failure.json`, y cuando pasa escribe la lección en `LESSONS_LEARNED.md` | envuelve al anterior |
-| `indices-sync.js` | Auto-indexer AST (1343 líneas) con caché incremental por mtime | `npm run indices:sync` · `index-syncer` |
+| `indices-sync.js` | Auto-indexer AST con caché incremental por mtime | hook `sync-check` · `npm run indices:sync` · `index-syncer` |
 | `check-bento-classes.js` | Freno al sprawl del bento contra un allowlist (cableado como ARCH-21) | `npm run check:bento` |
 | `provocar-reglas.mjs` | **Pregunta si cada regla PUEDE fallar**: arma un sandbox que la viola y exige que el linter la nombre. Una regla que no dispara ante su propia violación es decoración | al cerrar sesión |
 | `smoke-scripts.mjs` | Lo mismo para los scripts de `package.json`: mete un defecto a propósito y exige que el script se dé cuenta. Restaura siempre en el `finally` | al cerrar sesión |
 | `verificar-specs.mjs` | Integridad de enlaces entre specs (las dos puntas existen) | `npm run lint:specs` |
-| `set-env.js` | Inyecta creds en `environment.prod.ts` desde el entorno; falla si faltan | CI/CD |
+| `set-env.js` | Inyecta la URL y la clave pública en `environment.prod.ts` desde el entorno; falla si faltan o si le pasan la clave del servidor | CI/CD |
 | `contracts-doc.js` | Genera `docs/CONTRATOS.md` desde `hooks/lib/contracts.js`. Con `--check` falla si quedó viejo | `npm run contracts:doc` |
 
 > **El namespace de códigos está repartido en dos superficies.** Medido: el linter emite
-> **44** códigos sobre el AST (`ARCH-01…11`, `15…19`, `21…26`, `32`…`47`, más `A11Y-03`, `ICON-01`,
-> `NAV-01` y `SEC-RLS-01/02/03`); `pre-write-guard.js` emite **20** por regex en cada
+> **56** códigos sobre el AST (`ARCH-01…11`, `15…19`, `21…26`, `32`…`55`, más `A11Y-03`, `ICON-01`,
+> `NAV-01` y `SEC-RLS-01…07`); `pre-write-guard.js` emite **23** por regex en cada
 > escritura (`ARCH-12`, `ARCH-13`, `ARCH-27`, `ARCH-28`, `A11Y-01/02`, `LLM-01/02`,
 > `SEC-ENV-01`, `SQL-01`, y los que comparte con el linter). `lib/guard-rules.js` es el
 > registro del guard, y `doc-links.test.js` cruza los códigos emitidos contra los
@@ -430,7 +439,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 > `provocar-reglas.mjs` y `smoke-scripts.mjs` son la respuesta a
 > `docs/CHEQUEOS-QUE-NO-CHEQUEAN.md`: el problema de los chequeos verdes que nunca
 > podrían haber salido rojos. `ARCH-24` y `ARCH-26` estuvieron muertas hasta que esto existió.
-> Hoy la provocación cubre **44 de 44** reglas y el baseline quedó vacío.
+> Hoy la provocación cubre **56 de 56** reglas y el baseline quedó vacío.
 
 ### Las cuatro suites, y por qué son cuatro
 
@@ -522,11 +531,11 @@ ARCH-02 (componentes sin Services), ARCH-03 (spec compañero), ARCH-04 (OnPush).
                 /review → code-judge juzga el DISEÑO contra la rúbrica.
                 /verify → Playwright MCP confirma que renderiza de verdad, no que compila.
 
-5 · SINCRONIZAR index-syncer reconcilia indices/*.md con el código real.
+5 · SINCRONIZAR sync-check corre el auto-indexer al cerrar; index-syncer escribe lo que
+                el AST no deduce (LAYOUTS, ANTI-PATTERNS).
                 ⛔ spec-diff-check bloquea el `git commit` si hay componentes o facades
                    nuevos sin registrar en su índice.
-                Stop hooks: pendientes del spec · lo escrito sin declarar · índices atrasados
-                · "¿aprendiste algo?"
+                Stop hooks: pendientes del spec · lo escrito sin declarar · "¿aprendiste algo?"
 ```
 
 ## El bucle de mejora del propio harness

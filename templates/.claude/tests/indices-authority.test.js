@@ -21,8 +21,9 @@
  *
  * El reparto decidido, que es lo que estos tests fijan:
  *
- *   el script      LA AUTORIDAD sobre los 13 auto-generables
- *   el subagente   el ÚNICO que escribe indices/
+ *   el script      LA AUTORIDAD sobre los 13 auto-generables. Lo corre el hook
+ *                  sync-check al cerrar cada respuesta (HUE-035)
+ *   el subagente   el ÚNICO que escribe indices/ a mano: lo que el AST no deduce
  *   la skill       la PUERTA: delega, no edita
  */
 
@@ -75,7 +76,7 @@ describe('DUP-003 — la skill es la puerta, no el mecanismo', () => {
   });
 });
 
-describe('DUP-003 — el subagente es el único que escribe indices/', () => {
+describe('DUP-003 — el subagente es el único que escribe indices/ a mano', () => {
   test('declara el reparto', () => {
     assert.match(AGENTE, /DUP-003/);
     assert.match(AGENTE, /indices:sync/, 'tiene que correr el script antes de completar a mano');

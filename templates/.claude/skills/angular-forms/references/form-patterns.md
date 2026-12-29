@@ -37,7 +37,7 @@ export class Login {
   
   form = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(8)]],
+    password: ['', Validators.required], // el largo mínimo se pide al crearla, no al entrar
   });
   
   onSubmit() {
@@ -228,7 +228,7 @@ export function passwordMatch(): ValidatorFn {
 
 // Usage
 form = this.fb.group({
-  password: ['', [Validators.required, Validators.minLength(8)]],
+  password: ['', [Validators.required, Validators.minLength(PASSWORD_MIN_LENGTH)]], // password-policy.utils
   confirmPassword: ['', Validators.required],
 }, { validators: passwordMatch() });
 ```
@@ -310,7 +310,7 @@ form.statusChanges.subscribe(status => {
 });
 ```
 
-### Unified Events (Angular v21+)
+### Unified Events (Angular v18+)
 
 ```typescript
 import { 

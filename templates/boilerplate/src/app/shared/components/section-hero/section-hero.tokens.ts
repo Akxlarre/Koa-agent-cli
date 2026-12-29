@@ -1,3 +1,4 @@
+import { formatCount } from '@core/utils/number-format.utils';
 import { getSparklinePoints } from '@core/utils/sparkline.utils';
 import type { SectionHeroChip, SectionHeroKpi } from '@core/models/section-hero.model';
 
@@ -38,8 +39,13 @@ export function trendColor(trend: number): string {
 }
 
 /** El valor sin signo: la dirección la comunica el color y el ícono, no un «-». */
-export function trendDisplay(trend: number): string {
-  return String(Math.abs(trend));
+export function trendDisplay(trend: number, locale: string): string {
+  return formatCount(Math.abs(trend), locale);
+}
+
+/** Un número se escribe en el formato del idioma; un texto ya viene armado por quien lo pasó. */
+export function kpiDisplay(kpi: SectionHeroKpi, locale: string): string {
+  return typeof kpi.value === 'number' ? formatCount(kpi.value, locale) : kpi.value;
 }
 
 /** El color explícito del KPI gana; si no hay, lo decide la tendencia. */
@@ -67,10 +73,11 @@ export function kpiValueColor(kpi: SectionHeroKpi): string {
 
 /**
  * El tinte de fondo del KPI. Un KPI en cero no se tinta aunque tenga color:
- * «0 errores» no es una alerta.
+ * «0 errores» no es una alerta. Sin tinte es `null` y no `transparent`: escrito
+ * en el elemento, le ganaría al fondo del hover.
  */
-export function kpiBgTint(kpi: SectionHeroKpi): string {
-  if (!(+kpi.value > 0)) return 'transparent';
+export function kpiBgTint(kpi: SectionHeroKpi): string | null {
+  if (!(+kpi.value > 0)) return null;
   switch (kpi.color) {
     case 'error':
       return 'var(--state-error-bg)';
@@ -79,7 +86,7 @@ export function kpiBgTint(kpi: SectionHeroKpi): string {
     case 'success':
       return 'var(--state-success-bg)';
     default:
-      return 'transparent';
+      return null;
   }
 }
 

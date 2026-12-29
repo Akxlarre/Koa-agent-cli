@@ -13,6 +13,7 @@ const { Readable } = require('node:stream');
 const path = require('path');
 
 const P = require(path.resolve(__dirname, '..', 'hooks', 'lib', 'payload.js'));
+const { raizDelProyecto } = require('../hooks/lib/raiz.js');
 
 /** Simula el stdin que Claude Code le pasa a un hook. */
 function conStdin(texto, opts = {}) {
@@ -136,7 +137,14 @@ describe('FAIL-OPEN — leerse a sí mismo nunca frena una operación', () => {
 
   test('cwd cae al del proceso si el payload no lo trae', async () => {
     const p = await conStdin(JSON.stringify({}));
-    assert.equal(p.cwd, process.cwd());
+    assert.equal(p.cwd, raizDelProyecto(process.cwd()));
+    assert.equal(p.carpeta, process.cwd());
+  });
+
+  test('cwd es la raíz del proyecto aunque el agente esté en una subcarpeta (HUE-042)', async () => {
+    const p = await conStdin(JSON.stringify({ cwd: __dirname }));
+    assert.equal(p.cwd, path.resolve(__dirname, '..', '..'));
+    assert.equal(p.carpeta, __dirname);
   });
 });
 
@@ -171,7 +179,6 @@ describe('ACO-012 — un solo dueño de la entrada, y la lista solo se achica', 
 
   /** Los hooks que TODAVÍA leen stdin por su cuenta. Medido, no supuesto. */
   const A_MANO = [
-    'bash-guard.js',
     'discovery-tracker.js',
     'failure-tracker.js',
     'pre-write-guard.js',

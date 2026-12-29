@@ -3,7 +3,7 @@
 
 # Registro de Directivas
 
-> **Regla de Actualización:** El Agente debe sugerir adiciones a esta tabla usando `<memory_update>` cada vez que cree una directiva nueva o modifique una existente.
+> Antes de crear una directiva, busca aquí si ya existe. El inventario lo regenera `npm run indices:sync`, que un hook corre al terminar cada respuesta: no agregues filas a mano.
 
 ## Directivas de Animación / GSAP
 
@@ -24,14 +24,19 @@
 | Directiva | Selector | Propósito | Inputs | Estado |
 |-----------|----------|-----------|--------|--------|
 | `PressFeedbackDirective` | `[appPressFeedback]` | Hover+press GSAP sobre botones y triggers | `appPressFeedback: 'full'\|'press'` | ✅ Estable |
-| `SearchShortcutDirective` | `[appSearchShortcut]` | Atajo global Ctrl+K / Cmd+K → SearchPanelService | — | ✅ Estable |
-| `ClickOutsideDirective` | `[appClickOutside]` | Emite evento al hacer clic fuera del elemento host | `clickOutsideEnabled: boolean` | ✅ Estable |
+| `SearchShortcutDirective` | `[appSearchShortcut]` | Atajo global Ctrl+K / Cmd+K → SearchPanelService. El panel lo hace el proyecto | — | ✅ Estable |
+| `ClickOutsideDirective` | `[appClickOutside]` | Emite evento al hacer clic fuera del elemento host | `clickOutsideEnabled: boolean`, `clickOutsideExclude: string` (el botón que lo abre) | ✅ Estable |
+| `StableWidthDirective` | `[appStableWidth]` | El botón no se achica cuando su texto pasa a uno más corto («Guardar y continuar» → «Guardando…») | `appStableWidth: boolean` (cargando) | ✅ Estable |
+| `ScrollRevealDirective` | `[appScrollReveal]` | Aparece al entrar en pantalla con el scroll | `appScrollReveal: { y?, delay?, threshold? }` | ✅ Estable |
 
 ## Directivas de Layout
 
 | Directiva | Selector | Propósito | Inputs | Estado |
 |-----------|----------|-----------|--------|--------|
-| `ModalOverlayDirective` | `[appModalOverlay]` | Teleporta el modal al overlay container (z-index > topbar) | `appModalOverlay: boolean` | ✅ Estable |
+| `BentoRevealDirective` | `[appBentoReveal]` | Entrada animada de un `.bento-grid`, sin el parpadeo de mostrarlo antes de animar | `skipOpacity: boolean` | ✅ Estable |
+| `PageScrollDirective` | `[appPageScroll]` | El scroll de la página, que en el marco es el de la hoja del contenido: una pantalla nueva empieza arriba y «Atrás» vuelve a donde estaba. Ya está puesta en `AppShellComponent` | — | ✅ Estable |
+| `ScrollContainerDirective` | `[appScrollContainer]` | Caja con scroll propio, para una lista larga dentro de una tarjeta o un drawer | `maxHeight: string` (`65vh`), `scrollX: boolean` | ✅ Estable |
+| `ModalOverlayDirective` | `[appModalOverlay]` | Muestra el modal por encima de todo, también de la barra superior, y lo devuelve a su lugar al cerrar o al salir de la página | `appModalOverlay: boolean` | ✅ Estable |
 | `ModalFocusDirective` | `[appModalFocus]` | Foco del teclado en un modal: lo lleva adentro al abrir (`data-modal-autofocus` o el primero), Tab no sale, lo devuelve al cerrar. Va en el `role="dialog"` dentro del `@if` | — | ✅ Estable |
 
 ## Auto-Index — Detectado por AST (generado automáticamente)

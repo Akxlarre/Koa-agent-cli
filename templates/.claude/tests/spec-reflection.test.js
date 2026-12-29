@@ -17,23 +17,20 @@ const HOOK = path.resolve(__dirname, '..', 'hooks', 'spec-reflection.js');
 
 const created = [];
 
-function makeProject({ spec, writes, indices } = {}) {
+function makeProject({ spec, writes } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-spec-'));
   created.push(root);
   fs.mkdirSync(path.join(root, '.claude', 'temp'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'tmp'));
 
   if (spec) {
-    fs.writeFileSync(path.join(root, '.claude', 'temp', spec.name), spec.body);
+    fs.writeFileSync(path.join(root, 'tmp', spec.name), spec.body);
   }
   if (writes) {
     fs.writeFileSync(
       path.join(root, '.claude', 'temp', 'session-writes.json'),
       JSON.stringify(writes)
     );
-  }
-  if (indices) {
-    fs.mkdirSync(path.join(root, 'indices'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'indices', 'COMPONENTS.md'), '# COMPONENTS');
   }
   return root;
 }
@@ -103,7 +100,7 @@ describe('SPEC REFLECTION', () => {
     });
     assert.equal(runHook(root).exitCode, 2);
     fs.writeFileSync(
-      path.join(root, '.claude', 'temp', 'task-spec-20260101-120000.md'),
+      path.join(root, 'tmp', 'task-spec-20260101-120000.md'),
       '## Done\n- [x] a\n- [x] b\n- [ ] c\n'
     );
     assert.equal(runHook(root).exitCode, 2, 'con menos pendientes debe volver a avisar');
@@ -117,7 +114,7 @@ describe('SPEC REFLECTION', () => {
       },
     });
     fs.writeFileSync(
-      path.join(root, '.claude', 'temp', 'task-spec-20260202-120000.md'),
+      path.join(root, 'tmp', 'task-spec-20260202-120000.md'),
       '## Done\n- [x] nuevo\n- [ ] pendiente-nuevo\n'
     );
     const r = runHook(root);
@@ -125,28 +122,18 @@ describe('SPEC REFLECTION', () => {
     assert.ok(!r.stderr.includes('pendiente-viejo'));
   });
 
-  test('agrega evidencia cuando los fuentes son mas nuevos que los indices', () => {
-    const root = makeProject({
-      spec: {
-        name: 'task-spec-20260101-120000.md',
-        body: '## Done\n- [x] build\n- [ ] indices actualizados\n',
-      },
-      writes: ['src/app/features/x/x.component.ts'],
-      indices: true,
-    });
-    const src = path.join(root, 'src', 'app', 'features', 'x');
-    fs.mkdirSync(src, { recursive: true });
-    const file = path.join(src, 'x.component.ts');
-    fs.writeFileSync(file, 'export class X {}');
-    const future = Date.now() / 1000 + 60;
-    fs.utimesSync(file, future, future);
-
-    const r = runHook(root);
-    assert.equal(r.exitCode, 2);
-    assert.ok(r.stderr.includes('mas recientes que el ultimo indice'));
+  test('sin .claude/temp avisa igual, y una sola vez', () => {
+    // El plan vive en tmp/ y la memoria del aviso en .claude/temp/, que en un clon recien hecho no
+    // existe. Si no la crea, bloquea en cada Stop con lo mismo.
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-spec-clon-'));
+    created.push(root);
+    fs.mkdirSync(path.join(root, 'tmp'));
+    fs.writeFileSync(path.join(root, 'tmp', 'task-spec-20260101-120000.md'), '## Done\n- [x] a\n- [ ] b\n');
+    assert.equal(runHook(root).exitCode, 2);
+    assert.equal(runHook(root).exitCode, 0);
   });
 
-  test('fail-open: sin .claude/temp no revienta', () => {
+  test('fail-open: sin plan ni .claude/temp no revienta', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-spec-empty-'));
     created.push(root);
     assert.equal(runHook(root).exitCode, 0);
@@ -198,7 +185,7 @@ describe('HUE-004 — CERRADO: "nada marcado" no es una sola situacion', () => {
   test('marcar una casilla cambia el aviso, no lo silencia', () => {
     const root = makeProject({ spec: SPEC, writes: ['src/app/x.ts'] });
     assert.equal(runHook(root).exitCode, 2);
-    fs.writeFileSync(path.join(root, '.claude', 'temp', SPEC.name),
+    fs.writeFileSync(path.join(root, 'tmp', SPEC.name),
       '## Done\n- [x] a\n- [ ] b\n');
     const r = runHook(root);
     assert.equal(r.exitCode, 2, 'la firma incluye cuantas van marcadas');
@@ -275,7 +262,7 @@ describe('DERIVA DE ALCANCE — lo escrito contra "## Artefactos afectados"', ()
     const root = specRecienAprobado(conArtefactos(['src/app/features/b/b.component.ts'], '- [x] a\n'));
     escribio(root, ['src/app/features/b/b.component.ts', 'src/app/features/extra/extra.component.ts']);
     assert.equal(runHook(root).exitCode, 2);
-    fs.writeFileSync(path.join(root, '.claude', 'temp', NOMBRE),
+    fs.writeFileSync(path.join(root, 'tmp', NOMBRE),
       conArtefactos(['src/app/features/b/b.component.ts', 'src/app/features/extra/extra.component.ts'], '- [x] a\n'));
     assert.equal(runHook(root).exitCode, 0);
   });

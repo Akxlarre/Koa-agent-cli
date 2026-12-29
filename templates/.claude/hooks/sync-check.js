@@ -2,112 +2,112 @@
 /**
  * sync-check.js — Stop Hook (command)
  *
- * Reemplaza el Stop prompt hook anterior.
- * Compara los archivos fuente modificados en esta sesión (session-writes.json)
- * contra los timestamps de los índices en indices/.
+ * Corre al terminar de responder. Si la sesión escribió algo después de la última
+ * sincronización, corre el auto-indexer (scripts/indices-sync.js) y el cierre
+ * sigue. Es un paso mecánico: no se le pide al agente.
  *
- * Si algún fuente fue modificado DESPUÉS del último índice actualizado → avisa.
+ * HUE-035 — Antes salía en 2 para que el agente corriera el script, mientras hubiera
+ * fuentes más nuevos que los índices. Pero el script no reescribe un índice que no
+ * cambió: tras un refactor esas fechas no se movían, y el aviso volvía en cada
+ * cierre sin nada que lo apagara. Por eso la referencia es la caché del script,
+ * que se guarda en cada corrida.
  *
- * Ventaja vs prompt hook: NO lee la conversación completa.
- * Lee solo el filesystem — O(archivos) en vez de O(tokens de conversación).
+ * No borra session-writes.json: lo usan spec-diff-check y spec-reflection, y la
+ * limpieza es de session-start (ACO-001).
  *
  * Exit codes:
- *   0 = ok / nada que reportar
- *   2 = avisar al agente que revise si necesita actualizar índices
+ *   0 — nada que sincronizar, o sincronizado (si algo cambió, se le dice al humano)
+ *   2 — el auto-indexer no pudo correr; una vez por causa, y nunca encadenado
  */
+
+require('./lib/raiz.js').entrar();
 
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
+const payload = require('./lib/payload.js');
+const budget = require('./lib/budget.js');
 
-const cwd = process.cwd();
-const trackerPath = path.join(cwd, '.claude', 'temp', 'session-writes.json');
+const TOPE_MS = 30_000;
 
-// Sin writes rastreados → nada que auditar
-if (!fs.existsSync(trackerPath)) {
-  process.exit(0);
-}
+payload.read().then((PAYLOAD) => {
+  try { sincronizar(PAYLOAD); } catch { process.exit(0); }
+});
 
-let writes = [];
-try {
-  writes = JSON.parse(fs.readFileSync(trackerPath, 'utf-8'));
-} catch {
-  process.exit(0);
-}
+function sincronizar(PAYLOAD) {
+  const cwd = PAYLOAD.cwd;
+  if (!hayPendientes(cwd)) process.exit(0);
 
-if (writes.length === 0) {
-  process.exit(0);
-}
+  const antes = fechasDeIndices(cwd);
+  const corrida = correrAutoIndexer(cwd);
 
-// Obtener el timestamp del índice más recientemente modificado
-const indexDir = path.join(cwd, 'indices');
-let lastIndexMtime = 0;
-
-if (fs.existsSync(indexDir)) {
-  try {
-    const indexFiles = fs.readdirSync(indexDir).filter(f => f.endsWith('.md'));
-    for (const f of indexFiles) {
-      const stat = fs.statSync(path.join(indexDir, f));
-      if (stat.mtimeMs > lastIndexMtime) lastIndexMtime = stat.mtimeMs;
+  if (corrida.error) {
+    // `avisar` va segundo: si este cierre ya viene de otro hook de Stop, el agente
+    // no va a leer esto y el aviso no se puede dar por hecho.
+    if (PAYLOAD.raw.stop_hook_active || !budget.avisar(PAYLOAD, 'sync-check', corrida.error)) {
+      process.exit(0);
     }
-  } catch { /* fail-open */ }
-}
+    process.stderr.write(
+      `\u{1F4CB} SYNC CHECK: no se pudieron sincronizar los índices.\n\n${corrida.error}\n\n`
+      + 'Hasta que corra, indices/ no refleja lo que escribiste en esta sesión. Si puedes\n'
+      + 'resolver la causa, hazlo y corre `npm run indices:sync`; si no, avísale al humano.\n'
+    );
+    process.exit(2);
+  }
 
-// Verificar si algún fuente fue modificado después del último índice
-const newerSourceFiles = [];
-for (const filePath of writes) {
-  const absPath = path.isAbsolute(filePath) ? filePath : path.join(cwd, filePath);
-  try {
-    if (!fs.existsSync(absPath)) continue;
-    const stat = fs.statSync(absPath);
-    if (stat.mtimeMs > lastIndexMtime) {
-      newerSourceFiles.push(path.relative(cwd, absPath));
-    }
-  } catch { /* skip */ }
-}
-
-// ACO-001: acá se borraba session-writes.json «para la próxima sesión». Pero
-// `Stop` corre al final de cada RESPUESTA, no de la sesión —verificado contra la
-// documentación del runtime: «once per turn: UserPromptSubmit, Stop,
-// StopFailure»—, así que este hook dejaba sin datos a sus dos co-consumidores,
-// spec-diff-check y spec-reflection, desde el primer cierre.
-//
-// El artefacto es de ciclo `sesión` (lib/contracts.js) y ningún hook de `Stop`
-// borra estado de ciclo `sesión` (ADR-002 §1). La limpieza la hace session-start
-// con origen `startup`, que es el único momento en que la sesión empieza de
-// verdad.
-
-if (newerSourceFiles.length === 0) {
+  const ahora = fechasDeIndices(cwd);
+  const cambiaron = Object.keys(ahora).filter((f) => ahora[f] !== antes[f]);
+  const lineas = [
+    cambiaron.length > 0 && `Índices sincronizados: ${cambiaron.join(', ')}`,
+    corrida.avisos && budget.avisar(PAYLOAD, 'sync-check', corrida.avisos),
+  ].filter(Boolean);
+  if (lineas.length > 0) process.stdout.write(JSON.stringify({ systemMessage: lineas.join('\n') }));
   process.exit(0);
 }
 
-// HUE-015: hasta que las migraciones entraron en `belongsToIndex`, este aviso no
-// podia dispararse por una sesion de esquema — y la lista de indices que sugiere
-// tampoco las nombraba. Se dice lo que corresponde a lo que se escribio.
-const huboMigraciones = newerSourceFiles.some(f => f.startsWith('supabase/migrations/'));
-const huboCodigo = newerSourceFiles.some(f => !f.startsWith('supabase/migrations/'));
+/** ¿La sesión escribió algo después de la última corrida del auto-indexer? */
+function hayPendientes(cwd) {
+  const temp = path.join(cwd, '.claude', 'temp');
+  let escritos;
+  try { escritos = JSON.parse(fs.readFileSync(path.join(temp, 'session-writes.json'), 'utf-8')); } catch { return false; }
+  if (!Array.isArray(escritos)) return false;
 
-const sugerencias = [
-  ...(huboCodigo ? [
-    '  indices/COMPONENTS.md  — componentes nuevos',
-    '  indices/SERVICES.md    — servicios nuevos',
-    '  indices/FACADES.md     — facades nuevas',
-    '  indices/DIRECTIVES.md  — directivas nuevas',
-  ] : []),
-  ...(huboMigraciones ? [
-    '  indices/DATABASE.md    — tablas, FKs y politicas RLS nuevas',
-  ] : []),
-];
+  const ultima = fecha(path.join(temp, 'indices-cache.json'));
+  return escritos.some((f) => ultimoCambio(path.resolve(cwd, f)) > ultima);
+}
 
-// Avisar al agente
-process.stderr.write(
-  `\u{1F4CB} SYNC CHECK: ${newerSourceFiles.length} archivo(s) fuente modificados son mas recientes que los indices:\n` +
-  newerSourceFiles.map(f => `  - ${f}`).join('\n') + '\n\n' +
-  `Si creaste elementos NUEVOS, actualiza los indices:\n` +
-  sugerencias.join('\n') + '\n\n' +
-  (huboMigraciones
-    ? `\`npm run indices:sync\` regenera DATABASE.md desde las migraciones. `
-      + `El subagente index-syncer lo corre y completa lo que el script no deduce.\n\n`
-    : '') +
-  `Si solo refactorizaste sin crear elementos nuevos, ignora este aviso.`
-);
-process.exit(2);
+/**
+ * Cuándo cambió un archivo. Si ya no está, la fecha es la de su carpeta: borrar
+ * también la mueve, y el índice sigue nombrando lo borrado.
+ */
+function ultimoCambio(ruta) {
+  while (!fs.existsSync(ruta)) ruta = path.dirname(ruta);
+  return fecha(ruta);
+}
+
+function fecha(ruta) {
+  try { return fs.statSync(ruta).mtimeMs; } catch { return 0; }
+}
+
+function fechasDeIndices(cwd) {
+  const dir = path.join(cwd, 'indices');
+  try {
+    return Object.fromEntries(fs.readdirSync(dir).map((f) => [f, fecha(path.join(dir, f))]));
+  } catch {
+    return {};
+  }
+}
+
+/** @returns {{ error?: string, avisos?: string }} */
+function correrAutoIndexer(cwd) {
+  const rel = 'scripts/indices-sync.js';
+  if (!fs.existsSync(path.join(cwd, rel))) return { error: `No existe ${rel}.` };
+
+  const r = spawnSync(process.execPath, [rel], { cwd, encoding: 'utf8', timeout: TOPE_MS });
+  const dicho = (r.stderr || '').replace(/\x1b\[[0-9;]*m/g, '').trim();
+  if (r.status !== 0) return { error: dicho || r.error?.message || `${rel} salió con código ${r.status}.` };
+
+  // Por stderr el script solo avisa de índices que no pudo escribir. Lo demás que
+  // aparezca ahí (un warning de Node) no es para el humano.
+  return { avisos: dicho.split('\n').filter((l) => l.includes('⚠')).map((l) => l.trim()).join('\n') };
+}

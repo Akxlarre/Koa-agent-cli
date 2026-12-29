@@ -9,10 +9,13 @@
  *   - Inyección SELECTIVA: solo los índices que el agente ya había leído
  *     (más los 3 core siempre). Lee el discovery flag para decidir.
  *   - Inyección PARCIAL: corta en <!-- DETAIL:BEGIN --> para inyectar
- *     solo las tablas de Quick Reference, no los ejemplos de código.
+ *     solo las tablas de Quick Reference, no los ejemplos de código, y de lo
+ *     que queda afuera dice el nombre (HUE-050).
  *
  * stdout → se agrega directamente al contexto de Claude.
  */
+
+require('./lib/raiz.js').entrar();
 
 const fs = require('fs');
 const path = require('path');
@@ -34,8 +37,6 @@ payload.read().then((PAYLOAD) => {
 });
 
 function reinyectar(PAYLOAD, cwd) {
-const DETAIL_MARKER = '<!-- DETAIL:BEGIN -->';
-
 // El mismo techo por indice que session-start. Sin el, HUE-017: los indices
 // entraban enteros y los cuatro context/*.md en crudo.
 const MAX_INDEX_CHARS = 2500;
@@ -104,7 +105,7 @@ for (const [name, relativePath] of indicesEnDisco(cwd)) {
   // HUE-017: no habia tope. Se corta en DETAIL:BEGIN y se aplica el mismo
   // techo por indice que usa session-start, para que una compactacion no
   // devuelva mas contexto del que el runtime acaba de liberar.
-  const content = budget.recortar(fs.readFileSync(fullPath, 'utf-8').trim(),
+  const content = budget.resumirIndice(fs.readFileSync(fullPath, 'utf-8'),
     { maxChars: MAX_INDEX_CHARS });
   if (!content) continue;
 
@@ -162,7 +163,7 @@ if (contextAdded) {
 // Los pasos ya completados ([x]) se descartan — el agente no necesita recordar
 // lo que ya hizo, solo lo que le falta.
 try {
-  const specDir = path.join(cwd, '.claude', 'temp');
+  const specDir = path.join(cwd, 'tmp');
   if (fs.existsSync(specDir)) {
     const specs = fs.readdirSync(specDir)
       .filter(f => f.startsWith('task-spec-') && f.endsWith('.md'))
@@ -178,7 +179,7 @@ try {
         output += '─── Task-spec activo: ' + latest + ' ───\n';
         output += 'Pendiente (los pasos completados se omiten a proposito):\n';
         output += pending.join('\n') + '\n\n';
-        output += 'Lee .claude/temp/' + latest + ' si necesitas el objetivo completo.\n';
+        output += 'Lee tmp/' + latest + ' si necesitas el objetivo completo.\n';
         output += '─── Fin task-spec ───\n\n';
       }
     }

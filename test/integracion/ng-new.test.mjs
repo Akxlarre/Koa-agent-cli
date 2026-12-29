@@ -20,7 +20,9 @@
  * (HUE-021). El linter parsea con la API de TypeScript, y durante un tiempo eso
  * pareció exigir el `npm install` completo que este test evita — pero no: lo
  * único que falta es **un paquete**. Se instala `typescript` en la versión que
- * el propio `package.json` del proyecto declara, y con eso el linter corre.
+ * el propio `package.json` del proyecto declara, y con eso el linter corre. Se
+ * instala en una carpeta aparte y se copia: `npm install typescript` dentro del
+ * proyecto resuelve también todo lo demás que declara su `package.json`.
  *
  * Instalar la versión declarada, y no una fijada acá, es deliberado: el día que
  * Angular mueva su rango de TypeScript a uno que rompa `architect.js`, este test
@@ -36,6 +38,7 @@ import { fileURLToPath } from 'node:url';
 
 import { copyTemplates, injectBoilerplate, writeBlueprintJson } from '../../lib/scaffolder.js';
 import { validateBlueprintJson, ANGULAR_MAJOR, parseJsonc } from '../../lib/config.js';
+import { FIXTURES } from '../../templates/boilerplate/scripts/lib/provocacion.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TEMPLATES = path.join(RAIZ, 'templates');
@@ -119,6 +122,18 @@ describe('EL CONTRATO DEL SCAFFOLDER SOBRE UN ng new REAL', () => {
         }
     });
 
+    test('el .gitignore de ng new quedó con lo que Koa necesita ignorar (HUE-039)', () => {
+        spawnSync('git', ['init', '-q'], { cwd: proyecto });
+        const ignorado = (f) => spawnSync('git', ['check-ignore', '-q', f], { cwd: proyecto }).status === 0;
+
+        for (const f of ['.env', 'context/domain.md', '.claude/temp/x.json', '.angular/cache/x']) {
+            assert.ok(ignorado(f), `se commitearía ${f}`);
+        }
+        for (const f of ['indices/COMPONENTS.md', '.mcp.json', '.vscode/extensions.json']) {
+            assert.ok(!ignorado(f), `quedó ignorado ${f}`);
+        }
+    });
+
     test('blueprint.json queda bien formado', () => {
         const bp = leerJson('blueprint.json');
         const v = validateBlueprintJson(bp);
@@ -167,9 +182,9 @@ describe('EL CONTRATO DEL SCAFFOLDER SOBRE UN ng new REAL', () => {
 
 describe('EL LINTER CORRE SOBRE EL PROYECTO GENERADO (HUE-021)', () => {
     // Todo lo de arriba verifica la FORMA de los archivos. Esto verifica que el
-    // guardrail principal del blueprint FUNCIONE ahí adentro: `architect.js`
-    // tiene 28 reglas y hasta acá nadie lo había corrido nunca sobre la salida
-    // real del generador, solo sobre sandboxes armados a mano.
+    // guardrail principal del blueprint FUNCIONE ahí adentro: hasta acá nadie
+    // había corrido `architect.js` sobre la salida real del generador, solo sobre
+    // sandboxes armados a mano.
 
     let typescriptListo = false;
 
@@ -181,10 +196,15 @@ describe('EL LINTER CORRE SOBRE EL PROYECTO GENERADO (HUE-021)', () => {
         const rango = dev.typescript;
         if (!rango) return;
 
-        const r = spawnSync('npm', ['install', '--no-save', '--no-audit', '--no-fund',
-            `typescript@${rango}`], { cwd: proyecto, encoding: 'utf8', timeout: 5 * 60 * 1000 });
-        typescriptListo = r.status === 0
-            && fs.existsSync(path.join(proyecto, 'node_modules', 'typescript', 'package.json'));
+        const aparte = path.join(padre, 'typescript');
+        fs.mkdirSync(aparte);
+        const r = spawnSync('npm', ['install', '--prefix', aparte, '--no-audit', '--no-fund',
+            `typescript@${rango}`], { cwd: aparte, encoding: 'utf8', timeout: 5 * 60 * 1000 });
+        const instalado = path.join(aparte, 'node_modules', 'typescript');
+        typescriptListo = r.status === 0 && fs.existsSync(path.join(instalado, 'package.json'));
+        if (typescriptListo) {
+            fs.cpSync(instalado, path.join(proyecto, 'node_modules', 'typescript'), { recursive: true });
+        }
 
         if (!typescriptListo) {
             console.error(`no se pudo instalar typescript@${rango} (status ${r.status}). `
@@ -250,12 +270,19 @@ describe('EL LINTER CORRE SOBRE EL PROYECTO GENERADO (HUE-021)', () => {
         // `scripts/lib/*.test.mjs` son los tests de las funciones puras de cada
         // regla. Se corren acá porque acá es donde `typescript` resuelve — que es
         // el motivo por el que en el repo del CLI se saltean.
-        const r = spawnSync('node', ['--test', 'scripts/lib/'],
-            { cwd: proyecto, encoding: 'utf8', timeout: 5 * 60 * 1000 });
-        assert.equal(r.status, 0, `${r.stdout || ''}${r.stderr || ''}`.slice(-2000));
+        //
+        // Sin NODE_TEST_CONTEXT: un `node --test` que la hereda de otro se saltea todos
+        // los archivos y sale en 0. Por eso además se exige que haya corrido algo.
+        const { NODE_TEST_CONTEXT, ...env } = process.env;
+        const r = spawnSync('npm', ['run', '--silent', 'lint:arch:test'],
+            { cwd: proyecto, env, encoding: 'utf8', timeout: 5 * 60 * 1000 });
+        const salida = `${r.stdout || ''}${r.stderr || ''}`;
+        assert.equal(r.status, 0, salida.slice(-2000));
+        const corridos = Number(salida.match(/^\S+ tests (\d+)$/m)?.[1]);
+        assert.ok(corridos > 100, `corrieron ${corridos} tests: ${salida.slice(-500)}`);
     });
 
-    test('las 28 reglas disparan ante su propia violación, ahí adentro', () => {
+    test('todas las reglas disparan ante su propia violación, ahí adentro', () => {
         // `provocar-reglas.mjs` con el baseline vacío (DEC-004, HUE-019). Correrlo
         // sobre el proyecto generado prueba algo que el repo del CLI no puede:
         // que los fixtures y el linter que RECIBE el usuario están de acuerdo.
@@ -263,6 +290,9 @@ describe('EL LINTER CORRE SOBRE EL PROYECTO GENERADO (HUE-021)', () => {
             { cwd: proyecto, encoding: 'utf8', timeout: 5 * 60 * 1000 });
         const salida = `${r.stdout || ''}${r.stderr || ''}`;
         assert.equal(r.status, 0, salida.slice(-2000));
-        assert.match(salida, /28 regla\(s\) provocadas/, salida.slice(-500));
+        // Contra los fixtures de este repo, no contra un número escrito acá: decía 28
+        // y las reglas ya eran 44, así que fallaba con todo funcionando.
+        assert.equal(Number(salida.match(/(\d+) regla\(s\) provocadas/)?.[1]),
+            Object.keys(FIXTURES).length, salida.slice(-500));
     });
 });

@@ -1,53 +1,38 @@
-# CoreAuth — Módulo de Autenticación y RBAC
+# CoreAuth — autenticación y roles
 
-## Propósito
+| Artefacto | Qué hace |
+|-----------|----------|
+| `AuthFacade` | La sesión: entrar, salir, recuperar la contraseña, quién está adentro (`currentUser`, `isAuthenticated`). Ver `core/services/auth.facade.README.md` |
+| `authGuard` | Rutas que necesitan sesión. Recuerda la pantalla pedida y vuelve a ella después del login |
+| `roleGuard('admin')` | Rutas de un rol |
+| `guestGuard` | `/login`: con sesión, manda a la app; con un enlace de correo vencido, lo explica |
+| `passwordRecoveryGuard` | `/reset-password`: solo entra quien abrió el enlace del correo |
+| `authInterceptor` | Token en las peticiones de `HttpClient`. Ver `core/interceptors/auth.interceptor.README.md` |
+| `HasRoleDirective` | `*appHasRole="'admin'"` muestra algo según el rol |
 
-Abstracciones centrales para autenticación y control de acceso basado en roles (RBAC).
+Los guards y la directiva deciden qué se ve. Lo que protege los datos es RLS.
 
-## Componentes
+## Configuración
 
-| Artefacto | Descripción |
-|-----------|-------------|
-| `AuthService` | Login, Logout, estado de sesión (Signals: `currentUser`, `isAuthenticated`) |
-| `authGuard` | Guard para rutas protegidas |
-| `AuthInterceptor` | Añade `Authorization: Bearer <token>` a HttpClient; en 401 intenta refresh y retry |
-| `HasRoleDirective` | `*appHasRole="'admin'"` — oculta elementos según rol sin lógica en componente |
-
-## Uso
-
-### Configuración (app.config.ts)
+`provideCoreAuth()` en `app.config.ts` ya registra `HttpClient` con el interceptor: no agregues otro
+`provideHttpClient()`, que lo reemplazaría.
 
 ```typescript
-import { provideCoreAuth } from '@core/auth';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+providers: [provideCoreAuth()]
 
-providers: [
-  provideCoreAuth(),
-  provideHttpClient(withInterceptorsFromDi()),
-  // ...
-]
+// Con otra API propia que recibe el token de la sesión:
+providers: [provideCoreAuth({ tokenOrigins: ['https://api.miempresa.com'] })]
 ```
 
-### Directiva *appHasRole
+En Supabase, `site_url` tiene que ser la dirección de la app: si no coincide, el enlace de «recuperar
+contraseña» no vuelve a ella. En local está en `supabase/config.toml`; en el proyecto hospedado, en
+Authentication → URL Configuration.
+
+## Directiva `*appHasRole`
 
 ```html
 <button *appHasRole="'admin'">Solo administradores</button>
 <div *appHasRole="['admin', 'member']">Admin o member</div>
 ```
 
-Importar en el componente:
-
-```typescript
-import { HasRoleDirective } from '@core/auth';
-
-@Component({
-  imports: [HasRoleDirective, ...],
-})
-```
-
-## Flujo de Refresh Token
-
-1. Petición HTTP → Interceptor añade token
-2. Respuesta 401 → Interceptor llama `SupabaseService.refreshSession()`
-3. Si refresh OK → Retry con nuevo token
-4. Si refresh falla → Propaga error 401
+El componente la importa desde `@core/auth`.

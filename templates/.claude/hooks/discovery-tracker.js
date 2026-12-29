@@ -33,9 +33,12 @@
  * que sea una decisión y no una consecuencia de este `includes`.
  */
 
+require('./lib/raiz.js').entrar();
+
 const fs = require('fs');
 const path = require('path');
 const session = require('./lib/session.js');
+const { raizDelProyecto } = require('./lib/raiz.js');
 
 // SEC-04: Limit stdin to 10 MB to prevent memory exhaustion from crafted hook inputs.
 const MAX_STDIN_BYTES = 10 * 1024 * 1024;
@@ -50,7 +53,7 @@ process.stdin.on('end', () => {
   try {
     const input = JSON.parse(data);
     const filePath = (input.tool_input?.file_path || '').replace(/\\/g, '/');
-    const cwd = input.cwd || process.cwd();
+    const cwd = raizDelProyecto(input.cwd || process.cwd());
 
     // Detectar lectura de índices estructurales o contexto semántico
     if (filePath.includes('indices/') || filePath.includes('context/')) {

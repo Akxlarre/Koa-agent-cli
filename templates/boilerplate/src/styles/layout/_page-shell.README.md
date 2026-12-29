@@ -1,125 +1,65 @@
-# Page Shell — Patrones de layout de página
+# Page Shell — Páginas fuera del grid
 
-Complementa al Bento Grid: **bento grid = celdas dentro de la página**, **page shell = la página en sí**.
+Una pantalla de trabajo **no usa estas clases**: va en `.bento-grid--fill-screen`, con la cabecera y
+un panel que llena (ver `_bento-grid.README.md`). Quedan para dos casos:
 
-## Quick Start
+- Una página **fuera del marco**: 404, una página pública, una hoja para imprimir. Ahí la clase pone
+  también el margen.
+- Una **columna angosta adentro del marco**, como los pasos del primer uso. Ahí el margen ya lo pone
+  `AppShellComponent`, y la clase solo limita el ancho.
 
-```html
-<!-- Login -->
-<main class="page-centered">
-  <app-login-form />
-</main>
+Van en un `<div>`: el `<main>` del marco ya existe.
 
-<!-- Settings -->
-<main class="page-narrow">
-  <div class="page-header">
-    <h1 class="page-header__title">Configuración</h1>
-    <div class="page-header__actions">
-      <button>Guardar</button>
-    </div>
-  </div>
-  <app-settings-form />
-</main>
+## Clases
 
-<!-- Dashboard -->
-<main class="page-wide">
-  <div class="page-header">
-    <h1 class="page-header__title">Dashboard</h1>
-    <p class="page-header__subtitle">Resumen del mes</p>
-  </div>
-  <section class="bento-grid">...</section>
-</main>
-```
-
-## Shells Disponibles
-
-| Clase | Max-width | Uso |
+| Clase | Ancho máximo | Uso |
 |---|---|---|
-| `.page-centered` | 480px + centrado vertical | Login, registro, 404 |
-| `.page-narrow` | 640px | Formularios, settings, edición |
-| `.page-content` | 860px | Detalle, artículos, documentación |
-| `.page-wide` | 100% | Dashboard, tablas, listados |
-| `.page-split` | 100% (2 paneles) | Master-detail, inbox, chat |
-
-## Page Split
-
-Layout de dos paneles con stack vertical en mobile:
+| `.page-centered` | 480px, centrada también en vertical | 404, un aviso solo |
+| `.page-narrow` | 640px | Los pasos del primer uso (`onboarding`) |
+| `.page-content` | 860px | Un texto largo: términos, ayuda |
+| `.page-wide` | Todo el ancho | Una hoja para imprimir |
+| `.page-split` | Todo el ancho, en dos paneles | Una lista al lado de lo que se elige |
 
 ```html
-<main class="page-split">
-  <aside class="page-split__aside">
-    <!-- Lista, filtros, navegación -->
-  </aside>
-  <div class="page-split__main">
-    <!-- Contenido principal -->
-  </div>
-</main>
+<div class="page-narrow">
+  <app-section-hero title="Configura tu cuenta" subtitle="Son tres pasos." />
+  …
+</div>
 ```
 
-| Token | Default | Descripción |
+## Dos paneles: `.page-split`
+
+Uno debajo del otro en una ventana angosta, uno al lado del otro desde 768px:
+
+```html
+<div class="page-split">
+  <aside class="page-split__aside">…</aside>
+  <div class="page-split__main">…</div>
+</div>
+```
+
+| Token | Por defecto | Qué es |
 |---|---|---|
-| `--split-aside-width` | `320px` | Ancho del panel lateral (≥768px) |
-| `--split-gap` | `var(--space-6)` | Espacio entre paneles |
+| `--split-aside-width` | `320px` | Ancho del panel lateral |
+| `--split-gap` | `var(--space-6)` | Espacio entre los dos |
 
-## Componentes Auxiliares
+## Encabezado y secciones, fuera del marco
 
-### `.page-header`
-
-```html
-<div class="page-header">
-  <h1 class="page-header__title">Título</h1>
-  <p class="page-header__subtitle">Descripción opcional</p>
-  <div class="page-header__actions">
-    <button>Acción</button>
-  </div>
-</div>
-```
-
-### `.page-section`
-
-Separador entre bloques. Agrega línea divisora automáticamente entre secciones consecutivas:
+Adentro del marco el encabezado es `<app-section-hero>`, y el estado vacío `<app-empty-state>`.
 
 ```html
-<div class="page-section">
-  <h2 class="page-section__title">Sección 1</h2>
-  <!-- contenido -->
-</div>
-<div class="page-section">
-  <h2 class="page-section__title">Sección 2</h2>
-  <!-- contenido — tendrá border-top automático -->
-</div>
-```
-
-### `.page-empty`
-
-Estado vacío genérico:
-
-```html
-<div class="page-empty">
-  <span class="page-empty__icon">📭</span>
-  <h3 class="page-empty__title">Sin resultados</h3>
-  <p class="page-empty__description">
-    No se encontraron datos para los filtros actuales.
-  </p>
-</div>
-```
-
-## Combinación con Bento Grid
-
-```html
-<main class="page-wide">
+<div class="page-content">
   <div class="page-header">
-    <h1 class="page-header__title">Mi Dashboard</h1>
+    <h1 class="page-header__title">Términos de uso</h1>
+    <p class="page-header__subtitle">Vigentes desde enero</p>
   </div>
-  
-  <section appBentoGridLayout class="bento-grid">
-    <div class="bento-wide bento-card">...</div>
-    <div class="bento-square bento-card">...</div>
-  </section>
 
   <div class="page-section">
-    <h2 class="page-section__title">Actividad reciente</h2>
-    <!-- tabla o listado -->
+    <h2 class="page-section__title">Tu cuenta</h2>
   </div>
-</main>
+  <!-- Entre dos secciones seguidas hay una línea -->
+  <div class="page-section">
+    <h2 class="page-section__title">Tus datos</h2>
+  </div>
+</div>
 ```

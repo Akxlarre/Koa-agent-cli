@@ -2,13 +2,10 @@
 /**
  * sync-check.test.js — Contract tests de sync-check.js
  *
- * Es el CONSUMIDOR de session-writes.json que además lo borra. El describe
- * «ACO-001» fija ese borrado tal como ocurre hoy: en cada Stop —que corre por
- * respuesta, no por sesión— y aunque no haya nada que reportar.
- *
- * TESTS DE CARACTERIZACIÓN: describen el comportamiento ACTUAL. ADR-002 §1 muda
- * esa limpieza fuera de Stop; cuando eso pase, estos tests fallan y hay que
- * actualizarlos con intención.
+ * El hook corre el auto-indexer cuando la sesión escribió algo después de la
+ * última sincronización. Casi todos los casos usan un auto-indexer de mentira
+ * que anota cada corrida: lo que se prueba acá es CUÁNDO corre y qué se dice. El
+ * último describe usa el script de verdad.
  */
 
 const { test, describe, beforeEach, afterEach } = require('node:test');
@@ -19,9 +16,11 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const HOOK = path.resolve(__dirname, '..', 'hooks', 'sync-check.js');
+const TEMPLATES = path.resolve(__dirname, '..', '..');
 let proyecto;
 
-const trackerPath = () => path.join(proyecto, '.claude', 'temp', 'session-writes.json');
+const enProyecto = (...p) => path.join(proyecto, ...p);
+const trackerPath = () => enProyecto('.claude', 'temp', 'session-writes.json');
 
 function conTracker(rutas) {
   fs.mkdirSync(path.dirname(trackerPath()), { recursive: true });
@@ -30,191 +29,265 @@ function conTracker(rutas) {
 
 /** Crea un archivo con un mtime explícito, para controlar la comparación. */
 function archivo(rel, hace_ms = 0) {
-  const full = path.join(proyecto, rel);
+  const full = enProyecto(rel);
   fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, 'contenido');
-  const t = (Date.now() - hace_ms) / 1000;
-  fs.utimesSync(full, t, t);
+  fechar(full, hace_ms);
   return full;
 }
 
-function correr() {
-  const r = spawnSync('node', [HOOK], { input: '{}', encoding: 'utf8', cwd: proyecto });
-  return { exit: r.status, stderr: r.stderr || '' };
+function fechar(full, hace_ms) {
+  const t = (Date.now() - hace_ms) / 1000;
+  fs.utimesSync(full, t, t);
+}
+
+/**
+ * Un auto-indexer de mentira. Anota la corrida, hace lo que pida el caso y, como
+ * el de verdad, guarda la caché al final: si `cuerpo` sale antes, no la guarda.
+ */
+function conScript(cuerpo = '') {
+  const f = enProyecto('scripts', 'indices-sync.js');
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, `
+    const fs = require('fs');
+    fs.appendFileSync('corridas.txt', 'x');
+    ${cuerpo}
+    fs.mkdirSync('.claude/temp', { recursive: true });
+    fs.writeFileSync('.claude/temp/indices-cache.json', '{}');
+  `);
+}
+
+function corridas() {
+  try { return fs.readFileSync(enProyecto('corridas.txt'), 'utf-8').length; } catch { return 0; }
+}
+
+function correr(payload = {}) {
+  const r = spawnSync('node', [HOOK], {
+    input: JSON.stringify({ hook_event_name: 'Stop', session_id: 's1', cwd: proyecto, ...payload }),
+    encoding: 'utf8',
+    cwd: proyecto,
+  });
+  return {
+    exit: r.status,
+    stderr: r.stderr || '',
+    alHumano: r.stdout ? JSON.parse(r.stdout).systemMessage : '',
+  };
 }
 
 beforeEach(() => { proyecto = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-sc-')); });
 afterEach(() => { fs.rmSync(proyecto, { recursive: true, force: true }); });
 
-describe('CUÁNDO AVISA', () => {
-  test('avisa si un fuente es más nuevo que el índice más nuevo', () => {
-    archivo('indices/COMPONENTS.md', 60_000);   // hace un minuto
-    archivo('src/app/x.component.ts', 0);        // ahora
+describe('CUÁNDO SINCRONIZA', () => {
+  test('si la sesión escribió algo, corre el auto-indexer y cierra', () => {
+    conScript();
+    archivo('src/app/x.component.ts');
     conTracker(['src/app/x.component.ts']);
 
     const r = correr();
-    assert.equal(r.exit, 2);
-    assert.match(r.stderr, /SYNC CHECK/);
-    assert.match(r.stderr, /x\.component\.ts/);
+    assert.equal(r.exit, 0, r.stderr);
+    assert.equal(corridas(), 1);
+    assert.equal(r.stderr, '', 'sincronizar es trabajo del hook: al agente no se le pide nada');
   });
 
-  test('NO avisa si el índice es más nuevo que el fuente', () => {
-    archivo('src/app/x.component.ts', 60_000);
-    archivo('indices/COMPONENTS.md', 0);
-    conTracker(['src/app/x.component.ts']);
-
-    assert.equal(correr().exit, 0);
-  });
-
-  test('basta UN índice reciente para tapar todos los fuentes', () => {
-    archivo('src/app/a.ts', 60_000);
-    archivo('src/app/b.ts', 60_000);
-    archivo('indices/SERVICES.md', 0);
-    conTracker(['src/app/a.ts', 'src/app/b.ts']);
-    assert.equal(correr().exit, 0);
-  });
-
-  test('lista todos los fuentes más nuevos, no solo el primero', () => {
+  test('le dice al humano qué índices cambiaron, y solo esos', () => {
     archivo('indices/COMPONENTS.md', 60_000);
-    archivo('src/app/a.component.ts', 0);
-    archivo('src/app/b.component.ts', 0);
-    conTracker(['src/app/a.component.ts', 'src/app/b.component.ts']);
+    archivo('indices/MODELS.md', 60_000);
+    conScript("fs.writeFileSync('indices/COMPONENTS.md', 'nuevo');");
+    archivo('src/app/x.component.ts');
+    conTracker(['src/app/x.component.ts']);
 
-    const r = correr();
-    assert.equal(r.exit, 2);
-    assert.match(r.stderr, /2 archivo\(s\)/);
+    const { alHumano } = correr();
+    assert.match(alHumano, /COMPONENTS\.md/);
+    assert.doesNotMatch(alHumano, /MODELS\.md/);
   });
 
-  test('sin carpeta indices/, cualquier fuente es más nuevo que "nada"', () => {
-    archivo('src/app/x.ts', 0);
+  test('una migración también: DATABASE.md sale de ahí (HUE-015)', () => {
+    conScript();
+    archivo('supabase/migrations/001_pedidos.sql');
+    conTracker(['supabase/migrations/001_pedidos.sql']);
+    correr();
+    assert.equal(corridas(), 1);
+  });
+
+  test('lo escrito después de sincronizar vuelve a correr', () => {
+    conScript();
+    const f = archivo('src/app/x.ts');
     conTracker(['src/app/x.ts']);
-    assert.equal(correr().exit, 2);
+    correr();
+    fechar(f, -60_000);
+    correr();
+    assert.equal(corridas(), 2);
+  });
+
+  test('borrar un archivo rastreado también: el índice lo sigue nombrando', () => {
+    conScript();
+    const f = archivo('src/app/features/x.component.ts');
+    conTracker(['src/app/features/x.component.ts']);
+    correr();
+
+    fs.rmSync(f);
+    fechar(path.dirname(f), -60_000);
+    correr();
+    assert.equal(corridas(), 2);
+  });
+
+  test('un archivo borrado no lo hace correr en cada cierre', () => {
+    conScript();
+    archivo('src/app/otro.ts');
+    conTracker(['src/app/features/borrado.component.ts']);
+    correr(); correr(); correr();
+    assert.equal(corridas(), 1);
+  });
+
+  test('acepta rutas absolutas en el tracker', () => {
+    conScript();
+    conTracker([archivo('src/app/x.ts')]);
+    correr();
+    assert.equal(corridas(), 1, 'write-tracker guarda absolutas si así llegan');
   });
 });
 
 describe('CUÁNDO CALLA', () => {
-  test('sin tracker, sale en 0', () => {
-    assert.equal(correr().exit, 0);
+  const nadaQueHacer = (nombre, montar) => test(nombre, () => {
+    conScript();
+    montar();
+    const r = correr();
+    assert.deepEqual([r.exit, r.stderr, r.alHumano, corridas()], [0, '', '', 0]);
   });
 
-  test('con tracker vacío, sale en 0', () => {
-    conTracker([]);
-    assert.equal(correr().exit, 0);
-  });
-
-  test('con tracker corrupto, sale en 0', () => {
+  nadaQueHacer('sin tracker', () => {});
+  nadaQueHacer('con tracker vacío', () => conTracker([]));
+  nadaQueHacer('con tracker corrupto', () => {
     fs.mkdirSync(path.dirname(trackerPath()), { recursive: true });
     fs.writeFileSync(trackerPath(), '{ roto');
-    assert.equal(correr().exit, 0);
   });
-
-  test('un archivo rastreado que ya no existe se saltea', () => {
-    archivo('indices/COMPONENTS.md', 60_000);
-    conTracker(['src/app/borrado.ts']);
-    assert.equal(correr().exit, 0);
-  });
-
-  test('acepta rutas absolutas en el tracker', () => {
-    archivo('indices/COMPONENTS.md', 60_000);
-    const abs = archivo('src/app/x.ts', 0);
-    conTracker([abs]);
-    assert.equal(correr().exit, 2, 'write-tracker guarda absolutas si así llegan');
+  nadaQueHacer('si lo escrito es anterior a la última sincronización', () => {
+    archivo('src/app/x.ts', 60_000);
+    archivo('.claude/temp/indices-cache.json');
+    conTracker(['src/app/x.ts']);
   });
 });
 
-describe('ACO-001 — CERRADO: sync-check ya no borra el tracker', () => {
-  // Stop corre por RESPUESTA, no por sesión. El hook borraba
-  // session-writes.json «para la próxima sesión» y dejaba sin datos a sus dos
-  // co-consumidores —spec-diff-check y spec-reflection— desde el primer cierre.
-  // La limpieza se mudó a session-start con origen `startup` (ADR-002 §1).
+describe('HUE-035 — un refactor no deja al agente en un bucle', () => {
+  // El hook comparaba la fecha de los fuentes con la de los índices y salía en 2.
+  // El auto-indexer no reescribe un índice que no cambió, así que después de un
+  // refactor esas fechas no se movían nunca: el aviso volvía en cada cierre y
+  // correr el script —lo que el aviso pedía— no lo apagaba.
+  test('sin cambios en los índices: cierra, no dice nada y no vuelve a correr', () => {
+    archivo('indices/COMPONENTS.md', 60_000);
+    conScript();
+    archivo('src/app/x.component.ts');
+    conTracker(['src/app/x.component.ts']);
 
-  test('el tracker sobrevive a un cierre sin nada que reportar', () => {
-    archivo('src/app/x.ts', 60_000);
-    archivo('indices/COMPONENTS.md', 0);
+    for (let i = 0; i < 3; i++) {
+      const r = correr({ stop_hook_active: i > 0 });
+      assert.deepEqual([r.exit, r.stderr, r.alHumano], [0, '', ''], `cierre ${i + 1}`);
+    }
+    assert.equal(corridas(), 1, 'la referencia es la última corrida, no la fecha del índice');
+  });
+});
+
+describe('SI EL AUTO-INDEXER NO PUEDE CORRER', () => {
+  beforeEach(() => {
+    archivo('src/app/x.ts');
     conTracker(['src/app/x.ts']);
-
-    assert.equal(correr().exit, 0);
-    assert.ok(fs.existsSync(trackerPath()),
-      'spec-diff-check lo necesita en el proximo git commit');
   });
 
-  test('y tambien a un cierre que SI avisa', () => {
-    archivo('indices/COMPONENTS.md', 60_000);
-    archivo('src/app/x.ts', 0);
-    conTracker(['src/app/x.ts']);
+  const falla = (motivo) => conScript(`console.error('${motivo}'); process.exit(1);`);
 
+  test('se lo dice al agente con la causa y la salida', () => {
+    falla('falta typescript');
+    const r = correr();
+    assert.equal(r.exit, 2);
+    assert.match(r.stderr, /falta typescript/);
+    assert.match(r.stderr, /npm run indices:sync/);
+  });
+
+  test('una sola vez por causa', () => {
+    falla('falta typescript');
     assert.equal(correr().exit, 2);
-    assert.ok(fs.existsSync(trackerPath()));
+    assert.equal(correr().exit, 0, 'misma causa: ya lo sabe');
+    falla('otra cosa');
+    assert.equal(correr().exit, 2, 'otra causa es información nueva');
   });
 
-  test('el segundo cierre del mismo trabajo sigue viendo el mismo estado', () => {
-    archivo('indices/COMPONENTS.md', 60_000);
-    archivo('src/app/x.ts', 0);
-    conTracker(['src/app/x.ts']);
+  test('nunca encadena continuaciones: con stop_hook_active cierra', () => {
+    falla('falta typescript');
+    assert.equal(correr({ stop_hook_active: true }).exit, 0);
+    assert.equal(correr().exit, 2, 'y no gastó el aviso: el agente todavía no lo leyó');
+  });
 
-    assert.equal(correr().exit, 2, 'primer Stop: avisa');
-    assert.equal(correr().exit, 2, 'segundo Stop: sigue avisando, el trabajo sigue');
+  test('un proyecto sin el script también se entera', () => {
+    const r = correr();
+    assert.equal(r.exit, 2);
+    assert.match(r.stderr, /scripts\/indices-sync\.js/);
+  });
+
+  test('un índice que el script no puede escribir se le avisa al humano, una vez', () => {
+    conScript("console.warn('  ⚠  Sin marcadores en MODELS.md');");
+    const r = correr();
+    assert.equal(r.exit, 0);
+    assert.match(r.alHumano, /Sin marcadores en MODELS\.md/);
+
+    fechar(enProyecto('src/app/x.ts'), -60_000);
+    assert.equal(correr().alHumano, '');
+    assert.equal(corridas(), 2);
+  });
+});
+
+describe('ACO-001 — CERRADO: sync-check no borra el tracker', () => {
+  // Stop corre por RESPUESTA, no por sesión. El hook borraba session-writes.json
+  // «para la próxima sesión» y dejaba sin datos a spec-diff-check y a
+  // spec-reflection desde el primer cierre. La limpieza vive en session-start.
+  test('el tracker sobrevive a un cierre que sincroniza y a uno que no', () => {
+    conScript();
+    archivo('src/app/x.ts');
+    conTracker(['src/app/x.ts']);
+    correr(); correr();
     assert.deepEqual(JSON.parse(fs.readFileSync(trackerPath(), 'utf-8')), ['src/app/x.ts']);
   });
 
   test('el hook no llama a unlinkSync ni a rmSync', () => {
-    const src = fs.readFileSync(
-      path.resolve(__dirname, '..', 'hooks', 'sync-check.js'), 'utf-8');
-    const codigo = src.replace(/\/\*[\s\S]*?\*\//g, '')
+    const codigo = fs.readFileSync(HOOK, 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '')
       .split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
     assert.ok(!/unlinkSync|rmSync/.test(codigo),
       'ningun hook de Stop borra estado de ciclo sesion');
   });
 });
 
-describe('HUE-015 — una sesión de puro esquema también avisa', () => {
-  // Hasta que las migraciones entraron en `belongsToIndex`, este aviso no podía
-  // dispararse por una sesión de esquema: el productor del contrato
-  // (write-tracker) no las registraba, así que `session-writes.json` quedaba
-  // vacío y este hook salía en 0 sin mirar nada. Y `DATABASE.md` —el índice que
-  // esa sesión desactualiza— se quedaba viejo en silencio.
+describe('CON EL AUTO-INDEXER DE VERDAD', () => {
+  // Los de arriba suponen que el script guarda su caché en cada corrida. Si eso
+  // cambiara, el hook correría en cada cierre y ninguno lo notaría.
+  let modulos = null;
+  try { modulos = path.resolve(path.dirname(require.resolve('typescript/package.json')), '..'); } catch { /* */ }
+  const SCRIPTS = [path.join(TEMPLATES, 'scripts'), path.join(TEMPLATES, 'boilerplate', 'scripts')]
+    .find((d) => fs.existsSync(path.join(d, 'indices-sync.js')));
 
-  test('avisa por una migración más nueva que los índices', () => {
-    archivo('indices/DATABASE.md', 60_000);
-    archivo('supabase/migrations/001_pedidos.sql', 0);
-    conTracker(['supabase/migrations/001_pedidos.sql']);
+  test('un componente nuevo queda en COMPONENTS.md; un refactor no toca nada', {
+    skip: modulos ? false : 'typescript no está instalado',
+  }, () => {
+    fs.writeFileSync(enProyecto('package.json'), '{"type":"module"}');
+    fs.symlinkSync(modulos, enProyecto('node_modules'), 'junction');
+    fs.cpSync(SCRIPTS, enProyecto('scripts'), { recursive: true });
+    fs.mkdirSync(enProyecto('indices'));
+    fs.writeFileSync(enProyecto('indices', 'COMPONENTS.md'),
+      '# C\n<!-- AUTO-GENERATED:BEGIN -->\n<!-- AUTO-GENERATED:END -->\n');
+
+    const rel = 'src/app/shared/components/saldo/saldo.component.ts';
+    const f = archivo(rel);
+    const fuente = "@Component({ selector: 'app-saldo' })\nexport class SaldoComponent { total = input(0); }\n";
+    fs.writeFileSync(f, fuente);
+    conTracker([rel]);
 
     const r = correr();
-    assert.equal(r.exit, 2, 'una sesión de esquema no puede pasar en silencio');
-    assert.match(r.stderr, /001_pedidos\.sql/);
-  });
+    assert.equal(r.exit, 0, r.stderr);
+    assert.match(r.alHumano, /COMPONENTS\.md/);
+    const indice = fs.readFileSync(enProyecto('indices', 'COMPONENTS.md'), 'utf-8');
+    assert.match(indice, /app-saldo/);
 
-  test('y le sugiere DATABASE.md, no COMPONENTS.md', () => {
-    // Un aviso que nombra los índices equivocados es casi peor que no avisar:
-    // manda a mirar cuatro archivos que no cambiaron.
-    archivo('indices/DATABASE.md', 60_000);
-    archivo('supabase/migrations/001_pedidos.sql', 0);
-    conTracker(['supabase/migrations/001_pedidos.sql']);
-
-    const { stderr } = correr();
-    assert.match(stderr, /DATABASE\.md/);
-    assert.ok(!stderr.includes('COMPONENTS.md'), stderr);
-    assert.match(stderr, /indices:sync/, 'el camino de arreglo va escrito');
-  });
-
-  test('con código Y migraciones, sugiere las dos cosas', () => {
-    archivo('indices/DATABASE.md', 60_000);
-    archivo('src/app/features/x.component.ts', 0);
-    archivo('supabase/migrations/001_pedidos.sql', 0);
-    conTracker(['src/app/features/x.component.ts', 'supabase/migrations/001_pedidos.sql']);
-
-    const { stderr } = correr();
-    assert.match(stderr, /COMPONENTS\.md/);
-    assert.match(stderr, /DATABASE\.md/);
-  });
-
-  test('y con solo código, no menciona DATABASE.md', () => {
-    archivo('indices/COMPONENTS.md', 60_000);
-    archivo('src/app/features/x.component.ts', 0);
-    conTracker(['src/app/features/x.component.ts']);
-
-    const { stderr } = correr();
-    assert.ok(!stderr.includes('DATABASE.md'), stderr);
-    assert.ok(!stderr.includes('indices:sync'), stderr);
+    fs.writeFileSync(f, `${fuente}// refactor\n`);
+    fechar(f, -1_000);
+    assert.equal(correr().exit, 0);
+    assert.equal(fs.readFileSync(enProyecto('indices', 'COMPONENTS.md'), 'utf-8'), indice);
   });
 });

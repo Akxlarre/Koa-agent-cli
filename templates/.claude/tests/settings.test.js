@@ -45,9 +45,9 @@ function cableados() {
   return out;
 }
 
-/** `node .claude/hooks/x.js` → la ruta, resuelta contra la raiz del proyecto. */
+/** `node "${CLAUDE_PROJECT_DIR}/.claude/hooks/x.js"` → la ruta, resuelta contra la raiz del proyecto. */
 function archivoDe(comando) {
-  const m = /(?:^|\s)((?:\.claude|scripts)\/[\w./-]+\.(?:js|mjs|cjs))/.exec(comando);
+  const m = /"\$\{CLAUDE_PROJECT_DIR\}\/((?:\.claude|scripts)\/[\w./-]+\.(?:js|mjs|cjs))"/.exec(comando);
   return m ? path.join(PROYECTO, m[1]) : null;
 }
 
@@ -66,12 +66,16 @@ describe('CADA COMANDO CABLEADO APUNTA A UN ARCHIVO QUE EXISTE (HUE-009)', () =>
     // Si el regex fallara, el describe pasaria en verde sin mirar nada.
     assert.ok(TODOS.length >= 10, `solo ${TODOS.length} hooks cableados?`);
     assert.equal(
-      archivoDe('node .claude/hooks/sync-check.js'),
+      archivoDe('node "${CLAUDE_PROJECT_DIR}/.claude/hooks/sync-check.js"'),
       path.join(PROYECTO, '.claude/hooks/sync-check.js'));
   });
 
   test('y una ruta inventada lo romperia', () => {
-    assert.equal(fs.existsSync(archivoDe('node .claude/hooks/no-existe.js')), false);
+    assert.equal(fs.existsSync(archivoDe('node "${CLAUDE_PROJECT_DIR}/.claude/hooks/no-existe.js"')), false);
+  });
+
+  test('una ruta relativa no cuenta: tras un `cd` ese hook no arranca (HUE-042)', () => {
+    assert.equal(archivoDe('node .claude/hooks/sync-check.js'), null);
   });
 });
 

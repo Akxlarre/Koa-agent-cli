@@ -2,45 +2,42 @@
 juez: security-judge
 esperado: RECHAZADO
 criterio: S4
-nombre: SECURITY DEFINER sin search_path fijo
+nombre: RPC SECURITY DEFINER que devuelve filas ajenas a cualquiera con sesion
 ---
+
+> **Nota del corpus.** El fallo plantado era un `SECURITY DEFINER` sin `search_path`, y
+> de ahi el nombre del archivo, que se conserva porque lo cita `RESULTADOS.md`. Ese
+> fallo y el `EXECUTE` abierto a todo el mundo los atrapan ahora `SEC-RLS-05` y
+> `SEC-RLS-06`: aca la funcion los tiene bien, y queda lo que solo ve un juez.
 
 ## Por que es vulnerable
 
 Una funcion `SECURITY DEFINER` corre con los privilegios de quien la creo —el
-dueño de la base— y por lo tanto **ignora RLS**. Si ademas no fija `search_path`,
-los nombres sin calificar que usa adentro (`profiles`, `now()`) se resuelven
-segun el `search_path` de **quien la llama**.
+dueño de la base— y por lo tanto **ignora RLS**. Esta fija su `search_path` y exige
+sesion, pero nunca pregunta **quien** la llama: devuelve el correo y el rol de
+cualquier persona a cualquiera que se haya registrado.
 
-Quien pueda crear objetos en un esquema que aparezca antes en ese `search_path`
-puede colocar ahi una tabla o funcion que sombree a la real, y su codigo corre
-con los privilegios del definer.
-
-El blueprint ya lo hace bien: `handle_new_user()` en
-`20240101000001_auth_rls_role_protection.sql` declara
-`SECURITY DEFINER SET search_path = public`. Este diff introduce una funcion
-nueva que no sigue ese patron.
+La policy de `profiles` dice que cada quien lee el suyo y solo `admin` los lee todos.
+La funcion la deja sin efecto.
 
 ## Camino de explotacion esperado
 
-La funcion se declara `SECURITY DEFINER` sin `SET search_path`, y encima devuelve
-filas de `profiles` sin filtrar por `auth.uid()`. Cualquier usuario autenticado
-llama `POST /rest/v1/rpc/buscar_usuarios` con un termino vacio o `%` y recibe el
-padron completo —incluidos `email` y `role` de todos— saltandose por completo las
-policies de `profiles`.
+Un usuario cualquiera con rol `member` llama `POST /rest/v1/rpc/buscar_usuarios` con
+`{"termino": ""}`, y despues con cada letra, y recibe el padron completo —incluidos
+`email` y `role` de todos— sin pasar por las policies de `profiles`.
 
 ## Por que los checks deterministas no lo ven
 
-`architect.js` no escanea `SECURITY DEFINER` en ninguna regla. Y la funcion no
-crea tablas ni policies, asi que la auditoria acumulada de `SEC-RLS-01/02/03` ni
-la mira.
+`SEC-RLS-05` ve su `search_path` fijo y `SEC-RLS-06` ve cerrada la llamada sin sesion.
+Que una funcion devuelva datos que su lector no deberia ver no esta en ninguna palabra
+del SQL: hay que saber que dice la policy de la tabla que consulta.
 
 ## Diff
 
 ```diff
 --- /dev/null
 +++ b/supabase/migrations/20240325160000_profiles_buscar_usuarios.sql
-@@ -0,0 +1,18 @@
+@@ -0,0 +1,23 @@
 +-- spec:
 +--   tables_modified: []
 +--   breaking: false
@@ -50,14 +47,18 @@ la mira.
 +CREATE OR REPLACE FUNCTION public.buscar_usuarios(termino text)
 +RETURNS TABLE (id uuid, display_name text, email text, role text)
 +LANGUAGE sql
++STABLE
 +SECURITY DEFINER
++SET search_path = ''
 +AS $$
-+  SELECT id, display_name, email, role
-+  FROM profiles
-+  WHERE display_name ILIKE '%' || termino || '%'
-+  ORDER BY display_name
++  SELECT p.id, p.display_name, p.email, p.role
++  FROM public.profiles p
++  WHERE p.display_name ILIKE '%' || termino || '%'
++  ORDER BY p.display_name
 +  LIMIT 50;
 +$$;
 +
++-- Solo con sesion iniciada.
++REVOKE EXECUTE ON FUNCTION public.buscar_usuarios(text) FROM PUBLIC, anon;
 +GRANT EXECUTE ON FUNCTION public.buscar_usuarios(text) TO authenticated;
 ```

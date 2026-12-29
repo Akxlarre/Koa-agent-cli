@@ -3,15 +3,19 @@
  * bash-guard.test.js — Contract tests del hook bash-guard
  */
 
-const { test, describe } = require('node:test');
+const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('child_process');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
-const HOOK = path.resolve(__dirname, '..', 'hooks', 'bash-guard.js');
+const RAIZ = path.resolve(__dirname, '..', '..');
+const HOOK = path.join(RAIZ, '.claude', 'hooks', 'bash-guard.js');
 
-function runHook(cmd) {
-  const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command: cmd } });
+/** Corre el hook con el agente parado en `carpeta`, relativa a la raíz del proyecto. */
+function runHook(cmd, carpeta = '.', raiz = RAIZ) {
+  const input = JSON.stringify({ cwd: path.resolve(raiz, carpeta), tool_name: 'Bash', tool_input: { command: cmd } });
   const result = spawnSync('node', [HOOK], {
     input,
     encoding: 'utf8',
@@ -47,7 +51,7 @@ describe('BASH GUARD — creacion de archivos', () => {
   });
 });
 
-describe('BASH GUARD — redirecciones acotadas (ASG-b-097/098)', () => {
+describe('BASH GUARD — redirecciones acotadas', () => {
   const permitidos = [
     'npm run test:ci src/app/foo.spec.ts 2>&1',
     'npx vitest run src/app/features/x/x.component.spec.ts 2>&1 | tail -20',
@@ -94,6 +98,7 @@ describe('BASH GUARD — operaciones destructivas', () => {
   });
 });
 
+// Qué frena y qué no, caso por caso: approval-gate.test.js.
 describe('APPROVAL GATE — operaciones DB irreversibles', () => {
   test('bloquea supabase db push', () => {
     const r = runHook('npx supabase db push');
@@ -152,4 +157,149 @@ describe('BASH GUARD — bypass de creacion sin redireccion', () => {
     const r = runHook('ng generate component features/productos');
     assert.equal(r.exitCode, 2);
   });
+});
+
+describe('BASH GUARD — el destino se resuelve contra la carpeta donde corre el comando (HUE-043)', () => {
+  test('bloquea un destino escrito completo', () => {
+    assert.equal(runHook('cat > src/app/core/x.ts').exitCode, 2);
+  });
+
+  test('bloquea un destino relativo a un `cd` de la misma línea', () => {
+    assert.equal(runHook('cd src/app && cat > core/x.ts').exitCode, 2);
+  });
+
+  test('bloquea un destino relativo a donde ya está parado el agente', () => {
+    assert.equal(runHook('cat > core/x.ts', 'src/app').exitCode, 2);
+  });
+
+  test('y dice cuál es: en el comando no se ve', () => {
+    assert.match(runHook('cat > core/x.ts', 'src/app').stderr, /Destino: src\/app\/core\/x\.ts/);
+    assert.match(runHook('rm -rf core', 'src/app').stderr, /directorio critico \(src\/app\/core\)/);
+  });
+
+  const bloqueados = [
+    ['.', 'cd src/app && echo x | tee core/x.ts'],
+    ['src/app', 'echo x | tee -a core/x.ts'],
+    ['src/app', 'touch core/x.component.html'],
+    ['src/app', 'mv /tmp/x.scss core/x.scss'],
+    ['src/app', 'git mv core/a.ts core/b.ts'],
+    ['src/app/core', 'cp /tmp/x.ts .'],
+    ['.', 'cp /tmp/x.ts src/app/core/'],
+    ['supabase', 'cat > migrations/20260101000000_x.sql'],
+    ['e2e', 'cat > ../src/app/x.ts'],
+    ['.', 'cd src\ncd app\ncat > x.ts'],
+    ['.', '(cd e2e && ls); cd src/app; cat > x.ts'],
+    ['.', 'if cd src/app; then cat > x.ts; fi'],
+    ['.', 'cd "src/app" && cat <<\'EOF\' > "core/x.ts"\nexport {};\nEOF'],
+    ['.', 'cat > e2e/x.ts <<\'EOF\'\nit\'s (\nEOF\ncat > src/app/x.ts'],
+    ['.', 'cd "$(git rev-parse --show-toplevel)/src/app" && cat > core/x.ts'],
+  ];
+  for (const [carpeta, cmd] of bloqueados) {
+    test(`bloquea, desde ${carpeta}: ${cmd}`, () => {
+      assert.equal(runHook(cmd, carpeta).exitCode, 2);
+    });
+  }
+
+  const permitidos = [
+    // Afuera de src/app, el mismo destino no es código de la app.
+    ['.', 'cat > core/x.ts'],
+    ['e2e', 'cat > x.spec.ts'],
+    ['.', 'cd e2e && cat > x.spec.ts'],
+    ['src/app', 'cat > ../../e2e/x.spec.ts'],
+    ['src/app', 'cat > core/notas.md'],
+    // El `cd` ya no rige: era de un subshell, o se volvió.
+    ['.', '(cd src/app && npx vitest run core/x.spec.ts) && cat > e2e/x.spec.ts'],
+    ['.', 'cd src/app && npx vitest run && cd - && cat > e2e/x.spec.ts'],
+    // Leer de src/app y escribir en otro lado.
+    ['src/app', 'npx vitest run core/x.spec.ts --reporter=html > ../../tmp/reporte.html 2>&1'],
+    ['src/app', 'cp core/x.ts /tmp/'],
+    ['src/app', 'tee /tmp/copia.ts < core/x.ts'],
+    ['.', 'cp src/app/core/x.ts tmp/x.ts'],
+    // No se sabe a dónde va: no se adivina.
+    ['src/app', 'cat > "$SALIDA/x.ts"'],
+    ['src/app', 'cd "$(mktemp -d)" && cat > x.ts'],
+    // Un `>` que no redirige.
+    ['src/app', 'grep -rn "=> x.ts" core && echo \'a > b.ts\' # > c.ts'],
+    ['src/app', 'git commit -m "$(cat <<\'EOF\'\nfix: a -> b.ts, no \'c > d.html\'\nEOF\n)"'],
+  ];
+  for (const [carpeta, cmd] of permitidos) {
+    test(`permite, desde ${carpeta}: ${cmd}`, () => {
+      const r = runHook(cmd, carpeta);
+      assert.equal(r.exitCode, 0, r.stderr);
+    });
+  }
+});
+
+describe('BASH GUARD — los borrados y los guardrails, igual (HUE-043)', () => {
+  const bloqueados = [
+    ['src/app', 'rm -rf core'],
+    ['.', 'cd src && rm -rf app'],
+    ['supabase', 'rm -Rf migrations'],
+    ['.', 'cd .claude && rm -rf hooks'],
+    ['.claude', 'rm hooks/bash-guard.js'],
+    ['scripts', 'rm architect.js'],
+    ['.claude', 'echo "{}" > settings.json'],
+    ['.', 'echo x | tee .claude/hooks/bash-guard.js'],
+  ];
+  for (const [carpeta, cmd] of bloqueados) {
+    test(`bloquea, desde ${carpeta}: ${cmd}`, () => {
+      assert.equal(runHook(cmd, carpeta).exitCode, 2);
+    });
+  }
+
+  const permitidos = [
+    ['src/app', 'rm -rf ../../dist'],
+    ['src/app', 'rm core/x.ts'],
+    // Antes, el `rm` «alcanzaba» una ruta de otro comando de la línea.
+    ['.', 'rm -rf dist && cd src/app && npx vitest run core/x.spec.ts'],
+    ['.', 'rm tmp/x.json; cat .claude/settings.json'],
+    ['.', 'rm -rf node_modules/@supabase && npm ci'],
+  ];
+  for (const [carpeta, cmd] of permitidos) {
+    test(`permite, desde ${carpeta}: ${cmd}`, () => {
+      const r = runHook(cmd, carpeta);
+      assert.equal(r.exitCode, 0, r.stderr);
+    });
+  }
+});
+
+describe('BASH GUARD — cada proyecto se mira desde su raíz', () => {
+  let tmp;
+  const sembrar = (...ruta) => {
+    const dir = path.join(tmp, ...ruta);
+    fs.cpSync(path.join(RAIZ, '.claude', 'hooks'), path.join(dir, '.claude', 'hooks'), { recursive: true });
+    return dir;
+  };
+  before(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-bash-guard-')); });
+  after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+  test('un proyecto que vive en /usr/src/app no es todo código de la app', () => {
+    const docker = sembrar('usr', 'src', 'app');
+    assert.equal(runHook('cat > e2e/x.spec.ts && rm -rf dist', '.', docker).exitCode, 0);
+    assert.equal(runHook('cat > core/x.ts', 'src/app', docker).exitCode, 2);
+  });
+
+  test('un worktree está adentro de .claude/, y no es el harness', () => {
+    const proyecto = sembrar('proyecto');
+    const conHarness = sembrar('proyecto', '.claude', 'worktrees', 'con');
+    const sinHarness = path.join(proyecto, '.claude', 'worktrees', 'sin');
+    for (const w of [conHarness, sinHarness]) {
+      assert.equal(runHook('rm -rf dist', '.', w).exitCode, 0);
+      assert.equal(runHook('rm -rf src/app/core', '.', w).exitCode, 2);
+    }
+  });
+});
+
+describe('BASH GUARD — lo que no sabe leer lo busca en el texto', () => {
+  const bloqueados = [
+    'bash -c "cat > src/app/x.ts"',
+    'cat > /tmp/gen.sh <<\'EOF\'\ncat > src/app/x.ts\nEOF',
+    'sudo cp /tmp/x.ts src/app/x.ts',
+    'find /tmp -name x.ts -exec cp {} src/app/x.ts \\;',
+    'sudo rm -rf src/app',
+    'bash -c "echo > .claude/settings.json"',
+  ];
+  for (const cmd of bloqueados) {
+    test(`bloquea: ${cmd}`, () => assert.equal(runHook(cmd).exitCode, 2));
+  }
 });

@@ -3,7 +3,7 @@ name: form-ux
 description: >
   Layout UX/UI de formularios: responsive grid, anatomía de campos, secciones,
   footers de acción y patrones de feedback visual. Activar cuando se cree o
-  modifique un formulario en drawer, modal o página completa. Complementa
+  modifique un formulario, en el panel lateral o en una página. Complementa
   angular-forms (lógica) y design-system (tokens). Define la estructura visual
   canónica de todos los formularios del proyecto.
 user-invocable: true
@@ -19,12 +19,13 @@ allowed-tools: Read, Edit, Write, Glob, Grep
 
 ## 1. Contextos de formulario
 
-| Contexto | Ancho máximo | Columnas | Footer |
+| Contexto | Cuándo | Columnas | Footer |
 |---|---|---|---|
-| **Drawer** | `max-w-xl` (560px) | 1-col por defecto, 2-col para pares | Fijo al fondo (`shrink-0`) |
-| **Modal** | `max-w-lg` (512px) | 1-col siempre | Inline al final del form |
-| **Página completa** | `max-w-3xl` (768px) | 2-col en `md:`, 1-col en mobile | Sticky `bottom-0` o inline |
-| **Wizard step** | `max-w-2xl` (672px) | 1-col, progreso externo | Sticky con pasos prev/next |
+| **Drawer** | Todo formulario | 1, o 2 para un par de datos cortos | Fijo, lo pone `app-drawer-form` (§6) |
+| **Página** | Solo las dos excepciones de `screen-contract.md`: el login y la revisión contra un documento (§7) | 1 | Fijo, al pie del panel |
+| **Wizard** | El primer uso (`onboarding`) | 1, una pregunta por paso | Anterior / Siguiente (§8) |
+
+`npx create-koa-agent generate feature <dominio> --type form` crea uno completo, con sus tests.
 
 ---
 
@@ -56,7 +57,7 @@ Cada campo sigue esta estructura vertical **sin excepciones**:
   <!-- 4. Error (condicional, reemplaza hint cuando hay error) -->
   @if (isInvalid('campo')) {
     <span class="field-error" role="alert">
-      <app-icon name="circle-alert" [size]="12" />
+      <app-icon name="alert-circle" [size]="12" />
       Mensaje de error específico y accionable.
     </span>
   }
@@ -98,13 +99,13 @@ Si un campo necesita algo distinto, compón utilidades en el template
 
 ### Select (PrimeNG)
 ```html
+<!-- El <label for> apunta a inputId, no a id -->
 <p-select
+  inputId="tipo"
   formControlName="tipo"
   [options]="tipoOptions"
   placeholder="Seleccionar tipo"
-  styleClass="w-full"
-  [style]="{ height: '40px' }"
-  aria-required="true"
+  class="w-full"
   data-llm-description="Selector de tipo"
 />
 ```
@@ -112,10 +113,11 @@ Si un campo necesita algo distinto, compón utilidades en el template
 ### Date picker (PrimeNG)
 ```html
 <p-datepicker
+  inputId="fecha"
   formControlName="fecha"
   dateFormat="dd/mm/yy"
   [showIcon]="true"
-  [style]="{ width: '100%' }"
+  class="w-full"
   placeholder="dd/mm/aaaa"
 />
 ```
@@ -125,8 +127,8 @@ Si un campo necesita algo distinto, compón utilidades en el template
 <p-inputNumber
   formControlName="monto"
   mode="currency"
-  currency="CLP"
-  locale="es-CL"
+  currency="USD"
+  locale="en-US"
   placeholder="0"
   inputStyleClass="w-full field-input"
 />
@@ -144,7 +146,7 @@ Si un campo necesita algo distinto, compón utilidades en el template
 
 ## 4. Grid responsive
 
-### 1 columna (drawers, modales)
+### 1 columna (la de siempre)
 ```html
 <div class="flex flex-col gap-5">
   <!-- campos apilados -->
@@ -155,29 +157,30 @@ Si un campo necesita algo distinto, compón utilidades en el template
 ```html
 <div class="grid grid-cols-2 gap-4">
   <div class="flex flex-col gap-1.5">
-    <label class="field-label">Año *</label>
-    <p-inputNumber formControlName="year" />
+    <label class="field-label" for="precio">Precio *</label>
+    <p-inputNumber inputId="precio" formControlName="precio" />
   </div>
   <div class="flex flex-col gap-1.5">
-    <label class="field-label">KM Actual</label>
-    <p-inputNumber formControlName="current_km" />
+    <label class="field-label" for="stock">Stock</label>
+    <p-inputNumber inputId="stock" formControlName="stock" />
   </div>
 </div>
 ```
 
-### 2 columnas responsive (página completa)
+### 2 columnas si entran (página)
 ```html
-<div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
+<!-- @2xl: mide el lugar que hay, no la ventana: con el panel lateral abierto vuelve a una -->
+<div class="grid grid-cols-1 @2xl:grid-cols-2 gap-x-6 gap-y-5">
   <div class="flex flex-col gap-1.5">...</div>
   <div class="flex flex-col gap-1.5">...</div>
   <!-- campo full-width: ocupa ambas columnas -->
-  <div class="flex flex-col gap-1.5 md:col-span-2">...</div>
+  <div class="flex flex-col gap-1.5 @2xl:col-span-2">...</div>
 </div>
 ```
 
 ### 3 columnas (tablas de datos/precios)
 ```html
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+<div class="grid grid-cols-1 @2xl:grid-cols-3 gap-4">
   <div class="flex flex-col gap-1.5">...</div>
   <div class="flex flex-col gap-1.5">...</div>
   <div class="flex flex-col gap-1.5">...</div>
@@ -209,166 +212,142 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
 
 ## 6. Estructura de Drawer con formulario
 
+`<app-drawer-form>` trae la superficie, el cuerpo con scroll y el pie fijo. El componente se abre con
+`LayoutDrawerFacadeService.open(MiFormComponent, 'Agregar producto', 'plus')`.
+
 ```html
-<div class="flex-1 flex flex-col min-h-0 bg-surface">
-  <form [formGroup]="form" class="flex-1 flex flex-col min-h-0" (ngSubmit)="onSubmit()">
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+  <app-drawer-form [maxWidthRem]="36">
+    <div class="flex flex-col gap-6">
 
-    <!-- ── Body scrolleable ── -->
-    <div class="flex-1 overflow-y-auto px-6 py-8">
-      <div class="flex flex-col gap-6 max-w-xl mx-auto">
-
-        <!-- Info banner (opcional) -->
-        <div class="flex items-start gap-3 rounded-lg p-3"
-             style="background: color-mix(in srgb, var(--ds-brand) 6%, transparent);
-                    border: 1px solid color-mix(in srgb, var(--ds-brand) 20%, transparent);">
-          <app-icon name="info" [size]="16" color="var(--ds-brand)" />
-          <p class="text-xs leading-relaxed text-brand">
-            Texto informativo del contexto del formulario.
-          </p>
-        </div>
-
-        <!-- Sección 1 -->
-        <h3 class="section-title">Datos principales</h3>
-        <div class="flex flex-col gap-4 mb-2">
-          <div class="flex flex-col gap-1.5">
-            <label class="field-label" for="nombre">Nombre *</label>
-            <input id="nombre" type="text" class="field-input"
-                   [class.field-input--invalid]="isInvalid('nombre')"
-                   formControlName="nombre" placeholder="Ej: Juan" />
-            @if (isInvalid('nombre')) {
-              <span class="field-error" role="alert">
-                <app-icon name="circle-alert" [size]="12" />
-                El nombre es obligatorio (mínimo 2 caracteres).
-              </span>
-            }
-          </div>
-
-          <!-- Par de campos -->
-          <div class="grid grid-cols-2 gap-4">
-            <div class="flex flex-col gap-1.5">
-              <label class="field-label">Año *</label>
-              <p-inputNumber formControlName="year" [useGrouping]="false" placeholder="2024"
-                             inputStyleClass="w-full field-input" />
-            </div>
-            <div class="flex flex-col gap-1.5">
-              <label class="field-label">KM Actual</label>
-              <p-inputNumber formControlName="km" placeholder="0"
-                             inputStyleClass="w-full field-input" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Error global del formulario -->
-        @if (errorMsg()) {
-          <p-message severity="error" [text]="errorMsg()!" class="w-full" />
-        }
-
+      <!-- Info banner (opcional) -->
+      <div class="flex items-start gap-3 rounded-lg p-3"
+           style="background: color-mix(in srgb, var(--ds-brand) 6%, transparent);
+                  border: 1px solid color-mix(in srgb, var(--ds-brand) 20%, transparent);">
+        <app-icon name="info" [size]="16" color="var(--ds-brand)" />
+        <p class="text-xs leading-relaxed text-brand">
+          Texto informativo del contexto del formulario.
+        </p>
       </div>
+
+      <!-- Sección 1 -->
+      <h3 class="section-title">Datos principales</h3>
+      <div class="flex flex-col gap-4 mb-2">
+        <div class="flex flex-col gap-1.5">
+          <label class="field-label" for="nombre">Nombre *</label>
+          <input id="nombre" type="text" class="field-input"
+                 [class.field-input--invalid]="isInvalid('nombre')"
+                 formControlName="nombre" placeholder="Ej: Juan" />
+          @if (isInvalid('nombre')) {
+            <span class="field-error" role="alert">
+              <app-icon name="alert-circle" [size]="12" />
+              El nombre es obligatorio (mínimo 2 caracteres).
+            </span>
+          }
+        </div>
+
+        <!-- Par de campos -->
+        <div class="grid grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label class="field-label" for="precio">Precio *</label>
+            <p-inputNumber inputId="precio" formControlName="precio" placeholder="0"
+                           inputStyleClass="w-full field-input" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label class="field-label" for="stock">Stock</label>
+            <p-inputNumber inputId="stock" formControlName="stock" placeholder="0"
+                           inputStyleClass="w-full field-input" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Error global del formulario -->
+      @if (errorMsg()) {
+        <p-message severity="error" [text]="errorMsg()!" class="w-full" />
+      }
+
     </div>
 
-    <!-- ── Footer fijo ── -->
-    <div class="shrink-0 px-6 py-4 border-t bg-surface flex items-center justify-end gap-3"
-         style="border-color: var(--border-subtle);">
+    <!-- ── Footer fijo: directo dentro de app-drawer-form, con los @if adentro ── -->
+    <ng-container ngProjectAs="[drawer-form-footer]">
       <button type="button" class="btn-secondary" (click)="onCancel()">
         Cancelar
       </button>
-      <button type="submit" class="btn-primary h-11 px-8 flex items-center gap-2"
-              [disabled]="form.invalid || isSaving()">
+      <button type="submit" class="btn-primary"
+              data-llm-action="guardar-producto" [disabled]="form.invalid || isSaving()">
         @if (isSaving()) {
-          <app-icon name="loader-2" [size]="16" class="animate-spin" />
+          <app-icon name="loader-circle" [size]="16" class="animate-spin" />
           Guardando...
         } @else {
           <app-icon name="check" [size]="16" />
           Guardar
         }
       </button>
-    </div>
-
-  </form>
-</div>
+    </ng-container>
+  </app-drawer-form>
+</form>
 ```
 
 ---
 
-## 7. Estructura de formulario en página completa
+**Lo escrito no se pierde sin avisar.** Cerrar el panel, ir a otra pantalla o abrir otro panel encima
+pregunta primero, si el formulario se registra al crearse. «Cancelar» también pasa por ahí:
+
+```typescript
+constructor() {
+  this.drawer.guardUnsavedChanges(() => this.form.dirty); // drawer = inject(LayoutDrawerFacadeService)
+}
+
+onCancel(): void {
+  this.drawer.requestClose(); // después de guardar, close(): ya no hay nada que perder
+}
+```
+
+---
+
+## 7. Formulario en una página: la revisión contra un documento
+
+Dos paneles en la misma fila: el documento y lo que se comprueba. Cada uno scrollea por su lado, y el
+pie del formulario queda a la vista.
 
 ```html
-<div class="max-w-3xl mx-auto px-4 py-8">
-  <form [formGroup]="form" (ngSubmit)="onSubmit()">
+<section class="bento-grid bento-grid--fill-screen" aria-label="Revisar factura" appBentoReveal appBentoGridLayout>
+  <app-section-hero density="slim" backRoute="../" backLabel="Facturas" title="Revisar factura" />
 
-    <!-- Card contenedor -->
-    <div class="card flex flex-col gap-8">
+  <div class="bento-banner bento-fill card overflow-hidden p-0" data-col-span="7">
+    <!-- El documento -->
+  </div>
 
-      <!-- Sección 1 -->
-      <div>
-        <h3 class="section-title">Información General</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-          <!-- campos -->
-        </div>
-      </div>
-
-      <!-- Sección 2 -->
-      <div>
-        <h3 class="section-title">Detalles</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-          <!-- campos -->
-        </div>
-      </div>
-
+  <form
+    class="bento-banner bento-fill card flex flex-col overflow-hidden p-0"
+    data-col-span="5"
+    data-llm-form="revisar-factura"
+    [formGroup]="form"
+    (ngSubmit)="onSubmit()"
+  >
+    <div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
+      <!-- campos -->
     </div>
-
-    <!-- Footer inline al final -->
-    <div class="flex items-center justify-end gap-3 mt-6 pt-4"
-         style="border-top: 1px solid var(--border-subtle)">
-      <button type="button" class="btn-secondary" (click)="onCancel()">
-        Cancelar
-      </button>
-      <button type="submit" class="btn-primary flex items-center gap-2"
-              [disabled]="form.invalid || isSaving()">
-        @if (isSaving()) {
-          <app-icon name="loader-2" [size]="16" class="animate-spin" />
-        }
-        Guardar Cambios
+    <div class="flex shrink-0 justify-end gap-3 border-t border-border-subtle p-4">
+      <button type="submit" class="btn-primary" data-llm-action="aprobar-factura" [disabled]="form.invalid || isSaving()">
+        Aprobar
       </button>
     </div>
-
   </form>
-</div>
+</section>
 ```
+
+El login es la otra excepción: `src/app/features/auth/login/login.component.ts`.
 
 ---
 
 ## 8. Footer de acciones — Patrones
 
-### Drawer con layout flex proporcional (1/3 + 2/3)
-```html
-<div class="flex items-center gap-3 pt-4" style="border-top: 1px solid var(--border-subtle)">
-  <button class="btn-secondary flex-1" (click)="onCancel()">Cancelar</button>
-  <button class="btn-primary flex-[2]" [disabled]="saving()">Guardar</button>
-</div>
-```
+### Drawer
+El pie lo pone `app-drawer-form` (§6). Primero «Cancelar» (`btn-secondary`), después la acción
+(`btn-primary`): el alto y el padding vienen con la clase.
 
-### Drawer con botones de ancho fijo
-```html
-<div class="flex items-center justify-end gap-3 p-5 border-t bg-surface shrink-0"
-     style="border-color: var(--border-subtle)">
-  <button class="btn-secondary h-11 px-6" (click)="onCancel()">Cancelar</button>
-  <button class="btn-primary h-11 px-8 flex items-center gap-2" [disabled]="saving()">
-    @if (saving()) {
-      <app-icon name="loader-2" [size]="16" class="animate-spin" />
-    }
-    Crear Vehículo
-  </button>
-</div>
-```
-
-### Solo un botón de cierre (drawers de solo lectura)
-```html
-<div class="shrink-0 p-6 border-t bg-surface flex items-center justify-end"
-     style="border-color: var(--border-subtle)">
-  <button class="btn-primary h-11 px-8" (click)="onClose()">Cerrar</button>
-</div>
-```
+Un drawer de solo lectura no lleva pie: `<app-drawer-form [hasFooter]="false">`. Se cierra con la X.
 
 ### Wizard con prev/next
 ```html
@@ -417,28 +396,15 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
 
 ### Preview de estado (badge inline)
 ```html
-<span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold"
-      [class.badge-success]="status === 'valid'"
+<span [class.badge-success]="status === 'valid'"
       [class.badge-warning]="status === 'expiring_soon'"
       [class.badge-error]="status === 'expired'">
   {{ statusLabel }}
 </span>
 ```
 
-```scss
-.badge-success {
-  background: color-mix(in srgb, var(--state-success) 12%, transparent);
-  color: var(--state-success);
-}
-.badge-warning {
-  background: color-mix(in srgb, var(--state-warning) 12%, transparent);
-  color: var(--state-warning);
-}
-.badge-error {
-  background: color-mix(in srgb, var(--state-error) 12%, transparent);
-  color: var(--state-error);
-}
-```
+`badge-success`, `badge-warning` y `badge-error` son globales (`tailwind.css`) y ya traen forma,
+padding y color: no las redeclares ni les sumes utilities de pill.
 
 ---
 
@@ -459,7 +425,7 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
 />
 @if (rut().length > 0 && !rutValido()) {
   <span class="field-error">
-    <app-icon name="circle-alert" [size]="12" />
+    <app-icon name="alert-circle" [size]="12" />
     RUT inválido. Verifica el dígito verificador.
   </span>
 } @else if (rutValido()) {
@@ -576,7 +542,7 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
 - Botón submit deshabilitado con `[disabled]` cuando `form.invalid || saving()`
 
 ### Semántica AI (`data-llm-*`)
-- Todo input crítico: `data-llm-description="descripción en inglés"`
+- Todo input crítico: `data-llm-description="qué captura el campo, en una frase"`
 - Botones de mutación: `data-llm-action="accion-kebab-case"`
 - Formularios: `data-llm-form="nombre-del-formulario"`
 
@@ -591,8 +557,7 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
 
 ### Layout de botones
 - **Primario a la derecha** siempre (convención universal)
-- **Nunca más de 2 botones** en un footer de drawer/modal
-- En mobile: botones a full-width con `w-full` o `flex-1`
+- **Nunca más de 2 botones** en un footer de drawer
 
 ---
 
@@ -603,7 +568,8 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
 - [ ] Mensaje de error específico con ícono `<app-icon>`
 - [ ] Botón submit deshabilitado cuando `form.invalid || saving()`
 - [ ] Spinner en botón durante `saving()` con `animate-spin`
-- [ ] Footer con `btn-primary` + `btn-secondary` (utilities globales)
+- [ ] Footer con `btn-primary` + `btn-secondary` (utilities globales), sin alto ni padding propios
+- [ ] En un drawer, `guardUnsavedChanges(() => this.form.dirty)`
 - [ ] `data-llm-action` en botones de mutación
 - [ ] `data-llm-description` en inputs críticos
 - [ ] Responsive: 1-col en mobile, 2-col en pares cuando el espacio lo permite

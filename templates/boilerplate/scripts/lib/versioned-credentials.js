@@ -5,6 +5,8 @@
  * código. No ve una contraseña corta ni una escrita en prosa ("Contraseña única: `…`"), que es
  * como una credencial de prueba termina copiada en guías, skills y specs.
  *
+ * Y la clave de servidor de Supabase, que se reconoce sola por su forma: con ella no hay RLS.
+ *
  * Detecta por forma, no por valor: este archivo no conoce ninguna contraseña.
  *
  * Funciones puras. El disco y git los lee scripts/architect.js.
@@ -29,9 +31,26 @@ function looksLikeCredential(token) {
   return /[a-zA-Z]/.test(token) && /[0-9]/.test(token);
 }
 
+// Las dos formas de la clave de servidor: la de hoy, y el JWT con rol `service_role` de antes.
+const SERVER_KEY_RE = /\bsb_secret_[\w-]{20,}|\beyJ[\w-]{10,}\.eyJ[\w-]{20,}\.[\w-]{20,}/g;
+
 /**
- * Líneas que nombran una contraseña y traen, en la misma línea, un valor entre comillas con forma
- * de credencial.
+ * ¿Es una clave de Supabase que se salta la RLS? La `service_role` de la base local no cuenta: es la
+ * misma en todas las máquinas y no abre nada.
+ */
+export function isServerKey(key) {
+  if (key.startsWith('sb_secret_')) return true;
+  try {
+    const { role, iss } = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString());
+    return role === 'service_role' && iss !== 'supabase-demo';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Líneas que traen una clave de servidor de Supabase, o que nombran una contraseña junto a un valor
+ * entre comillas con forma de credencial.
  *
  * @param {string} text contenido de un archivo
  * @returns {{ line: number }[]} sin el valor: el reporte no debe copiar la credencial
@@ -41,6 +60,10 @@ export function findCredentialLiterals(text) {
   const lines = text.split('\n');
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    if ([...line.matchAll(SERVER_KEY_RE)].some(([key]) => isServerKey(key))) {
+      findings.push({ line: i + 1 });
+      continue;
+    }
     if (!KEYWORD_RE.test(line)) continue;
     for (const match of line.matchAll(QUOTED_TOKEN_RE)) {
       if (looksLikeCredential(match[1])) {
@@ -62,6 +85,15 @@ export function isUnitTestFixture(file) {
     (normalized.startsWith('src/') && normalized.endsWith('.spec.ts')) ||
     (normalized.startsWith('supabase/functions/') && /\.test\.ts$/.test(normalized))
   );
+}
+
+/**
+ * Estado local del harness, que git ignora siempre. Hace falta decirlo cuando el proyecto todavía
+ * no tiene git y la lista sale de recorrer carpetas: la caché de los índices nombra columnas y
+ * utilidades de contraseñas, y se leía como una credencial (HUE-040).
+ */
+export function isLocalState(file) {
+  return file.replace(/\\/g, '/').startsWith('.claude/temp/');
 }
 
 /**

@@ -59,6 +59,15 @@ describe('HUE-023 — lo que un subagente promete devolver', () => {
     assert.ok(TODOS.length >= 5, `solo ${TODOS.length} subagentes`);
   });
 
+  test('cada subagente figura en los dos archivos que los enumeran', () => {
+    // El juez de seguridad faltaba en AGENTS.md: un subagente que no se nombra no se llama.
+    const faltan = ['CLAUDE.md', '../AGENTS.md'].flatMap((archivo) => {
+      const texto = fs.readFileSync(path.join(CLAUDE, archivo), 'utf-8');
+      return TODOS.filter((a) => !texto.includes(`\`${a.nombre}\``)).map((a) => `${archivo}: ${a.nombre}`);
+    });
+    assert.deepEqual(faltan, []);
+  });
+
   for (const a of TODOS) {
     test(`${a.archivo} declara un formato de salida`, () => {
       // Es lo único del resumen que un mecanismo puede sostener. Un subagente
@@ -120,5 +129,37 @@ describe('INC-026 — una garantía de permisos no es lo mismo que una regla del
     assert.ok(syncer, 'no existe index-syncer');
     assert.ok(syncer.tools.includes('Bash'),
       'si se le sacó Bash, revisá que siga pudiendo correr indices:sync');
+  });
+});
+
+describe('LA RÚBRICA DE UN JUEZ Y SU CORPUS NO SE SEPARAN', () => {
+  const EVALS = path.join(CLAUDE, 'evals');
+  const baseline = JSON.parse(fs.readFileSync(path.join(EVALS, 'baseline.json'), 'utf-8'));
+  const campo = (txt, nombre) => new RegExp(`^${nombre}:\\s*"?([^"\\n]+)"?\\s*$`, 'm').exec(txt)?.[1].trim();
+  const casos = fs.readdirSync(path.join(EVALS, 'fixtures')).filter((f) => f.endsWith('.md')).map((archivo) => {
+    const txt = fs.readFileSync(path.join(EVALS, 'fixtures', archivo), 'utf-8');
+    return { archivo, juez: campo(txt, 'juez'), esperado: campo(txt, 'esperado'), criterio: campo(txt, 'criterio') };
+  });
+  const rubrica = (juez) => [...TODOS.find((a) => a.nombre === juez).texto.matchAll(/^\| ([SC]\d+) /gm)].map((m) => m[1]);
+
+  for (const juez of Object.keys(baseline).filter((k) => !k.startsWith('_'))) {
+    test(`${juez}: cada criterio tiene su caso, o figura sin él en baseline.json`, () => {
+      const conCaso = new Set(casos.filter((c) => c.juez === juez).map((c) => c.criterio));
+      assert.ok(rubrica(juez).length > 0, 'la rúbrica no se pudo leer');
+      assert.deepEqual(baseline[juez].sinFixture, rubrica(juez).filter((c) => !conCaso.has(c)));
+    });
+  }
+
+  test('security-judge pide un veredicto por cada criterio de su rúbrica', () => {
+    const { texto } = TODOS.find((a) => a.nombre === 'security-judge');
+    const salida = /^## Formato de salida[^\n]*\n+```([\s\S]+?)```/m.exec(texto)[1];
+    assert.deepEqual([...salida.matchAll(/^(S\d+) /gm)].map((m) => m[1]), rubrica('security-judge'));
+  });
+
+  test('un caso vulnerable nombra un criterio de su juez, y uno limpio ninguno', () => {
+    for (const c of casos) {
+      const bien = c.esperado === 'APROBADO' ? c.criterio === '-' : rubrica(c.juez).includes(c.criterio);
+      assert.ok(bien, `${c.archivo}: ${c.esperado} con criterio ${c.criterio}`);
+    }
   });
 });

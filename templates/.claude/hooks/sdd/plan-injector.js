@@ -20,6 +20,8 @@
  * compactar, que es cuando el agente realmente perdio el contrato.
  */
 
+require('../lib/raiz.js').entrar();
+
 const fs = require('fs');
 const path = require('path');
 const payload = require('./../lib/payload.js');

@@ -5,12 +5,12 @@ import { SupabaseService } from '@core/services/supabase.service';
 
 // ── Builder del mock de la cadena Supabase ────────────────────────────────────
 
-function buildClientMock(maybeSingleResult: { data: unknown }) {
+function buildClientMock(maybeSingleResult: { data: unknown; error?: unknown }) {
   return {
     from: vi.fn().mockReturnValue({
       select: vi.fn().mockReturnValue({
         eq: vi.fn().mockReturnValue({
-          maybeSingle: vi.fn().mockResolvedValue(maybeSingleResult),
+          maybeSingle: vi.fn().mockResolvedValue({ error: null, ...maybeSingleResult }),
         }),
       }),
     }),
@@ -79,20 +79,9 @@ describe('ProfilesRepository', () => {
       expect(result).toBeNull();
     });
 
-    it('should return null when the query throws', async () => {
-      const brokenClient = {
-        from: vi.fn().mockReturnValue({
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              maybeSingle: vi.fn().mockRejectedValue(new Error('DB error')),
-            }),
-          }),
-        }),
-      };
-      repo = configureWith(brokenClient);
-
-      const result = await repo.findById('user-123');
-      expect(result).toBeNull();
+    it('should throw when the query fails: "no pude leer" is not "no tiene perfil"', async () => {
+      repo = configureWith(buildClientMock({ data: null, error: { message: 'Failed to fetch' } }));
+      await expect(repo.findById('user-123')).rejects.toBeTruthy();
     });
   });
 });

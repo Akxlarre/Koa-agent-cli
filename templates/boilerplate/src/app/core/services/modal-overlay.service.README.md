@@ -2,26 +2,24 @@
 
 ## Propósito
 
-Proporciona el contenedor donde se renderizan los modales para que cubran todo el viewport (incl. topbar). El MainLayout registra el contenedor al montarse.
+Dice dónde pone `[appModalOverlay]` los modales abiertos. Sin nada registrado usa el `<body>`: en un proyecto recién creado no hay que hacer nada.
 
 ## API pública
 
 | Miembro | Tipo | Descripción |
 |---------|------|-------------|
-| `container` | `Signal<HTMLElement \| null>` | Contenedor donde se teleportan los modales |
-| `setContainer(el)` | `void` | Registra el contenedor (MainLayout) |
-| `clearContainer()` | `void` | Limpia al desmontar |
+| `container` | `Signal<HTMLElement \| null>` | Contenedor registrado, o `null` para usar el `<body>` |
+| `setContainer(el)` | `void` | Registra el contenedor del layout |
+| `clearContainer()` | `void` | Vuelve al `<body>`; llamarlo al desmontar el layout |
 
 ## Cuándo usarlo
 
-- Modales que deben cubrir el topbar (ej. `app-modal` con `[appModalOverlay]`)
-- El MainLayout llama `setContainer` en el overlay div
+- El layout tiene su propio elemento para los modales (por ejemplo, un panel incrustado en otra página)
 
 ## Cuándo no usarlo
 
-- Para modales que no necesitan cubrir el topbar → render normal
-- Para el contenido del modal → `ConfirmModalService` o `app-modal`
+- Para abrir un modal → `[appModalOverlay]`, `app-drawer` o `ConfirmModalService`
 
 ## Dependencias
 
-- Ninguna. Usado por la directiva `[appModalOverlay]`.
+- Ninguna. Lo lee la directiva `[appModalOverlay]`.

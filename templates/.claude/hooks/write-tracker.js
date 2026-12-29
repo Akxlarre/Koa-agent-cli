@@ -22,6 +22,8 @@
  *     formato de este artefacto. Antes se guardaba tal como llegaba.
  */
 
+require('./lib/raiz.js').entrar();
+
 const fs = require('fs');
 const path = require('path');
 const payload = require('./lib/payload.js');

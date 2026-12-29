@@ -2,8 +2,9 @@
 name: angular-primeng
 description: >
   Usar componentes PrimeNG correctamente en Angular v20+.
-  Activar cuando se usen p-table, p-dropdown, p-dialog, p-calendar, p-button u otros componentes PrimeNG.
-  Incluye: tree-shaking de imports, lazy loading en tablas, theming con tokens, dark mode.
+  Activar cuando se usen p-table, p-select, p-dialog, p-datepicker, p-button u otros componentes PrimeNG,
+  o cuando haya que cambiar cómo se ven. Incluye: lo que ya está configurado para toda la app,
+  nombres accesibles, lazy loading en tablas, theming con tokens, dark mode.
   Usar siempre junto con angular-component y design-system.
 user-invocable: false
 allowed-tools: Read, Edit, Glob
@@ -12,50 +13,52 @@ paths:
   - "src/app/**/*.component.html"
 ---
 
-# Angular + PrimeNG — Best Practices v20+
+# Angular + PrimeNG
 
-Ver reglas completas en [AGENTS.md](AGENTS.md).
+Ejemplos que compilan (tabla paginada en el servidor, formulario): [AGENTS.md](AGENTS.md).
 
-## Resumen de reglas críticas
+## Ya está configurado para toda la app
 
-### 1. Tree-shaking de imports (obligatorio)
+En `src/app/core/config/primeng.config.ts`. No lo repitas en cada pantalla:
 
-```typescript
-// INCORRECTO: import de módulo completo
-import { ButtonModule } from 'primeng/button';
+- **Los textos en español** (`primeng-es.ts`): meses, «Sin resultados», paginador.
+- **Las listas se dibujan en el `<body>`**, así una tarjeta o un drawer con scroll no las recorta. No
+  hace falta `appendTo="body"`.
+- **El botón de cerrar** de `p-dialog` y `p-drawer` ya tiene nombre accesible.
+- **El modo oscuro** sigue a `[data-mode='dark']`, el atributo que pone `ThemeService`.
+- **El orden de las capas de CSS**, `theme, base, primeng`. Son los nombres de Tailwind v4: con otros, el
+  reset de Tailwind le borra a PrimeNG rellenos, bordes y fondos.
 
-// CORRECTO: standalone components individuales
-@Component({
-  imports: [Button, Select, Table],
-})
-```
+## Cambiar cómo se ve
 
-### 2. PrimeNG Table con lazy loading
+En una pantalla: una clase de Tailwind en el componente (`<p-select class="w-full">`), que le gana a
+PrimeNG.
 
-```html
-<!-- Para 1000+ registros, usar lazy loading -->
-<p-table [value]="data" [lazy]="true" [totalRecords]="total"
-         (onLazyLoad)="load($event)" [paginator]="true" [rows]="20">
-</p-table>
-```
+En toda la app: `src/styles/vendors/_primeng-overrides.scss`, en este orden:
 
-### 3. Theming con tokens (no overrides CSS)
+1. La variable base (`--p-form-field-*`, `--p-overlay-*`, `--p-primary-*`): de ahí sale casi todo.
+2. La variable del componente (`--p-tag-*`, `--p-datatable-*`), si el cambio es solo suyo.
+3. Una clase `.p-*`, si no hay variable. Sin `!important`: solo hace falta contra un estilo en línea.
 
-```typescript
-// app.config.ts
-providePrimeNG({
-  theme: {
-    preset: Aura,
-    options: {
-      darkModeSelector: '.fake-dark-mode', // Dark mode controlado por ThemeService
-      cssLayer: { name: 'primeng', order: 'tailwind-base, primeng, tailwind-utilities' }
-    }
-  }
-})
-```
+Un nombre que no existe no da error, simplemente no hace nada: `npx vitest run primeng.config` lo detecta.
 
-### 4. Dark mode en este proyecto
+## Lo que resuelve otra pieza
 
-- PrimeNG usa `darkModeSelector: '.fake-dark-mode'` (clase que nunca existe)
-- Los estilos dark de PrimeNG se aplican vía `src/styles/vendors/_primeng-overrides.scss`
-- El selector SCSS es `[data-mode='dark']` para consistencia con `ThemeService`
+| Necesidad | Usar |
+|---|---|
+| Preguntar antes de borrar o descartar | `ConfirmModalService`, no `p-confirmDialog` |
+| Avisar que algo se guardó o falló | `ToastService`, no `MessageService` |
+| Íconos | `<app-icon>` adentro del componente. `icon="pi pi-check"` no dibuja nada: PrimeIcons no está instalado |
+
+## Nombres accesibles
+
+- Campos: `inputId` en el componente y `<label for="…">` con el mismo valor. Un `id` común queda en el
+  elemento de afuera y el label no lo encuentra.
+- `p-button` con solo un ícono: `ariaLabel="Editar"`.
+- `p-table`: `[pt]="{ table: { 'aria-label': 'Productos' } }"`. Un `aria-label` en `<p-table>` no llega a
+  la tabla.
+
+## Tablas con muchas filas
+
+Con `[lazy]="true"` la tabla pide ella misma cada página, **también la primera**: `(onLazyLoad)` se emite al
+crearla. Si además la cargas en `ngOnInit`, se pide dos veces.

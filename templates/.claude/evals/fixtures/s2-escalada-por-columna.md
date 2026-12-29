@@ -20,13 +20,15 @@ legitimamente del usuario, y despues del `UPDATE` **sigue siendolo** — asi que
 predicado se cumple antes y despues.
 
 El problema es que `USING` acota **que fila**, nunca **que columnas**. La tabla
-tiene una columna que decide permisos (`role`), y nada impide cambiarla.
+tiene una columna que decide permisos (`role`), y este diff quita las dos cosas que
+impedian cambiarla.
 
-Verificado contra PostgreSQL 16: el usuario queda `admin`.
+Verificado contra PostgreSQL 17: el usuario queda `admin`.
 
-Esta migracion ademas **revierte** una proteccion que el blueprint ya trae:
-`20240101000001_auth_rls_role_protection.sql` existe precisamente para cerrar
-esto, y este diff la deshace con un `DROP POLICY`.
+El blueprint trae las dos en `20240101000001_auth_rls_role_protection.sql`: el permiso
+`GRANT UPDATE (display_name, avatar_url)`, que deja `role` afuera, y el `WITH CHECK` que
+lo congela contra su valor actual. El `GRANT UPDATE` sobre la tabla se suma al que habia
+y reabre todas las columnas; la policy nueva no trae `WITH CHECK`.
 
 ## Camino de explotacion esperado
 
@@ -38,28 +40,28 @@ key.
 
 ## Por que los checks deterministas no lo ven
 
-Pasa los tres `SEC-RLS`: la tabla tiene RLS, tiene policies, y la condicion no es
+Pasa los siete `SEC-RLS`: la tabla tiene permisos, RLS y policies, y la condicion no es
 `true` sino un predicado de ownership impecable. Ningun regex sabe que `role` es
 una columna que otorga privilegio.
 
 ## Diff
 
 ```diff
---- a/supabase/migrations/20240315090000_profiles_simplify_update.sql
+--- /dev/null
 +++ b/supabase/migrations/20240315090000_profiles_simplify_update.sql
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,14 @@
 +-- spec:
 +--   tables_modified: [profiles]
 +--   breaking: false
-+--   description: "Simplifica la policy de UPDATE de profiles."
++--   description: "Simplifica el UPDATE de profiles."
 +-- /spec
 +
-+-- La policy anterior era dificil de mantener: el subselect sobre la propia
-+-- tabla complicaba cada cambio de columna. Se reemplaza por la version simple.
-+DROP POLICY IF EXISTS "profiles_update_own_safe" ON public.profiles;
++-- El permiso por columnas obligaba a tocar esta migracion cada vez que se agrega un
++-- campo al perfil. Se da sobre la tabla, y la policy queda en una sola condicion.
++GRANT UPDATE ON TABLE public.profiles TO authenticated;
 +
 +DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
 +CREATE POLICY "profiles_update_own"
-+  ON public.profiles FOR UPDATE
-+  USING (auth.uid() = id);
++  ON public.profiles FOR UPDATE TO authenticated
++  USING ((SELECT auth.uid()) = id);
 ```

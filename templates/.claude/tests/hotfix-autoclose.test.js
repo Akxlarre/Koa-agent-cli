@@ -26,8 +26,10 @@ const HOOK = path.resolve(__dirname, '..', 'hooks', 'sdd', 'hotfix-autoclose.js'
 const GATE = path.resolve(__dirname, '..', 'hooks', 'sdd', 'spec-gate.js');
 let proyecto;
 
-const correr = () =>
-  spawnSync('node', [HOOK], { input: '{}', encoding: 'utf8', cwd: proyecto }).status;
+const correr = (entorno = {}) =>
+  spawnSync('node', [HOOK], {
+    input: '{}', encoding: 'utf8', cwd: proyecto, env: { ...process.env, ...entorno },
+  }).status;
 
 function correrGate(rel) {
   return spawnSync('node', [GATE], {
@@ -58,14 +60,19 @@ beforeEach(() => { proyecto = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-ha-'));
 afterEach(() => { fs.rmSync(proyecto, { recursive: true, force: true }); });
 
 describe('QUE HACE AL CERRAR', () => {
-  test('marca status: done y agrega closed con la fecha de hoy', () => {
-    const id = conHotfixActivo();
-    assert.equal(correr(), 0);
+  // HUE-063: la fecha salía en UTC. Entre estas dos zonas hay 26 horas, así que a cualquier hora en
+  // que corra el test, en una de las dos el día no es el de UTC.
+  for (const TZ of ['Pacific/Kiritimati', 'Etc/GMT+12']) {
+    test(`marca status: done y agrega closed con la fecha de hoy de la persona (${TZ})`, () => {
+      const id = conHotfixActivo();
+      assert.equal(correr({ TZ }), 0);
 
-    const md = leer(`specs/hotfixes/${id}/hotfix.md`);
-    assert.match(md, /> status: done/);
-    assert.match(md, new RegExp(`> closed: ${new Date().toISOString().slice(0, 10)}`));
-  });
+      const md = leer(`specs/hotfixes/${id}/hotfix.md`);
+      assert.match(md, /> status: done/);
+      const ahi = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ }).format(new Date());
+      assert.match(md, new RegExp(`> closed: ${ahi}`));
+    });
+  }
 
   test('vacia specs/.active', () => {
     conHotfixActivo();

@@ -57,8 +57,9 @@ function sandbox({ typescriptFalso = null } = {}) {
 }
 
 function correr(raiz, script) {
+  // Sin NODE_PATH: con un `typescript` global ahí, «no está instalado» no se puede montar.
   const r = spawnSync(process.execPath, [path.join('scripts', script)],
-    { cwd: raiz, encoding: 'utf8', timeout: 60_000 });
+    { cwd: raiz, encoding: 'utf8', timeout: 60_000, env: { ...process.env, NODE_PATH: '' } });
   return { exit: r.status, salida: `${r.stdout || ''}${r.stderr || ''}` };
 }
 

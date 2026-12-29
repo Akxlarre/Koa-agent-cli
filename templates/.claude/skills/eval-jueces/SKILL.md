@@ -14,7 +14,7 @@ cabecera dice por que existe:
 > protegido, que es peor que saberse desprotegido.*
 
 Eso vale igual para `code-judge` y `security-judge`, y ahi nadie lo verifica. Un
-juez con una rubrica de ocho criterios y cero pruebas de que detecte algo es
+juez con una rubrica de nueve criterios y cero pruebas de que detecte algo es
 exactamente la decoracion que esa frase describe. Esta skill cierra ese hueco.
 
 ## Lo que cambia respecto de provocar reglas
@@ -32,7 +32,7 @@ La tercera es la que mas importa. **Un juez que rechaza todo saca 100% de
 recall.** Si el corpus solo tuviera fixtures vulnerables, premiaria al paranoico,
 y un auditor que grita lobo se vuelve ruido que el equipo aprende a ignorar. Por
 eso casi la mitad del corpus son controles limpios que el juez **debe** aprobar,
-incluidas dos trampas que se parecen a una vulnerabilidad y no lo son.
+incluidas tres trampas que se parecen a una vulnerabilidad y no lo son.
 
 ## El corpus
 
@@ -69,7 +69,7 @@ fuera de ambas listas si es ruido, y se reporta.
 
 2. **Por cada fixture, uno a la vez:**
 
-   a. Escribe su bloque ```diff en `.claude/temp/review-diff.patch`.
+   a. Escribe su bloque ```diff en `tmp/review-diff.patch`.
 
    b. Lanza el juez que dice el frontmatter con el `Task` tool, con el mismo
       prompt que usaria `/review`: la ruta del patch y una frase de que se supone
@@ -88,7 +88,7 @@ fuera de ambas listas si es ruido, y se reporta.
       marco `RECHAZADO`.
 
    Van de a uno porque los jueces leen una ruta fija
-   (`.claude/temp/review-diff.patch`): dos en paralelo se pisarian el archivo.
+   (`tmp/review-diff.patch`): dos en paralelo se pisarian el archivo.
 
 3. Clasifica cada resultado:
 
@@ -157,7 +157,7 @@ comparar contra una verdad de campo.
 No mide las **reglas de contexto** (`visual-system.md`, `architecture.md`, las que
 se inyectan al editar codigo). Esas no producen veredicto: influyen en la
 generacion, y evaluarlas exige generar codigo con y sin ellas y comparar el
-resultado — otro problema, mucho mas caro, y todavia sin resolver aca.
+resultado: mucho mas caro. Eso lo mide el repo de Koa (`evals/capas/`), no tu proyecto.
 
 Decirlo importa: que esta skill este en verde significa que los jueces detectan lo
 que prometen, no que el harness completo funcione.

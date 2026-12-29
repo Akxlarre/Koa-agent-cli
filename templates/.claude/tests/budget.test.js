@@ -115,6 +115,26 @@ describe('HUE-017 — techo de tamano', () => {
     });
   });
 
+  test('resumirIndice corta en un renglon entero y nombra lo que quedo afuera', () => {
+    const doc = ['# Indice', '| Pieza | Que |', '|---|---|',
+      '| `uno` | entra |', '| `dos` / `tres` | no entra |', '| `src/app/core/utils/cuatro.utils.ts` | ruta |',
+      '| sin comillas | no es una pieza |'].join('\n');
+    const out = B.resumirIndice(doc, { maxChars: 62 });
+    assert.ok(out.startsWith('# Indice\n| Pieza | Que |\n|---|---|\n| `uno` | entra |\n…'), out);
+    assert.match(out, /También existen: `dos`, `tres`, `cuatro\.utils\.ts`$/);
+  });
+
+  test('resumirIndice: los nombres tambien tienen techo, y dice cuantos faltan', () => {
+    const doc = Array.from({ length: 300 }, (_, i) => `| \`pieza-${i}\` | x |`).join('\n');
+    const out = B.resumirIndice(doc, { maxChars: 100, maxNombres: 200 });
+    assert.ok(out.length < 420, `${out.length} chars`);
+    assert.match(out, / y 2\d\d más$/);
+  });
+
+  test('resumirIndice: un indice que entra entero queda igual, sin avisos', () => {
+    assert.equal(B.resumirIndice('# I\n| `uno` | x |', { maxChars: 2500 }), '# I\n| `uno` | x |');
+  });
+
   test('corta en DETAIL:BEGIN, como ya hacen los indices', () => {
     enProyecto(() => {
       const doc = `## Quick Reference\ntabla\n${B.DETAIL_MARKER}\n## Ejemplos\n${'z'.repeat(9000)}`;

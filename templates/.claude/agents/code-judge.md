@@ -31,7 +31,7 @@ Estas son las fuentes de verdad. Leelas antes de juzgar — no califiques de mem
 
 ## Procedimiento
 
-1. Lee el diff en `.claude/temp/review-diff.patch`. Lo deja ahi la skill `/review`
+1. Lee el diff en `tmp/review-diff.patch`. Lo deja ahi la skill `/review`
    antes de invocarte. Si el archivo no existe o esta vacio, dilo y termina — no
    inventes una revision ni intentes obtener el diff por tu cuenta.
 2. Lee los archivos tocados completos cuando el diff no alcance: un hunk suelto no

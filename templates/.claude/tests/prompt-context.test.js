@@ -19,11 +19,12 @@ function makeProject({ brief, spec } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-pc-'));
   created.push(root);
   fs.mkdirSync(path.join(root, '.claude', 'temp'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'tmp'));
   if (brief !== undefined) {
     fs.mkdirSync(path.join(root, 'context'), { recursive: true });
     fs.writeFileSync(path.join(root, 'context', 'brief.md'), brief);
   }
-  if (spec) fs.writeFileSync(path.join(root, '.claude', 'temp', spec.name), spec.body);
+  if (spec) fs.writeFileSync(path.join(root, 'tmp', spec.name), spec.body);
   return root;
 }
 

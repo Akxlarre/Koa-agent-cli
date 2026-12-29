@@ -16,7 +16,7 @@ cat specs/.active
 ```
 
 - Si está vacío o tiene `--bypass` → abortar con mensaje: "No hay spec activa. Usa /spec-activate <ID> primero."
-- Si tiene un ID, leer `specs/<id>/spec.md`
+- Si tiene un ID, leer `specs/specs/<id>/spec.md`
 
 ### 2. Verificar que la spec esté aprobada
 
@@ -122,13 +122,13 @@ Lee la plantilla `.claude/skills/sdd/templates/plan.md` y complétala con:
 ### 7. Escribir el archivo y reportar
 
 ```bash
-# Escribir specs/<active>/plan.md con el contenido generado
+# Escribir specs/specs/<active>/plan.md con el contenido generado
 ```
 
 Imprime:
 
 ```
-✅ Plan generado: specs/<active>/plan.md
+✅ Plan generado: specs/specs/<active>/plan.md
 
 Resumen:
   - <N> archivos a crear, <M> a modificar

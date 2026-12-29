@@ -20,8 +20,8 @@
  * Lo que NO puede hacer, y conviene saber:
  *   - `additionalContext` (el contexto que el Architect Guard o el plan-injector le
  *     agregan a Claude) no tiene canal conocido en Antigravity: se descarta.
- *   - Los avisos de Stop (Spec Reflection, Sync Check) no vuelven al agente: quedan en
- *     stderr. Antigravity no expone SessionStart ni UserPromptSubmit, así que esos hooks
+ *   - Los avisos de Stop (Spec Reflection) no vuelven al agente: quedan en stderr. Sync
+ *     Check sí hace su trabajo, porque no le pide nada: sincroniza los índices él mismo. Antigravity no expone SessionStart ni UserPromptSubmit, así que esos hooks
  *     no corren; el Discovery Gate se levanta igual, leyendo `indices/` (PostToolUse Read).
  *
  * Si el propio puente falla (settings ilegible, payload roto), deja pasar y lo dice en
@@ -118,13 +118,14 @@ function blockReason(result) {
   return null;
 }
 
-/** Corre un comando de settings.json (`node .claude/hooks/x.js`) con el payload por stdin. */
-function runCommand(command, payload, root) {
-  const parts = command.trim().split(/\s+/);
+/** Corre un comando de settings.json (`node "${CLAUDE_PROJECT_DIR}/…/x.js"`) con el payload por stdin. */
+function runCommand(raw, payload, root) {
+  const command = raw.trim().replaceAll('${CLAUDE_PROJECT_DIR}', () => root);
+  const script = /^node\s+(?:"([^"]+)"|(\S+))$/.exec(command);
   const opts = { input: JSON.stringify(payload), cwd: root, encoding: 'utf8', timeout: 60_000,
     env: { ...process.env, CLAUDE_PROJECT_DIR: root } };
-  return parts[0] === 'node'
-    ? spawnSync(process.execPath, parts.slice(1), opts)
+  return script
+    ? spawnSync(process.execPath, [script[1] ?? script[2]], opts)
     : spawnSync(command, { ...opts, shell: true });
 }
 

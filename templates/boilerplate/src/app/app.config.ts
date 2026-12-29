@@ -1,4 +1,11 @@
-import { ApplicationConfig, ErrorHandler, LOCALE_ID, importProvidersFrom } from "@angular/core";
+import {
+  ApplicationConfig,
+  ErrorHandler,
+  LOCALE_ID,
+  importProvidersFrom,
+  inject,
+  provideAppInitializer,
+} from "@angular/core";
 import { registerLocaleData } from "@angular/common";
 import localeEs from "@angular/common/locales/es";
 
@@ -12,7 +19,6 @@ import {
 } from "@angular/router";
 import { provideAnimationsAsync } from "@angular/platform-browser/animations/async";
 import { providePrimeNG } from "primeng/config";
-import Aura from "@primeng/themes/aura";
 import { MessageService, ConfirmationService } from "primeng/api";
 import {
   LucideAngularModule,
@@ -90,7 +96,9 @@ import {
 
 import { routes } from "./app.routes";
 import { provideCoreAuth } from "@core/auth/provide-core-auth";
+import { PRIMENG_CONFIG } from "@core/config/primeng.config";
 import { GlobalErrorHandler } from "@core/errors/global-error-handler";
+import { ThemeService } from "@core/services/theme.service";
 
 /**
  * Configuración principal de la aplicación.
@@ -102,17 +110,10 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withComponentInputBinding(), withViewTransitions()),
     provideAnimationsAsync(),
-    providePrimeNG({
-      theme: {
-        preset: Aura,
-        options: {
-          darkModeSelector: ".fake-dark-mode",
-          cssLayer: {
-            name: "primeng",
-            order: "tailwind-base, primeng, tailwind-utilities",
-          },
-        },
-      },
+    providePrimeNG(PRIMENG_CONFIG),
+    // Desde el arranque: el login también respeta el modo oscuro.
+    provideAppInitializer(() => {
+      inject(ThemeService);
     }),
     provideCoreAuth(),
     { provide: LOCALE_ID, useValue: "es" },

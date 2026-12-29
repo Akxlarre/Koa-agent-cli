@@ -44,7 +44,7 @@ registro, **gana el registro**.
 |---|---|
 | `pre-write-guard.js` (Discovery Gate) | flag creado por `discovery-tracker.js` |
 | `compact-recovery.js` | mismo flag, para inyectar solo los índices ya leídos |
-| `sync-check.js` | `session-writes.json` que escribe `write-tracker.js` |
+| `sync-check.js` | `session-writes.json` que escribe `write-tracker.js` + la fecha de `indices-cache.json`, que `indices-sync.js` guarda en cada corrida |
 | `spec-diff-check.js` | `session-writes.json` |
 | `spec-reflection.js` | task-spec que genera la skill `/plan` + `session-writes.json` |
 | `compact-recovery.js` (bloque pendiente) | mismas casillas `- [ ]` del task-spec |
@@ -54,6 +54,8 @@ registro, **gana el registro**.
 
 **Contrato del task-spec** — lo comparten cinco piezas:
 
+- Vive en `tmp/`, como todo lo que escribe el agente: en `.claude/` Claude Code pide
+  permiso por cada escritura y ningún hook lo evita (`HUE-044`).
 - Nombre `task-spec-YYYYMMDD-HHMMSS.md`. Los hooks toman el spec **más reciente por
   orden alfabético**, lo que solo coincide con el orden cronológico si el timestamp
   mantiene ese formato.
@@ -79,6 +81,9 @@ ambos en `.claude/temp/session/{sessionId}/discovery.flag`, y `pre-write-guard.j
 
 `templates/.claude/tests/*.test.js` son tests de contrato de los hooks
 (`node --test`). Todo hook nuevo lleva su archivo de test.
+
+Y todo hook empieza con `require('./lib/raiz.js').entrar();`, antes de tocar una ruta: Claude Code
+lo corre en la carpeta donde está parado el agente, y un `cd` la cambia (`HUE-042`).
 
 Esto no es opcional: `compact-recovery.js` estuvo con un error de sintaxis durante
 varias versiones — fallaba en silencio en cada compactación — precisamente porque

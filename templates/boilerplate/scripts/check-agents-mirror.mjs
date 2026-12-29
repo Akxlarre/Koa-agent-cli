@@ -6,15 +6,15 @@
  * `npm run lint:arch` ya reporta el desfase; este script es el que lo arregla.
  *
  *   node scripts/check-agents-mirror.mjs        → falla si algún espejo difiere de su fuente
- *   node scripts/check-agents-mirror.mjs --fix  → copia .claude/ sobre .agents/ (npm run agents:sync)
+ *   node scripts/check-agents-mirror.mjs --fix  → regenera .agents/ desde .claude/ (npm run agents:sync)
  *
- * --fix copia lo que falta y lo desfasado, pero NO borra los huérfanos (archivos que solo
+ * --fix escribe lo que falta y lo desfasado, pero NO borra los huérfanos (archivos que solo
  * existen en .agents/): esos se reportan y hay que borrarlos a mano, para que una regla o
  * skill propia de Antigravity nunca desaparezca sin que alguien lo decida.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { MIRRORS, diffMirror, readTree } from './lib/agents-mirror.js';
+import { MIRRORS, diffMirror, expectedMirror, readTree } from './lib/agents-mirror.js';
 
 const RULE = 'ARCH-35';
 const ROOT = process.cwd();
@@ -30,20 +30,20 @@ if (!fs.existsSync(path.join(ROOT, '.agents'))) {
 }
 
 let problems = 0;
-let copied = 0;
+let written = 0;
 
-for (const { source, mirror } of MIRRORS) {
-  const srcDir = path.join(ROOT, source);
+for (const { source, mirror, transform } of MIRRORS) {
+  const sourceFiles = readTree(path.join(ROOT, source));
   const mirrorDir = path.join(ROOT, mirror);
-  const { missing, stale, orphan } = diffMirror(readTree(srcDir), readTree(mirrorDir));
+  const { missing, stale, orphan } = diffMirror(sourceFiles, readTree(mirrorDir), transform);
 
   if (FIX) {
     for (const rel of [...missing, ...stale]) {
       const dest = path.join(mirrorDir, rel);
       fs.mkdirSync(path.dirname(dest), { recursive: true });
-      fs.copyFileSync(path.join(srcDir, rel), dest);
-      console.log(`  copiado ${mirror}/${rel}`);
-      copied++;
+      fs.writeFileSync(dest, expectedMirror(rel, sourceFiles.get(rel), transform));
+      console.log(`  actualizado ${mirror}/${rel}`);
+      written++;
     }
   } else {
     for (const rel of missing) {
@@ -64,11 +64,11 @@ for (const { source, mirror } of MIRRORS) {
 if (problems) {
   console.error(
     red(
-      `\n${RULE}: .agents/ es copia de .claude/ (Antigravity lee de ahí). ` +
+      `\n${RULE}: .agents/ se genera desde .claude/ (Antigravity lee de ahí). ` +
         (FIX ? 'Quedan huérfanos por resolver a mano.' : 'Corre "npm run agents:sync" y commitea el resultado.'),
     ),
   );
   process.exit(1);
 }
 
-console.log(green(FIX ? `${RULE}: ${copied} archivo(s) copiado(s) a .agents/.` : `${RULE}: .agents/ al día con .claude/.`));
+console.log(green(FIX ? `${RULE}: ${written} archivo(s) actualizado(s) en .agents/.` : `${RULE}: .agents/ al día con .claude/.`));

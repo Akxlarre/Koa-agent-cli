@@ -70,7 +70,9 @@ After writing code:
 
 ### 5. SYNC — Update indices
 
-At the end of every session, update the relevant `indices/*.md` files with new components, services, facades, models, or database changes you created.
+At the end of every session run `npm run indices:sync`: it regenerates 13 of the 15 indices from the code, between their `AUTO-GENERATED` markers. Anything you write inside those markers is lost on the next run.
+
+Two indices are written by hand, because the code can't tell: `indices/LAYOUTS.md` when you create or change a layout, and `indices/ANTI-PATTERNS.md` when you discover a new pitfall.
 
 ---
 
@@ -156,7 +158,7 @@ export class ExampleFacade {
 
 | NEVER | ALWAYS |
 |---|---|
-| `text-red-500`, `text-blue-200` | `text-text-primary`, `text-text-secondary`, `text-text-muted` |
+| `text-red-500`, `text-gray-500`, `bg-white` | `text-text-primary`, `text-text-secondary`, `text-text-muted` |
 | `bg-[#hex]`, arbitrary hex | `bg-canvas` (page), `bg-surface` (cards/modals) |
 | any Tailwind color utility | `var(--ds-brand)`, `var(--color-primary)` |
 
@@ -168,8 +170,10 @@ export class ExampleFacade {
 
 ### Layout
 
-- Container: `.bento-grid` + directive `[appBentoGridLayout]`
-- Children: `.bento-square`, `.bento-wide`, `.bento-tall`, `.bento-feature`, `.bento-hero`
+- Every routed page: `.bento-grid.bento-grid--fill-screen` holding `<app-section-hero density="slim">` (title, actions, KPIs) and one `.bento-banner.bento-fill` panel that scrolls inside. Start from `src/app/features/dashboard/dashboard.component.ts`
+- The shell already sets the page margins and the available height (`100cqh`): no page padding, no `100vh` math
+- Forms open in the side drawer: `LayoutDrawerFacadeService.open()` + `<app-drawer-form>`
+- Free-form showcase page only: `.bento-square`, `.bento-wide`, `.bento-tall`, `.bento-feature`, `.bento-hero`
 - Only **ONE** `.card-accent` per bento section
 - Cards: `.card` (base), `.card-accent` (branded top border), `.card-tinted` (KPI highlight)
 
@@ -181,8 +185,9 @@ export class ExampleFacade {
 
 ### Animations
 
+- A screen's entry is `appBentoReveal` on its `.bento-grid`, with or without GSAP
 - Without GSAP: CSS `.animate-fade-in-up`, `.animate-stagger` + `withViewTransitions()` in router
-- With GSAP: `GsapAnimationsService` in `ngAfterViewInit` — methods: `animateBentoGrid()`, `animateHero()`, `animateCounter()`, `addCardHover()`
+- With GSAP: `GsapAnimationsService` in `ngAfterViewInit` — methods: `animateHero()`, `animateCounter()`, `addCardHover()`
 - **NEVER** use `@angular/animations` or `@keyframes` for view entry animations
 - Always `clearProps: 'transform'` after movement animations
 - Always respect `prefers-reduced-motion`
@@ -193,9 +198,10 @@ export class ExampleFacade {
 
 - Migrations in `supabase/migrations/` — idempotent SQL files
 - Naming: `YYYYMMDDHHMMSS_domain_action_description.sql`
-- RLS (Row Level Security) **required** on every table
+- Every table needs both: `GRANT` for the roles that use it (without it, `42501 permission denied`) and
+  RLS (Row Level Security) with its policies. Full example: `.claude/rules/database.md`
 - **NEVER** modify the database manually — always via migrations
-- Document every new table in `indices/DATABASE.md`
+- After writing a migration, run `npm run indices:sync` — `indices/DATABASE.md` is generated from `supabase/migrations/`
 
 ### Irreversible operations are the human's call
 
@@ -203,14 +209,16 @@ Writing a migration is your job. **Applying it is not.**
 
 | Command | Why a human runs it |
 |---|---|
-| `supabase db push` | DDL with no automatic rollback |
-| `supabase db reset` | Destroys all data |
+| `supabase db push`, `migration up --remote` | DDL with no automatic rollback |
+| `supabase db reset`, `migration down` | Destroys all data |
 | `supabase migration repair` | Rewrites migration history |
 | `supabase link` | Decides which database everything after it targets |
 | `psql … DROP / TRUNCATE / ALTER` | Schema changes outside versioned migrations |
+| `supabase config push`, `secrets set`, `functions delete`, `backups restore` | Change the hosted project, not your copy |
 
-Leave the migration written, tell the human the exact command and target
-environment, and wait. In Claude Code an Approval Gate blocks these commands
+Try the migration on the local database: `npx supabase migration up` applies the pending ones without
+deleting anything, and `npm run supabase:test` runs the SQL tests. Then tell the human the exact command
+and target environment, and wait. In Claude Code an Approval Gate blocks these commands
 automatically; in other tools nothing stops you, so this is on you.
 
 The Supabase MCP server ships `--read-only` and scoped to a single project on
@@ -249,9 +257,9 @@ When running Claude Code, `.claude/CLAUDE.md` extends this file with:
 - **Circuit Breaker** that stops retry loops after 3 identical blocked writes
 - **Approval Gate** on irreversible database operations
 - **Skills** (`/angular-component`, `/angular-signals`, `/sync-indices`, `/plan`, `/review`)
-- **Subagents** (`discovery-scout`, `arch-auditor`, `index-syncer`, `supabase-schema`, `code-judge`)
-- **Automatic index sync** reminders on session end
+- **Subagents** (`discovery-scout`, `arch-auditor`, `index-syncer`, `supabase-schema`, `code-judge`, `security-judge`)
+- **Automatic index sync** when a response ends
 - **Spec Reflection** that checks the task-spec's done criteria before closing out
 - **Context Guardian** that monitors staleness of `context/` files
 
-If you are not using Claude Code, enforce these rules manually — no automation backs you up.
+Antigravity runs the same hooks through `.agents/hooks.json`, if the project was generated with it. In any other tool, enforce these rules manually — no automation backs you up.

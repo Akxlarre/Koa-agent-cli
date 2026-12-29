@@ -76,9 +76,10 @@ está cortado por capa o es demasiado fino: juntalo con el que lo vuelve usable.
 
 **Migración** (`supabase/migrations/`)
 - Naming `YYYYMMDDHHMMSS_dominio_tipo_desc.sql`
-- `ENABLE ROW LEVEL SECURITY` y policies SELECT/INSERT/UPDATE/DELETE
+- `GRANT`, `ENABLE ROW LEVEL SECURITY` y una policy por cada operación que la app usa
 - Solo las columnas que el slice usa: el slice que necesite otra la agrega en su migración
-- `npx supabase db reset` lo corre un humano (Approval Gate)
+- Probada en la base local: `npx supabase migration up` y `npm run supabase:test`
+- Al proyecto alojado la aplica un humano (Approval Gate)
 
 **Modelos** (`core/models/`)
 - DTO en PascalCase singular, 1:1 con la tabla
@@ -88,8 +89,8 @@ está cortado por capa o es demasiado fino: juntalo con el que lo vuelve usable.
 - Su `.spec.ts` es el test en rojo del slice
 - Estado privado → estado público readonly → métodos
 - `catchError` en cada llamada async y signal de error expuesto
-- SWR (`initialize()` con guard + `refreshSilently()`) solo si cachea entre navegaciones,
-  conforme con `.claude/rules/swr-pattern.md`
+- Extiende `BaseFacade`, que trae SWR; `queryKey()` si depende de un filtro y
+  `refreshSilently()` al final de cada escritura (`.claude/rules/swr-pattern.md`)
 
 **Smart Component** (`features/`)
 - OnPush, inyecta la Facade, bento grid como raíz

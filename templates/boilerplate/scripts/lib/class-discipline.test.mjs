@@ -8,6 +8,7 @@ import {
   findArbitraryTextSizes,
   findAdhocTypography,
   findAdhocInputClusters,
+  findAdhocCards,
   isPillWhitelisted,
   isTypographyWhitelisted,
   buildBaseline,
@@ -58,11 +59,9 @@ check(
 );
 check('whitelist: components/badge/', isPillWhitelisted('src\\app\\shared\\components\\badge\\badge.component.ts'));
 check('whitelist: task-status-badge', isPillWhitelisted('src/app/shared/components/task-status-badge/task-status-badge.component.ts'));
-check('no-whitelist: página cualquiera', !isPillWhitelisted('src/app/features/admin/pagos/admin-pagos.component.ts'));
+check('no-whitelist: página cualquiera', !isPillWhitelisted('src/app/features/pagos/pagos.component.ts'));
 
-// ── ARCH-15 refinamiento fix-083-b: <button> con (click) NO es una pill ──────
-// 3 falsos positivos reales confirmados (asistencia-clase-b-content,
-// public-context-banner ×2) antes de este refinamiento.
+// ── ARCH-15: <button> con (click) NO es una pill ─────────────────────────────
 check(
   '<button> con (click) y forma de pill → NO se marca (es un filtro/toggle)',
   findAdhocPills(
@@ -111,6 +110,21 @@ check(
   'btn-primary text-[13px] detectado',
   findButtonSizeOverrides(`<button class="btn-primary text-[13px]">`).length === 1,
 );
+
+// ── ARCH-53: card compuesta a mano ───────────────────────────────────────────
+const cards = (classes, tag = 'div') => findAdhocCards(`<${tag} class="${classes}">x</${tag}>`).length;
+check('fondo + borde + radio de una card', cards('p-4 rounded-xl border border-border-subtle bg-surface shadow-sm') === 1);
+check('con el radio por defecto o arbitrario también', cards('rounded border bg-surface') === 1 && cards('rounded-[20px] border bg-surface') === 1);
+check('en una fila de lista también', cards('flex p-3 rounded-lg bg-surface border border-border-subtle', 'li') === 1);
+check('la clase del DS con utilidades encima NO', cards('card p-4 rounded-2xl border bg-surface') === 0);
+check('.bento-card y .surface-* ya son superficies', cards('bento-card border rounded-xl bg-surface') === 0 && cards('surface-glass border rounded-xl bg-surface') === 0);
+check('falta una de las tres capas: NO', cards('rounded-xl bg-surface p-4') === 0 && cards('border rounded-xl p-4') === 0 && cards('border bg-surface p-4') === 0);
+check('una caja con otro fondo, dentro de una card, NO', cards('rounded-lg border border-border-subtle bg-elevated p-3') === 0);
+check('un menú flotante NO', cards('absolute top-full z-50 rounded-xl border bg-surface shadow-lg') === 0);
+check('un estado vacío o una zona para soltar archivos NO', cards('rounded-xl border border-dashed bg-surface py-8') === 0);
+check('un campo compuesto NO', cards('rounded-xl border bg-surface focus-within:border-brand') === 0);
+check('el marco de un icono NO', cards('w-10 h-10 rounded-xl border bg-surface') === 0 && cards('size-12 rounded-xl border bg-surface') === 0);
+check('un botón o un campo NO', cards('rounded-xl border bg-surface', 'button') === 0 && cards('rounded-xl border bg-surface', 'input') === 0);
 
 // ── ARCH-17: text-[NNpx] arbitrario ──────────────────────────────────────────
 check(
@@ -177,7 +191,7 @@ check(
     .length === 1,
 );
 check(
-  'overline familia text-2xs también entra (deuda conocida de fix-078-b)',
+  'overline familia text-2xs también entra (si no se migra, va al baseline)',
   findAdhocTypography(`<p class="text-2xs font-bold uppercase tracking-wider text-text-muted">`)
     .length === 1,
 );

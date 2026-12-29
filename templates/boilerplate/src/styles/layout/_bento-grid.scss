@@ -38,18 +38,13 @@ $bp-lg: 1024px;
     --bento-gap-md: var(--space-4);
     --bento-gap-lg: var(--space-5);
 
-    --bento-pad-mobile: var(--space-4);
-    --bento-pad-sm: var(--space-5);
-    --bento-pad-md: var(--space-6);
-    --bento-pad-lg: var(--space-8);
-
     /* ── Grid setup ── */
     display: grid;
     grid-template-columns: repeat(var(--bento-cols-mobile), minmax(0, 1fr));
     grid-auto-rows: minmax(var(--bento-row-min), var(--bento-row-max));
     grid-auto-flow: dense;
     gap: var(--bento-gap-mobile);
-    padding: var(--bento-pad-mobile);
+    /* Sin padding: el margen de la página lo pone el marco (AppShellComponent). */
     /* Altura por contenido: evita que el grid estire y las filas repartan espacio vacío */
     height: fit-content;
     align-self: start;
@@ -57,8 +52,7 @@ $bp-lg: 1024px;
     /* Premium UX: suaviza los saltos de tracks del grid cuando cambia el breakpoint */
     transition:
       grid-template-columns 0.45s cubic-bezier(0.25, 1, 0.5, 1),
-      gap 0.45s cubic-bezier(0.25, 1, 0.5, 1),
-      padding 0.45s cubic-bezier(0.25, 1, 0.5, 1);
+      gap 0.45s cubic-bezier(0.25, 1, 0.5, 1);
 
     /* Container queries: Eliminado de aquí para que escuche a su padre <main> */
     /* container-type: inline-size; */
@@ -67,19 +61,16 @@ $bp-lg: 1024px;
     @container layoutmain (min-width: #{$bp-sm}) {
       grid-template-columns: repeat(var(--bento-cols-sm), minmax(0, 1fr));
       gap: var(--bento-gap-sm);
-      padding: var(--bento-pad-sm);
     }
 
     @container layoutmain (min-width: #{$bp-md}) {
       grid-template-columns: repeat(var(--bento-cols-md), minmax(0, 1fr));
       gap: var(--bento-gap-md);
-      padding: var(--bento-pad-md);
     }
 
     @container layoutmain (min-width: #{$bp-lg}) {
       grid-template-columns: repeat(var(--bento-cols-lg), minmax(0, 1fr));
       gap: var(--bento-gap-lg);
-      padding: var(--bento-pad-lg);
     }
 
     /* ── Modificadores App-like (fill-screen) ──────────────────────
@@ -87,15 +78,22 @@ $bp-lg: 1024px;
        alto disponible y el overflow se resuelve con scroll INTERNO en la
        celda `.bento-fill`, no moviendo la página.
 
-       `--app-shell-offset` descuenta topbar + gutters del shell. Si cambias
-       la altura del topbar, ajústalo ahí y todos los modificadores lo heredan.
+       `100cqh` es el alto que queda libre en la hoja del contenido, ya sin la
+       barra ni los márgenes: la hoja es un contenedor `size` (AppShellComponent).
+       No hay ningún número que ajustar si la barra cambia de alto.
        ────────────────────────────────────────────────────────────── */
-    --app-shell-offset: 120px;
+
+    /* En mobile cada fila mide lo que su contenido: solo llevan celdas a lo ancho. */
+    &.bento-grid--fill-screen,
+    &.bento-grid--fill-screen-2,
+    &.bento-grid--fill-screen-kpi {
+      --bento-row-min: 0px;
+    }
 
     /* Hero + celda protagonista. */
     &.bento-grid--fill-screen {
       @container layoutmain (min-width: #{$bp-lg}) {
-        height: calc(100vh - var(--app-shell-offset));
+        height: 100cqh;
         grid-template-rows: auto minmax(0, 1fr);
       }
     }
@@ -103,7 +101,7 @@ $bp-lg: 1024px;
     /* Dashboards complejos: hero + 2 zonas que llenan. */
     &.bento-grid--fill-screen-2 {
       @container layoutmain (min-width: #{$bp-lg}) {
-        height: calc(100vh - var(--app-shell-offset));
+        height: 100cqh;
         grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
       }
     }
@@ -119,7 +117,7 @@ $bp-lg: 1024px;
        de la fila 2, no como celdas sueltas del bento. */
     &.bento-grid--fill-screen-kpi {
       @container layoutmain (min-width: #{$bp-lg}) {
-        height: calc(100vh - var(--app-shell-offset));
+        height: 100cqh;
         grid-template-rows: auto auto minmax(0, 1fr);
       }
     }
@@ -165,6 +163,18 @@ $bp-lg: 1024px;
   .bento-grid--fill-screen-kpi > .bento-fill {
     contain: size;
     min-height: 0;
+  }
+}
+
+/* ── ENTRADA SIN PARPADEO ──────────────────────────────────────────
+   `[appBentoReveal]` pone la clase antes del primer pintado y la quita cuando
+   GSAP toma las celdas. Sin esto se ven un instante, se apagan y entran.
+   ──────────────────────────────────────────────────────────────── */
+.bento-grid.is-reveal-pending > * {
+  opacity: 0;
+
+  @media (prefers-reduced-motion: reduce) {
+    opacity: 1;
   }
 }
 
@@ -287,21 +297,20 @@ $bp-lg: 1024px;
         data-row-span="2">
    
    Activo en md (768px+) y lg (1024px+) para mayor flexibilidad.
+
+   El span va en el FINAL de la celda (`auto / span N`): `data-col-start` pone el
+   principio y los dos se combinan. Con `grid-column: span N`, el principio pisaba
+   al span y la celda quedaba de una columna.
    ─────────────────────────────────────────────────────────── */
 
 @layer bento.placement {
 
-  /* Modificador: 4 celdas iguales en una fila (ej. KPIs Alumnos). Debe ir después de proportions para sobrescribir span de .bento-square. */
+  /* Modificador: 4 celdas iguales en una fila (ej. cuatro cifras). Debe ir después de proportions para sobrescribir span de .bento-square. */
   .bento-grid.bento-grid--four-equal {
     --bento-cols-mobile: 2;
     --bento-cols-sm: 2;
     --bento-cols-md: 4;
     --bento-cols-lg: 4;
-    /* Sin padding propio: el contenedor padre (page-content) ya provee el gutter */
-    --bento-pad-mobile: 0;
-    --bento-pad-sm: 0;
-    --bento-pad-md: 0;
-    --bento-pad-lg: 0;
 
     &>.bento-square {
       grid-column: span 1;
@@ -329,7 +338,7 @@ $bp-lg: 1024px;
   @container layoutmain (min-width: #{$bp-md}) {
     @for $i from 1 through 8 {
       [data-col-span-md='#{$i}'] {
-        grid-column: span $i;
+        grid-column: auto / span $i;
       }
     }
 
@@ -349,7 +358,7 @@ $bp-lg: 1024px;
   @container layoutmain (min-width: #{$bp-lg}) {
     @for $i from 1 through 12 {
       [data-col-span='#{$i}'] {
-        grid-column: span $i;
+        grid-column: auto / span $i;
       }
     }
 
@@ -366,7 +375,7 @@ $bp-lg: 1024px;
     }
 
     /* Para una fila de dos paneles 50/50 a la misma altura, usar dos
-       `.bento-feature` o `data-col-span="6"` en cada celda. No se agregan
+       `.bento-wide` o `data-col-span="6"` en cada celda. No se agregan
        clases nombradas por CONTENIDO (activity/alerts/…): el bento describe
        formas, no secciones concretas de una app. */
   }
@@ -512,15 +521,27 @@ $bp-lg: 1024px;
   }
 }
 
-/* ── MODO COMPACTO (drawer abierto) ───────────────────────────────────────────
-   El drawer lateral EMPUJA el contenido en desktop, así que el bento se queda
-   con la mitad del ancho. Sin esto las celdas se aplastan: una columna de dos
-   se vuelve ilegible antes que angosta.
-
-   La clase NO la aplica la directiva — la aplica cada página con
-   `[class.force-compact]="layoutDrawer.isOpen()"` en su `.bento-grid`. Se hace
-   por página porque no todas quieren compactarse igual: un grid de una sola
-   celda ya ocupa el ancho completo y no necesita nada. */
+/* ── MODO COMPACTO (opcional) ─────────────────────────────────────────────────
+   El drawer lateral EMPUJA el contenido en desktop, y el bento ya se reacomoda
+   solo: sus cortes miden <main>, no la ventana. Si en una página las celdas
+   igual quedan angostas, `[class.force-compact]="layoutDrawer.isOpen()"` en su
+   `.bento-grid` las apila en una columna. */
 .bento-grid.force-compact > * {
   grid-column: 1 / -1 !important;
+}
+
+/* En un monitor ancho, <main> sigue midiendo más de 1024px con el drawer abierto:
+   las celdas apiladas no entran en el alto fijo y se recortan. Acá la página
+   vuelve a medir lo que mide su contenido y se desplaza entera. */
+.bento-grid.force-compact {
+  &.bento-grid--fill-screen,
+  &.bento-grid--fill-screen-2,
+  &.bento-grid--fill-screen-kpi {
+    height: fit-content;
+    grid-template-rows: none;
+  }
+
+  > .bento-fill {
+    contain: none;
+  }
 }

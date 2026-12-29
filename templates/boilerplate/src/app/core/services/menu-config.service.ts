@@ -6,14 +6,17 @@ export interface NavItem {
   /** Nombre kebab-case de lucide.dev (ej: 'layout-dashboard', 'settings') */
   icon: string;
   routerLink: string;
+  /** Título bajo el que se agrupa. Las opciones con la misma `section` van juntas. */
+  section?: string;
 }
 
 /**
  * MenuConfigService - Configuración del menú de navegación lateral.
  *
  * Para añadir rutas: agrega un NavItem a la lista.
+ * Con muchas pantallas, dales una `section` ('Ventas', 'Configuración') y el menú las agrupa.
  * Íconos: usa el nombre kebab-case de lucide.dev.
- * Los íconos deben estar registrados en provideIcons() en app.config.ts.
+ * Los íconos deben estar registrados en LucideAngularModule.pick() en app.config.ts.
  */
 @Injectable({
   providedIn: 'root',
@@ -23,7 +26,7 @@ export class MenuConfigService {
   readonly menuItems = computed<NavItem[]>(() => {
     return [
       {
-        label: 'Dashboard',
+        label: 'Inicio',
         icon: 'layout-dashboard',
         routerLink: '/app/dashboard',
       },

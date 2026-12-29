@@ -48,7 +48,7 @@ describe("BreadcrumbService", () => {
     await router.navigateByUrl("/app/dashboard");
     const items = service.breadcrumb().items;
     expect(items.length).toBe(1);
-    expect(items[0].label).toBe("Dashboard");
+    expect(items[0].label).toBe("Inicio");
   });
 
   it("the active breadcrumb item should have no routerLink (current page)", async () => {

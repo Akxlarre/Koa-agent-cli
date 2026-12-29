@@ -1,10 +1,8 @@
 /**
  * Validación de email.
  *
- * Hay UNA implementación a propósito. Cosechando de autoescuela llegó un
- * `email.utils.ts` con su propia versión de estas dos funciones y otro regex: el
- * login habría aceptado `juan@gmail` y el input del formulario lo habría
- * rechazado, en la misma app.
+ * Hay UNA implementación a propósito: con dos, el login aceptaría `juan@gmail` y el
+ * input del formulario lo rechazaría, en la misma app.
  */
 
 /**

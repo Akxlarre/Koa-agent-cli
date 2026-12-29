@@ -1,0 +1,813 @@
+diff --git a/templates/.claude/CLAUDE.md b/templates/.claude/CLAUDE.md
+index 29ad6bb..a23a008 100644
+--- a/templates/.claude/CLAUDE.md
++++ b/templates/.claude/CLAUDE.md
+@@ -81,8 +81,8 @@ llenar tu contexto principal de output que solo necesitas una vez.
+ | `code-judge` | Veredicto de diseño contra la rúbrica (lo invoca `/review`) | razonador |
+ | `security-judge` | Escalada de privilegios, RLS evadible y fuga de datos (lo invoca `/review` en diffs de BD, edge functions y auth) | razonador |
+ 
+-El juez usa a propósito un modelo más capaz que el que genera el código: un
+-evaluador que razona igual que el generador no detecta los errores del generador.
++Los jueces fijan `opus` y arrancan sin tu razonamiento a propósito: quien escribió
++el código defiende los supuestos con los que lo escribió.
+ 
+ ### Cuándo delegar
+ 
+diff --git a/templates/.claude/agents/discovery-scout.md b/templates/.claude/agents/discovery-scout.md
+index c466508..da7f97a 100644
+--- a/templates/.claude/agents/discovery-scout.md
++++ b/templates/.claude/agents/discovery-scout.md
+@@ -1,6 +1,6 @@
+ ---
+ name: discovery-scout
+-description: Explora los indices y el codigo existente para responder "que ya existe que pueda reutilizar". Usar SIEMPRE al inicio del paso DESCUBRIR, antes de escribir codigo nuevo. Devuelve un veredicto corto de reutilizacion, no volcados de archivos.
++description: Explora los indices y el codigo existente para responder "que ya existe que pueda reutilizar". Usar antes de crear un componente, facade o servicio, cuando los indices que ya estan en contexto no alcanzan para saber que reutilizar. Devuelve un veredicto corto de reutilizacion, no volcados de archivos.
+ tools: Read, Grep, Glob
+ model: haiku
+ ---
+diff --git a/templates/.claude/commands/assign-claim.md b/templates/.claude/commands/assign-claim.md
+index 140eead..d880d5c 100644
+--- a/templates/.claude/commands/assign-claim.md
++++ b/templates/.claude/commands/assign-claim.md
+@@ -18,6 +18,8 @@ de la Asignación pre-cargado en vez de arrancar de cero.
+ 
+ ### 1. Resolver mi propio código de autor
+ 
++Si no existe `specs/AUTHORS.md`, la capa de Asignaciones está apagada: dilo, muestra cómo encenderla (sección «El interruptor» de `.claude/skills/sdd/SKILL.md`) y detente.
++
+ ```bash
+ cat .claude/author.local.json 2>/dev/null
+ ```
+diff --git a/templates/.claude/commands/assign-list.md b/templates/.claude/commands/assign-list.md
+index 0fbeefc..132f53f 100644
+--- a/templates/.claude/commands/assign-list.md
++++ b/templates/.claude/commands/assign-list.md
+@@ -14,12 +14,13 @@ allowed-tools: Read, Bash, Glob
+ 
+ ### 1. Resolver mi propio código de autor
+ 
++Si no existe `specs/AUTHORS.md`, la capa de Asignaciones está apagada: dilo, muestra cómo encenderla (sección «El interruptor» de `.claude/skills/sdd/SKILL.md`) y detente.
++
+ ```bash
+ cat .claude/author.local.json 2>/dev/null
+ ```
+ 
+ - Si no existe, pregúntale al usuario su código y nombre, y crea `.claude/author.local.json` a partir de `.claude/author.local.json.example` (mismo bootstrap que usan `/spec-new` y `/fix-new`).
+-- Si el proyecto no tiene sistema de autores (no existe `specs/AUTHORS.md`), avisa que este comando asume convención de autor y sigue igual mostrando todo sin filtrar por owner.
+ 
+ ### 2. Verificar que exista el tablero
+ 
+diff --git a/templates/.claude/commands/assign-new.md b/templates/.claude/commands/assign-new.md
+index 6023f7b..316c643 100644
+--- a/templates/.claude/commands/assign-new.md
++++ b/templates/.claude/commands/assign-new.md
+@@ -27,7 +27,8 @@ ls specs/assignments/ 2>/dev/null
+ ```
+ 
+ - Si `specs/` no existe → avisa que este proyecto no tiene SDD activo (ver `/spec-new` para inicializarlo primero).
+-- Si `specs/assignments/` no existe, créala y copia `.claude/skills/sdd/templates/ASSIGNMENTS.md` a `specs/ASSIGNMENTS.md` (reemplazando `{{PROYECTO}}` por el nombre del repo/carpeta actual). Esto es un bootstrap silencioso, igual que `/spec-new` bootstrapea `ROADMAP.md` la primera vez.
++- Si `specs/AUTHORS.md` no existe → la capa de Asignaciones está apagada: dilo, muestra cómo encenderla (sección «El interruptor» de `.claude/skills/sdd/SKILL.md`) y detente.
++- Si `specs/assignments/` no existe, créala y copia `.claude/skills/sdd/templates/ASSIGNMENTS.md` a `specs/ASSIGNMENTS.md` (reemplazando `{{PROYECTO}}` por el nombre del repo/carpeta actual).
+ 
+ ### 2. Chequeo de sincronización (multi-rama)
+ 
+diff --git a/templates/.claude/commands/fix-new.md b/templates/.claude/commands/fix-new.md
+index d459ac0..e688c31 100644
+--- a/templates/.claude/commands/fix-new.md
++++ b/templates/.claude/commands/fix-new.md
+@@ -51,6 +51,7 @@ test prueba la corrección.
+    - Listar `specs/fixes/fix-*/` con `Glob` o `Bash`
+    - Tomar el número más alto existente + 1 (formato `fix-NNN`, 3 dígitos, ej: `fix-001`)
+    - Si no hay ninguno, empezar en `fix-001`
++   - Si existe `specs/AUTHORS.md`, el ID es `fix-NNN-<autor>-slug` y el contador es por autor: sigue ese archivo
+ 
+ 3. Construir el slug:
+    - Título → lowercase → reemplazar espacios/acentos/caracteres especiales por guiones
+@@ -58,7 +59,7 @@ test prueba la corrección.
+    - ID completo: `fix-NNN-<slug>` (ej: `fix-001-mytasks-kpi-incorrecto`)
+ 
+ 4. Crear `specs/fixes/<id>/fix.md`:
+-   - Usar el template de abajo, rellenando título e ID
++   - Copiar `.claude/skills/sdd/templates/fix.md`, rellenando título, ID y fecha
+    - El campo `refs:` queda vacío para que el usuario lo complete
+    - El campo `status:` siempre `in_progress` al crear
+ 
+@@ -76,34 +77,6 @@ test prueba la corrección.
+      4. /fix-close cuando el test esté verde
+    ```
+ 
+-## Template de fix.md
+-
+-```markdown
+-# Fix: {TÍTULO}
+-> id: {ID}
+-> refs: (spec relacionada ej: 0001-sistema-de-tareas-multi-rol, o ASG-X-NNN si viene de una Asignación, o "—" si es independiente)
+-> status: in_progress
+-> created: {FECHA_HOY}
+-
+-## Root Cause
+-<!-- Qué estaba mal y por qué pasó. Una sola causa raíz. -->
+-...
+-
+-## ACs Afectados
+-<!-- Lista los ACs de la spec original que este fix corrige. -->
+-<!-- Si el fix es independiente de cualquier spec, escribir "Ninguno — fix autónomo". -->
+-- AC-X: cómo el fix lo corrige
+-
+-## Cambio
+-<!-- Archivo tocado y descripción en una línea. Un fix = un cambio puntual. -->
+-- **Archivo:** `ruta/al/archivo.ts`
+-- **Qué cambia:** ...
+-
+-## Test de Regresión
+-<!-- El test que prueba que el fix funciona. Debe quedar verde post-fix. -->
+-- `ruta/archivo.spec.ts > nombre del test` ✓
+-```
+-
+ ## Reglas
+ 
+ - Un fix track = una causa raíz = un cambio puntual. Si encuentras dos bugs, crea dos fixes.
+diff --git a/templates/.claude/commands/hotfix.md b/templates/.claude/commands/hotfix.md
+index 6e8860e..327f415 100644
+--- a/templates/.claude/commands/hotfix.md
++++ b/templates/.claude/commands/hotfix.md
+@@ -40,6 +40,7 @@ Un hotfix aplica cuando **TODAS** estas condiciones se cumplen:
+    - Listar `specs/hotfixes/hotfix-*/` con `Glob` o `Bash`
+    - Tomar el número más alto existente + 1 (formato `hotfix-NNN`, 3 dígitos)
+    - Si no hay ninguno, empezar en `hotfix-001`
++   - Si existe `specs/AUTHORS.md`, el ID es `hotfix-NNN-<autor>-slug` y el contador es por autor: sigue ese archivo
+    - Si `specs/hotfixes/` no existe, crearla (mkdir -p o simplemente crear el archivo)
+ 
+ 3. Construir el slug:
+@@ -48,7 +49,7 @@ Un hotfix aplica cuando **TODAS** estas condiciones se cumplen:
+    - ID completo: `hotfix-NNN-<slug>` (ej: `hotfix-001-ts2345-handlers-fileselected-usan-event`)
+ 
+ 4. Crear `specs/hotfixes/<id>/hotfix.md`:
+-   - Usar el template de abajo, rellenando título e ID
++   - Copiar `.claude/skills/sdd/templates/hotfix.md`, rellenando título, ID y fecha
+    - Completar la sección "Cambio" con el archivo y descripción según `$ARGUMENTS`
+ 
+ 5. Escribir el ID en `specs/.active` (sobrescribe lo que haya)
+@@ -62,25 +63,6 @@ Un hotfix aplica cuando **TODAS** estas condiciones se cumplen:
+    Ya puedes editar el código — el spec-gate permite escrituras.
+    ```
+ 
+-## Template de hotfix.md
+-
+-```markdown
+-# Hotfix: {TÍTULO}
+-> id: {ID}
+-> refs: (ASG-X-NNN si viene de una Asignación, o "—" si es independiente)
+-> status: in_progress
+-> created: {FECHA_HOY}
+-
+-## Problema
+-<!-- Qué está roto o mal. Una línea clara. -->
+-...
+-
+-## Cambios
+-<!-- Listar todos los archivos afectados. Sin límite, pero cada línea debe ser obvia. -->
+-- **Archivo:** `ruta/al/archivo.ts` — descripción del cambio en una línea
+-- **Archivo:** `ruta/al/otro.ts` — descripción del cambio en una línea
+-```
+-
+ ## Reglas
+ 
+ - Un hotfix = un problema con causa obvia. Si hay dudas sobre el "cómo" → abrir `/spec-new`.
+diff --git a/templates/.claude/commands/spec-activate.md b/templates/.claude/commands/spec-activate.md
+index 76b162d..d165872 100644
+--- a/templates/.claude/commands/spec-activate.md
++++ b/templates/.claude/commands/spec-activate.md
+@@ -33,7 +33,7 @@ allowed-tools: Read, Write, Bash, Glob
+ 
+ - Escribe `--bypass <motivo>` en `specs/.active`
+ - Esto hace que `spec-gate.js` permita escrituras sin spec activa
+-- Pensado para hotfixes, refactors menores, o experimentación temporal
++- Pensado para refactors menores o experimentación temporal. Un arreglo urgente va por `/hotfix`, que deja registro
+ - Imprime ADVERTENCIA: "Bypass activo. Recordá revertir con /spec-activate --clear cuando termines."
+ 
+ ## Procedimiento
+@@ -63,7 +63,7 @@ allowed-tools: Read, Write, Bash, Glob
+ /spec-activate 0001
+ /spec-activate 0001-registro-de-usuario
+ /spec-activate --clear
+-/spec-activate --bypass "hotfix urgente del bug de auth"
++/spec-activate --bypass "probar otro layout en el dashboard"
+ ```
+ 
+ ## Reglas
+diff --git a/templates/.claude/commands/spec-new.md b/templates/.claude/commands/spec-new.md
+index d22c7b4..d592ff6 100644
+--- a/templates/.claude/commands/spec-new.md
++++ b/templates/.claude/commands/spec-new.md
+@@ -47,13 +47,14 @@ ahora. Busca su línea en la sección `## Historias` de `specs/ROADMAP.md`:
+ ls specs/
+ ```
+ 
+-- Si `specs/` no existe, créalo y copia `.claude/skills/sdd/templates/ROADMAP.md` a `specs/ROADMAP.md`. Crea también `specs/.active` vacío.
++- Si `specs/` no existe, avísale al usuario antes de crearla: desde ahí el `spec-gate` exige una spec activa para tocar código. Si acepta, crea `specs/`, `specs/.active` vacío y copia `.claude/skills/sdd/templates/ROADMAP.md` a `specs/ROADMAP.md`.
+ 
+ ### 2. Determinar el próximo ID secuencial
+ 
+ - Lista las carpetas existentes en `specs/specs/` con formato `NNNN-*`
+ - El próximo ID es el máximo encontrado + 1, formateado como 4 dígitos (`0001`, `0002`, etc.)
+ - Si no hay specs, empieza en `0001`
++- Si existe `specs/AUTHORS.md`, el ID es `NNNN-<autor>-slug` y el contador es por autor: sigue ese archivo
+ 
+ ### 3. Generar slug del título
+ 
+diff --git a/templates/.claude/commands/spec-verify.md b/templates/.claude/commands/spec-verify.md
+index 7d1ffc0..bd40e60 100644
+--- a/templates/.claude/commands/spec-verify.md
++++ b/templates/.claude/commands/spec-verify.md
+@@ -106,5 +106,5 @@ Opciones:
+ - NO marques AC como cumplido sin evidencia concreta (commit hash, archivo + línea, test caso)
+ - NO bloquees el cierre si los gaps son no-críticos y el usuario lo aprueba conscientemente
+ - NO toques `specs/.active` (eso es de `/spec-activate --clear`)
+-- NO modifiques `spec.md` (las specs aprobadas son inmutables; si necesitan cambio, abrí spec nueva)
++- NO modifiques el contenido de `spec.md` (las specs aprobadas son inmutables; si necesitan cambio, abrí spec nueva). Al cerrar cambia solo su `status`
+ - Si encontrás scope creep, sé directo: nombrá qué se implementó que no estaba en la spec
+diff --git a/templates/.claude/hooks/pre-write-guard.js b/templates/.claude/hooks/pre-write-guard.js
+index 6b4f748..e7c59e5 100644
+--- a/templates/.claude/hooks/pre-write-guard.js
++++ b/templates/.claude/hooks/pre-write-guard.js
+@@ -214,7 +214,7 @@ process.stdin.on('end', () => {
+         (normalizedPath.includes('features/') || normalizedPath.includes('shared/')) &&
+         newContent.includes('@supabase/supabase-js')
+       )
+-        violations.push('[ARCH-01] No importar @supabase/supabase-js en la capa UI. Usa un FacadeService.');
++        violations.push('[ARCH-01] No importar @supabase/supabase-js en la capa UI. La consulta va en un Repository y la UI la pide a su Facade.');
+ 
+       // @angular/animations prohibido siempre
+       if (newContent.includes('@angular/animations'))
+@@ -474,7 +474,7 @@ process.stdin.on('end', () => {
+       if (normalizedPath.includes('shared/')) {
+         contextParts.push(
+           'DUMB component (shared/) — solo input() y output(). SIN inject() de Facades.',
+-          'Si recibe data async: crear {nombre}-skeleton.component.ts colocated.',
++          'Si recibe data async: skeleton interno, detrás de un input loading.',
+           'Clases semanticas (no Tailwind generico):',
+           '  .kpi-value / .micro-label | .surface-hero | .surface-glass | .indicator-live | .badge-pulse',
+           '  .card / .card-accent (1 por seccion) / .card-tinted',
+@@ -525,7 +525,7 @@ process.stdin.on('end', () => {
+       } else if (normalizedPath.includes('.service.')) {
+         contextParts.push(
+           'CORE SERVICE — la UI NUNCA lo inyecta directamente (solo via Facades).',
+-          'RxJS para flujos async internos. DEBE tener .spec.ts companero.'
++          'async/await para las llamadas; RxJS si la fuente ya es un Observable. DEBE tener .spec.ts companero.'
+         );
+       }
+     }
+diff --git a/templates/.claude/rules/architecture.md b/templates/.claude/rules/architecture.md
+index baaa2bf..7b436e3 100644
+--- a/templates/.claude/rules/architecture.md
++++ b/templates/.claude/rules/architecture.md
+@@ -13,7 +13,7 @@ paths:
+ src/
+ ├── app/
+ │   ├── core/
+-│   │   ├── facades/       # BaseFacade + Facades de dominio (*FacadeService)
++│   │   ├── facades/       # BaseFacade + Facades de dominio (*.facade.ts)
+ │   │   ├── repositories/  # Acceso tipado a Supabase — ÚNICO lugar que usa SupabaseService.db
+ │   │   ├── services/      # Servicios transversales (auth, toast, theme, layout…)
+ │   │   ├── models/        # Interfaces de dominio y DTOs
+@@ -86,8 +86,8 @@ core/utils/
+ ## Signals & RxJS
+ 
+ - `signal()` → estado sincrónico UI (contadores, modales, toggles)
+-- `RxJS` → flujos asíncronos en Servicios
+-- `toSignal()` → exponer RxJS a templates en el Facade
++- `async/await` → llamadas a la BD (Repository, `fetchData()`)
++- `toSignal()` → lo que ya llega como Observable (router, HttpClient)
+ 
+ ## Templates
+ 
+@@ -98,7 +98,7 @@ core/utils/
+ 
+ - **Dumb (`shared/`)**: Solo `input()`/`output()`, sin Facades. Salvo el organismo que se abre con `LayoutDrawerFacadeService.open()`: su Facade, nunca uno transversal (ARCH-44).
+ - **Smart (`features/`)**: Inyectan Facades. Coordinan Dumb Components.
+-- **Skeleton colocated**: Cada Dumb que recibe data async tiene su `{nombre}-skeleton.component.ts` al lado
++- **Skeleton interno**: cada Dumb que recibe data async lo dibuja él mismo, detrás de un input `loading`
+ 
+ ## Clases Semánticas vs Tailwind Genérico
+ 
+diff --git a/templates/.claude/rules/component-selection.md b/templates/.claude/rules/component-selection.md
+index b7740e0..3f43662 100644
+--- a/templates/.claude/rules/component-selection.md
++++ b/templates/.claude/rules/component-selection.md
+@@ -11,12 +11,12 @@ paths:
+ ## Arbol de decision (OBLIGATORIO antes de crear un componente)
+ 
+ ```
+-1. ¿PrimeNG tiene este componente?
+-   → SI: Usa PrimeNG. Los overrides en _primeng-overrides.scss ya lo estilizan.
++1. ¿Ya existe en shared/ (ver indices/COMPONENTS.md)?
++   → SI: Usalo. Si necesitas variante, extiende con input() adicional.
+    → NO: Paso 2.
+ 
+-2. ¿Ya existe en shared/ (ver indices/COMPONENTS.md)?
+-   → SI: Usalo. Si necesitas variante, extiende con input() adicional.
++2. ¿PrimeNG tiene este componente?
++   → SI: Usa PrimeNG. Los overrides en _primeng-overrides.scss ya lo estilizan.
+    → NO: Paso 3.
+ 
+ 3. ¿Se usara en 3+ features diferentes?
+@@ -40,7 +40,7 @@ Ya usan los colores y medidas del proyecto (`_primeng-overrides.scss`).
+ | Menus | `p-menu`, `p-menubar` |
+ | Numero sobre un icono | `p-badge` |
+ 
+-## Componentes custom (existen porque PrimeNG NO los tiene)
++## Componentes custom (la lista completa, en `indices/COMPONENTS.md`)
+ 
+ | Componente | Por que es custom |
+ |------------|-------------------|
+diff --git a/templates/.claude/rules/facades.md b/templates/.claude/rules/facades.md
+index a22a28b..fac01bc 100644
+--- a/templates/.claude/rules/facades.md
++++ b/templates/.claude/rules/facades.md
+@@ -105,7 +105,7 @@ export class DashboardComponent {
+ | Escenario | Solución | Dónde vive |
+ |---|---|---|
+ | 1 página combina 2-3 Facades | `computed()` en el Smart Component | `features/` |
+-| Lógica de combinación se repite en 3+ páginas | Función pura reutilizable | `core/utils/` |
++| Lógica de combinación se repite en 2+ páginas | Función pura reutilizable | `core/utils/` |
+ | Transformación DTO → UI de un solo dominio | `computed()` dentro del Facade | `core/facades/` |
+ 
+ ### Prohibiciones
+diff --git a/templates/.claude/rules/state-management.md b/templates/.claude/rules/state-management.md
+index 1c64622..507bf81 100644
+--- a/templates/.claude/rules/state-management.md
++++ b/templates/.claude/rules/state-management.md
+@@ -80,5 +80,5 @@ export const ProductosStore = signalStore(
+ 
+ - Smart Components (`features/`) inyectan Facades o Signal Stores
+ - **NUNCA** exponer `patchState` al template — solo métodos del store
+-- Dumb Components (`shared/`) nunca inyectan — solo `input()` / `output()`
++- Dumb Components (`shared/`) no inyectan — solo `input()` / `output()`. La excepción es el organismo de drawer: ver `architecture.md`
+ - **NUNCA** inyectar `SupabaseService` ni Repositories en componentes
+diff --git a/templates/.claude/skills/angular-signals/SKILL.md b/templates/.claude/skills/angular-signals/SKILL.md
+index 9bb296c..2685f94 100644
+--- a/templates/.claude/skills/angular-signals/SKILL.md
++++ b/templates/.claude/skills/angular-signals/SKILL.md
+@@ -68,6 +68,9 @@ export class TodoList {
+ 
+ ## Patrón en un servicio
+ 
++> En este proyecto los datos llegan por Repository + `BaseFacade` (`.claude/rules/facades.md`).
++> Los ejemplos con `HttpClient` muestran la mecánica de los signals.
++
+ ```typescript
+ @Injectable({ providedIn: 'root' })
+ export class LayoutService {
+diff --git a/templates/.claude/skills/angular-signals/references/signal-patterns.md b/templates/.claude/skills/angular-signals/references/signal-patterns.md
+index ec6f3fc..3961a65 100644
+--- a/templates/.claude/skills/angular-signals/references/signal-patterns.md
++++ b/templates/.claude/skills/angular-signals/references/signal-patterns.md
+@@ -91,6 +91,9 @@ const userResource = resource({
+ 
+ ## Signal Store Pattern
+ 
++> En este proyecto los datos llegan por Repository + `BaseFacade` (`.claude/rules/facades.md`).
++> Los ejemplos con `HttpClient` muestran la mecánica de los signals.
++
+ For complex state, create a dedicated store:
+ 
+ ```typescript
+diff --git a/templates/.claude/skills/design-system/SKILL.md b/templates/.claude/skills/design-system/SKILL.md
+index d3de869..14b700f 100644
+--- a/templates/.claude/skills/design-system/SKILL.md
++++ b/templates/.claude/skills/design-system/SKILL.md
+@@ -303,7 +303,7 @@ lo note. Ver "Skeletons y Estados de Carga" en `visual-patterns.md`.
+ - [ ] Usa `.card`, `.card-accent` o `.card-tinted` según contexto
+ - [ ] 1 solo `.card-accent` por sección
+ - [ ] Iconos: `<app-icon>` — cero emojis ni SVG inline
+-- [ ] KPIs con `.kpi-value` + `.micro-label` (no text-4xl plano)
++- [ ] KPIs en `[kpis]` de `app-section-hero`, o con `app-kpi-card`
+ - [ ] La entrada de la pantalla la anima `appBentoReveal`
+ - [ ] Funciona en modo claro y oscuro
+ - [ ] Contraste WCAG AA (mínimo 4.5:1 en texto normal)
+diff --git a/templates/.claude/skills/form-ux/SKILL.md b/templates/.claude/skills/form-ux/SKILL.md
+index 7d34be4..bf3e38c 100644
+--- a/templates/.claude/skills/form-ux/SKILL.md
++++ b/templates/.claude/skills/form-ux/SKILL.md
+@@ -263,7 +263,7 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
+ 
+       <!-- Error global del formulario -->
+       @if (errorMsg()) {
+-        <p-message severity="error" [text]="errorMsg()!" class="w-full" />
++        <app-alert-card severity="error" [title]="errorMsg()!" />
+       }
+ 
+     </div>
+@@ -370,27 +370,13 @@ Un drawer de solo lectura no lleva pie: `<app-drawer-form [hasFooter]="false">`.
+ 
+ ## 9. Estados de feedback visual
+ 
+-### Éxito inline
++### Éxito y error del formulario
+ ```html
+ @if (saveSuccess()) {
+-  <div class="flex items-center gap-2 p-3 rounded-lg"
+-       style="background: color-mix(in srgb, var(--state-success) 8%, transparent);
+-              border: 1px solid color-mix(in srgb, var(--state-success) 20%, transparent);">
+-    <app-icon name="check-circle" [size]="16" color="var(--state-success)" />
+-    <span class="text-sm" style="color: var(--state-success)">Guardado correctamente.</span>
+-  </div>
++  <app-alert-card severity="success" title="Guardado correctamente." />
+ }
+-```
+-
+-### Error global
+-```html
+ @if (saveError()) {
+-  <div class="flex items-center gap-2 p-3 rounded-lg"
+-       style="background: color-mix(in srgb, var(--state-error) 8%, transparent);
+-              border: 1px solid color-mix(in srgb, var(--state-error) 20%, transparent);">
+-    <app-icon name="alert-circle" [size]="16" color="var(--state-error)" />
+-    <span class="text-sm" style="color: var(--state-error)">{{ saveError() }}</span>
+-  </div>
++  <app-alert-card severity="error" [title]="saveError()!" />
+ }
+ ```
+ 
+@@ -527,7 +513,7 @@ padding y color: no las redeclares ni les sumes utilities de pill.
+   border-radius: 4px;
+   font-size: 11px;
+   font-weight: 700;
+-  color: white;
++  color: var(--color-primary-text);
+ }
+ ```
+ 
+diff --git a/templates/.claude/skills/plan/SKILL.md b/templates/.claude/skills/plan/SKILL.md
+index b911357..d05554f 100644
+--- a/templates/.claude/skills/plan/SKILL.md
++++ b/templates/.claude/skills/plan/SKILL.md
+@@ -27,9 +27,9 @@ coincidan.
+ 
+ ## Pasos
+ 
+-1. Delega el descubrimiento en el subagente `discovery-scout`. Te devuelve que
+-   reutilizar y que crear sin volcarte los indices enteros al contexto.
+-   (Esto tambien satisface el Discovery Gate.)
++1. Si los indices que ya tienes en contexto no dicen que reutilizar, delega el
++   descubrimiento en `discovery-scout`: te devuelve que reutilizar y que crear sin
++   volcarte los indices enteros. (Esto tambien satisface el Discovery Gate.)
+ 
+ 2. Crea el archivo de spec en `tmp/`:
+ 
+diff --git a/templates/.claude/skills/review/SKILL.md b/templates/.claude/skills/review/SKILL.md
+index 3723d04..527ff90 100644
+--- a/templates/.claude/skills/review/SKILL.md
++++ b/templates/.claude/skills/review/SKILL.md
+@@ -51,9 +51,8 @@ ninguno aunque toque veinte.
+    aparece cualquier ruta 🔴 (`supabase/migrations/`, `supabase/functions/`, auth, guards,
+    `has-role`), el riesgo es alto — aunque sea una sola linea.
+ 
+-4. Delega en los jueces. Ambos corren con un modelo mas capaz que el generador a
+-   proposito: el evaluador debe razonar mejor que quien escribio el codigo, no
+-   igual.
++4. Delega en los jueces. Corren en `opus` y arrancan sin tu razonamiento a
++   proposito: quien escribio el codigo defiende los supuestos con que lo escribio.
+ 
+    Pasales: la ruta del patch y, en una frase, que se supone que hace el cambio
+    (sacala del task-spec activo en `tmp/` si existe).
+@@ -84,9 +83,9 @@ ninguno aunque toque veinte.
+    Un juez y un generador iterando sin limite se atascan negociando en vez de
+    arreglar — por eso el corte es duro.
+ 
+-7. Si un juez reporta un `ANTI-PATRON NUEVO DETECTADO`, agregalo a
+-   `indices/ANTI-PATTERNS.md`. Ese indice es la memoria de errores del proyecto:
+-   lo que no se registra se repite.
++7. Si un juez reporta un `ANTI-PATRON NUEVO DETECTADO`, delega en `index-syncer`
++   que lo agregue a `indices/ANTI-PATTERNS.md`. Ese indice es la memoria de
++   errores del proyecto: lo que no se registra se repite.
+ 
+ ## Por que un subagente y no una revision inline
+ 
+diff --git a/templates/.claude/skills/sdd/SKILL.md b/templates/.claude/skills/sdd/SKILL.md
+index 3f8fc9c..b251f53 100644
+--- a/templates/.claude/skills/sdd/SKILL.md
++++ b/templates/.claude/skills/sdd/SKILL.md
+@@ -250,13 +250,6 @@ Desde ese momento, tocar código de producción (`src/`, `app/`, `lib/`, `supaba
+ ### Capa de Asignaciones (opcional)
+ 
+ `/assign-new`, `/assign-list` y `/assign-claim` sirven para repartir trabajo en equipos de 2+
+-devs. Requieren además:
+-
+-```bash
+-cp .claude/skills/sdd/templates/ASSIGNMENTS.md specs/ASSIGNMENTS.md
+-mkdir -p specs/assignments
+-```
+-
+-y los scripts `npm run assignments:sync` / `assignments:audit` (incluidos en `scripts/`).
++devs. Se enciende con `specs/AUTHORS.md`: los pasos están en «El interruptor», más arriba.
+ En proyectos de un solo dev podés ignorar esta capa por completo: el ciclo
+ spec → plan → tasks → acceptance funciona sin ella.
+diff --git a/templates/.claude/skills/sdd/templates/ASSIGNMENTS.md b/templates/.claude/skills/sdd/templates/ASSIGNMENTS.md
+index 9048f06..86accff 100644
+--- a/templates/.claude/skills/sdd/templates/ASSIGNMENTS.md
++++ b/templates/.claude/skills/sdd/templates/ASSIGNMENTS.md
+@@ -51,7 +51,7 @@
+ - **`Asignado a`:** código de autor de `specs/AUTHORS.md` (ej. `m`, `b`, `i`), o `cualquiera` si es un pool abierto para quien la tome primero.
+ - **`Tipo sugerido`:** `spec` (feature nueva) / `fix` (bug con AC afectados) / `hotfix` (fix urgente simple) — quien reclama puede cambiarlo con `--as=` si al leer el contexto no coincide.
+ - **Reclamar:** solo se puede reclamar una asignación con `Asignado a: cualquiera`, o una asignada específicamente a tu propio código de autor. Una vez `Reclamada`, nadie más puede tomarla.
+-- **Cerrar:** marcar como `Completada` es **manual** — se mueve la fila cuando el track resultante (spec/fix/hotfix) llega a `done`/se cierra. No se sincroniza automáticamente con `/spec-verify` ni `/fix-close`.
++- **Cerrar:** la fila pasa sola a `Completadas` en el próximo `npm run assignments:sync` cuando el track resultante (spec/fix/hotfix) queda en `status: done`. `/fix-close` y `/hotfix-close` lo corren; tras cerrar una spec, córrelo tú.
+ - **Archivos involucrados:** cada `ASG-X-NNN-*.md` tiene una sección opcional "Archivos involucrados". Si se completa, `/assign-claim` la usa para avisar (no bloquear) si te solapás con otra asignación ya reclamada que declaró los mismos archivos — señal de alerta, no enforcement duro.
+ 
+ ### Conflictos entre ramas
+diff --git a/templates/.claude/skills/sdd/templates/AUTHORS.md b/templates/.claude/skills/sdd/templates/AUTHORS.md
+index f8ac4a5..b02a569 100644
+--- a/templates/.claude/skills/sdd/templates/AUTHORS.md
++++ b/templates/.claude/skills/sdd/templates/AUTHORS.md
+@@ -1,8 +1,8 @@
+ # Autores — Specs, Fixes y Hotfixes
+ 
+ > Copiar a `specs/AUTHORS.md` al activar la capa multi-dev del SDD.
+-> En proyectos de una sola persona este archivo es innecesario: los comandos
+-> `/assign-*` detectan su ausencia y siguen funcionando sin filtrar por autor.
++> En proyectos de una sola persona este archivo es innecesario: sin él la capa está
++> apagada, y los comandos `/assign-*` lo avisan y terminan.
+ 
+ Cuando varios devs (cada uno con su propio Claude Code) crean specs/fixes/hotfixes en
+ paralelo, `specs/` se commitea al repo para que el agente de cualquiera vea el trabajo de
+diff --git a/templates/.claude/skills/sdd/templates/fix.md b/templates/.claude/skills/sdd/templates/fix.md
+index 6555309..76b13fe 100644
+--- a/templates/.claude/skills/sdd/templates/fix.md
++++ b/templates/.claude/skills/sdd/templates/fix.md
+@@ -1,6 +1,6 @@
+ # Fix: {TÍTULO}
+ > id: {ID}
+-> refs: (spec relacionada, ej: 0001-sistema-de-tareas-multi-rol, o "—" si es independiente)
++> refs: (spec relacionada, ej: 0001-sistema-de-tareas-multi-rol, ASG-X-NNN si viene de una Asignación, o "—" si es independiente)
+ > status: in_progress
+ > created: {FECHA_HOY}
+ 
+diff --git a/templates/.claude/skills/sdd/templates/tasks.md b/templates/.claude/skills/sdd/templates/tasks.md
+index 09a2e18..edab9f4 100644
+--- a/templates/.claude/skills/sdd/templates/tasks.md
++++ b/templates/.claude/skills/sdd/templates/tasks.md
+@@ -88,7 +88,7 @@ está cortado por capa o es demasiado fino: juntalo con el que lo vuelve usable.
+ **Facade** (`core/facades/`)
+ - Su `.spec.ts` es el test en rojo del slice
+ - Estado privado → estado público readonly → métodos
+-- `catchError` en cada llamada async y signal de error expuesto
++- La carga falla en el signal `error` de `BaseFacade`; las mutaciones, `try/catch` con rollback
+ - Extiende `BaseFacade`, que trae SWR; `queryKey()` si depende de un filtro y
+   `refreshSilently()` al final de cada escritura (`.claude/rules/swr-pattern.md`)
+ 
+@@ -98,7 +98,7 @@ está cortado por capa o es demasiado fino: juntalo con el que lo vuelve usable.
+ 
+ **Dumb Components** (`shared/components/`)
+ - OnPush, solo `input()` / `output()`, sin Facades
+-- Skeleton colocated si recibe data async
++- Skeleton interno detrás de un input `loading` si recibe data async
+ - Tokens de color, `<app-icon>` para íconos, `data-llm-*` donde corresponda
+ - Tests si tiene `computed()` o lógica derivada
+ 
+diff --git a/templates/AGENTS.md b/templates/AGENTS.md
+index 5383a05..61c3a20 100644
+--- a/templates/AGENTS.md
++++ b/templates/AGENTS.md
+@@ -101,21 +101,21 @@ supabase/
+ ### Facade Pattern (mandatory)
+ 
+ - UI components **NEVER** inject `SupabaseService`, `HttpClient`, or any data client directly
+-- **ALWAYS** use a `*FacadeService` in `core/` that centralizes state via Signals
+-- Facades expose data to templates with `toSignal()`
+-- Facades capture errors with `catchError` and expose an `error` signal
++- **ALWAYS** use a Facade from `core/facades/` that extends `BaseFacade`. It asks its Repository
++  (`core/repositories/`) for the data and never calls `.db.from()` itself
++- `BaseFacade` already exposes `data`, `isLoading`, `error` and `refreshFailed`. The page calls `initialize()`
++- Mutations use `try/catch` with rollback. Full example: `.claude/rules/swr-pattern.md`
+ 
+ ```typescript
+ @Injectable({ providedIn: 'root' })
+-export class ExampleFacade {
+-  private svc = inject(ExampleService);
+-  readonly items = toSignal(this.svc.items$, { initialValue: [] });
+-  readonly error = signal<string | null>(null);
+-
+-  async create(data: CreateDto): Promise<void> {
+-    const result = await this.svc.create(data);
+-    if (result.error) this.error.set(result.error.message);
++export class ProductsFacade extends BaseFacade<Product[]> {
++  private readonly repo = inject(ProductsRepository);
++
++  protected override async fetchData(): Promise<Product[]> {
++    return this.repo.findAll();
+   }
++
++  readonly active = computed(() => this.data()?.filter((p) => p.active) ?? []);
+ }
+ ```
+ 
+@@ -129,8 +129,8 @@ export class ExampleFacade {
+ |---|---|
+ | `signal()` | Synchronous UI state (counters, modals, toggles) |
+ | `computed()` | Derived state |
+-| `RxJS` | Async flows in Services |
+-| `toSignal()` | Expose RxJS streams to templates (in Facades) |
++| `async/await` | Database calls (Repository, `fetchData()`) |
++| `toSignal()` | What already arrives as an Observable (router, HttpClient) |
+ 
+ ### Template Syntax
+ 
+@@ -148,7 +148,7 @@ export class ExampleFacade {
+ 
+ - **Dumb (`shared/`)**: Only `input()` and `output()`. No service/facade injection.
+ - **Smart (`features/`)**: Inject Facades. Coordinate Dumb components.
+-- **Skeleton**: Every async Dumb component has a colocated `{name}-skeleton.component.ts`
++- **Skeleton**: Every async Dumb component renders its own, behind a `loading` input
+ 
+ ---
+ 
+@@ -243,7 +243,7 @@ purpose. Do not widen it to work around this rule.
+ |---|---|---|
+ | AP-001 | `[ngClass]="{'active': x}"` | `[class.active]="x()"` |
+ | AP-002 | `@Input() value` / `@Output() change` | `input()` / `output()` |
+-| AP-003 | `inject(SupabaseService)` in `features/` or `shared/` | Use a `*FacadeService` |
++| AP-003 | `inject(SupabaseService)` in `features/` or `shared/` | Use a Facade from `core/facades/` |
+ | AP-004 | `text-red-500`, `bg-blue-200`, `#hex` in templates | Semantic tokens only |
+ | AP-005 | `import { animations } from '@angular/animations'` | `GsapAnimationsService` |
+ 
+diff --git a/templates/adapters/cursor/rules/architecture.mdc b/templates/adapters/cursor/rules/architecture.mdc
+index c17d1d8..cb21c48 100644
+--- a/templates/adapters/cursor/rules/architecture.mdc
++++ b/templates/adapters/cursor/rules/architecture.mdc
+@@ -25,8 +25,8 @@ alwaysApply: false
+ ## Facade Pattern (mandatory)
+ 
+ - UI components (`features/`, `shared/`) **NEVER** inject `SupabaseService`, `HttpClient`, or any data client
+-- **ALWAYS** use a `*FacadeService` from `core/` — it centralizes state via Signals and exposes data with `toSignal()`
+-- Facades handle errors with `catchError` and expose an `error = signal<string | null>(null)`
++- **ALWAYS** use a Facade from `core/facades/` that extends `BaseFacade` — it centralizes state via Signals
++- `BaseFacade` leaves load failures in its `error` signal; mutations use `try/catch` with rollback
+ 
+ ## Change Detection
+ 
+@@ -36,7 +36,7 @@ alwaysApply: false
+ 
+ - **Dumb (`shared/`)**: Only `input()` and `output()`. No service injection.
+ - **Smart (`features/`)**: Inject Facades. Coordinate Dumb components.
+-- Every async Dumb component has a colocated `{name}-skeleton.component.ts`
++- Every async Dumb component renders its own skeleton, behind a `loading` input
+ 
+ ## Visual System
+ 
+@@ -52,6 +52,6 @@ alwaysApply: false
+ |---|---|---|
+ | AP-001 | `[ngClass]="{'active': x}"` | `[class.active]="x()"` |
+ | AP-002 | `@Input() value` | `input()` |
+-| AP-003 | `inject(SupabaseService)` in features/shared | Use a `*FacadeService` |
++| AP-003 | `inject(SupabaseService)` in features/shared | Use a Facade from `core/facades/` |
+ | AP-004 | `text-red-500`, `bg-[#hex]` | Semantic tokens |
+ | AP-005 | `@angular/animations` import | `GsapAnimationsService` |
+diff --git a/templates/adapters/github/copilot-instructions.md b/templates/adapters/github/copilot-instructions.md
+index 0fefa93..3a57b92 100644
+--- a/templates/adapters/github/copilot-instructions.md
++++ b/templates/adapters/github/copilot-instructions.md
+@@ -13,7 +13,7 @@ Read `AGENTS.md` in the project root before starting any task. It contains the m
+ 
+ ## Critical Rules (Never Violate)
+ 
+-- **Facade Pattern**: NEVER inject `SupabaseService` or `HttpClient` in `features/` or `shared/` — always use a `*FacadeService` from `core/`
++- **Facade Pattern**: NEVER inject `SupabaseService` or `HttpClient` in `features/` or `shared/` — always use a Facade from `core/facades/`
+ - **Template syntax**: NEVER use `*ngIf`, `*ngFor`, `@Input()`, `@Output()` — use `@if`, `@for`, `input()`, `output()`
+ - **Color tokens**: NEVER hardcode colors (`text-red-500`, `#hex`) — use `text-text-primary`, `bg-surface`, `text-brand` (`var(--ds-brand)` only where no text sits on it)
+ - **Animations**: NEVER use `@angular/animations` — use `GsapAnimationsService`
+diff --git a/templates/adapters/windsurf/rules/project.md b/templates/adapters/windsurf/rules/project.md
+index e7b6fb6..db713c6 100644
+--- a/templates/adapters/windsurf/rules/project.md
++++ b/templates/adapters/windsurf/rules/project.md
+@@ -27,15 +27,15 @@ ALWAYS: `@if`, `@for`, `input()`, `output()`, `[class.name]="expr()"`, `[style.p
+ ## Facade Pattern
+ 
+ - Components in `features/` and `shared/` NEVER inject `SupabaseService` or `HttpClient` directly
+-- ALWAYS use a `*FacadeService` from `core/` that exposes state via `toSignal()`
+-- Facades handle errors: `catchError` + `error = signal<string | null>(null)`
++- ALWAYS use a Facade from `core/facades/` that extends `BaseFacade` and exposes state via Signals
++- `BaseFacade` leaves load failures in its `error` signal; mutations use `try/catch` with rollback
+ 
+ ## Components
+ 
+ - `changeDetection: ChangeDetectionStrategy.OnPush` — every component, no exceptions
+ - Dumb (`shared/`): only `input()` and `output()`, no service injection
+ - Smart (`features/`): inject Facades, coordinate Dumb components
+-- Every async Dumb component needs a colocated `{name}-skeleton.component.ts`
++- Every async Dumb component renders its own skeleton, behind a `loading` input
+ 
+ ## Visual System
+ 
+@@ -48,6 +48,6 @@ ALWAYS: `@if`, `@for`, `input()`, `output()`, `[class.name]="expr()"`, `[style.p
+ 
+ - `[ngClass]` → `[class.active]="x()"`
+ - `@Input()/@Output()` → `input()/output()`
+-- `inject(SupabaseService)` in UI → use FacadeService
++- `inject(SupabaseService)` in UI → use a Facade from `core/facades/`
+ - Arbitrary Tailwind colors → semantic tokens
+ - `@angular/animations` → GsapAnimationsService
+diff --git a/templates/boilerplate/scripts/architect.js b/templates/boilerplate/scripts/architect.js
+index eb835a3..b2bf0a7 100644
+--- a/templates/boilerplate/scripts/architect.js
++++ b/templates/boilerplate/scripts/architect.js
+@@ -306,12 +306,12 @@ const RULES = {
+     'ARCH-01': {
+         name: 'No Supabase in UI',
+         doc: 'docs/TECH-STACK-RULES.md#arch-01',
+-        fix: 'Mueve la lógica de datos a un FacadeService (@Injectable).',
++        fix: 'Mueve la consulta a un Repository y pide los datos a su Facade (core/facades/).',
+     },
+     'ARCH-02': {
+         name: 'Facade-only injection',
+         doc: 'docs/TECH-STACK-RULES.md#arch-02',
+-        fix: 'Los componentes vista solo deben inyectar clases tipo Facade (*FacadeService).',
++        fix: 'Los componentes vista solo inyectan Facades (core/facades/).',
+     },
+     'ARCH-03': {
+         name: 'TDD required for core logic',
+diff --git a/templates/docs/HOOKS-SYSTEM.md b/templates/docs/HOOKS-SYSTEM.md
+index ada14b1..a80f884 100644
+--- a/templates/docs/HOOKS-SYSTEM.md
++++ b/templates/docs/HOOKS-SYSTEM.md
+@@ -167,7 +167,7 @@ tenga las rules y skills presentes **sin tener que leerlas manualmente**.
+ | `features/*.component.ts` | architecture.md (Smart), visual-tokens.md, visual-patterns.md (bento, GSAP) | angular-component, design-system, angular-signals |
+ | `shared/*.component.ts` | architecture.md (Dumb: solo input/output), visual-tokens.md | angular-component, design-system |
+ | `layout/*.component.ts` | architecture.md (Layout), visual-tokens.md (dark mode), visual-patterns.md | — |
+-| `core/services/*.facade.ts` | architecture.md (Facade pattern, toSignal) | angular-signals |
++| `core/services/*.facade.ts` | architecture.md (Facade pattern) | angular-signals |
+ | `core/services/*.service.ts` | architecture.md (Core service, no UI injection) | angular-signals |
+ | `core/directives/*.ts` | architecture.md (directivas) | angular-component |
+ | `supabase/migrations/*.sql` | database.md (naming, RLS, idempotencia) | supabase-data-model |
+diff --git a/templates/docs/TECH-STACK-RULES.md b/templates/docs/TECH-STACK-RULES.md
+index 724d486..41bdcef 100644
+--- a/templates/docs/TECH-STACK-RULES.md
++++ b/templates/docs/TECH-STACK-RULES.md
+@@ -7,12 +7,12 @@
+ <a id="arch-01"></a>
+ ### ARCH-01: No Supabase in UI
+ - Prohibido importar `@supabase/supabase-js` en `src/app/features/**` y `src/app/shared/**`.
+-- Solución: mover acceso a datos a un `*FacadeService` (o services core) y exponer estado por Signals.
++- Solución: mover acceso a datos a un Repository y exponer el estado desde su Facade (`core/facades/`) con Signals.
+ 
+ <a id="arch-02"></a>
+ ### ARCH-02: Facade-only injection (en componentes vista)
+ - Prohibido inyectar `*Service` directo en `*.component.ts` de `features/` y `shared/`, salvo los que solo actúan sobre la pantalla: `GsapAnimationsService` (animar), `ToastService` (avisar) y `ConfirmModalService` (preguntar).
+-- Solución: inyecta un `*FacadeService` y deja los services internos en `core/`.
++- Solución: inyecta el Facade del dominio (`core/facades/`) y deja los services internos en `core/`.
+ 
+ <a id="arch-03"></a>
+ ### ARCH-03: TDD required (core)
+@@ -171,21 +171,21 @@
+ 
+ ### A. Patrón Facade Estricto
+ - **NUNCA** inyectes `SupabaseService`, `HttpClient`, o referencias directas a bases de datos en los Componentes UI (`*.component.ts`).
+-- **SIEMPRE** usa un Patrón Facade: La UI llama a un `*FacadeService` y éste delega en la red. El Facade expone el estado global vía Signals.
++- **SIEMPRE** usa un Patrón Facade: La UI llama al Facade del dominio y éste pide los datos a su Repository. El Facade expone el estado global vía Signals.
+ 
+ ### B. Smart vs Dumb Components (Atomic Design)
+ - **Dumb Components (`shared/`):** El 90% de tu UI. Solo reciben data por `input()` y emiten eventos por `output()`. No saben de dónde viene la data. (Ej: `kpi-card`).
+ - **Smart Components (`features/`):** Tienen inyectado el Facade. Son responsables de coordinar los Dumb Components pasando states/Signals. Son las "Páginas".
+-- **Skeletons Colocated:** Todo Dumb component que reciba data asíncrona debe tener su `{componente}-skeleton.component.ts` al lado de él que mantenga EXACTAMENTE el mismo layout y proporciones del grid.
++- **Skeleton interno:** Todo Dumb component que reciba data asíncrona dibuja su skeleton él mismo, detrás de un input `loading`, con el mismo layout y proporciones (ver `.claude/rules/visual-patterns.md`).
+ 
+ ### C. Tipados y Manejo de Errores (State & Error Handling)
+ - **Ubicación de Interfaces:** Los types e interfaces globales deben situarse en `core/models/`. Los modelos específicos de un feature o servicio van junto a su ecosistema (ej. el Facade), **NUNCA** esparcidos o creados al vuelo dentro de los componentes.
+-- **Gestión de Errores:** Al manejar suscripciones o llamadas a red (Supabase/REST) en el Facade, utiliza `catchError`. Transforma las fallas en un estado seguro para la UI explayando un `Signal` de error (`errorSignal`) o delegando a un servicio centralizado de notificación (Toasts), evitando que los errores rompan la UI silenciosamente.
++- **Gestión de Errores:** Si la carga falla, `BaseFacade` lo deja en su signal `error`. En las mutaciones, `try/catch` con rollback y aviso por `ToastService` (ver `.claude/rules/swr-pattern.md`).
+ 
+ ## 2. Reactividad & Angular v20+ Signals
+ - **`ChangeDetectionStrategy.OnPush`** es OBLIGATORIO en TODO componente creado.
+ - **Estado UI (Sincrónico):** Usa `signal()` para contadores, modales abiertos, etc.
+-- **Flujos Async / Red:** Usa `RxJS` internamente en los servicios. En el nivel de la Facade, usa la función `toSignal()` para exponer los flujos a tu HTML.
++- **Flujos Async / Red:** `async/await` en el Repository; el Facade expone el resultado con signals. `toSignal()` es para lo que ya llega como Observable (router, HttpClient).
+ - **Templates:** Prohibido usar `*ngIf` o `*ngFor`. Usa obligatoriamente el Control Flow nativo: `@if` y `@for`.
+ - **Inputs:** Migra `@Input()` y `@Output()` hacia las nuevas APIs de Signals (`input()`, `output()`).
+ - No uses `ngClass` o `ngStyle`, usa binding directo: `[class.active]="isActive()"` o `[style.width.px]="width()"`.
+diff --git a/templates/indices/ANTI-PATTERNS.md b/templates/indices/ANTI-PATTERNS.md
+index a4c56db..dd4f8e4 100644
+--- a/templates/indices/ANTI-PATTERNS.md
++++ b/templates/indices/ANTI-PATTERNS.md
+@@ -45,7 +45,7 @@ entrada aquí se convierte en algo que se revisa en cada `/review`.
+ 
+ ## AP-003 — `inject(SupabaseService)` en componentes (evitar)
+ - **NO** inyectes `SupabaseService` ni importes `@supabase/supabase-js` en `features/` o `shared/`.
+-- **Sí** usa un `*FacadeService` para datos/estado y expón Signals al template.
++- **Sí** usa el Facade del dominio para datos/estado y expón Signals al template.
+ 
+ <a id="ap-004"></a>
+ 
+diff --git a/templates/indices/SERVICES.md b/templates/indices/SERVICES.md
+index 76b23ba..103ef3b 100644
+--- a/templates/indices/SERVICES.md
++++ b/templates/indices/SERVICES.md
+@@ -26,7 +26,7 @@ Servicios estructurales compartidos que proveen funcionalidades base, autenticac
+ | `ModalOverlayService` | El contenedor donde `[appModalOverlay]` pone los modales; no hace falta usarlo directo | `core/services/modal-overlay.service.ts` | — | ✅ Estable |
+ 
+ ## 2. Facades & Feature-Specific State
+-Servicios que median entre la UI (`features/`) y las APIs de datos (`SupabaseService`/`HttpClient`). Manejan el estado del dominio (`toSignal()`).
++Servicios que median entre la UI (`features/`) y las APIs de datos (`SupabaseService`/`HttpClient`). Manejan el estado del dominio con signals.
+ 
+ | Facade | Manejo de Dominio | Ubicación (File Path) | Dependencias | Estado |
+ |--------|-------------------|-----------------------|--------------|--------|

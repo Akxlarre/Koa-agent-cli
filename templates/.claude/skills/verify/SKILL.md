@@ -25,36 +25,23 @@ tiene checkboxes verdes es un reporte incompleto.
 
 ## Prerequisitos
 
-⚠️ El **Bash Guard** de este proyecto bloquea `curl`/`wget`. Comprobar el puerto con PowerShell:
+**El server MCP `playwright`.** Koa no lo configura. Si no tienes tools `mcp__playwright__*`, pide
+al usuario que lo agregue a `.mcp.json` y reinicie la sesión:
 
-```powershell
-if (Get-NetTCPConnection -LocalPort 4200 -State Listen -EA SilentlyContinue) { "UP" } else { "DOWN" }
+```json
+"playwright": { "command": "npx", "args": ["@playwright/mcp@latest", "--isolated"] }
+```
+
+`--isolated` da a cada proceso su propio perfil de Chrome. Sin él, dos sesiones en paralelo —o una
+que quedó huérfana— compiten por el mismo y `browser_navigate` responde `Browser is already in use`.
+
+**La app en `localhost:4200`.** Comprueba el puerto con Node, igual en cualquier sistema:
+
+```bash
+node -e "const s=require('net').connect(4200,'localhost');s.on('connect',()=>{console.log('UP');s.end()}).on('error',()=>console.log('DOWN'))"
 ```
 
 Si está `DOWN`, pedir al usuario que lance `ng serve` (no lanzarlo tú en foreground).
-
-**Gotcha de perfil bloqueado (RESUELTO en `.mcp.json`, no debería reaparecer)** — síntoma:
-`browser_navigate` responde `Browser is already in use for ...\mcp-chrome-<hash>`. Causa raíz:
-sin `--isolated`, todo lanzamiento de `@playwright/mcp` (sesión huérfana anterior **o** otra
-sesión de Claude Code corriendo en paralelo) apunta al mismo directorio de perfil determinista
-en disco, y Chrome solo deja a un proceso dueño del `SingletonLock` de ese perfil.
-
-Fix aplicado: `.mcp.json` → `"playwright"` corre con `--isolated` (perfil en memoria, único por
-proceso). Elimina el lock compartido de raíz — sesiones concurrentes ya no compiten por el mismo
-perfil. Costo aceptado: no persisten cookies entre reinicios del server MCP, pero el Paso 0 de
-este skill ya limpia `localStorage` y relogea en cada corrida, así que no cambia nada del flujo.
-
-Si el error reaparece igual (por ejemplo si alguien revierte `--isolated`), el fallback manual
-sigue siendo matar el Chrome huérfano — el perfil viaja en `--user-data-dir`, **no** en `.Path`
-del proceso, hay que filtrar por `CommandLine`:
-
-```powershell
-Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" |
-  Where-Object { $_.CommandLine -like '*mcp-chrome*' } |
-  ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-```
-
-Solo mata el Chrome del perfil MCP; el Chrome personal del usuario queda intacto.
 
 ---
 
@@ -65,7 +52,7 @@ Solo mata el Chrome del perfil MCP; el Chrome personal del usuario queda intacto
 | Acción | Llamada correcta |
 |---|---|
 | Navegar | `browser_navigate({ url })` |
-| Esperar texto | `browser_wait_for({ text: "Dashboard" })` |
+| Esperar texto | `browser_wait_for({ text: "Actividad reciente" })` |
 | Esperar tiempo | `browser_wait_for({ time: 1.5 })` — **segundos**, no ms |
 | Captura | `browser_take_screenshot({ filename: "x.png", type: "png", scale: "css" })` — `type` y `scale` son **requeridos** |
 | Consola | `browser_console_messages({ level: "warning" })` — `level` es **requerido** |
@@ -188,7 +175,8 @@ browser_network_requests({ static: false })
 ```
 
 Buscar:
-- **4xx/5xx** contra `*.supabase.co` → query rota o **policy RLS faltante** (`403`/`401`).
+- **4xx/5xx** contra Supabase → query rota, o `403`/`401` con código `42501`: falta el `GRANT` o la
+  policy. Cuál de los dos, en `.claude/skills/supabase-data-model/references/errores-silenciosos.md`.
 - **0 requests a Supabase** en una página que debería traer datos → sospechar mock hardcodeado.
 
 Para el body de una falla: `browser_network_request({ index: N, part: "response-body" })`.
@@ -267,11 +255,12 @@ Ver `.claude/rules/visual-patterns.md` § _Patrón App-like_. Correr **a 1280×8
 browser_evaluate({ function: `() => {
   const grid = document.querySelector('[class*="bento-grid--fill-screen"]');
   if (!grid) return { applies: false };
-  const doc = document.documentElement;
+  // En el marco scrollea la hoja del contenido, no el documento.
+  const page = grid.closest('[apppagescroll]') ?? document.documentElement;
   return {
     applies: true,
     variant: [...grid.classList].find(c => c.startsWith('bento-grid--fill-screen')),
-    documentScrolls: doc.scrollHeight > doc.clientHeight + 1,   // debe ser false en lg+
+    pageScrolls: page.scrollHeight > page.clientHeight + 1,   // debe ser false en lg+
     fills: [...document.querySelectorAll('.bento-fill')].map(el => ({
       cls: el.className.slice(0, 60),
       scrollsInternally: el.scrollHeight > el.clientHeight + 1,
@@ -283,12 +272,12 @@ browser_evaluate({ function: `() => {
 }` })
 ```
 
-**Falla si:** `documentScrolls === true` en desktop (el documento no debe scrollear),
+**Falla si:** `pageScrolls === true` en desktop (scrollea el panel, no la página),
 o `inlineContainViolation > 0` (el canon vive en `.bento-fill`, **prohibido** inline — ver `visual-patterns.md`).
 
 Luego verificar el **switch por contenedor, no por viewport**: si la página tiene drawer/panel
 lateral, abrirlo y confirmar que las columnas **se apilan** aunque el viewport siga en lg
-(usar `isDesktopLayout()`, nunca `lg:` de Tailwind).
+(el switch sale de `@2xl:` o de `LayoutService.tier()`, nunca de `lg:` de Tailwind).
 
 ### 6 — Overflow horizontal y hover recortado
 
@@ -333,7 +322,7 @@ browser_take_screenshot({ filename: "verify-mobile.png", type: "png", scale: "cs
 browser_resize({ width: 1280, height: 800 })   // restaurar SIEMPRE
 ```
 
-En móvil el scroll nativo **debe** volver (`documentScrolls === true` es correcto aquí).
+En móvil la página **debe** scrollear entera (`pageScrolls === true` es correcto aquí).
 
 ---
 
@@ -345,7 +334,7 @@ Duplicarlos en el navegador gasta ciclos y da falsos negativos (solo ve el DOM m
 | Check | Dueño |
 |---|---|
 | Colores hardcodeados / tokens inválidos | ARCH-18 + `theme-tokens.js` |
-| Íconos sin registrar en `provideIcons()` | ICON-01 + `icon-registry.js` |
+| Íconos sin registrar en `LucideAngularModule.pick()` | ICON-01 + `icon-registry.js` |
 | Emojis, `*ngIf`, `@Input()`, Supabase en UI | Architect Guard (hook) |
 | Esquema SQL vs `indices/DATABASE.md` | `sql-schema.js` |
 

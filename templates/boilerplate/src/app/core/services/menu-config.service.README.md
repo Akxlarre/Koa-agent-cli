@@ -2,30 +2,34 @@
 
 ## Propósito
 
-Configuración del menú lateral. Provee los items de navegación como `MenuItem[]` (PrimeNG).
+Las opciones del menú lateral. Es la lista que se edita al agregar una pantalla.
 
 ## API pública
 
 | Miembro | Tipo | Descripción |
 |---------|------|-------------|
-| `menuItems` | `ComputedSignal<MenuItem[]>` | Items del menú agrupados por categoría |
+| `menuItems` | `Signal<NavItem[]>` | Las opciones, en el orden en que se ven |
 
-## Estructura
+### NavItem
 
-- Grupos con `label` (ej. "Inicio", "Operación", "Alumnos")
-- Cada grupo tiene `items` con `label`, `icon`, `routerLink`
+| Campo | Descripción |
+|-------|-------------|
+| `label` | El texto. También es el que muestra el breadcrumb |
+| `icon` | Ícono Lucide en kebab-case, registrado en `app.config.ts` (ICON-01) |
+| `routerLink` | Una ruta que existe en `app.routes.ts` (NAV-01) |
+| `section` | Opcional. El título bajo el que se agrupa: las opciones con la misma `section` van juntas |
 
-## Cuándo usarlo
+## Agregar una pantalla
 
-- Sidebar para renderizar el menú
-- BreadcrumbService (fuente de verdad para rutas)
-- Cualquier componente que necesite la estructura de navegación
+Primero su ruta, después su opción:
 
-## Cuándo no usarlo
+```typescript
+{ label: 'Clientes', icon: 'users', routerLink: '/app/clientes', section: 'Ventas' },
+```
 
-- Para breadcrumb derivado → `BreadcrumbService`
+Con cinco opciones o menos no hace falta `section`. «Inicio» va siempre primero y sin sección.
 
-## Dependencias
+## Quién lo usa
 
-- `MenuItem` de PrimeNG
-- Ver `src/app/core/layout/sidebar/ARCHITECTURE.md`
+- `SidebarComponent`, para dibujar el menú
+- `BreadcrumbService`, para saber dónde está la persona

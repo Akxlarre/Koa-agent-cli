@@ -67,7 +67,7 @@ The rule: each module does one thing. `scaffolder.js` never runs npm. `installer
 
 ```bash
 npm test               # fast — no network, seconds
-npm run test:integracion   # runs `ng new` for real: needs network, ~1 min
+npm run test:integracion   # creates real projects: needs network, ~2 min
 ```
 
 The fast suite covers module contracts against a project shaped the way we *believe*

@@ -3,13 +3,14 @@
 
 # Registro de Facades
 
-> **Regla de Actualización (OBLIGATORIA):** El Agente DEBE registrar toda Facade nueva en esta tabla al crearla. Antes de crear una Facade, verificar aquí si ya existe una que cubra el dominio. Duplicar Facades para el mismo dominio es un error arquitectónico grave.
+> **Antes de crear un Facade, busca aquí si ya hay uno para ese dominio:** dos Facades del mismo dominio tienen dos cachés que se desincronizan. El inventario lo regenera `npm run indices:sync`, que un hook corre al terminar cada respuesta: no agregues filas a mano.
 
 ## Facades de Dominio
 
 | Facade | Dominio | Signals Expuestos | Ubicación | Estado |
 |--------|---------|-------------------|-----------|--------|
-| `AuthFacade` | Autenticación | `currentUser`, `isAuthenticated`, `isLoading` | `core/services/auth.facade.ts` | ✅ Estable |
+| `AuthFacade` | Autenticación | `currentUser`, `isAuthenticated`, `sessionError`, `passwordRecovery` | `core/services/auth.facade.ts` | ✅ Estable |
+| `DashboardFacade` | Inicio: las cifras y la actividad | Los de `BaseFacade` | `core/facades/dashboard.facade.ts` | ✅ Estable (trae datos de ejemplo: reemplaza su `fetchData()`) |
 
 <!-- DETAIL:BEGIN -->
 ## Auto-Index — Facades detectadas por AST (generado automáticamente)

@@ -1,5 +1,5 @@
 ---
-enforcement: mecanizada  # ARCH-11, ARCH-15, ARCH-16, ARCH-17, ARCH-18, ARCH-19, ARCH-22, ARCH-23, ARCH-24, ARCH-25, ARCH-26, ARCH-34
+enforcement: mecanizada  # ARCH-08, ARCH-11, ARCH-15, ARCH-16, ARCH-17, ARCH-18, ARCH-19, ARCH-22, ARCH-23, ARCH-24, ARCH-25, ARCH-26, ARCH-34, ARCH-50
 paths:
   - "src/app/**/*.html"
   - "src/app/**/*.scss"
@@ -22,7 +22,7 @@ paths:
 - Fondos: `bg-canvas` (página), `bg-surface` (cards), `bg-elevated`, `bg-subtle`
 - Marca con texto: `text-brand`, `bg-brand` + `text-brand-text`, `badge-brand` (`--brand-strong`, AA)
 - Marca sin texto (iconos, bordes, acentos): `var(--ds-brand)`
-- **NUNCA**: `text-red-500`, `bg-[#ff0000]`, u otras utilities de colores arbitrarios de Tailwind. Usa siempre variables abstractas.
+- **NUNCA** un color de la paleta (`text-gray-500`, ARCH-08) ni uno fijo (`bg-white`, `bg-[#ff0000]`, ARCH-50): no siguen al tema
 
 ## Iconos — Sistema Lucide (OBLIGATORIO)
 
@@ -30,7 +30,7 @@ paths:
 - **OBLIGATORIO** usar `<app-icon name="..." />` para todo ícono de interfaz
 - Selector: `app-icon` | inputs: `name` (requerido), `size` (default 16), `color`, `ariaHidden`
 - Nombres en kebab-case igual que en lucide.dev (ej: `"trending-up"`, `"trash-2"`)
-- Para agregar un ícono nuevo: importarlo de `'lucide-angular'` y registrarlo en `provideIcons()` en `app.config.ts`
+- Para agregar un ícono nuevo: importarlo de `'lucide-angular'` y sumarlo a `LucideAngularModule.pick()` en `app.config.ts`
 - **NUNCA** insertar `<svg>` inline ad-hoc — siempre pasar por `<app-icon>`
 
 ## Vocabulario tipográfico (OBLIGATORIO)
@@ -77,17 +77,15 @@ Combinar con `.card-tinted` para máximo contraste visual en KPIs.
 > `.section-eyebrow` (`text-sm`, natural, `text-text-secondary`): la primera etiqueta un dato, la
 > segunda da contexto legible antes de un título.
 
-## Lo que el linter ya detecta — ARCH-11, 15–19, 22, 24, 25, 26, 34
+## Lo que el linter ya detecta
 
-Once reglas mecánicas que `npm run lint:arch` verifica y cuyo mensaje de error **ya trae el
-fix completo**. No se documentan acá en prosa: leerlas en cada edición cuesta contexto todos
-los días para prevenir algo que se detecta el día que pasa.
+Lo verifica `npm run lint:arch`, y el mensaje de error ya trae el arreglo.
 
 <a id="arch-11"></a><a id="arch-15"></a><a id="arch-16"></a><a id="arch-17"></a>
 <a id="arch-18"></a><a id="arch-19"></a><a id="arch-22"></a>
-<a id="arch-24"></a><a id="arch-25"></a><a id="arch-26"></a><a id="arch-34"></a>
+<a id="arch-24"></a><a id="arch-25"></a><a id="arch-26"></a><a id="arch-34"></a><a id="arch-50"></a>
 
-| Regla | Qué recompone a mano |
+| Regla | Qué detecta |
 |---|---|
 | ARCH-15 | Pill/badge: `rounded-full` + micro-texto + `px-` |
 | ARCH-16 | Utilities de tamaño encima de un `.btn-*` |
@@ -100,10 +98,11 @@ los días para prevenir algo que se detecta el día que pasa.
 | ARCH-25 | Par texto/fondo por debajo de AA, en cualquiera de los dos temas |
 | ARCH-26 | Token del `@theme` con nombre de escala nativa (`--color-base` → `text-base`) |
 | ARCH-34 | `transition-(--token)` con un token shorthand: escribe `transition-property` y cae a `all` |
+| ARCH-50 | Blanco o negro opaco y valores crudos. Un velo (`bg-black/50`) no cuenta |
 
 Lo que el mensaje de error **no** puede decirte, y por eso queda escrito:
 
-- **ARCH-15/16/17/19/24 son ratcheadas.** `scripts/lib/class-discipline.baseline.json` registra
+- **ARCH-15/16/17/19/24/50/53 son ratcheadas.** `scripts/lib/class-discipline.baseline.json` registra
   la deuda tolerada por archivo y solo se reporta una regresión. Koa arranca **sin baseline**:
   tolerancia cero. Se adopta deuda a propósito con `npm run lint:arch -- --update-ds-baseline`.
 - **ARCH-25 solo mide los pares que alguien declaró.** Al agregar un par texto/fondo nuevo al
@@ -113,15 +112,11 @@ Lo que el mensaje de error **no** puede decirte, y por eso queda escrito:
 - **El principio detrás de todas:** recomponer a mano algo que el Design System ya resuelve.
   Cuando dudes entre una clase del DS y un cluster de utilities, es el DS.
 
-> Las diez —y ARCH-23, que vive con el patrón App-like— tienen fixture de provocación (`npm run lint:arch:provocar`): están probadas
-> disparando ante su propia violación. Por eso su prosa pudo salir de acá — cambiar prevención
-> por detección solo es honesto cuando la detección está probada.
-
 ## Modo claro/oscuro
 
 - Controlado por `ThemeService` con `[data-mode='dark']` en el documentElement
 - `this.themeService.setColorMode('dark' | 'light' | 'system')`
-- PrimeNG: usar `darkModeSelector: '.fake-dark-mode'` para evitar conflictos
+- PrimeNG sigue al mismo atributo (`core/config/primeng.config.ts`)
 
 ## Personalización de marca por cliente (Multi-Brand)
 
@@ -129,35 +124,24 @@ Cuando un cliente requiere colores corporativos distintos al default, **no crees
 
 ### Cómo aplicar
 
-Sobreescribir **solo Layer 3 (Brand)** en `_variables.scss`:
+Sobreescribir **todos los colores de la CAPA 3 (Marca)** de `_variables.scss`, en los dos temas, y
+los dos de la CAPA 4 que no heredan: `--btn-primary-bg-hover` y `--card-shadow-hover-glow`.
+Los que deciden el contraste, para un cliente verde:
 
 ```scss
-// Antes (default del Blueprint)
 :root {
-  --ds-brand: #0ea5e9;
-  --color-primary-hover: #0284c7;
-  --gradient-hero: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+  --ds-brand: #16a34a;            // sin texto encima
+  --color-primary-dark: #15803d;  // fondo de .btn-primary, con texto blanco
+  --brand-strong: #166534;        // text-brand, bg-brand, .btn-secondary
+  --btn-primary-bg-hover: #166534;
 }
 [data-mode="dark"] {
-  --ds-brand: #38bdf8;
-  --color-primary-hover: #7dd3fc;
-}
-
-// Después (cliente "Acme Corp" con verde corporativo)
-:root {
-  --ds-brand: #16a34a;
-  --color-primary-hover: #15803d;
-  --gradient-hero: linear-gradient(135deg, #16a34a 0%, #059669 100%);
-}
-[data-mode="dark"] {
-  --ds-brand: #4ade80;
-  --color-primary-hover: #86efac;
+  --ds-brand: #4ade80;            // fondo de .btn-primary, con texto oscuro
 }
 ```
 
 ### Reglas
 
-- **SOLO** tocar Layer 3 (brand, gradientes, estados). Layers 1, 2 y 4 no cambian.
-- El dark mode del brand **debe cumplir WCAG AA** (contraste ≥ 4.5:1 sobre `--bg-surface`). Verificar en [webaim.org/resources/contrastchecker](https://webaim.org/resources/contrastchecker/).
-- Los component tokens (Layer 4) como `--btn-primary-bg` heredan automáticamente — no necesitan cambios.
+- Las CAPAS 1 y 2 no cambian. El resto de la CAPA 4 hereda.
+- Todo par de marca con texto **debe cumplir WCAG AA** (≥ 4.5:1) en los dos temas. Lo mide `npm run lint:arch` (ARCH-25).
 - **NUNCA** crear selectores `[data-brand="x"]` ni CSS condicional por cliente. Un proyecto = una marca. Si necesitas multi-tenant runtime, eso es una feature distinta que requiere `ThemeService` extendido.

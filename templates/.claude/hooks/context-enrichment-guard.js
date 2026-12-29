@@ -29,8 +29,10 @@
  * Actívalo cuando quieras esa disciplina (recomendado en proyectos con dominio complejo),
  * agregando a `.claude/settings.json` bajo PreToolUse / matcher "Edit|Write|MultiEdit":
  *
- *   { "type": "command", "command": "node .claude/hooks/context-enrichment-guard.js" }
+ *   { "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/context-enrichment-guard.js\"" }
  */
+
+require('./lib/raiz.js').entrar();
 
 const fs = require('fs');
 const path = require('path');

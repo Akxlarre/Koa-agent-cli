@@ -1,5 +1,5 @@
 ---
-enforcement: social
+enforcement: mecanizada  # ARCH-28
 paths:
   - "src/app/core/facades/*notification*"
   - "src/app/core/services/toast*"
@@ -17,6 +17,9 @@ paths:
 | 2 — Notificaciones | `NotificationsFacade` | Historial persistente + Realtime | Sí (tabla `notifications`) |
 | 3 — Alertas | `DashboardAlertsFacade` | Estado vivo computado desde BD | No (queries on-demand) |
 
+El proyecto trae la capa 1 y, para la 2, `NotificationsService` con datos de ejemplo en memoria.
+`NotificationsFacade` y `DashboardAlertsFacade` se crean cuando el proyecto los necesita.
+
 ## Cuando usar cada capa
 
 - **Toast** -> Confirmar acciones del usuario ("Guardado", "Error al subir"), feedback inmediato
@@ -28,11 +31,11 @@ paths:
 - **NUNCA** inyectar `NotificationsFacade` en componentes Dumb (`shared/`). Solo en Smart o Layout.
 - **NUNCA** crear notificaciones desde la UI directamente. Usar `NotificationsFacade.createNotification()`.
 - **NUNCA** mezclar alertas con notificaciones. Son conceptos distintos: alertas son estado vivo, notificaciones son historial.
-- **NUNCA** usar `MessageService` de PrimeNG directamente. Siempre pasar por `ToastService`.
+- **NUNCA** usar `MessageService` de PrimeNG directamente (ARCH-28). Siempre pasar por `ToastService`.
 
 ## Realtime
 
 `NotificationsFacade` se suscribe al canal `user-notifications` con filtro `recipient_id=eq.{dbId}`.
 - Se inicializa en `AppShellComponent` via `initialize()`
-- Se dispone al logout via `dispose()`
+- No hay que desuscribirlo al salir: cerrar sesión recarga la página
 - Es idempotente: llamar `initialize()` múltiples veces es seguro

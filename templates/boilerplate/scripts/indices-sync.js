@@ -18,14 +18,12 @@
  *
  * ── Quien manda sobre los indices (DUP-003) ─────────────────────────────────
  *
- * Tres piezas los sincronizan, y hasta este comentario ninguna decia cual usar
- * cuando:
- *
  *   este script          LA AUTORIDAD. Lo que deduce del AST manda, y se
- *                        reescribe entero entre los marcadores AUTO-GENERATED
- *   index-syncer         el UNICO que escribe indices/: corre este script y
- *                        completa a mano lo que el no puede deducir
- *                        (ANTI-PATTERNS, LAYOUTS, borrados, el juicio)
+ *                        reescribe entero entre los marcadores AUTO-GENERATED.
+ *                        Lo corre solo el hook sync-check al cerrar cada
+ *                        respuesta; a mano hace falta antes de un commit
+ *   index-syncer         el UNICO que escribe indices/ A MANO: lo que este
+ *                        script no puede deducir (ANTI-PATTERNS, LAYOUTS)
  *   /sync-indices        la puerta que invoca el humano. Delega y no edita
  *
  * Editar DENTRO de los marcadores es trabajo que se pierde en la proxima
@@ -35,6 +33,7 @@
 import fs from 'fs';
 import path from 'path';
 import { cargarTypescript } from './lib/typescript-guard.mjs';
+import { parsearTemas } from './lib/contrast-check.js';
 import { parseMigrations, renderDatabaseMd } from './lib/sql-schema.js';
 
 // HUE-018: el require pelado moria con un stack trace de Node cuando el
@@ -99,42 +98,103 @@ function extractInterfaces(sourceFile) {
   return names;
 }
 
-function extractSelector(sourceFile) {
-  let selector = null;
-  walkAst(sourceFile, node => {
-    if (!ts.isPropertyAssignment(node)) return;
-    if (node.name?.getText(sourceFile) === 'selector') {
-      selector = node.initializer?.getText(sourceFile)?.replace(/['"]/g, '') ?? null;
-    }
-  });
-  return selector;
+// Lo que declara un archivo sale del AST, no de buscar en el texto: los comentarios de estos
+// archivos traen ejemplos, y el de BaseFacade figuraba en el índice como un `ProductosFacade` real.
+
+function hasModifier(node, kind) {
+  return ts.canHaveModifiers(node) && (ts.getModifiers(node) ?? []).some(m => m.kind === kind);
 }
 
-function extractSignalInputsOutputs(content) {
+/** Las declaraciones exportadas del archivo, en orden: `{ name, node }`. */
+function exportedDeclarations(sourceFile) {
+  return sourceFile.statements
+    .filter(st => hasModifier(st, ts.SyntaxKind.ExportKeyword))
+    .flatMap(st => (ts.isVariableStatement(st) ? [...st.declarationList.declarations] : [st]))
+    .filter(node => node.name)
+    .map(node => ({ name: node.name.getText(sourceFile), node }));
+}
+
+/** La primera clase exportada; las abstractas también cuentan. */
+function exportedClass(sourceFile) {
+  return exportedDeclarations(sourceFile).find(d => ts.isClassDeclaration(d.node)) ?? null;
+}
+
+/** Las opciones de `@Component({…})`, `@Directive({…})` o `@Pipe({…})`: nombre → nodo del valor. */
+function decoratorOptions(sourceFile, decoratorName) {
+  for (const { node } of exportedDeclarations(sourceFile)) {
+    for (const decorator of ts.canHaveDecorators(node) ? ts.getDecorators(node) ?? [] : []) {
+      const call = decorator.expression;
+      if (!ts.isCallExpression(call) || call.expression.getText(sourceFile) !== decoratorName) continue;
+      const options = call.arguments[0];
+      if (!options || !ts.isObjectLiteralExpression(options)) return {};
+      return Object.fromEntries(options.properties
+        .filter(ts.isPropertyAssignment)
+        .map(p => [p.name.getText(sourceFile), p.initializer]));
+    }
+  }
+  return {};
+}
+
+function textOf(node) {
+  return node && ts.isStringLiteralLike(node) ? node.text : null;
+}
+
+/** Los miembros de la clase que se usan desde afuera. */
+function publicMembers(classNode, sourceFile) {
+  return classNode.members.filter(m => m.name && !ts.isPrivateIdentifier(m.name)
+    && !hasModifier(m, ts.SyntaxKind.PrivateKeyword)
+    && !hasModifier(m, ts.SyntaxKind.ProtectedKeyword)
+    && !hasModifier(m, ts.SyntaxKind.StaticKeyword))
+    .map(node => ({ name: node.name.getText(sourceFile), node }));
+}
+
+/** `input()`, `input.required()`, `model()` y `output()`, con el nombre que ve la plantilla. */
+function extractSignalInputsOutputs(sourceFile) {
   const inputs  = [];
   const outputs = [];
-  const inRe  = /(\w+)\s*=\s*input[^(]*\(/g;
-  const outRe = /(\w+)\s*=\s*output[^(]*\(/g;
-  let m;
-  while ((m = inRe.exec(content))  !== null) inputs.push(m[1]);
-  while ((m = outRe.exec(content)) !== null) outputs.push(m[1]);
+  const declared = exportedClass(sourceFile);
+  for (const { name, node } of declared ? publicMembers(declared.node, sourceFile) : []) {
+    if (!ts.isPropertyDeclaration(node) || !node.initializer || !ts.isCallExpression(node.initializer)) continue;
+    const kind = node.initializer.expression.getText(sourceFile).replace(/\.required$/, '');
+    const options = node.initializer.arguments.find(ts.isObjectLiteralExpression);
+    const alias = options?.properties
+      .filter(ts.isPropertyAssignment)
+      .find(p => p.name.getText(sourceFile) === 'alias');
+    const publicName = textOf(alias?.initializer) ?? name;
+    if (kind === 'input' || kind === 'model') inputs.push(publicName);
+    if (kind === 'model') outputs.push(`${publicName}Change`);
+    if (kind === 'output' || kind === 'outputFromObservable') outputs.push(publicName);
+  }
   return { inputs, outputs };
 }
 
-function extractInjected(content) {
-  const deps = [];
-  const re = /inject\s*\(\s*(\w+)\s*\)/g;
-  let m;
-  while ((m = re.exec(content)) !== null) deps.push(m[1]);
-  return [...new Set(deps)];
+/** Lo que el archivo pide con `inject(X)`, con o sin opciones. */
+function extractInjected(sourceFile) {
+  const deps = new Set();
+  walkAst(sourceFile, node => {
+    if (!ts.isCallExpression(node) || node.expression.getText(sourceFile) !== 'inject') return;
+    const token = node.arguments[0];
+    if (token && ts.isIdentifier(token)) deps.add(token.text);
+  });
+  return [...deps];
 }
 
-function extractPublicSignals(content) {
+/** Lo que un Facade ofrece: signals de solo lectura, métodos, y de qué clase hereda el resto. */
+function extractFacadeApi(sourceFile) {
+  const declared = exportedClass(sourceFile);
+  if (!declared) return { signals: [], methods: [], base: null };
   const signals = [];
-  const re = /public\s+readonly\s+(\w+)\s*=/g;
-  let m;
-  while ((m = re.exec(content)) !== null) signals.push(m[1]);
-  return signals;
+  const methods = [];
+  for (const { name, node } of publicMembers(declared.node, sourceFile)) {
+    if (ts.isMethodDeclaration(node)) methods.push(name);
+    if (ts.isPropertyDeclaration(node) && node.initializer && ts.isCallExpression(node.initializer)) {
+      const call = node.initializer.expression.getText(sourceFile);
+      if (/^(signal|computed|toSignal|linkedSignal)$|\.asReadonly$/.test(call)) signals.push(name);
+    }
+  }
+  const parent = declared.node.heritageClauses
+    ?.find(h => h.token === ts.SyntaxKind.ExtendsKeyword)?.types[0]?.expression.getText(sourceFile);
+  return { signals, methods, base: parent ?? null };
 }
 
 /**
@@ -229,8 +289,8 @@ function collectComponents(cache, prevResults) {
       if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
       const src = content ?? fs.readFileSync(filePath, 'utf-8');
       const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
-      const selector = extractSelector(sf);
-      const { inputs, outputs } = extractSignalInputsOutputs(src);
+      const selector = textOf(decoratorOptions(sf, 'Component').selector);
+      const { inputs, outputs } = extractSignalInputsOutputs(sf);
       results.push({ selector: selector ?? path.basename(filePath, '.component.ts'), inputs, outputs, filePath: relPath });
     } catch { /* skip unparseable */ }
   }
@@ -251,9 +311,9 @@ function collectServices(cache, prevResults) {
       const { content, changed } = readIfChanged(filePath, cache);
       if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
       const src = content ?? fs.readFileSync(filePath, 'utf-8');
-      const classMatch = src.match(/export\s+class\s+(\w+)/);
-      const className = classMatch?.[1] ?? path.basename(filePath, '.ts');
-      results.push({ className, deps: extractInjected(src), filePath: relPath });
+      const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
+      const className = exportedClass(sf)?.name ?? path.basename(filePath, '.ts');
+      results.push({ className, deps: extractInjected(sf), filePath: relPath });
     } catch { /* skip */ }
   }
   if (skipped > 0) process.stdout.write(dim(` (${skipped} cached)`));
@@ -272,9 +332,9 @@ function collectFacades(cache, prevResults) {
       const { content, changed } = readIfChanged(filePath, cache);
       if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
       const src = content ?? fs.readFileSync(filePath, 'utf-8');
-      const classMatch = src.match(/export\s+class\s+(\w+)/);
-      const className = classMatch?.[1] ?? path.basename(filePath, '.ts');
-      results.push({ className, deps: extractInjected(src), signals: extractPublicSignals(src), filePath: relPath });
+      const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
+      const className = exportedClass(sf)?.name ?? path.basename(filePath, '.ts');
+      results.push({ className, deps: extractInjected(sf), ...extractFacadeApi(sf), filePath: relPath });
     } catch { /* skip */ }
   }
   if (skipped > 0) process.stdout.write(dim(` (${skipped} cached)`));
@@ -304,6 +364,72 @@ function collectModels(cache, prevResults) {
   return results;
 }
 
+/**
+ * El objeto literal que hay detrás de un argumento: el literal mismo, el que
+ * devuelve una función —`(store) => ({ … })`— o el de una constante del archivo.
+ */
+function objectLiteralOf(node, sourceFile) {
+  if (!node) return null;
+  if (ts.isObjectLiteralExpression(node)) return node;
+  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
+    return objectLiteralOf(node.expression, sourceFile);
+  }
+  if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+    const returned = ts.isBlock(node.body)
+      ? node.body.statements.find(ts.isReturnStatement)?.expression
+      : node.body;
+    return objectLiteralOf(returned, sourceFile);
+  }
+  if (ts.isIdentifier(node)) {
+    const declarations = sourceFile.statements
+      .filter(ts.isVariableStatement)
+      .flatMap(st => [...st.declarationList.declarations]);
+    const own = declarations.find(d => d.name.getText(sourceFile) === node.text);
+    return objectLiteralOf(own?.initializer, sourceFile);
+  }
+  return null;
+}
+
+/** `export const XStore = signalStore(withState(…), withComputed(…), withMethods(…))` */
+function extractSignalStores(sourceFile) {
+  const FEATURES = { withState: 'signals', withComputed: 'computed', withMethods: 'methods' };
+  const stores = [];
+  walkAst(sourceFile, node => {
+    if (!ts.isVariableDeclaration(node) || !node.initializer || !ts.isCallExpression(node.initializer)) return;
+    if (node.initializer.expression.getText(sourceFile) !== 'signalStore') return;
+    const store = { name: node.name.getText(sourceFile), signals: [], computed: [], methods: [] };
+    for (const arg of node.initializer.arguments) {
+      if (!ts.isCallExpression(arg)) continue;
+      const column = FEATURES[arg.expression.getText(sourceFile)];
+      if (!column) continue;
+      const literal = objectLiteralOf(arg.arguments[0], sourceFile);
+      store[column].push(...(literal?.properties ?? []).map(p => p.name?.getText(sourceFile)).filter(Boolean));
+    }
+    stores.push(store);
+  });
+  return stores;
+}
+
+function collectStores(cache, prevResults) {
+  const results = [];
+  const prevMap = new Map((prevResults ?? []).map(r => [r.filePath, r]));
+  let skipped = 0;
+  for (const filePath of walkDir(path.join(SRC_APP, 'core', 'state'))) {
+    if (!filePath.endsWith('.store.ts')) continue;
+    const relPath = path.relative(ROOT, filePath).replace(/\\/g, '/');
+    try {
+      const { content, changed } = readIfChanged(filePath, cache);
+      if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
+      const src = content ?? fs.readFileSync(filePath, 'utf-8');
+      const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
+      const stores = extractSignalStores(sf);
+      if (stores.length > 0) results.push({ stores, filePath: relPath });
+    } catch { /* skip */ }
+  }
+  if (skipped > 0) process.stdout.write(dim(` (${skipped} cached)`));
+  return results;
+}
+
 function collectDirectives(cache, prevResults) {
   const results = [];
   const prevMap = new Map((prevResults ?? []).map(r => [r.filePath, r]));
@@ -316,11 +442,10 @@ function collectDirectives(cache, prevResults) {
       const { content, changed } = readIfChanged(filePath, cache);
       if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
       const src = content ?? fs.readFileSync(filePath, 'utf-8');
-      const classMatch = src.match(/export\s+(?:class\s+(\w+)|const\s+(\w+))/);
-      const className = classMatch?.[1] ?? classMatch?.[2] ?? path.basename(filePath, '.directive.ts');
-      const selectorMatch = src.match(/selector\s*:\s*['"]([^'"]+)['"]/);
-      const selector = selectorMatch?.[1] ?? null;
-      const { inputs, outputs } = extractSignalInputsOutputs(src);
+      const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
+      const className = exportedClass(sf)?.name ?? path.basename(filePath, '.directive.ts');
+      const selector = textOf(decoratorOptions(sf, 'Directive').selector);
+      const { inputs, outputs } = extractSignalInputsOutputs(sf);
       results.push({ className, selector, inputs, outputs, filePath: relPath });
     } catch { /* skip */ }
   }
@@ -340,14 +465,16 @@ function collectGuards(cache, prevResults) {
       const { content, changed } = readIfChanged(filePath, cache);
       if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
       const src = content ?? fs.readFileSync(filePath, 'utf-8');
-      // Guards can be classes or arrow functions / const functions
-      const nameMatch = src.match(/export\s+(?:class\s+(\w+)|(?:const|function)\s+(\w+))/);
-      const name = nameMatch?.[1] ?? nameMatch?.[2] ?? path.basename(filePath, '.guard.ts');
-      const deps = extractInjected(src);
-      // Detect CanActivateFn vs CanDeactivateFn
-      const type = /CanDeactivate/.test(src) ? 'CanDeactivateFn'
-        : /CanMatch/.test(src) ? 'CanMatchFn'
-        : 'CanActivateFn';
+      const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
+      const deps = extractInjected(sf);
+      // El guard es lo que declara un `Can…Fn`: la constante, o la función que lo devuelve
+      // (`roleGuard('admin')`). Al lado puede haber funciones de apoyo exportadas.
+      const declared = exportedDeclarations(sf)
+        .map(d => ({ name: d.name, type: /^Can\w+Fn/.exec(d.node.type?.getText(sf) ?? '')?.[0] }));
+      const guard = declared.find(d => d.type) ?? declared.find(d => /guard$/i.test(d.name)) ?? declared[0];
+      const name = guard?.name ?? path.basename(filePath, '.guard.ts');
+      const type = guard?.type
+        ?? (/CanDeactivate/.test(src) ? 'CanDeactivateFn' : /CanMatch/.test(src) ? 'CanMatchFn' : 'CanActivateFn');
       results.push({ name, deps, type, filePath: relPath });
     } catch { /* skip */ }
   }
@@ -367,13 +494,8 @@ function collectUtils(cache, prevResults) {
       const { content, changed } = readIfChanged(filePath, cache);
       if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
       const src = content ?? fs.readFileSync(filePath, 'utf-8');
-      const exports = [];
-      const re = /export\s+(?:(?:async\s+)?function\s+(\w+)|const\s+(\w+)|class\s+(\w+)|type\s+(\w+)|interface\s+(\w+))/g;
-      let m;
-      while ((m = re.exec(src)) !== null) {
-        const name = m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5];
-        if (name) exports.push(name);
-      }
+      const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
+      const exports = [...new Set(exportedDeclarations(sf).map(d => d.name))];
       if (exports.length === 0) continue;
       results.push({ filePath: relPath, exports });
     } catch { /* skip */ }
@@ -395,11 +517,11 @@ function collectPipes(cache, prevResults) {
       const { content, changed } = readIfChanged(filePath, cache);
       if (!changed && prevMap.has(relPath)) { results.push(prevMap.get(relPath)); skipped++; continue; }
       const src = content ?? fs.readFileSync(filePath, 'utf-8');
-      const classMatch = src.match(/export\s+class\s+(\w+)/);
-      const className = classMatch?.[1] ?? path.basename(filePath, '.pipe.ts');
-      const nameMatch = src.match(/name\s*:\s*['"]([^'"]+)['"]/);
-      const pipeName = nameMatch?.[1] ?? null;
-      const pure = !/pure\s*:\s*false/.test(src);
+      const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true);
+      const className = exportedClass(sf)?.name ?? path.basename(filePath, '.pipe.ts');
+      const options = decoratorOptions(sf, 'Pipe');
+      const pipeName = textOf(options.name);
+      const pure = options.pure?.kind !== ts.SyntaxKind.FalseKeyword;
       results.push({ pipeName, className, pure, filePath: relPath });
     } catch { /* skip */ }
   }
@@ -507,14 +629,39 @@ function collectRoutes() {
   return results;
 }
 
-// Clase de primer nivel al inicio de línea: `.x {`, `.x,` o `.x /* … */ {`.
-const CLASS_LINE = /^(\.[\w-]+)\s*(?:\/\*.*?\*\/)?\s*[,{]/;
+/**
+ * Las clases de primer nivel de una hoja: al inicio de línea, o directamente dentro de un `@layer`.
+ *
+ * Acepta `.x {`, la primera línea de un selector por coma (`.x,`) y un comentario antes de la llave.
+ */
+function topLevelClasses(src) {
+  const classes = [];
+  let inLayer = false;
+  for (const line of src.split('\n')) {
+    if (/^@layer\b.*\{\s*$/.test(line)) inLayer = true;
+    else if (/^\}/.test(line)) inLayer = false;
+    const [, indent, name] = line.match(/^( {2}|)(\.[\w-]+)\s*(?:\/\*.*?\*\/)?\s*[,{]/) ?? [];
+    if (name && (indent === '' || inLayer)) classes.push(name);
+  }
+  return classes;
+}
+
+/** El valor de cada token en los dos temas. Sin alguno de los dos, ninguno: eso lo avisa ARCH-25. */
+function valuesByTheme(varsPath) {
+  let temas;
+  try { temas = parsearTemas(varsPath); } catch { return new Map(); }
+  const enUnaLinea = (valor) => valor?.replace(/\s+/g, ' ');
+  return new Map([...temas.oscuro.keys()].map((token) => [
+    token,
+    { claro: enUnaLinea(temas.claro.get(token)), oscuro: enUnaLinea(temas.oscuro.get(token)) },
+  ]));
+}
 
 function collectStyles() {
   const STYLES_DIR = path.join(ROOT, 'src', 'styles');
 
   // ── 1. Parse SCSS source files ────────────────────────────────────────────
-  const tokensBySection = new Map(); // section label → [{name, value}]
+  let tokenValues = new Map();       // token → { claro, oscuro }
   const semanticClasses = [];        // [{name, file}]
   const bentoClasses    = [];
   const primengGroups   = new Map(); // base-component → Set<selector>
@@ -522,38 +669,9 @@ function collectStyles() {
   const varsPath = path.join(STYLES_DIR, 'tokens', '_variables.scss');
   if (fs.existsSync(varsPath)) {
     const src = fs.readFileSync(varsPath, 'utf-8');
-    let currentSection = 'General';
-
-    for (const line of src.split('\n')) {
-      // Section header patterns:
-      //   /* ── Section Name ──────... */
-      //   /* Section Name */
-      const secMatch =
-        line.match(/\/\*\s*─+\s*([^─\n*]{4,80}?)\s*─*\s*\*\//) ??
-        line.match(/\/\*\s+([A-ZÁÉÍÓÚ][^─\n*]{3,60}?)\s+\*\//);
-      if (secMatch) {
-        const candidate = secMatch[1].trim().replace(/^CAPA\s+\d+\s*[—–-]\s*/i, '');
-        if (candidate.length >= 4 && !/={3}/.test(candidate)) currentSection = candidate;
-      }
-
-      // CSS custom property declaration
-      const varMatch = line.match(/^\s+(--[\w-]+)\s*:\s*(.+?);/);
-      if (varMatch) {
-        if (!tokensBySection.has(currentSection)) tokensBySection.set(currentSection, []);
-        tokensBySection.get(currentSection).push({ name: varMatch[1], value: varMatch[2].trim() });
-      }
-
-      // Top-level semantic class (not nested, not state pseudo-class).
-      // Acepta las 3 formas que aparecen en _variables.scss:
-      //   .clase {                          → selector simple
-      //   .clase,                           → primera línea de un selector por coma
-      //   .clase /* comentario */ {         → con comentario inline antes de la llave
-      // Antes exigía `^\.clase\s*\{` estricto, así que el alias `.overline, .kpi-label {…}`
-      // de fix-078-b hacía DESAPARECER ambas clases del índice sin ningún error visible.
-      const clsMatch = line.match(CLASS_LINE);
-      if (clsMatch && !clsMatch[1].startsWith('.p-')) {
-        semanticClasses.push({ name: clsMatch[1], file: 'src/styles/tokens/_variables.scss' });
-      }
+    tokenValues = valuesByTheme(varsPath);
+    for (const name of topLevelClasses(src)) {
+      if (!name.startsWith('.p-')) semanticClasses.push({ name, file: 'src/styles/tokens/_variables.scss' });
     }
   }
 
@@ -561,10 +679,9 @@ function collectStyles() {
   // vocabulario del DS que el índice tiene que listar.
   const formFieldsPath = path.join(STYLES_DIR, 'components', '_form-fields.scss');
   if (fs.existsSync(formFieldsPath)) {
-    for (const line of fs.readFileSync(formFieldsPath, 'utf-8').split('\n')) {
-      const clsMatch = line.match(CLASS_LINE);
-      if (clsMatch && !semanticClasses.some((c) => c.name === clsMatch[1])) {
-        semanticClasses.push({ name: clsMatch[1], file: 'src/styles/components/_form-fields.scss' });
+    for (const name of topLevelClasses(fs.readFileSync(formFieldsPath, 'utf-8'))) {
+      if (!semanticClasses.some((c) => c.name === name)) {
+        semanticClasses.push({ name, file: 'src/styles/components/_form-fields.scss' });
       }
     }
   }
@@ -591,8 +708,6 @@ function collectStyles() {
   }
 
   // ── 2. Cross-reference: count token/class usage in all templates ──────────
-  const allTokenNames = [];
-  for (const tokens of tokensBySection.values()) allTokenNames.push(...tokens.map(t => t.name));
   const classNames = semanticClasses.map(c => c.name.replace(/^\./, ''));
 
   const tokenUsage = {};
@@ -607,7 +722,8 @@ function collectStyles() {
     let content;
     try { content = fs.readFileSync(filePath, 'utf-8'); } catch { continue; }
     const template = extractTemplateContent(content, filePath);
-    const full     = content + template;
+    // La plantilla en línea ya está en `content`: sumarla contaría dos veces cada token.
+    const full     = content.includes(template) ? content : content + template;
 
     // Token usage: var(--token-name) — one pass via regex
     const varRe = /var\((--[\w-]+)\)/g;
@@ -647,7 +763,7 @@ function collectStyles() {
   }
 
   return {
-    tokensBySection,
+    tokenValues,
     tokenUsage,
     semanticClasses,
     classUsage,
@@ -684,7 +800,7 @@ function collectUsageMap(cache, prevResults, sharedComponents, directiveItems, f
     sharedComponents.filter(c => c.selector).map(c => [c.selector, c.filePath]),
   );
 
-  // Scan features/, layout/ y shared/ (shared consume shared — spec 0021 AC-E1)
+  // Scan features/, layout/ y shared/ (shared consume shared)
   const scanDirs = [
     { dir: path.join(SRC_APP, 'features'), isPage: true },
     { dir: path.join(SRC_APP, 'layout'),   isPage: false },
@@ -748,7 +864,7 @@ function collectUsageMap(cache, prevResults, sharedComponents, directiveItems, f
         }
 
         // Injected facades and services
-        const injected = extractInjected(src);
+        const injected = extractInjected(ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true));
         const facadeHits = [];
         const serviceHits = [];
         for (const dep of injected) {
@@ -820,11 +936,12 @@ function generateServicesTable(items) {
 
 function generateFacadesTable(items) {
   if (items.length === 0) return '_Sin facades auto-detectadas aún._\n';
-  const header = '| Clase | Dependencias | Signals expuestos | Archivo |\n|-------|-------------|------------------|---------|';
+  const header = '| Clase | Signals | Métodos | Dependencias | Archivo |\n|-------|---------|---------|--------------|---------|';
+  const list = (names) => (names.length > 0 ? names.map(n => `\`${n}\``).join(', ') : '—');
   const rows = items.map(f => {
-    const deps = f.deps.length    > 0 ? f.deps.map(d => `\`${d}\``).join(', ') : '—';
-    const sigs = f.signals.length > 0 ? f.signals.map(s => `\`${s}\``).join(', ') : '—';
-    return `| \`${f.className}\` | ${deps} | ${sigs} | \`${f.filePath}\` |`;
+    const own = f.signals.length > 0 || !f.base ? list(f.signals) : null;
+    const sigs = [own, f.base && `los de \`${f.base}\``].filter(Boolean).join(' + ');
+    return `| \`${f.className}\` | ${sigs} | ${list(f.methods)} | ${list(f.deps)} | \`${f.filePath}\` |`;
   });
   return header + '\n' + rows.join('\n') + '\n';
 }
@@ -836,6 +953,15 @@ function generateModelsTable(items) {
     const ifaces = m.interfaces.map(i => `\`${i}\``).join(', ');
     return `| ${ifaces} | \`${m.category}\` | \`${m.filePath}\` |`;
   });
+  return header + '\n' + rows.join('\n') + '\n';
+}
+
+function generateStoresTable(items) {
+  if (items.length === 0) return '_Sin stores auto-detectados aún._\n';
+  const header = '| Store | Signals | Computed | Métodos | Archivo |\n|-------|---------|----------|---------|---------|';
+  const names = list => list.length > 0 ? list.map(n => `\`${n}\``).join(', ') : '—';
+  const rows = items.flatMap(({ stores, filePath }) => stores.map(s =>
+    `| \`${s.name}\` | ${names(s.signals)} | ${names(s.computed)} | ${names(s.methods)} | \`${filePath}\` |`));
   return header + '\n' + rows.join('\n') + '\n';
 }
 
@@ -898,12 +1024,6 @@ function generateStylesContent(data) {
   const lines = [];
 
   // ── Top 25 tokens by usage ────────────────────────────────────────────────
-  // Build a flat map name → value for quick lookup
-  const tokenValueMap = new Map();
-  for (const tokens of data.tokensBySection.values()) {
-    for (const t of tokens) tokenValueMap.set(t.name, t.value);
-  }
-
   const topTokens = Object.entries(data.tokenUsage)
     .filter(([, c]) => c > 0)
     .sort((a, b) => b[1] - a[1])
@@ -911,12 +1031,15 @@ function generateStylesContent(data) {
 
   if (topTokens.length > 0) {
     lines.push('## Tokens canónicos — top 25 por frecuencia de uso real\n');
-    lines.push('| Token | Usos | Valor |');
-    lines.push('|-------|------|-------|');
+    lines.push('| Token | Usos | Claro | Oscuro |');
+    lines.push('|-------|------|-------|--------|');
+    const codigo = (valor) => {
+      if (!valor) return '—';
+      return `\`${valor.length > 60 ? valor.slice(0, 57) + '…' : valor}\``;
+    };
     for (const [token, count] of topTokens) {
-      const val = tokenValueMap.get(token) ?? '—';
-      const display = val.length > 60 ? val.slice(0, 57) + '…' : val;
-      lines.push(`| \`${token}\` | ${count} | \`${display}\` |`);
+      const { claro, oscuro } = data.tokenValues.get(token) ?? {};
+      lines.push(`| \`${token}\` | ${count} | ${codigo(claro)} | ${claro === oscuro ? 'igual' : codigo(oscuro)} |`);
     }
     lines.push('');
   }
@@ -942,17 +1065,26 @@ function generateStylesContent(data) {
     lines.push('| Clase CSS | Proporción |');
     lines.push('|-----------|-----------|');
     const descriptions = {
-      'bento-grid':    'Contenedor raíz (con [appBentoGridLayout])',
-      'bento-hero':    '100% ancho — para app-section-hero',
-      'bento-banner':  '100% ancho — para tablas y listados',
-      'bento-wide':    '2/3 ancho',
-      'bento-square':  '1/3 ancho (cuadrado)',
-      'bento-tall':    '1/3 ancho × 2 filas',
-      'bento-feature': '2/3 ancho × 2 filas',
-      'bento-media':   'Celda de media (imagen/video)',
-      'bento-card':    'Alias visual de celda con card',
+      'bento-grid':                  'El contenedor (con [appBentoGridLayout])',
+      'bento-grid--fill-screen':     'Una pantalla: la cabecera y una fila que llena el alto',
+      'bento-grid--fill-screen-2':   'La cabecera y dos filas que llenan',
+      'bento-grid--fill-screen-kpi': 'La cabecera, una fila que mide su contenido y una que llena',
+      'bento-grid--four-equal':      'Cuatro celdas iguales en una fila (dos en el celular)',
+      'bento-grid--hero-fit':        'La primera fila mide su contenido',
+      'bento-grid--rows-fit':        'Todas las filas miden su contenido',
+      'bento-grid--wizard':          'Llena el alto de su contenedor, en una sola fila',
+      'bento-fill':                  'La celda que llena, dentro de un --fill-screen*. Scrollea por dentro',
+      'bento-banner':                'Todo el ancho, 1 fila. La única celda dentro de un --fill-screen*',
+      'bento-hero':                  'Todo el ancho, 2 filas: una portada',
+      'bento-feature':               '2/3 del ancho × 2 filas',
+      'bento-wide':                  'La mitad del ancho',
+      'bento-square':                '1/4 del ancho',
+      'bento-tall':                  '1/4 del ancho × 2 filas',
+      'bento-card':                  'Tarjeta con padding, para una celda de vitrina',
+      'bento-card--flush':           'Sin padding, para una imagen de borde a borde',
+      'bento-media':                 'Una imagen o un video que llena su celda',
     };
-    // Alias dimensionales legacy (ASG-b-057 / fix-084-b): 0 usos reales en src/app
+    // Alias dimensionales legacy: 0 usos reales en src/app
     // hoy — la convención semántica ya ganó en la práctica. Se documentan acá para
     // que la tabla auto-generada no siga presentando ambas formas como equivalentes.
     const legacyOf = {
@@ -1214,6 +1346,20 @@ async function main() {
   );
   if (modChanged) changes.push('MODELS.md');
 
+  // ── STORES.md ──────────────────────────────────────────────────────────────
+  process.stdout.write(dim('  Escaneando core/state/**/*.store.ts...'));
+  const stores  = collectStores(cache, prev.stores);
+  const storeChanged = injectGenerated(
+    path.join(INDICES_DIR, 'STORES.md'),
+    generateStoresTable(stores),
+  );
+  process.stdout.write('\r');
+  console.log(storeChanged
+    ? green(`  ✓ STORES.md actualizado (${stores.length} stores detectados)`)
+    : dim(`  — STORES.md sin cambios    (${stores.length} stores detectados)`),
+  );
+  if (storeChanged) changes.push('STORES.md');
+
   // ── DIRECTIVES.md ──────────────────────────────────────────────────────────
   process.stdout.write(dim('  Escaneando core/directives/**/*.directive.ts...'));
   const directives  = collectDirectives(cache, prev.directives);
@@ -1358,7 +1504,7 @@ async function main() {
     mtimes: cache,
     // styles se excluye a propósito: contiene Maps (se serializan como {} en JSON)
     // y collectStyles hace rescan completo en cada corrida, nunca lee resultados previos.
-    results: { components, services, facades, models, directives, guards, utils, pipes, usageMap },
+    results: { components, services, facades, models, stores, directives, guards, utils, pipes, usageMap },
   });
 
   console.log('');

@@ -11,7 +11,7 @@ Evitar repetir `HostListener('document:click')` en cada componente que necesite 
 <!-- Panel de notificaciones -->
 <div
   class="notif-panel card"
-  [appClickOutside]
+  appClickOutside
   [clickOutsideEnabled]="panelOpen()"
   (clickOutside)="panelOpen.set(false)"
 >
@@ -21,7 +21,7 @@ Evitar repetir `HostListener('document:click')` en cada componente que necesite 
 <!-- Menú de usuario custom -->
 <div
   class="user-menu"
-  [appClickOutside]
+  appClickOutside
   [clickOutsideEnabled]="menuOpen()"
   (clickOutside)="menuOpen.set(false)"
 >
@@ -34,6 +34,7 @@ Evitar repetir `HostListener('document:click')` en cada componente que necesite 
 | Propiedad | Tipo | Default | Descripción |
 |-----------|------|---------|-------------|
 | `clickOutsideEnabled` | `input<boolean>` | `true` | Activa/desactiva el listener. Pasa `panelOpen()` para evitar escuchar cuando está cerrado |
+| `clickOutsideExclude` | `input<string>` | `''` | Selector CSS de lo que tampoco cuenta como «afuera». Pasa el botón que abre el panel si está fuera del host: si no, el clic que quiere cerrar lo cierra y el botón lo vuelve a abrir |
 | `clickOutside` | `output<void>` | — | Emite cuando se hace clic fuera del host |
 
 ## Cuándo usarlo
@@ -41,7 +42,7 @@ Evitar repetir `HostListener('document:click')` en cada componente que necesite 
 - Cualquier elemento que deba cerrarse al hacer clic fuera y no sea un componente PrimeNG
 
 ## Cuándo NO usarlo
-- Overlays de PrimeNG (p-dropdown, p-menu, p-dialog) — ya lo manejan internamente
+- Overlays de PrimeNG (p-select, p-menu, p-dialog) — ya lo manejan internamente. Dentro del panel sí se pueden usar: elegir una opción no lo cierra, aunque la lista se dibuje en el `<body>`
 - Elementos que deben permanecer abiertos aunque se haga clic fuera
 
 ## Nota técnica

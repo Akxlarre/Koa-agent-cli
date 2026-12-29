@@ -1,5 +1,5 @@
 ---
-enforcement: mecanizada  # ARCH-13, SEC-RLS-01, SEC-RLS-02, SEC-RLS-03
+enforcement: mecanizada  # ARCH-13, ARCH-49, SQL-01, SEC-RLS-01, SEC-RLS-02, SEC-RLS-03, SEC-RLS-04, SEC-RLS-05, SEC-RLS-06, SEC-RLS-07
 paths:
   - "supabase/**"
   - "src/app/core/services/supabase*"
@@ -12,114 +12,74 @@ paths:
 
 ## Migraciones
 
-- Todo DDL en `supabase/migrations/`
-- Naming: `YYYYMMDDHHMMSS_<dominio>_<tipo>_<descripcion>.sql`
-- **NUNCA** alterar la BD desde el Dashboard de Supabase manualmente
-- Los scripts deben ser idempotentes (`CREATE TABLE IF NOT EXISTS`, etc.)
+- Todo DDL en `supabase/migrations/`, como `YYYYMMDDHHMMSS_<dominio>_<tipo>_<descripcion>.sql`.
+- **NUNCA** cambiar la BD desde el panel de Supabase ni pegando SQL en su editor: nada lo registra.
+- Idempotentes: correrlas dos veces no falla.
+- Se prueban en la base local (`npx supabase migration up`, `npm run supabase:test`). Al proyecto alojado las aplica un humano.
+- Las tablas que ya existen se leen en `indices/DATABASE.md` (`npm run indices:sync`).
 
-## Documentación obligatoria
-
-- Toda tabla nueva → agregar en `indices/DATABASE.md`
-- Incluir columnas clave y políticas RLS en la documentación
-
-## RLS (Row Level Security)
-
-- **SIEMPRE** activar RLS en tablas nuevas: `ALTER TABLE x ENABLE ROW LEVEL SECURITY;`
-- **SIEMPRE** definir al menos una policy en la misma migración que crea la tabla.
-- Documentar cada policy en `indices/DATABASE.md`: quién puede SELECT, INSERT, UPDATE, DELETE
-- Usar funciones helper si hay lógica de ownership compleja
-
-### Activar RLS sin policies deja la tabla inaccesible
-
-No es un descuido menor: Postgres **deniega por defecto**. Una tabla con RLS y
-cero policies no queda "medio protegida" — queda cerrada para todo el mundo,
-incluida tu propia app. El error aparece en runtime, lejos de la migración.
-
-```sql
--- ✗ La tabla existe y nadie —ni tu app— puede leerla
-CREATE TABLE public.pedidos (id uuid PRIMARY KEY, user_id uuid);
-ALTER TABLE public.pedidos ENABLE ROW LEVEL SECURITY;
-
--- ✓ RLS + policy acotada, en la misma migración
-CREATE TABLE public.pedidos (id uuid PRIMARY KEY, user_id uuid);
-ALTER TABLE public.pedidos ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "pedidos_select_own" ON public.pedidos
-  FOR SELECT USING (auth.uid() = user_id);
-```
-
-### `USING (true)` no es el arreglo
-
-Cuando la app deja de leer la tabla, la tentación es abrirla del todo. Eso pasa de
-*inaccesible* a *abierta a cualquier usuario autenticado* en un solo commit, y las
-dos versiones compilan igual.
-
-```sql
--- ✗ Cualquiera puede modificar cualquier fila
-CREATE POLICY "pedidos_all" ON public.pedidos FOR ALL USING (true);
-
--- ✗ Sin cláusula FOR, Postgres asume ALL — mismo problema, más difícil de ver
-CREATE POLICY "pedidos_all" ON public.pedidos USING (true);
-
--- ✓ Acotada al dueño
-CREATE POLICY "pedidos_update_own" ON public.pedidos
-  FOR UPDATE USING (auth.uid() = user_id);
-
--- ✓ Acotada por rol
-CREATE POLICY "pedidos_admin" ON public.pedidos FOR ALL USING (
-  EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'admin')
-);
-```
-
-`USING (true)` **sí** es defendible en `FOR SELECT` de una tabla de catálogo
-pública. Es el único caso.
-
-### Qué te va a bloquear
-
-| Check | Cuándo salta | Dónde |
-|---|---|---|
-| `SEC-RLS-01` | `CREATE TABLE` sin ninguna `CREATE POLICY` | hook + `npm run lint:arch` |
-| `SEC-RLS-02` | `USING (true)` / `WITH CHECK (true)` en ALL/INSERT/UPDATE/DELETE | hook + `npm run lint:arch` |
-| `SEC-RLS-03` | Tabla sin RLS activado en ninguna migración | `npm run lint:arch` |
-
-El hook exige el par tabla+policy **en el mismo archivo**. `lint:arch` es más
-flexible: mira todas las migraciones juntas y acepta que las policies lleguen en
-una posterior. Detalle en `docs/TECH-STACK-RULES.md#sec-rls-01`.
-
-## Realtime
-
-- Servicios con Supabase Realtime → usar RxJS `Observable`
-- En la Facade → `toSignal()` para exponer al template
-- Cancelar subscripciones en `ngOnDestroy`
-
-## Tipos TypeScript desde Supabase (fuente de verdad)
-
-- Ejecuta `npm run supabase:types` después de cada migración (requiere `supabase start`)
-- El archivo `src/app/core/models/supabase.types.ts` es **AUTO-GENERADO** — no editar manualmente
-- Las interfaces en `core/models/dto/` deben **extender** de `supabase.types.ts`, no redefinir campos
-- El Architect Guard bloqueará ediciones manuales a `supabase.types.ts` (`ARCH-13`)
-
-```typescript
-// CORRECTO: extender desde tipos generados
-import type { Database } from './supabase.types';
-type ProfileRow = Database['public']['Tables']['profiles']['Row'];
-
-export interface ProfileDto extends ProfileRow {
-  // campos derivados adicionales aquí
-}
-```
-
-## Spec Header obligatorio en migraciones
-
-Toda migración nueva debe incluir un bloque spec al inicio del archivo:
+## Una tabla nueva, completa
 
 ```sql
 -- spec:
---   tables_added: [nombre_tabla]
---   columns_added: [col1, col2, ...]
+--   tables_added: [pedidos]
+--   columns_added: []
 --   breaking: false
---   description: "Descripción breve"
+--   description: "Pedidos de cada persona"
 -- /spec
+CREATE TABLE IF NOT EXISTS public.pedidos (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL DEFAULT auth.uid() REFERENCES public.profiles (id)
+);
+-- La policy filtra por esta columna, y Postgres no indexa las FK
+CREATE INDEX IF NOT EXISTS pedidos_user_id_idx ON public.pedidos (user_id);
+
+-- Qué operaciones. Sin GRANT, toda consulta falla con 42501
+REVOKE ALL ON TABLE public.pedidos FROM anon, authenticated;
+GRANT SELECT, INSERT ON TABLE public.pedidos TO authenticated;
+
+-- Qué filas. Con RLS y sin policies, ninguna: ni tu app lee la tabla
+ALTER TABLE public.pedidos ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS pedidos_select_own ON public.pedidos;
+CREATE POLICY pedidos_select_own ON public.pedidos
+  FOR SELECT TO authenticated USING ((SELECT auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS pedidos_insert_own ON public.pedidos;
+CREATE POLICY pedidos_insert_own ON public.pedidos
+  FOR INSERT TO authenticated WITH CHECK ((SELECT auth.uid()) = user_id);
 ```
+
+- El bloque `spec` va en toda migración.
+- `(SELECT auth.uid())`: una llamada por consulta, no una por fila.
+- Por rol: `(SELECT private.current_user_role()) = 'admin'`. Tus funciones `SECURITY DEFINER` van en `private`, con `SET search_path = ''`. La que use la app o una policy lleva `GRANT EXECUTE`.
+- La policy elige filas, no columnas. Para que nadie se cambie el `role`, el `UPDATE` se da por columnas y sin ella: `GRANT UPDATE (nombre, telefono) ON …`.
+- Un cambio de permisos lleva test en `supabase/tests/database/`, con el caso prohibido.
+- Edge functions: skill `supabase-data-model`.
+
+**`USING (true)` no es el arreglo** cuando la app no lee la tabla: pasa de inaccesible a abierta en un
+commit, y sin cláusula `FOR` vale para `ALL`. Solo es defendible en `FOR SELECT` de un catálogo público.
+
+### Qué te va a bloquear
+
+| Check | Cuándo salta |
+|---|---|
+| `SEC-RLS-01` · `03` | Tabla sin policy · sin RLS |
+| `SEC-RLS-02` | `true` en una policy de ALL/INSERT/UPDATE/DELETE |
+| `SEC-RLS-04` | Tabla sin `GRANT` ni `REVOKE` |
+| `SEC-RLS-05` · `06` | `SECURITY DEFINER` sin `search_path` · que se llama sin iniciar sesión |
+| `SEC-RLS-07` | Vista sin `WITH (security_invoker = true)` |
+| `ARCH-49` | Realtime sobre una tabla sin `ALTER PUBLICATION supabase_realtime ADD TABLE` |
+
+El hook lo exige al escribir la migración (menos 06 y ARCH-49); `npm run lint:arch` mira todas juntas.
+Detalle: `docs/TECH-STACK-RULES.md#sec-rls-01`.
+
+## Tipos TypeScript
+
+- `npm run supabase:types` después de cada migración (con `supabase start`) regenera
+  `core/models/supabase.types.ts`: no se edita a mano (`ARCH-13`).
+- Los DTO de `core/models/dto/` lo **extienden**, no redefinen campos:
+  `interface ProfileDto extends Database['public']['Tables']['profiles']['Row']`.
 
 ## Patrón de query — supabase-js no lanza
 

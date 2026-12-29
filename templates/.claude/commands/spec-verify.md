@@ -19,9 +19,9 @@ cat specs/.active
 
 ### 2. Leer los 3 artefactos
 
-- `specs/<active>/spec.md` → extraer los AC
-- `specs/<active>/plan.md` → contexto de qué se prometió
-- `specs/<active>/tasks.md` → ver cuáles tareas están marcadas como `[x]`
+- `specs/specs/<active>/spec.md` → extraer los AC
+- `specs/specs/<active>/plan.md` → contexto de qué se prometió
+- `specs/specs/<active>/tasks.md` → ver cuáles tareas están marcadas como `[x]`
 
 ### 3. Recolectar evidencia
 

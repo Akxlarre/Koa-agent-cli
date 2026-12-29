@@ -26,7 +26,7 @@
       "_comment_readonly": "--read-only: el agente puede inspeccionar el esquema pero NO ejecutar DDL/DML. Quitarlo le da escritura sobre la base de datos real.",
       "_comment_project_ref": "--project-ref: acota el acceso a UN proyecto. Sin este flag el token alcanza TODOS tus proyectos Supabase, produccion incluida. Tu ref esta en la URL del dashboard: supabase.com/dashboard/project/<ref>",
       "_comment_token": "El Personal Access Token NUNCA va inline en este archivo (se commitea). Exportalo en tu shell: export SUPABASE_ACCESS_TOKEN=sbp_xxx — generalo en supabase.com/dashboard/account/tokens",
-      "_comment_writes": "Para aplicar cambios de esquema usa migraciones versionadas en supabase/migrations/ + supabase db push ejecutado por un humano. No le des escritura al agente para saltarte ese flujo."
+      "_comment_writes": "Para aplicar cambios de esquema usa migraciones versionadas en supabase/migrations/ + `npx supabase db push --remote` ejecutado por un humano. No le des escritura al agente para saltarte ese flujo."
     }
   }
 }

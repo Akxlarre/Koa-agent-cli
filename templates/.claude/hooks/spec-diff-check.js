@@ -8,7 +8,7 @@
  * Flujo:
  *   1. Lee session-writes.json (archivos fuente modificados esta sesión)
  *   2. Para cada componente nuevo (shared/components/*.component.ts) → verifica COMPONENTS.md
- *   3. Para cada facade nueva (core/services/*.facade.ts) → verifica FACADES.md
+ *   3. Para cada facade nueva (core/facades/ y core/services/, *.facade.ts) → verifica FACADES.md
  *   4. Si falta alguno → exit 2 con instrucción clara
  *
  * Exit codes:
@@ -21,6 +21,8 @@
  * podía fallar nunca. La lógica estaba bien; estaba desconectada de su entrada.
  * Ahora lee stdin, que es el contrato documentado, vía lib/payload.js.
  */
+
+require('./lib/raiz.js').entrar();
 
 const fs = require('fs');
 const path = require('path');
@@ -84,7 +86,8 @@ for (const writtenPath of sessionWrites) {
 // ─── Verificar facades nuevas ────────────────────────────────────────────
 for (const writtenPath of sessionWrites) {
   const norm = writtenPath.replace(/\\/g, '/');
-  if (!norm.includes('core/services/') || !norm.endsWith('.facade.ts')) continue;
+  if (!/core\/(?:facades|services)\//.test(norm) || !norm.endsWith('.facade.ts')) continue;
+  if (norm.endsWith('/base.facade.ts')) continue; // clase abstracta: el auto-indexer no la lista
 
   const fileName = path.basename(norm, '.facade.ts'); // e.g. "auth"
   const facadeName = fileName.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join('') + 'Facade';
@@ -100,10 +103,9 @@ if (missing.length > 0) {
   process.stderr.write(
     '\u{1F4CB} SPEC-DIFF-CHECK: Tienes artefactos sin registrar en los índices:\n' +
     missing.join('\n') +
-    '\n\nActualiza los índices antes de commitear:\n' +
-    '  - npm run indices:sync (auto-detecta via AST)\n' +
-    '  - O edita manualmente los .md en indices/\n' +
-    '  - Luego vuelve a ejecutar git commit'
+    '\n\nSincroniza los índices antes de commitear:\n' +
+    '  1. npm run indices:sync (los detecta via AST)\n' +
+    '  2. Vuelve a ejecutar git commit'
   );
   process.exit(2);
 }

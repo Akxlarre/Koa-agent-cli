@@ -46,7 +46,7 @@ allowed-tools: Read, Write, Bash, Glob
 
 2. Para modo 1:
    - Aceptar el ID con o sin el prefijo numérico (ej: `0001` o `0001-registro`). Si solo dan el número, buscar el match único.
-   - Verificar existencia de `specs/<id>/spec.md`
+   - Verificar existencia de `specs/specs/<id>/spec.md`
    - Si no existe, listar las specs disponibles y abortar
    - Escribir el ID completo en `specs/.active`
    - Verificar `plan.md` y reportar estado

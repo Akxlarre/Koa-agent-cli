@@ -150,7 +150,7 @@ export class AlertCardComponent {
     const colors: Record<AlertSeverity, string> = {
       error:   'var(--state-error)',
       warning: 'var(--state-warning)',
-      info:    'var(--color-primary)',
+      info:    'var(--state-info)',
       success: 'var(--state-success)',
     };
     return colors[this.severity()];

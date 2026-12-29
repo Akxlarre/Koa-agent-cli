@@ -2,30 +2,25 @@
 
 ## Propósito
 
-Cliente Supabase para auth y base de datos. Singleton que expone el cliente configurado y métodos de autenticación.
+El único cliente de Supabase de la app. Lo usan los Repositories (datos) y `AuthFacade` (sesión).
 
 ## API pública
 
-| Miembro | Tipo | Descripción |
-|---------|------|-------------|
-| `client` | `SupabaseClient` | Cliente Supabase (para queries, storage, etc.) |
-| `signUp(email, password)` | `Promise` | Registro de usuario |
-| `signIn(email, password)` | `Promise` | Login |
-| `signOut()` | `Promise` | Cerrar sesión |
-| `getUser()` | `Promise` | Usuario actual de Supabase |
-
-## Cuándo usarlo
-
-- Llamadas a Supabase (auth, tablas, storage)
-- Integración de AuthService con login real
-- Cualquier operación que requiera el cliente Supabase
+| Miembro | Descripción |
+|---------|-------------|
+| `db` | El cliente, para las queries. **Solo en Repositories** (`core/repositories/`). |
+| `onAuthStateChange(callback)` | Eventos de sesión. Solo para `AuthFacade`. |
+| `signUp()`, `signIn()`, `resetPasswordForEmail()`, `checkPassword()`, `updatePassword()` | Cuentas. Los usa `AuthFacade`, que traduce sus errores. |
+| `signOut()` | Cierra la sesión de este equipo, también sin red. Las de otros equipos siguen abiertas. |
+| `getSession()`, `refreshSession()` | El token, para `authInterceptor`. |
+| `getUser()` | El usuario confirmado por el servidor. |
 
 ## Cuándo no usarlo
 
-- Para estado de usuario en la app → `AuthService` (que consumirá Supabase)
-- Para datos mock o desarrollo sin backend → servicios específicos
+- Para saber quién está adentro → `AuthFacade`.
+- Desde un componente o un Facade de dominio → un Repository.
 
 ## Dependencias
 
-- `@supabase/supabase-js`
+- `@supabase/supabase-js` 2.119 o más: antes, `signOut()` sin red dejaba la sesión guardada.
 - `environment.supabase.url`, `environment.supabase.anonKey`

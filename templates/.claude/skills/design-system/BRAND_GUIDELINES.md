@@ -50,8 +50,8 @@ SCSS canónico: `src/styles/layout/_bento-grid.scss`
 ## Radios
 
 - Cards y contenedores: `var(--radius-lg)` (14px) o mayor
-- Botones: `var(--radius-full)` (pill)
-- Chips/badges: `var(--radius-md)` (10px)
+- Botones: `var(--radius-md)` (10px)
+- Chips/badges: `var(--radius-full)` (pill)
 
 ## Sistema de Iconos — Lucide
 
@@ -88,7 +88,7 @@ Los datos numéricos siguen una jerarquía tipográfica explícita:
 
 ```
 ┌──────────────────────────────┐
-│  .micro-label                │   ← xs, uppercase, text-muted
+│  .micro-label                │   ← xs, uppercase, text-text-muted
 │  USUARIOS ACTIVOS            │
 │                              │
 │  .kpi-value                  │   ← 4xl, bold, tight, tabular-nums
@@ -109,7 +109,7 @@ bg-canvas (página)
               └── bg-subtle (inputs, chips)
 
 Superficies especiales:
-  surface-hero  → gradiente de marca (alta jerarquía)
+  surface-hero  → gradiente de marca (la portada de una bienvenida)
   surface-glass → glass morphism (overlays flotantes)
 ```
 
@@ -128,13 +128,12 @@ Superficies especiales:
 
 - **NUNCA** CSS `@keyframes` para entradas de vistas
 - **SÍ** CSS `@keyframes` para loops de estado continuo (`.indicator-live`, `.badge-pulse`)
-- Inyectar `GsapAnimationsService` en `ngAfterViewInit`
+- Inyectar `GsapAnimationsService` como campo y llamarlo desde `ngAfterViewInit` (`inject()` adentro lanza `NG0203`)
 - Métodos disponibles:
   - `animateBentoGrid(containerEl)` — stagger de celdas
   - `animateHero(el)` — entrada con blur + scale
-  - `animateCounter(el, target, suffix)` — contador KPI (usar con `.kpi-value`)
+  - `animateCounter(el, target, suffix?, from?)` — contador KPI (usar con `.kpi-value`; `app-kpi-card` ya lo trae)
   - `addCardHover(el)` — sombra elevada en hover
-  - `animateThemeChange(onSwap)` — transición de tema
   - `animatePageEnter(el)` / `animatePageLeave(el, onComplete)` — route transitions
 
 ## Regla 3-2-1 de Marca

@@ -12,3 +12,11 @@ export function pickSubnavTier(fitsTier: (tier: 'full' | 'short' | 'icon') => bo
   }
   return 'select';
 }
+
+/**
+ * ¿Entran las pestañas en columnas iguales? Manda la más ancha: con la suma, una etiqueta larga se
+ * parte en dos líneas aunque el total entre.
+ */
+export function fitsEqualColumns(widths: readonly number[], available: number): boolean {
+  return Math.max(0, ...widths) * widths.length <= available;
+}

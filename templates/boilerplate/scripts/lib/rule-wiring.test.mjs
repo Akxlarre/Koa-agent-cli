@@ -112,7 +112,7 @@ test('detecta la regla que está en DS_RULES pero nadie alimenta', () => {
     dsRules: ['ARCH-15'],
   });
   assert.deepEqual(ratchetIncompleto, [
-    { regla: 'ARCH-15', falta: 'add() en trackClassDiscipline' },
+    { regla: 'ARCH-15', falta: 'add()' },
   ]);
 });
 

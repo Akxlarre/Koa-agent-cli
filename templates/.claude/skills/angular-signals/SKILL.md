@@ -66,31 +66,21 @@ export class TodoList {
 }
 ```
 
-## Patrón en Servicio (Facade)
+## Patrón en un servicio
 
 ```typescript
 @Injectable({ providedIn: 'root' })
-export class AuthFacade {
-  // Estado privado escribible
-  private _user = signal<User | null>(null);
-  private _loading = signal(false);
+export class LayoutService {
+  private readonly _sidebarOpen = signal(false); // privado: solo el servicio lo cambia
+  readonly sidebarOpen = this._sidebarOpen.asReadonly(); // lo que ve la UI
 
-  // Exposición pública de solo lectura
-  readonly user = this._user.asReadonly();
-  readonly loading = this._loading.asReadonly();
-  readonly isAuthenticated = computed(() => this._user() !== null);
-
-  async login(credentials: Credentials): Promise<void> {
-    this._loading.set(true);
-    try {
-      const user = await firstValueFrom(this.http.post<User>('/api/login', credentials));
-      this._user.set(user);
-    } finally {
-      this._loading.set(false);
-    }
+  toggleSidebar(): void {
+    this._sidebarOpen.update((open) => !open);
   }
 }
 ```
+
+Un Facade de dominio no escribe esto a mano: lo hereda de `BaseFacade` (`.claude/rules/facades.md`).
 
 ## RxJS Interop
 

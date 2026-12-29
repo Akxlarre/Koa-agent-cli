@@ -50,7 +50,7 @@ entrada aquí se convierte en algo que se revisa en cada `/review`.
 <a id="ap-004"></a>
 
 ## AP-004 — Colores Tailwind hardcodeados (evitar)
-- **NO** uses `text-red-500`, `bg-blue-200`, etc.
+- **NO** uses colores de la paleta (`text-red-500`, `bg-gray-100`) ni fijos (`bg-white`, `bg-[#fff]`): no siguen al tema.
 - **Sí** usa tokens semánticos (`text-text-primary`, `text-text-muted`, `bg-surface`, `bg-canvas`, `text-brand`; `var(--ds-brand)` solo sin texto encima).
 
 <a id="ap-005"></a>
@@ -148,8 +148,10 @@ documentado porque el razonamiento importa más que la regla.
 - El "arreglo" natural de ese bloqueo es una política `USING (true)`, que abre la
   tabla a cualquier usuario autenticado. Se pasa de inaccesible a totalmente
   abierta en un solo commit, y ambos extremos compilan.
-- **Sí**: toda tabla nueva lleva RLS **y** políticas explícitas por operación,
-  acotadas al dueño del dato o al rol. Documentadas en `indices/DATABASE.md`.
+- **Sí**: toda tabla nueva lleva permisos (`GRANT`), RLS **y** políticas explícitas por
+  operación, acotadas al dueño del dato o al rol. Se leen en `indices/DATABASE.md`.
+- La política no es la única puerta: una función `SECURITY DEFINER` y una vista leen la
+  tabla con los permisos de quien las creó, sin pasar por ella.
 
 Qué lo vigila ahora:
 
@@ -157,7 +159,11 @@ Qué lo vigila ahora:
 |---|---|---|
 | `SEC-RLS-01` | hook + `lint:arch` | Tabla creada sin ninguna política |
 | `SEC-RLS-02` | hook + `lint:arch` | `USING (true)` / `WITH CHECK (true)` en ALL/INSERT/UPDATE/DELETE |
-| `SEC-RLS-03` | `lint:arch` | Tabla sin `ENABLE ROW LEVEL SECURITY` en ninguna migración |
+| `SEC-RLS-03` | hook + `lint:arch` | Tabla sin `ENABLE ROW LEVEL SECURITY` |
+| `SEC-RLS-04` | hook + `lint:arch` | Tabla sin `GRANT` ni `REVOKE`: cerrada o abierta según el proyecto de Supabase |
+| `SEC-RLS-05` | hook + `lint:arch` | `SECURITY DEFINER` sin `search_path` fijo |
+| `SEC-RLS-06` | `lint:arch` | `SECURITY DEFINER` de `public` que se puede llamar sin iniciar sesión |
+| `SEC-RLS-07` | hook + `lint:arch` | Vista sin `security_invoker` |
 
 `USING (true)` sigue permitido en `FOR SELECT`: una tabla de catálogo pública es un
 caso legítimo. Es la única forma en que `true` es defendible.

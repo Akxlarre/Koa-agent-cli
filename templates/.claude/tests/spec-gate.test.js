@@ -76,7 +76,7 @@ describe('QUE CONSIDERA CODIGO DE PRODUCCION', () => {
   beforeEach(() => { fs.mkdirSync(path.join(proyecto, 'specs'), { recursive: true }); });
 
   const producto = ['src/app/x.component.ts', 'src/main.ts', 'app/x.ts', 'lib/x.ts',
-    'supabase/migrations/001_init.sql'];
+    'supabase/migrations/001_init.sql', 'supabase/functions/enviar-mail/index.ts'];
   const noProducto = ['specs/notas.ts', '.claude/hooks/x.js', 'docs/guia.ts',
     'indices/COMPONENTS.ts', 'scripts/x.js', 'node_modules/a/b.ts',
     'README.md', 'package.json', 'tsconfig.yaml', 'Dockerfile', 'Makefile'];
@@ -146,7 +146,7 @@ describe('HUE-010 / INC-005 — el gate usa el nucleo compartido', () => {
     escribir('specs/.gitkeep', '');
     const paths = require(path.resolve(__dirname, '..', 'hooks', 'lib', 'paths.js'));
     for (const p of ['src/guia.mdx', 'src/.npmrc', 'src/app/x.component.ts',
-      'docs/x.ts', 'supabase/migrations/1.sql']) {
+      'docs/x.ts', 'supabase/migrations/1.sql', 'supabase/functions/enviar-mail/index.ts']) {
       const esProducto = paths.isProductCode(path.join(proyecto, p), proyecto);
       const bloquea = correr(p).exit === 2;
       assert.equal(bloquea, esProducto, `${p}: el gate y paths.js no coinciden`);

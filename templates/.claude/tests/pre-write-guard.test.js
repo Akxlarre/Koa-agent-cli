@@ -82,26 +82,28 @@ function runHook(input, opts = {}) {
 }
 
 /**
- * Ejecuta el hook N veces reusando la MISMA sesion — necesario para probar
- * el Circuit Breaker, que cuenta bloqueos identicos por sesion.
+ * Ejecuta el hook una vez por entrada reusando la MISMA sesion — necesario para
+ * probar el Circuit Breaker, que cuenta bloqueos identicos por sesion.
  */
-function runHookRepeated(input, times) {
+function runHookSeries(inputs) {
   const sessionId = `test-breaker-${Date.now()}-${sessionCounter++}`;
   const proyecto = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-pwg-brk-'));
   proyectosTemp.push(proyecto);
-  const payload = { ...input, session_id: sessionId, cwd: proyecto };
-  sembrarDescubrimiento(payload);
+  sembrarDescubrimiento({ ...inputs[0], session_id: sessionId, cwd: proyecto });
 
-  const runs = [];
-  for (let i = 0; i < times; i++) {
+  return inputs.map((input) => {
     const result = spawnSync('node', [HOOK], {
-      input: JSON.stringify(payload),
+      input: JSON.stringify({ ...input, session_id: sessionId, cwd: proyecto }),
       encoding: 'utf8',
       cwd: proyecto,
     });
-    runs.push({ exitCode: result.status, stderr: result.stderr || '' });
-  }
-  return runs;
+    return { exitCode: result.status, stderr: result.stderr || '' };
+  });
+}
+
+/** La misma escritura, N veces. */
+function runHookRepeated(input, times) {
+  return runHookSeries(Array(times).fill(input));
 }
 
 function makeInput(filePath, content, toolName = 'Write') {
@@ -155,10 +157,22 @@ describe('ARCHITECT GUARD — Angular', () => {
     assert.ok(r.stderr.includes('@Output'));
   });
 
-  test('bloquea color Tailwind hardcodeado', () => {
+  test('bloquea un color de la paleta de Tailwind y dice cuál encontró', () => {
     const r = runHook(makeInput(featurePath, '<div class="text-red-500 bg-blue-200">x</div>'));
     assert.equal(r.exitCode, 2);
-    assert.ok(r.stderr.includes('hardcodeado') || r.stderr.includes('ARCHITECT'));
+    assert.match(r.stderr, /\[ARCH-08\]/);
+    assert.match(r.stderr, /Encontrado: text-red-500, bg-blue-200/);
+  });
+
+  // `text-gray-500` es el ejemplo de lo prohibido en architecture.md y visual-tokens.md, y pasaba.
+  test('bloquea los grises, en una pantalla y en SCSS', () => {
+    const pantalla = runHook(makeInput(featurePath, '<p class="text-xs text-gray-500 uppercase">Usuarios</p>'));
+    assert.equal(pantalla.exitCode, 2);
+    assert.match(pantalla.stderr, /\[ARCH-08\]/);
+
+    const estilos = runHook(makeInput('/project/src/app/features/x/x.component.scss', '.a { @apply bg-slate-50; }'));
+    assert.equal(estilos.exitCode, 2);
+    assert.match(estilos.stderr, /\[ARCH-08\]/);
   });
 
   test('bloquea inject de Facade en Dumb component (shared/)', () => {
@@ -209,19 +223,56 @@ describe('ARCHITECT GUARD — Angular', () => {
   });
 });
 
+describe('ARCHITECT GUARD — ARCH-12', () => {
+  const facade = '/project/src/app/core/facades/ventas.facade.ts';
+  const consultas = {
+    'en una línea': "this.supabase.db.from('ventas').select('*');",
+    'partida, como la deja Prettier': "const { data } = await this.supabase.db\n      .from('ventas')\n      .select('*');",
+    'con client': "await this.supabase.client\n  .from('ventas').select('*');",
+    'con encadenamiento opcional': "await this.supabase.db?.from('ventas').select('*');",
+  };
+  for (const [como, codigo] of Object.entries(consultas)) {
+    test(`bloquea la consulta en un Facade: ${como}`, () => {
+      const r = runHook(makeInput(facade, codigo));
+      assert.equal(r.exitCode, 2);
+      assert.match(r.stderr, /ARCH-12/);
+    });
+  }
+
+  test('deja pasar Array.from y el Repository inyectado', () => {
+    const r = runHook(makeInput(facade, "const ids = Array.from(new Set(filas));\nconst filas = await this.repo.findAll();"));
+    assert.doesNotMatch(r.stderr, /ARCH-12/);
+  });
+});
+
 describe('ARCHITECT GUARD — A11Y', () => {
   const htmlPath = '/project/src/app/features/dashboard/dashboard.component.html';
 
-  test('bloquea <app-icon> sin aria-label', () => {
-    const r = runHook(makeInput(htmlPath, '<app-icon name="trash" />'));
+  test('bloquea <app-icon> que no dice si es decorativo', () => {
+    const r = runHook(makeInput(htmlPath, '<app-icon name="trash-2" />'));
     assert.equal(r.exitCode, 2);
-    assert.ok(r.stderr.includes('A11Y-01') || r.stderr.includes('aria-label'));
+    assert.match(r.stderr, /A11Y-01/);
   });
 
   test('permite <app-icon> con aria-label', () => {
-    const r = runHook(makeInput(htmlPath, `<app-icon name="trash" [attr.aria-label]="'Eliminar'" />`));
-    // No debe bloquear por A11Y-01
-    assert.ok(r.exitCode !== 2 || !r.stderr.includes('A11Y-01'));
+    const r = runHook(makeInput(htmlPath, `<app-icon name="trash-2" [attr.aria-label]="'Eliminar'" />`));
+    assert.doesNotMatch(r.stderr, /A11Y-01/);
+  });
+
+  test('las dos salidas que propone el mensaje desbloquean', () => {
+    // Antes proponía `ariaHidden="true"`, que ni desbloqueaba ni compilaba (TS2322).
+    const { stderr } = runHook(makeInput(htmlPath, '<app-icon name="trash-2" />'));
+    const salidas = stderr.match(/(\[ariaHidden\]="(?:true|false)"(?: ariaLabel="[^"]*")?)/g) ?? [];
+    assert.equal(salidas.length, 2, `el mensaje tiene que mostrar dos salidas:\n${stderr}`);
+    for (const s of salidas) {
+      const r = runHook(makeInput(htmlPath, `<app-icon name="trash-2" ${s} />`));
+      assert.equal(r.exitCode, 0, `${s} sigue bloqueado:\n${r.stderr}`);
+    }
+  });
+
+  test('declararlo semántico sin ponerle nombre sigue bloqueado', () => {
+    const r = runHook(makeInput(htmlPath, '<app-icon name="trash-2" [ariaHidden]="false" />'));
+    assert.equal(r.exitCode, 2);
   });
 
   test('bloquea <p-table> sin aria-label ni caption', () => {
@@ -240,13 +291,14 @@ describe('ARCHITECT GUARD — SQL', () => {
     assert.ok(r.stderr.includes('RLS') || r.stderr.includes('ROW LEVEL SECURITY'));
   });
 
-  test('permite CREATE TABLE con RLS y politica', () => {
+  test('permite CREATE TABLE con RLS, politica y permisos', () => {
     // Desde SEC-RLS-01, activar RLS ya no alcanza: una tabla con RLS y cero
-    // politicas queda inaccesible. El contrato ahora es tabla + RLS + politica.
+    // politicas queda inaccesible. Y desde SEC-RLS-04, sin GRANT tampoco se lee.
     const r = runHook(makeInput(migrationPath,
       'CREATE TABLE public.users (id uuid PRIMARY KEY);\n' +
       'ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;\n' +
-      'CREATE POLICY "users_select_own" ON public.users FOR SELECT USING (auth.uid() = id);'
+      'CREATE POLICY "users_select_own" ON public.users FOR SELECT USING (auth.uid() = id);\n' +
+      'GRANT SELECT ON TABLE public.users TO authenticated;'
     ));
     assert.notEqual(r.exitCode, 2);
   });
@@ -280,6 +332,13 @@ describe('CIRCUIT BREAKER', () => {
     assert.equal(runs[2].exitCode, 2);
     assert.ok(runs[2].stderr.includes('CIRCUIT BREAKER'));
     assert.ok(runs[2].stderr.includes('DETENTE'));
+  });
+
+  test('cambiar un color prohibido por otro es el mismo intento', () => {
+    const runs = runHookSeries(['text-gray-500', 'text-slate-500', 'text-zinc-500']
+      .map((c) => makeInput(htmlPath, `<p class="${c}">x</p>`)));
+    assert.ok(runs[2].stderr.includes('CIRCUIT BREAKER'));
+    assert.match(runs[2].stderr, /Encontrado: text-zinc-500/);
   });
 
   test('el contador es por sesion — otra sesion arranca limpia', () => {
@@ -362,7 +421,7 @@ describe('DISCOVERY GATE', () => {
 // ─── RLS / migraciones SQL ────────────────────────────────────────────────
 describe('ARCHITECT GUARD — RLS en migraciones', () => {
   const mig = '/project/supabase/migrations/20250101000000_pedidos_create.sql';
-  const table = 'CREATE TABLE public.pedidos (id uuid);\n';
+  const table = 'CREATE TABLE public.pedidos (id uuid);\nGRANT SELECT ON TABLE public.pedidos TO authenticated;\n';
   const rls = 'ALTER TABLE public.pedidos ENABLE ROW LEVEL SECURITY;\n';
 
   test('bloquea CREATE TABLE sin RLS', () => {
@@ -385,9 +444,10 @@ describe('ARCHITECT GUARD — RLS en migraciones', () => {
     assert.notEqual(r.exitCode, 2);
   });
 
-  test('acepta CREATE POLICY IF NOT EXISTS (forma usada por el blueprint)', () => {
+  test('acepta DROP POLICY IF EXISTS antes de crearla (CREATE POLICY no admite IF NOT EXISTS)', () => {
     const sql = table + rls +
-      'CREATE POLICY IF NOT EXISTS "p" ON public.pedidos FOR SELECT USING (auth.uid() = user_id);\n';
+      'DROP POLICY IF EXISTS "p" ON public.pedidos;\n' +
+      'CREATE POLICY "p" ON public.pedidos FOR SELECT USING (auth.uid() = user_id);\n';
     const r = runHook(makeInput(mig, sql));
     assert.notEqual(r.exitCode, 2);
   });
@@ -404,7 +464,8 @@ describe('ARCHITECT GUARD — RLS en migraciones', () => {
 
 describe('ARCHITECT GUARD — politicas RLS permisivas', () => {
   const mig = '/project/supabase/migrations/20250101000000_pedidos_create.sql';
-  const base = 'CREATE TABLE public.pedidos (id uuid);\nALTER TABLE public.pedidos ENABLE ROW LEVEL SECURITY;\n';
+  const base = 'CREATE TABLE public.pedidos (id uuid);\nALTER TABLE public.pedidos ENABLE ROW LEVEL SECURITY;\n' +
+    'GRANT SELECT ON TABLE public.pedidos TO authenticated;\n';
 
   const blocked = ['ALL', 'UPDATE', 'DELETE', 'INSERT'];
   for (const cmd of blocked) {

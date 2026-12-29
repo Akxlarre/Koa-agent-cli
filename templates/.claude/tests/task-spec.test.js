@@ -33,6 +33,8 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
+const { CONTRACTS } = require('../hooks/lib/contracts.js');
+
 const CLAUDE = path.resolve(__dirname, '..');
 const SKILL = path.join(CLAUDE, 'skills', 'plan', 'SKILL.md');
 const HOOKS = path.join(CLAUDE, 'hooks');
@@ -109,8 +111,8 @@ const creados = [];
 function conSpec(nombre = 'task-spec-20260101-120000.md', extra = '') {
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-spec-'));
   creados.push(raiz);
-  fs.mkdirSync(path.join(raiz, '.claude', 'temp'), { recursive: true });
-  fs.writeFileSync(path.join(raiz, '.claude', 'temp', nombre),
+  fs.mkdirSync(path.join(raiz, 'tmp'));
+  fs.writeFileSync(path.join(raiz, 'tmp', nombre),
     `# Task Spec — 20260101-120000\n\n`
     + `${SECCIONES.join('\n[contenido]\n\n')}\n`
     + `- [x] PASO-YA-HECHO\n`
@@ -156,7 +158,7 @@ describe('LAS CASILLAS — los tres consumidores leen el mismo spec', () => {
     // El desacuerdo es silencioso: cada uno trabajaría sobre un spec distinto.
     const raiz = conSpec('task-spec-20260101-090000.md');
     fs.writeFileSync(
-      path.join(raiz, '.claude', 'temp', 'task-spec-20260202-080000.md'),
+      path.join(raiz, 'tmp', 'task-spec-20260202-080000.md'),
       `# Task Spec\n\n${SECCIONES.join('\n[x]\n\n')}\n- [ ] EL-MAS-NUEVO\n`);
 
     for (const { hook, payload } of CONSUMIDORES) {
@@ -173,11 +175,17 @@ describe('EL VALIDADOR acepta lo que /plan produce y rechaza lo que le falta', (
   const VALIDADOR = path.join(HOOKS, 'validators', 'validate-file-contains.js');
 
   function validar(raiz) {
-    const args = ['--directory', '.claude/temp', '--pattern', 'task-spec-*.md', '--require-file'];
+    const args = ['--directory', 'tmp', '--pattern', 'task-spec-*.md', '--require-file'];
     for (const s of SECCIONES) args.push('--contains', s);
     const r = spawnSync('node', [VALIDADOR, ...args], { cwd: raiz, encoding: 'utf8' });
     return { exit: r.status, salida: `${r.stdout || ''}${r.stderr || ''}` };
   }
+
+  test('la skill, su validador y el contrato nombran la misma carpeta', () => {
+    const carpeta = path.posix.dirname(CONTRACTS['task-spec'].path);
+    assert.match(fuenteSkill, new RegExp(`--directory ${carpeta}\\n`));
+    assert.ok(fuenteSkill.includes(`\`${carpeta}/task-spec-{TIMESTAMP}.md\``));
+  });
 
   test('un spec completo pasa', () => {
     assert.equal(validar(conSpec()).exit, 0);
@@ -185,7 +193,7 @@ describe('EL VALIDADOR acepta lo que /plan produce y rechaza lo que le falta', (
 
   test('sin una sección, no pasa — y dice cuál', () => {
     const raiz = conSpec();
-    const archivo = path.join(raiz, '.claude', 'temp', 'task-spec-20260101-120000.md');
+    const archivo = path.join(raiz, 'tmp', 'task-spec-20260101-120000.md');
     fs.writeFileSync(archivo,
       fs.readFileSync(archivo, 'utf-8').replace('## Criterio de done', '## Como se si termine'));
     const r = validar(raiz);
@@ -196,7 +204,7 @@ describe('EL VALIDADOR acepta lo que /plan produce y rechaza lo que le falta', (
   test('sin ningún spec tampoco pasa', () => {
     const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-spec-'));
     creados.push(raiz);
-    fs.mkdirSync(path.join(raiz, '.claude', 'temp'), { recursive: true });
+    fs.mkdirSync(path.join(raiz, 'tmp'));
     assert.notEqual(validar(raiz).exit, 0);
   });
 });
@@ -216,15 +224,15 @@ describe('ARTEFACTOS AFECTADOS — lo que /plan declara, spec-reflection lo cote
   test('un spec hecho con la plantilla coteja lo escrito contra lo declarado', () => {
     const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-spec-'));
     creados.push(raiz);
-    const temp = path.join(raiz, '.claude', 'temp');
-    fs.mkdirSync(temp, { recursive: true });
-    const nombre = 'task-spec-20260101-120000.md';
-    fs.writeFileSync(path.join(temp, nombre), plantilla
+    fs.mkdirSync(path.join(raiz, 'tmp'));
+    fs.writeFileSync(path.join(raiz, 'tmp', 'task-spec-20260101-120000.md'), plantilla
       .replace('`src/app/features/...`', '`src/app/features/tareas/tareas.component.ts`')
       .replace(/- \[ \]/g, '- [x]'));
 
     const stop = () => spawnSync('node', [path.join(HOOKS, 'spec-reflection.js')], { cwd: raiz, encoding: 'utf8' });
-    stop(); // el turno de /plan: la foto de lo que ya había
+    stop(); // el turno de /plan: la foto de lo que ya había. Recién clonado, `.claude/temp/` no existe
+    const temp = path.join(raiz, '.claude', 'temp');
+    fs.mkdirSync(temp, { recursive: true });
     fs.writeFileSync(path.join(temp, 'session-writes.json'), JSON.stringify([
       'src/app/features/tareas/tareas.component.ts',
       'src/app/features/tareas/tareas.component.html',

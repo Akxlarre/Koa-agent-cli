@@ -120,7 +120,7 @@ my-app/
 │   ├── hooks/             # Real-time guardrails — 19 across 9 events
 │   │   └── validators/    # Generic, flag-driven structure validators
 │   ├── agents/            # 6 subagents with their own context windows
-│   ├── rules/             # 17 path-scoped rules — 9 mechanized, 8 social
+│   ├── rules/             # 17 path-scoped rules — 12 mechanized, 5 social
 │   ├── skills/            # 16 agent skills (/plan, /review, …)
 │   ├── evals/             # Fixtures with ground truth, to measure the judges
 │   └── tests/             # Unit tests for the hooks themselves
@@ -165,14 +165,14 @@ runs.
 | `spec-diff-check` | Before `git commit` | Blocks the commit if new components or facades aren't registered in the indexes |
 | `commit-guard` | Before `git commit` | Blocks a commit that changes an existing test's assertions alongside the code that turns it green, or that carries more than 400 lines of product code — too big to review |
 | `discovery-tracker` | After any file read | Tracks when indexes are read; unlocks the Discovery Gate |
-| `write-tracker` | After writes | Records modified files for the Sync Check |
+| `write-tracker` | After writes | Records modified files, so `sync-check`, `spec-diff-check` and `spec-reflection` know what the session wrote |
 | `post-edit` | After writes | Runs Prettier automatically |
 | `failure-tracker` | On tool failure | Logs errors to `LESSONS_LEARNED.md` with dedup and rotation |
 | `compact-recovery` | On context compaction | Re-injects the indexes the agent had already read, so it doesn't lose memory mid-session |
 | `subagent-cleanup` | On subagent stop | Clears the temp files a subagent leaves behind |
 | `hotfix-autoclose` | On session end | Safety net: closes a hotfix left open |
 | `spec-reflection` | On agent stop | Returns the task-spec's done criteria that are still open, and anything written that the spec never declared |
-| `sync-check` | On agent stop | Compares file timestamps vs. indexes; reminds the agent to update its memory |
+| `sync-check` | On agent stop | Runs the AST auto-indexer if the session wrote code since the last sync — the agent isn't asked to do it |
 | `context-guardian` | On agent stop | "Did you learn anything today?" when `learnings.md` has been still for over 14 days |
 
 Every hook ships with its own contract tests (`npm run claude:test-hooks`). The harness is
@@ -195,8 +195,9 @@ Two mechanisms only fire when the agent is heading somewhere it shouldn't:
   stops explaining the fix and orders an escalation to a human, closing the escape hatches by
   name (shell, renaming, splitting the change).
 - **Approval Gate** (inside `bash-guard`) — `supabase db push`, `db reset`, `migration repair`,
-  `link` and destructive `psql` need a person. Writing the migration is the agent's job;
-  applying it against a real database is not.
+  `link`, destructive SQL and changes to the hosted project need a person, also when an npm script
+  wraps them. Writing the migration and testing it on the local database is the agent's job;
+  applying it against a real one is not.
 
 ### Discovery Gate in action
 
@@ -255,7 +256,7 @@ hooks:
         - type: command
           command: >-
             node $CLAUDE_PROJECT_DIR/.claude/hooks/validators/validate-file-contains.js
-            --directory .claude/temp --pattern "task-spec-*.md" --require-file
+            --directory tmp --pattern "task-spec-*.md" --require-file
             --contains "## Objetivo" --contains "## Criterio de done"
 ```
 
@@ -279,10 +280,10 @@ every artifact whose *structure* matters.
 The indexes in `indices/` are the agent's long-term memory: what exists, where it lives, and
 which mistakes were already made once. Two mechanisms keep them honest:
 
-- **Enforcement** — `spec-diff-check` refuses to commit unregistered components and facades,
-  and `sync-check` flags stale indexes at the end of every session.
-- **Automation** — `npm run indices:sync` regenerates the AST-derived sections (incremental,
-  cached by mtime), so the baseline never depends on agent goodwill.
+- **Automation** — when the agent stops, `sync-check` runs `npm run indices:sync`, which
+  regenerates the 13 AST-derived indexes (incremental, cached by mtime). The baseline never
+  depends on agent goodwill.
+- **Enforcement** — `spec-diff-check` refuses to commit unregistered components and facades.
 
 ### Subagents — what the guard can't see
 
@@ -300,7 +301,7 @@ a summary instead of dumping files into the main conversation:
 |---|---|---|
 | `discovery-scout` | What to reuse / what to create / what to avoid | fast |
 | `arch-auditor` | `lint:arch` + `tsc` compressed to actionable violations | fast |
-| `index-syncer` | Reconciles `indices/*.md` against the real code | fast |
+| `index-syncer` | Writes the two indexes the AST can't infer: `LAYOUTS.md`, `ANTI-PATTERNS.md` | fast |
 | `supabase-schema` | Real tables, FKs and RLS policies from the migrations | fast |
 | `code-judge` | Per-criterion verdict against the project's rubric | reasoning |
 | `security-judge` | Privilege escalation, bypassable RLS, data leakage — the failure that passes the deterministic checks | reasoning |
@@ -313,7 +314,7 @@ Some failures no regex catches. `/review` triggers on **risk**, not on file coun
 |---|---|---|
 | 🟢 Low | Styles, docs, comments, tests | None — commit |
 | 🟡 Medium | Component logic, facades, repositories, services | `code-judge` |
-| 🔴 High | `supabase/migrations/`, auth, guards, RPC, Storage | `code-judge` **+** `security-judge`, in parallel |
+| 🔴 High | `supabase/migrations/`, `supabase/functions/`, auth, guards, RPC, Storage | `code-judge` **+** `security-judge`, in parallel |
 
 At 🔴 the **worst verdict wins**: a security `RECHAZADO` is not offset by an architectural
 `APROBADO`. Well-layered code doesn't make an open policy safe. One line in an RLS policy is
@@ -330,8 +331,8 @@ Neither judge has `Write`, `Edit` or `Bash` — they receive the diff as a file.
 they could write using `>`, and "the judge fixes nothing" would be a promise instead of a
 fact. A judge that can edit the code it judges is not a judge.
 
-**And the judges are measured.** `.claude/evals/` ships 7 fixtures with ground truth in their
-frontmatter — 4 vulnerable, 3 clean controls — and `/eval-jueces` reports recall, false
+**And the judges are measured.** `.claude/evals/` ships 10 fixtures with ground truth in their
+frontmatter — 6 vulnerable, 4 clean controls — and `/eval-jueces` reports recall, false
 positives and per-criterion precision. Run it after editing a judge's prompt, before trusting
 its verdict. You can't verify the quality of a summary; you *can* verify whether the judge
 detects what its rubric promises.
@@ -361,11 +362,12 @@ Each rule also declares in its frontmatter whether a mechanism backs it:
 
 | `enforcement:` | What it means |
 |---|---|
-| `mecanizada` | A hook or the linter blocks it. The frontmatter names the codes (`ARCH-01`, `A11Y-03`…), so an agent blocked by `[ARCH-12]` can reach the rule that explains it |
+| `mecanizada` | A hook or the linter blocks **the codes its frontmatter names** (`ARCH-01`, `A11Y-03`…), so an agent blocked by `[ARCH-12]` can reach the rule that explains it. Nothing enforces the rest of the file |
 | `social` | **Nothing enforces it.** It's a project agreement — break it and no guardrail says a word |
 
-It's **8 and 8**, and a test derives the truth from which codes each mechanism actually emits,
-so the label can't lie. Believing something stops you when nothing does costs as much as being
+It's **12 and 5**, and a test checks both ways: something actually emits every code a rule names,
+and the rule a block sends you to names that code.
+Believing something stops you when nothing does costs as much as being
 blocked by `[ARCH-12]` and having no way to reach the rule that explains it.
 → [Why this matters](./templates/docs/CHEQUEOS-QUE-NO-CHEQUEAN.md)
 
@@ -398,10 +400,15 @@ project (it checks for `blueprint.json` first):
 npx create-koa-agent generate feature products
 ```
 
-Pick the page type — **list** (bento grid + card/skeleton), **detail** (2/3 + 1/3), or **form**
-(narrow page) — and it writes every layer following the architecture: routable page,
-repository, facade with optimistic updates, and colocated Vitest specs. It never overwrites a
-file that already exists.
+Pick the page type and it writes every layer following the architecture — page, repository,
+facade with optimistic updates, and colocated Vitest specs:
+
+- **list**: a page with search, loading, empty and error states, plus the form to add and edit
+- **detail**: one record on its own route, plus its edit form
+- **form**: just the form, to open from another page
+
+Forms open in the side panel, which asks before dropping unsaved changes. The generator never
+overwrites a file that already exists, and it ends by printing the steps that are left to you.
 
 That's the skeleton of the layers, not a delivery slice. Features are built on it one user
 story at a time, each one usable and reviewed before the next — see the `sdd` skill.
@@ -453,7 +460,7 @@ npm run claude:test-hooks   # Unit-test the harness hooks themselves
 npm run lint:arch:provocar  # Does every rule FIRE against its own violation?
 npm run smoke:scripts       # Can every package.json script actually fail?
 npm run contracts:doc       # Regenerate docs/CONTRATOS.md from the registry
-npm run supabase:start      # Local Supabase (plus stop / reset / diff / types)
+npm run supabase:start      # Local Supabase (plus stop / reset / test / diff / types)
 ```
 
 ## Beyond Claude Code
@@ -470,8 +477,9 @@ consumer app keeps normal page scroll.
 **Antigravity is the exception: it gets the hooks.** `--with-antigravity` (or the prompt) installs
 `.agents/`, whose bridge translates Antigravity's tool calls and runs the hooks that
 `.claude/settings.json` declares — the same list, not a copy, so a hook you add there reaches
-both. Its rules and skills are a mirror of `.claude/`, checked by `npm run lint:arch` (ARCH-35)
-and repaired by `npm run agents:sync`. What Antigravity has no channel for — extra context from
+both. Its rules and skills are generated from `.claude/`, checked by `npm run lint:arch` (ARCH-35)
+and repaired by `npm run agents:sync`. Rules get the frontmatter Antigravity needs: three load in
+every conversation, the rest arrive as a description the agent opens on demand. What Antigravity has no channel for — extra context from
 a hook that allows, session-start injection — is dropped, and `docs/HOOKS-SYSTEM.md` lists it.
 
 Each adapter says so on its first line. Those editors don't run hooks, so **there the rules are
@@ -529,8 +537,8 @@ npm test                  # runs all four
 npm run test:cli          # the generator
 npm run test:hooks        # the harness hooks
 npm run test:guardrails   # the linter's own logic
-npm run test:provocacion  # do the 44 rules fire against their violations?
-npm run test:integracion  # runs `ng new` for real and lints the output
+npm run test:provocacion  # do the 56 rules fire against their violations?
+npm run test:integracion  # creates real projects and runs their own checks
 ```
 
 To run the CLI from source:

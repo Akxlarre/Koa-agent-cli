@@ -3,7 +3,7 @@
 
 # Registro de Base de Datos (Supabase)
 
-> **Regla de Actualización (OBLIGATORIA):** El Agente DEBE usar sus herramientas de escritura de archivos para definir nuevas tablas en la lista de abajo cada vez que genere migraciones en `supabase/migrations/`. La documentación del RLS y FDs debe ser estricta.
+> **Antes de escribir una query o una migración, mira aquí el esquema efectivo:** columnas, FKs y policies salen de `supabase/migrations/`. El inventario lo regenera `npm run indices:sync`, que un hook corre al terminar cada respuesta: no agregues filas a mano.
 >
 > **Spec Header en migraciones:** Toda migración nueva DEBE incluir un bloque de especificación al inicio:
 > ```sql
@@ -18,7 +18,7 @@
 
 | Tabla / Colección | Core / Dominio | Columnas Clave | Relaciones (FKs) | Restricciones RLS (Policies) | Estado |
 |-------------------|----------------|----------------|------------------|------------------------------|--------|
-| `profiles` | Auth | `id`, `household_id` | N/A (id vinculada a `auth.users`) | `SELECT` public, `UPDATE` own id | ✅ Estable |
+| `profiles` | Auth | `id`, `email`, `display_name`, `role` | `id` → `auth.users` | Cada quien lee el suyo; `admin`, todos. Se cambian solo `display_name` y `avatar_url` del propio | ✅ Estable |
 
 ## Auto-Index — Detectado por AST (generado automáticamente)
 

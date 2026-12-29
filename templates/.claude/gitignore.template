@@ -1,0 +1,5 @@
+# Estado local del harness: es de esta máquina y de esta sesión, no del repo.
+temp/
+logs/
+# Código de autor del SDD: si viaja, dos clones comparten letra y los IDs chocan.
+author.local.json

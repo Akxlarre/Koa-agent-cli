@@ -19,11 +19,15 @@
  *   { hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: "..." } }
  */
 
+require('./lib/raiz.js').entrar();
+
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const session = require('./lib/session.js');
 const blueprint = require('./lib/blueprint.js');
+const { violacionesSql } = require('./lib/guard-sql.js');
+const { coloresDePaleta } = require('./lib/colores.js');
 
 // ─── Read stack from blueprint.json (fail-open, VALIDADO) ────────────────────
 // HUE-005: antes era `{ ...STACK, ...bp.stack }`, que acepta cualquier cosa. Un
@@ -37,11 +41,6 @@ const STACK = blueprint.readStack(process.cwd()).stack;
 // y al tercero cambia el mensaje: deja de explicar el arreglo y ordena parar.
 const BREAKER_THRESHOLD = 3;
 
-/**
- * Registra un bloqueo y devuelve cuantas veces se repitio el mismo
- * {archivo, motivo} en esta sesion. Fail-open: ante cualquier error de FS
- * devuelve 1, de modo que el guard sigue bloqueando pero sin escalar.
- */
 /**
  * Roles de shared/ declarados (ARCH-44). Sin archivo o roto: sin organismos, que es lo
  * más estricto. Es el mismo JSON que lee scripts/lib/shared-roles.js; este hook es
@@ -61,6 +60,23 @@ function readSharedRoles() {
   }
 }
 
+/** El archivo como queda despues de escribir. Si no se puede saber, lo que se escribe. */
+function contenidoFinal(input, filePath, newContent) {
+  const { content, old_string: viejo, replace_all: todas } = input.tool_input || {};
+  if (typeof content === 'string') return content;
+  try {
+    const actual = fs.readFileSync(filePath, 'utf8');
+    if (viejo && actual.includes(viejo))
+      return todas ? actual.split(viejo).join(newContent) : actual.replace(viejo, () => newContent);
+  } catch { /* archivo nuevo, o ilegible */ }
+  return newContent;
+}
+
+/**
+ * Registra un bloqueo y devuelve cuantas veces se repitio el mismo
+ * {archivo, motivo} en esta sesion. Fail-open: ante cualquier error de FS
+ * devuelve 1, de modo que el guard sigue bloqueando pero sin escalar.
+ */
 function recordBlock(input, filePath, reason) {
   try {
     const key = `${path.basename(filePath)}::${String(reason).replace(/\s+/g, ' ').slice(0, 120)}`;
@@ -216,13 +232,14 @@ process.stdin.on('end', () => {
           '     Importa { ChangeDetectionStrategy } de @angular/core.'
         );
 
-      // Colores Tailwind hardcodeados
-      const hardcodedColorRe =
-        /(?:text|bg|border|ring|from|to|via)-(?:red|blue|green|yellow|purple|pink|orange|teal|cyan|indigo|emerald|rose|amber|lime|sky|violet|fuchsia)-\d{2,3}/;
-      if (hardcodedColorRe.test(newContent))
+      // Colores de la paleta de Tailwind. Los encontrados van al final: el breaker cuenta
+      // por el comienzo del mensaje, y cambiar gray por slate es el mismo intento.
+      const colores = coloresDePaleta(newContent);
+      if (colores.length > 0)
         violations.push(
-          '[ARCH-08] No usar colores Tailwind hardcodeados (ej: text-red-500, bg-blue-200).\n' +
-          '     Usa tokens semanticos: text-primary, text-muted, bg-surface, bg-canvas, var(--ds-brand).'
+          '[ARCH-08] No usar colores de la paleta de Tailwind (ej: text-gray-500, bg-red-200): son fijos, no siguen al tema ni a la marca.\n' +
+          '     Usa tokens semanticos: text-text-primary, text-text-muted, bg-surface, bg-canvas, var(--ds-brand).\n' +
+          `     Encontrado: ${colores.join(', ')}`
         );
 
       // Dumb component con inject de Facade. El rol no lo da la carpeta: un organismo
@@ -260,7 +277,8 @@ process.stdin.on('end', () => {
       if (
         STACK.supabase &&
         normalizedPath.includes('.facade.') &&
-        (/\bclient\.from\s*\(/.test(newContent) || /\bdb\.from\s*\(/.test(newContent))
+        // `\s*`: Prettier parte la cadena y deja `.db` y `.from(` en líneas distintas.
+        /\b(?:client|db)\s*\??\.\s*from\s*\(/.test(newContent)
       )
         violations.push(
           '[ARCH-12] No llamar .db.from() ni .client.from() directamente en un Facade.\n' +
@@ -302,13 +320,13 @@ process.stdin.on('end', () => {
 
     // --- A11Y checks (solo en templates HTML de src/app/) ---
     if (normalizedPath.includes('src/app/') && normalizedPath.endsWith('.html')) {
-      // A11Y-01: <app-icon> sin aria-label standalone (self-closing sin texto hermano)
-      const iconTagRe = /<app-icon(?![^>]*aria-label)[^>]*\/>/g;
+      // A11Y-01: <app-icon> que no dice si es decorativo o si significa algo
+      const iconTagRe = /<app-icon(?![^>]*(?:aria-label|ariaLabel|\[ariaHidden\]="true"))[^>]*\/>/;
       if (iconTagRe.test(newContent))
         violations.push(
-          '[A11Y-01] <app-icon> sin aria-label detectado.\n' +
-          '     Si es icono de accion: aniade [attr.aria-label]="Descripcion".\n' +
-          '     Si hay texto hermano visible, usa ariaHidden="true".\n' +
+          '[A11Y-01] <app-icon> que no dice si es decorativo o si significa algo.\n' +
+          '     Si el boton ya se nombra solo (texto visible o aria-label): [ariaHidden]="true".\n' +
+          '     Si el icono significa algo por si mismo: [ariaHidden]="false" ariaLabel="Descripcion".\n' +
           '     Ver: .claude/rules/a11y-spec.md'
         );
 
@@ -332,19 +350,21 @@ process.stdin.on('end', () => {
           '     Para loops de estado: usar .indicator-live o .badge-pulse del design system.'
         );
 
-      const hardcodedColorRe =
-        /(?:text|bg|border|ring)-(?:red|blue|green|yellow|purple|pink|orange|teal|cyan|indigo|emerald|rose|amber|lime|sky|violet|fuchsia)-\d{2,3}/;
-      if (hardcodedColorRe.test(newContent))
-        violations.push('[ARCH-08] No usar colores Tailwind hardcodeados en SCSS. Usa var(--ds-*) tokens.');
+      const colores = coloresDePaleta(newContent);
+      if (colores.length > 0)
+        violations.push(
+          '[ARCH-08] No usar colores de la paleta de Tailwind en SCSS (ej: @apply text-gray-500). Usa los tokens: var(--text-muted), var(--bg-surface).\n' +
+          `     Encontrado: ${colores.join(', ')}`
+        );
     }
 
     // --- SEC-T03: Secrets in environment files ---
     if (normalizedPath.includes('src/environments/')) {
-      // Detect real Supabase JWT (eyJ...) or project URL hardcoded in environment files.
-      // Placeholders like "your-anon-key-here" are fine; real JWTs are not.
-      const hasHardcodedJwt = /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/.test(newContent);
+      // Detect real Supabase keys (JWT, or sb_publishable_/sb_secret_) or project URL in environment files.
+      // Placeholders like "your-publishable-key-here" are fine; real keys are not.
+      const hasHardcodedKey = /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}|\bsb_(?:publishable|secret)_[\w-]{20,}/.test(newContent);
       const hasRealSupabaseUrl = /https:\/\/[a-z]{20}\.supabase\.co/.test(newContent);
-      if (hasHardcodedJwt || hasRealSupabaseUrl)
+      if (hasHardcodedKey || hasRealSupabaseUrl)
         violations.push(
           '[SEC-ENV-01] Credencial Supabase detectada en environment file.\n' +
           '     NUNCA hardcodear JWTs ni URLs de proyecto en archivos commiteados.\n' +
@@ -353,65 +373,14 @@ process.stdin.on('end', () => {
         );
     }
 
-    // --- SQL migration checks ---
+    // --- Migraciones SQL: nombre, RLS y permisos (lib/guard-sql.js) ---
     if (normalizedPath.includes('supabase/migrations/')) {
-      const fileName = path.basename(filePath);
-
-      if (toolName === 'Write' && !/^\d{14}_\w+\.sql$/.test(fileName))
-        violations.push(
-          '[SQL-01] Nombre de migracion invalido. Formato: YYYYMMDDHHMMSS_dominio_tipo_descripcion.sql\n' +
-          '     Ejemplo: 20250301120000_auth_create_profiles.sql'
-        );
-
-      const createsTable = /CREATE\s+TABLE/i.test(newContent);
-
-      if (createsTable && !/ENABLE\s+ROW\s+LEVEL\s+SECURITY/i.test(newContent))
-        violations.push(
-          '[SEC-RLS-03] Toda tabla nueva DEBE tener RLS activado.\n' +
-          '     Agrega: ALTER TABLE nombre ENABLE ROW LEVEL SECURITY;'
-        );
-
-      // [SEC-RLS-01] RLS activado sin politicas no es una tabla segura: es una
-      // tabla INACCESIBLE. Postgres deniega por defecto, asi que sin al menos una
-      // policy nadie puede leerla — ni la app. El fallo aparece en runtime, lejos
-      // de aqui, y se suele "arreglar" con una policy permisiva (ver SEC-RLS-02).
-      // Una migracion que SOLO agrega politicas a una tabla existente es valida y
-      // no entra en este check: por eso se exige el par solo cuando hay CREATE TABLE.
-      if (createsTable && !/CREATE\s+POLICY/i.test(newContent))
-        violations.push(
-          '[SEC-RLS-01] La migracion crea una tabla pero no define ninguna politica RLS.\n' +
-          '     Con RLS activado y cero politicas, Postgres deniega TODO: la tabla queda\n' +
-          '     inaccesible incluso para tu propia app.\n' +
-          '     Agrega al menos una politica por operacion que necesites:\n' +
-          '       CREATE POLICY "tabla_select_own" ON public.tabla\n' +
-          '         FOR SELECT USING (auth.uid() = user_id);\n' +
-          '     Documenta las politicas en indices/DATABASE.md.'
-        );
-
-      // [SEC-RLS-02] `USING (true)` en una policy de escritura deja la tabla
-      // abierta a cualquier usuario autenticado. En SELECT puede ser legitimo
-      // (una tabla de catalogo publica), por eso solo se bloquea cuando la policy
-      // cubre ALL / INSERT / UPDATE / DELETE.
-      const policyChunks = newContent.split(/CREATE\s+POLICY/i).slice(1);
-      for (const chunk of policyChunks) {
-        const permissive = /\b(?:USING|WITH\s+CHECK)\s*\(\s*true\s*\)/i.test(chunk);
-        if (!permissive) continue;
-
-        const forMatch = chunk.match(/\bFOR\s+(ALL|SELECT|INSERT|UPDATE|DELETE)\b/i);
-        // Sin clausula FOR, Postgres asume ALL — el caso mas permisivo.
-        const command = forMatch ? forMatch[1].toUpperCase() : 'ALL';
-        if (command === 'SELECT') continue;
-
-        violations.push(
-          `[SEC-RLS-02] Politica FOR ${command} con condicion \`true\`.\n` +
-          '     Eso permite a cualquier usuario autenticado escribir sobre cualquier fila.\n' +
-          '     Acota la condicion al dueno del dato o al rol correspondiente:\n' +
-          '       USING (auth.uid() = user_id)\n' +
-          '       USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = \'admin\'))\n' +
-          '     `USING (true)` solo es defendible en FOR SELECT de una tabla publica.'
-        );
-        break;
-      }
+      violations.push(...violacionesSql({
+        archivo: path.basename(filePath),
+        esNuevo: toolName === 'Write',
+        nuevo: newContent,
+        final: contenidoFinal(input, filePath, newContent),
+      }));
     }
 
     // --- Reportar violaciones ---
@@ -488,17 +457,17 @@ process.stdin.on('end', () => {
         contextParts.push(
           'SMART component (features/) — reglas completas en: architecture.md + visual-tokens.md + visual-patterns.md.',
           'Componentes disponibles en shared/ (no recrear):',
-          '  <app-kpi-card [value] label [trend] /> | <app-empty-state message /> | <app-alert-card title />',
-          '  <app-drawer [isOpen] title /> | <app-icon name="kebab-case" [size]="20" /> | <app-skeleton-block variant />',
+          '  <app-section-hero density="slim" title [kpis] [actions] /> (la cabecera de toda pantalla)',
+          '  <app-empty-state message /> | <app-error-state message (retry) /> | <app-alert-card title /> | <app-tabs [tabs] [activeId] />',
+          '  <app-drawer-form> (todo formulario, en el panel lateral) | <app-icon name="kebab-case" [size]="20" /> | <app-skeleton-block variant />',
           'Clases de boton: btn-primary | btn-secondary | btn-ghost (definidas en tailwind.css).',
           'Toast: inject(ToastService) → toast.success() / toast.error(). NUNCA inject(MessageService).',
           ...(STACK.gsap
-            ? ['Animaciones: inject(GsapAnimationsService) en ngAfterViewInit.']
+            ? ['Animaciones: GsapAnimationsService como campo (inject), llamado desde ngAfterViewInit.']
             : ['Animaciones: CSS transitions (.animate-fade-in-up) o View Transitions API.']),
-          'Layout: consulta LAYOUTS.md → identifica el arquetipo (dashboard/list/detail/form/auth/analytics/settings/onboarding) antes de estructurar la vista.',
+          'Layout: consulta LAYOUTS.md → identifica el arquetipo (dashboard/list/detail/form/auth/analytics/settings/onboarding) antes de estructurar la vista. Pantalla de referencia: features/dashboard/dashboard.component.ts.',
           'Indices: COMPONENTS.md (que existe) | ANTI-PATTERNS.md (que evitar) | LAYOUTS.md (arquetipo de página).',
-          '[CONTEXTO] context/domain.md — entidades y reglas de negocio del proyecto.',
-          'Skills bajo demanda: /angular-component | /angular-signals | /design-system.',
+          'Skills bajo demanda: angular-component | angular-signals | design-system.',
           '[CONTEXTO] context/brief.md — objetivo de la sesión actual. context/domain.md — entidades del negocio.'
         );
       }
@@ -507,7 +476,7 @@ process.stdin.on('end', () => {
           'DUMB component (shared/) — solo input() y output(). SIN inject() de Facades.',
           'Si recibe data async: crear {nombre}-skeleton.component.ts colocated.',
           'Clases semanticas (no Tailwind generico):',
-          '  .kpi-value / .kpi-label | .surface-hero | .surface-glass | .indicator-live | .badge-pulse',
+          '  .kpi-value / .micro-label | .surface-hero | .surface-glass | .indicator-live | .badge-pulse',
           '  .card / .card-accent (1 por seccion) / .card-tinted',
           'Iconos: <app-icon name="kebab-case" /> SIEMPRE. PROHIBIDO emojis o SVG inline.',
           'Indices: COMPONENTS.md (que existe) | ANTI-PATTERNS.md (que evitar).'
@@ -516,7 +485,7 @@ process.stdin.on('end', () => {
       if (normalizedPath.includes('layout/')) {
         contextParts.push(
           'LAYOUT component — puede inyectar services de core/ directamente.',
-          'Dark mode: ThemeService con [data-mode="dark"]. PrimeNG: darkModeSelector ".fake-dark-mode".'
+          'Dark mode: ThemeService con [data-mode="dark"]; PrimeNG sigue al mismo atributo.'
         );
       }
     }
@@ -538,7 +507,7 @@ process.stdin.on('end', () => {
         'FACADE DE DOMINIO (core/facades/) — reglas completas en: facades.md + swr-pattern.md (auto-cargadas).',
         'OBLIGATORIO extender BaseFacade<T> de @core/facades/base.facade.',
         'Inyectar Repositories (core/repositories/) para queries. NUNCA llamar .db.from() directamente.',
-        'Mutaciones: patron optimistic-first (prev = _data(), optimistic update, catch → _data.set(prev)).',
+        'Mutaciones: patron optimistic-first (prev = _data(), optimistic update, catch → _data.set(prev), finally → refreshSilently()).',
         'Toast: inject(ToastService) para feedback. NUNCA inject(MessageService).',
         'DEBE tener .spec.ts companero.'
       );
@@ -567,7 +536,9 @@ process.stdin.on('end', () => {
         'MIGRACION SQL — reglas completas en: database.md (auto-cargada).',
         'Naming: YYYYMMDDHHMMSS_dominio_tipo_descripcion.sql',
         'Idempotente: CREATE TABLE IF NOT EXISTS. SIEMPRE: ALTER TABLE x ENABLE ROW LEVEL SECURITY;',
-        'Documenta la tabla nueva en indices/DATABASE.md.'
+        'Permisos: un GRANT por tabla, solo con lo que la app usa. Vista: WITH (security_invoker = true).',
+        'Funcion SECURITY DEFINER: esquema private y SET search_path = \'\'. En public, REVOKE EXECUTE … FROM PUBLIC, anon.',
+        'Esquema actual: indices/DATABASE.md (lo regenera npm run indices:sync, no lo edites a mano).'
       );
     }
 
@@ -610,7 +581,7 @@ process.stdin.on('end', () => {
     // --- Directivas ---
     if (normalizedPath.includes('core/directives/') && normalizedPath.endsWith('.ts')) {
       contextParts.push(
-        'DIRECTIVA (core/directives/) — documentar en indices/DIRECTIVES.md.',
+        'DIRECTIVA (core/directives/) — antes de crearla, busca en indices/DIRECTIVES.md si ya existe.',
         'Usar host bindings, inject() para DI.'
       );
     }

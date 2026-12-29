@@ -119,7 +119,7 @@ const CONTRACTS = {
   },
 
   'task-spec': {
-    path: '.claude/temp/task-spec-YYYYMMDD-HHMMSS.md',
+    path: 'tmp/task-spec-YYYYMMDD-HHMMSS.md',
     format: 'encabezados ## exactos + casillas "- [ ]" / "- [x]"; el nombre ordena por fecha. '
         + 'Las rutas entre backticks de "## Artefactos afectados" son una declaracion: '
         + 'spec-reflection las coteja con session-writes.json',
@@ -136,7 +136,9 @@ const CONTRACTS = {
     nota: 'El contrato con mas consumidores. Era el unico de los cinco sin test (HUE-006): '
         + 'los cinco consumidores tenian el suyo, y lo que NO tenia ninguno era lo que los '
         + 'ata — los encabezados, el orden del nombre y las casillas. Eso prueba '
-        + '.claude/tests/task-spec.test.js, corriendo los consumidores de verdad.',
+        + '.claude/tests/task-spec.test.js, corriendo los consumidores de verdad. Vive en tmp/ '
+        + 'porque lo escribe el agente, y Claude Code pide permiso por cada escritura en '
+        + '.claude/, sin regla ni hook que lo evite (HUE-044).',
   },
 
   'blueprint.json': {
@@ -164,15 +166,17 @@ const CONTRACTS = {
 
   'indices-cache.json': {
     path: '.claude/temp/indices-cache.json',
-    format: 'objeto JSON de mtimes; decide que se re-parsea',
+    format: 'objeto JSON de mtimes; decide que se re-parsea. Su fecha es la de la ultima corrida',
     producers: ['scripts/indices-sync.js'],
-    consumers: ['scripts/indices-sync.js'],
+    consumers: ['scripts/indices-sync.js', '.claude/hooks/sync-check.js'],
     lifetime: 'sesion',
     scope: 'proyecto',
     nota: 'ACO-003. La ruta estaba MAL declarada —decia scripts/— y nada lo verificaba: '
         + 'el test miraba que las PIEZAS existieran, no que el `path` fuera real. Vive bajo '
         + '.claude/temp/, que va gitignored y se limpia; por eso su lifetime es de sesion '
-        + 'aunque el artefacto sobreviva a la corrida: perderlo solo cuesta un re-parseo.',
+        + 'aunque el artefacto sobreviva a la corrida: perderlo solo cuesta un re-parseo. '
+        + 'HUE-035: sync-check compara contra su FECHA, asi que el script la guarda siempre, '
+        + 'tambien cuando ningun indice cambio.',
   },
 
   'specs/.active': {
@@ -189,27 +193,25 @@ const CONTRACTS = {
   },
 
   'review-diff.patch': {
-    path: '.claude/temp/review-diff.patch',
-    format: 'diff unificado; canal entre /review y el subagente code-judge',
-    producers: ['.claude/skills/review/SKILL.md'],
-    consumers: ['.claude/agents/code-judge.md'],
+    path: 'tmp/review-diff.patch',
+    format: 'diff unificado; canal entre /review y los jueces',
+    producers: ['.claude/scripts/review-diff.js', '.claude/skills/eval-jueces/SKILL.md'],
+    consumers: ['.claude/skills/review/SKILL.md', '.claude/agents/code-judge.md', '.claude/agents/security-judge.md'],
     lifetime: 'turno',
     scope: 'sesion',
-    nota: 'ACO-011: no estaba declarado en ningun lado.',
+    nota: 'ACO-011: no estaba declarado en ningun lado. En tmp/ por lo mismo que el task-spec.',
   },
 
   'DETAIL:BEGIN': {
     path: 'indices/*.md',
     format: 'marcador HTML que separa Quick Reference de los ejemplos',
     producers: ['.claude/agents/index-syncer.md'],
-    consumers: [
-      '.claude/hooks/session-start.js',
-      '.claude/hooks/compact-recovery.js',
-      '.claude/hooks/lib/budget.js',
-    ],
+    // `session-start` y `compact-recovery` lo leen por `budget.resumirIndice()`.
+    consumers: ['.claude/hooks/lib/budget.js'],
     lifetime: 'permanente',
     scope: 'proyecto',
-    nota: 'ACO-005: contrato de 3 piezas sin declarar.',
+    nota: 'ACO-005: contrato de 3 piezas sin declarar. HUE-050: los nombres de lo que queda '
+      + 'despues del marcador se inyectan igual.',
   },
 
   'last_updated:': {
@@ -230,7 +232,7 @@ const CONTRACTS = {
     lifetime: 'permanente',
     scope: 'proyecto',
     nota: 'ACO-009: la provocacion depende de que architect.js nombre el codigo de la regla. '
-        + 'Hoy esta VACIO: las 44 reglas tienen fixture (DEC-004, HUE-019).',
+        + 'Hoy esta VACIO: las 56 reglas tienen fixture (DEC-004, HUE-019).',
   },
 
   'AUTO-GENERATED:BEGIN': {

@@ -1,9 +1,10 @@
-import { Injectable, inject, PLATFORM_ID } from '@angular/core';
+import { Injectable, LOCALE_ID, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CustomEase } from 'gsap/CustomEase';
 import { isLayoutDrawerMobile, layoutDrawerDesktopWidth } from '@core/utils/layout-drawer-size.utils';
+import { formatCount } from '@core/utils/number-format.utils';
 
 /**
  * GsapAnimationsService - Centralized GSAP animation patterns
@@ -21,6 +22,7 @@ import { isLayoutDrawerMobile, layoutDrawerDesktopWidth } from '@core/utils/layo
 })
 export class GsapAnimationsService {
   private platformId = inject(PLATFORM_ID);
+  private readonly locale = inject(LOCALE_ID);
   private prefersReducedMotion = false;
 
   /** CustomEase registrado → permite convertir tokens cubic-bezier en eases reales de GSAP. */
@@ -170,22 +172,31 @@ export class GsapAnimationsService {
    * @param el - Elemento que mostrará el número
    * @param target - Valor objetivo
    * @param suffix - Sufijo opcional (ej: '%', 'hrs')
-   * @returns El tween, o `null` si no se animó (reduced-motion o SSR).
+   * @param from - Desde dónde cuenta: al actualizar un KPI, el valor que ya se veía
+   * @returns El tween, o `null` si no se animó (reduced-motion, SSR o sin cambio).
    */
-  animateCounter(el: HTMLElement, target: number, suffix = ''): gsap.core.Tween | null {
-    if (!this.shouldAnimate()) {
-      el.textContent = Math.round(target) + suffix;
+  animateCounter(
+    el: HTMLElement,
+    target: number,
+    suffix = '',
+    from = 0,
+  ): gsap.core.Tween | null {
+    const show = (value: number) => {
+      el.textContent = formatCount(value, this.locale, target) + suffix;
+    };
+
+    if (!this.shouldAnimate() || from === target) {
+      show(target);
       return null;
     }
 
-    const obj = { val: 0 };
-    return gsap.to(obj, {
-      val: target,
+    const counter = { value: from };
+    show(from);
+    return gsap.to(counter, {
+      value: target,
       duration: 1.2,
       ease: 'power2.out',
-      onUpdate: () => {
-        el.textContent = Math.round(obj.val) + suffix;
-      },
+      onUpdate: () => show(counter.value),
     });
   }
 
@@ -326,51 +337,6 @@ export class GsapAnimationsService {
 
     el.addEventListener('mouseenter', enter);
     el.addEventListener('mouseleave', leave);
-  }
-
-  /**
-   * Transición de cambio de tema — swap inmediato.
-   *
-   * El cambio visual suave se delega a CSS transitions en body:
-   *   transition: background-color, color, border-color (220ms)
-   *
-   * No se usa View Transitions API para tema porque:
-   * - CSS transitions ya proveen suavidad suficiente
-   * - Es más robusto cross-browser
-   * - Evita glitches en toggles rápidos
-   *
-   * @param onSwap - Callback que aplica el cambio de tema (data-mode, signals, etc.)
-   * @param _origin - No usado. Mantenido por compatibilidad con ThemeService.
-   */
-  animateThemeChange(onSwap: () => void, _origin?: { x: number; y: number }): Promise<void> {
-    onSwap();
-    return Promise.resolve();
-  }
-
-  /**
-   * Animación del icono sol/luna al cambiar tema — feedback inmediato.
-   * Scale bounce + rotación solo en el SVG del icono (no en el botón/gradiente).
-   * @param btnOrContainer - Botón o contenedor que envuelve el icono
-   */
-  animateThemeToggleIcon(btnOrContainer: HTMLElement): void {
-    if (!this.shouldAnimate()) return;
-
-    const iconEl = btnOrContainer.querySelector('svg') ?? btnOrContainer;
-    if (iconEl === btnOrContainer) return; // No animar el botón completo
-
-    gsap.fromTo(
-      iconEl,
-      { scale: 1, rotation: 0 },
-      {
-        scale: 1.2,
-        rotation: 180,
-        duration: 0.18,
-        ease: 'power2.out',
-        yoyo: true,
-        repeat: 1,
-        clearProps: 'transform',
-      },
-    );
   }
 
   /**
@@ -793,23 +759,26 @@ export class GsapAnimationsService {
   }
 
   /**
-   * Layout Drawer — Entrada (modo adaptativo)
+   * Layout Drawer — deja el panel abierto con el tamaño que corresponde a la ventana, sin animar.
    *
-   * - Desktop (≥768px): Layout-shift animando el width del elemento hermano.
-   * - Mobile  (<768px): Panel fullscreen fixed + backdrop semitransparente.
+   * - Desktop (≥768px): hermano de `<main>`, con su ancho.
+   * - Mobile  (<768px): pantalla completa, con backdrop.
+   *
+   * Es el estado final de la entrada, y lo que hay que volver a aplicar si la ventana cambia con el
+   * panel abierto: si no, al achicarla la X queda afuera. Detiene la animación en curso: el final de
+   * una salida a medias lo ocultaría.
    *
    * @param drawerEl  Elemento host del layout drawer
-   * @param backdropEl Elemento backdrop (solo necesario en mobile)
+   * @param backdropEl Elemento backdrop (solo se ve en mobile)
    * @param widthOverride Ancho fijo en px que pidió el panel (solo desktop)
    */
-  animateLayoutDrawerEnter(drawerEl: HTMLElement, backdropEl: HTMLElement | null, widthOverride?: number): void {
+  placeLayoutDrawer(drawerEl: HTMLElement, backdropEl: HTMLElement | null, widthOverride?: number): void {
+    const panelEl = drawerEl.querySelector<HTMLElement>('[data-drawer-panel]');
+    gsap.killTweensOf([drawerEl, backdropEl, panelEl]);
+
     const isMobile = isLayoutDrawerMobile(window.innerWidth);
-    const panelEl = drawerEl.querySelector('[data-drawer-panel]') as HTMLElement;
-
+    document.body.classList.toggle('layout-drawer-open', isMobile); // sin scroll detrás
     if (isMobile) {
-      // ── MOBILE: fullscreen fixed con slide-in desde la derecha ────────────
-      document.body.style.overflow = 'hidden'; // bloquear scroll del body
-
       gsap.set(drawerEl, {
         position: 'fixed',
         inset: '0',
@@ -818,124 +787,83 @@ export class GsapAnimationsService {
         display: 'block', // 'flex' was causing inner elements to stack
         zIndex: 60,
         overflow: 'hidden',
-        x: '0%', // asegurar que host no esté dezplazado
       });
-
-      if (!this.shouldAnimate()) {
-        if (backdropEl) gsap.set(backdropEl, { display: 'block', opacity: 0.5 });
-        if (panelEl) gsap.set(panelEl, { x: '0%' });
-        return;
-      }
-
-      const tl = gsap.timeline();
-
-      if (backdropEl) {
-        gsap.set(backdropEl, { display: 'block' });
-        tl.fromTo(backdropEl, { opacity: 0 }, { opacity: 0.5, duration: 0.3, ease: 'power2.out' }, 0);
-      }
-
-      if (panelEl) {
-        tl.fromTo(panelEl, { x: '100%' }, { x: '0%', duration: 0.4, ease: 'power3.out' }, 0);
-      }
     } else {
-      // ── DESKTOP: layout-shift animando el width ───────────────────────────
-      const targetWidth = layoutDrawerDesktopWidth(window.innerWidth, widthOverride);
-
-      if (!this.shouldAnimate()) {
-        gsap.set(drawerEl, {
-          width: targetWidth,
-          display: 'flex',
-          flexDirection: 'column',
-          position: 'relative',
-          borderLeft: '1px solid var(--border-subtle)',
-        });
-        if (panelEl) gsap.set(panelEl, { clearProps: 'x' }); // limpiar posible estado móvil
-        return;
-      }
-
+      gsap.set(drawerEl, { clearProps: 'inset,height,zIndex' });
       gsap.set(drawerEl, {
+        position: 'relative',
+        width: layoutDrawerDesktopWidth(window.innerWidth, widthOverride),
         display: 'flex',
         flexDirection: 'column',
-        position: 'relative',
-        borderLeft: '1px solid var(--border-subtle)',
         overflow: 'hidden',
       });
-      if (panelEl) gsap.set(panelEl, { clearProps: 'x' });
-
-      gsap.fromTo(
-        drawerEl,
-        { width: 0, opacity: 0 },
-        {
-          width: targetWidth,
-          opacity: 1,
-          duration: 0.45,
-          ease: 'power3.out',
-          clearProps: 'opacity',
-        }
-      );
     }
+    if (backdropEl) gsap.set(backdropEl, { display: isMobile ? 'block' : 'none', opacity: isMobile ? 0.5 : 0 });
+    if (panelEl) gsap.set(panelEl, { clearProps: 'transform' });
+    gsap.set(drawerEl, { clearProps: 'opacity' });
+  }
+
+  /** Layout Drawer — entrada: en desktop se abre a lo ancho; en mobile entra desde la derecha. */
+  animateLayoutDrawerEnter(drawerEl: HTMLElement, backdropEl: HTMLElement | null, widthOverride?: number): void {
+    this.placeLayoutDrawer(drawerEl, backdropEl, widthOverride);
+    if (!this.shouldAnimate()) return;
+
+    if (isLayoutDrawerMobile(window.innerWidth)) {
+      const panelEl = drawerEl.querySelector<HTMLElement>('[data-drawer-panel]');
+      if (backdropEl) gsap.from(backdropEl, { opacity: 0, duration: 0.3, ease: 'power2.out' });
+      if (panelEl) {
+        gsap.fromTo(
+          panelEl,
+          { x: '100%' },
+          { x: '0%', duration: 0.4, ease: 'power3.out', clearProps: 'transform' },
+        );
+      }
+      return;
+    }
+    gsap.fromTo(
+      drawerEl,
+      { width: 0, opacity: 0 },
+      {
+        width: layoutDrawerDesktopWidth(window.innerWidth, widthOverride),
+        opacity: 1,
+        duration: 0.45,
+        ease: 'power3.out',
+        clearProps: 'opacity',
+      },
+    );
   }
 
   /**
-   * Layout Drawer — Salida (modo adaptativo)
-   *
-   * - Desktop: colapsa el width a 0.
-   * - Mobile:  slide-out a la derecha + fade del backdrop.
+   * Layout Drawer — salida: en desktop se cierra a lo ancho; en mobile sale a la derecha.
    *
    * @param drawerEl  Elemento host
    * @param backdropEl Elemento backdrop
-   * @param onComplete Callback crítico (destruye el NgComponentOutlet)
+   * @param onComplete Callback crítico (destruye el NgComponentOutlet). No corre si el panel se
+   *                   reabre antes de terminar.
    */
   animateLayoutDrawerLeave(drawerEl: HTMLElement, backdropEl: HTMLElement | null, onComplete: () => void): void {
-    const isMobile = isLayoutDrawerMobile(window.innerWidth);
-    const panelEl = drawerEl.querySelector('[data-drawer-panel]') as HTMLElement;
+    const panelEl = drawerEl.querySelector<HTMLElement>('[data-drawer-panel]');
+    gsap.killTweensOf([drawerEl, backdropEl, panelEl]);
+    document.body.classList.remove('layout-drawer-open');
 
-    if (isMobile) {
-      // ── MOBILE: slide-out a la derecha + fade del backdrop ────────────────
-      document.body.style.overflow = ''; // restaurar scroll
-
-      if (!this.shouldAnimate()) {
-        gsap.set(drawerEl, { display: 'none' });
-        if (backdropEl) gsap.set(backdropEl, { display: 'none', opacity: 0 });
-        if (panelEl) gsap.set(panelEl, { x: '100%' });
-        onComplete();
-        return;
-      }
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          gsap.set(drawerEl, { display: 'none', clearProps: 'position,inset,zIndex,x' });
-          if (backdropEl) gsap.set(backdropEl, { display: 'none', opacity: 0 });
-          if (panelEl) gsap.set(panelEl, { clearProps: 'x' });
-          onComplete();
-        },
-      });
-
-      if (panelEl) {
-        tl.to(panelEl, { x: '100%', duration: 0.35, ease: 'power3.in' }, 0);
-      }
-      if (backdropEl) {
-        tl.to(backdropEl, { opacity: 0, duration: 0.25, ease: 'power2.in' }, 0);
-      }
-    } else {
-      // ── DESKTOP: colapso del width ────────────────────────────────────────
-      if (!this.shouldAnimate()) {
-        gsap.set(drawerEl, { display: 'none', width: '0px' });
-        onComplete();
-        return;
-      }
-
-      gsap.to(drawerEl, {
-        width: 0,
-        opacity: 0,
-        duration: 0.35,
-        ease: 'power3.in',
-        onComplete: () => {
-          gsap.set(drawerEl, { display: 'none', clearProps: 'opacity' });
-          onComplete();
-        },
-      });
+    const finish = () => {
+      gsap.set(drawerEl, { display: 'none', clearProps: 'position,inset,height,zIndex,opacity' });
+      if (backdropEl) gsap.set(backdropEl, { display: 'none', opacity: 0 });
+      if (panelEl) gsap.set(panelEl, { clearProps: 'transform' });
+      onComplete();
+    };
+    if (!this.shouldAnimate()) {
+      finish();
+      return;
     }
+
+    const exit = { duration: 0.35, ease: 'power3.in', onComplete: finish };
+    if (isLayoutDrawerMobile(window.innerWidth)) {
+      if (backdropEl) gsap.to(backdropEl, { opacity: 0, duration: 0.25, ease: 'power2.in' });
+      gsap.to(panelEl ?? drawerEl, { x: '100%', ...exit });
+      return;
+    }
+    gsap.to(drawerEl, { width: 0, opacity: 0, ...exit });
   }
 
   /**
@@ -1621,7 +1549,7 @@ export class GsapAnimationsService {
     // empuja el layout), la posición queda vieja y, si el usuario no scrollea, el
     // elemento se queda en opacity 0 para siempre. El observer mide la intersección
     // real de forma continua y resuelve solo los contenedores con scroll interno
-    // (`<main>` del shell) sin configurar un scroller.
+    // (la hoja del contenido) sin configurar un scroller.
     const observer = new IntersectionObserver(
       (entries) => {
         // Un mismo lote puede traer varios avisos del elemento («no visible» mientras

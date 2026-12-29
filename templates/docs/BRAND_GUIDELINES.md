@@ -51,7 +51,7 @@ Siempre respetar esta jerarquía. Un card (`bg-surface`) no va sobre otro card.
 
 ## Regla #4 — Color de Texto ≠ Color de Acción
 
-- `text-primary / text-secondary / text-muted` → solo para texto
+- `text-text-primary / text-text-secondary / text-text-muted` → solo para texto
 - `brand / brand-hover` → solo para botones, links, CTAs
 
 **NUNCA** usar un color de acción como color de texto ni viceversa.

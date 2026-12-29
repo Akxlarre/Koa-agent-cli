@@ -13,7 +13,9 @@ import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@an
  *
  * El contenido del formulario (secciones + campos con `.field-*`/`.section-title`)
  * se proyecta en el slot por defecto. Los botones de acción se proyectan en el
- * footer usando `ngProjectAs="[drawer-form-footer]"`.
+ * footer usando `ngProjectAs="[drawer-form-footer]"`. Ese `ng-container` va directo dentro de
+ * `<app-drawer-form>`, con los `@if` adentro: dentro de un `@if` con algo más, Angular manda los
+ * botones al cuerpo sin avisar.
  *
  * @example
  * ```html
@@ -36,9 +38,7 @@ import { ChangeDetectionStrategy, Component, booleanAttribute, input } from '@an
     class: 'flex flex-col flex-1 min-h-0 w-full',
   },
   template: `
-    <div
-      class="flex flex-col flex-1 min-h-0 bg-surface rounded-xl border border-border-subtle overflow-hidden"
-    >
+    <div class="card flex flex-col flex-1 min-h-0 rounded-xl p-0 shadow-none overflow-hidden">
       <!-- Cuerpo scrolleable -->
       <div class="flex-1 min-h-0 overflow-y-auto px-6 py-6">
         <div class="flex flex-col w-full mx-auto" [style.max-width.rem]="maxWidthRem()">

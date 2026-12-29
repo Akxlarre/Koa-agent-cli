@@ -7,8 +7,8 @@ hooks:
     - hooks:
         - type: command
           command: >-
-            node $CLAUDE_PROJECT_DIR/.claude/hooks/validators/validate-file-contains.js
-            --directory .claude/temp
+            node "${CLAUDE_PROJECT_DIR}/.claude/hooks/validators/validate-file-contains.js"
+            --directory tmp
             --pattern "task-spec-*.md"
             --max-age 60
             --require-file
@@ -19,7 +19,7 @@ hooks:
             --contains "## Criterio de done"
 ---
 
-Antes de escribir cualquier codigo, crea un task-spec en `.claude/temp/task-spec-{TIMESTAMP}.md`.
+Antes de escribir cualquier codigo, crea un task-spec en `tmp/task-spec-{TIMESTAMP}.md`.
 
 Usa formato `YYYYMMDD-HHMMSS` para el timestamp: los hooks toman **el ultimo spec
 por orden alfabetico**, y ese formato hace que orden alfabetico y cronologico
@@ -31,7 +31,7 @@ coincidan.
    reutilizar y que crear sin volcarte los indices enteros al contexto.
    (Esto tambien satisface el Discovery Gate.)
 
-2. Crea el archivo de spec en `.claude/temp/`:
+2. Crea el archivo de spec en `tmp/`:
 
 ```markdown
 # Task Spec — {TIMESTAMP}
@@ -46,12 +46,12 @@ coincidan.
 [Que ya existe y se usa tal cual, en vez de recrearlo]
 
 ## Artefactos afectados
-| Archivo | Cambio | Indice a actualizar |
-|---------|--------|---------------------|
-| `src/app/features/...` | Crear / Modificar / Eliminar | COMPONENTS.md |
+| Archivo | Cambio |
+|---------|--------|
+| `src/app/features/...` | Crear / Modificar / Eliminar |
 
 ## Reglas que aplican
-[Lista de reglas relevantes: ARCH-01, A11Y-01, VISUAL-03, etc.]
+[Lista de reglas relevantes: ARCH-01, A11Y-01, SEC-RLS-01, etc.]
 
 ## Pasos de ejecucion
 ### Slice 1 — [lo que se puede usar al terminarlo]
@@ -64,7 +64,7 @@ coincidan.
 - [ ] ng build sin errores
 - [ ] npm run lint:arch sin violaciones
 - [ ] /review con veredicto APROBADO
-- [ ] indices/ actualizados con nuevos artefactos
+- [ ] Layout nuevo o anti-patron descubierto: en `LAYOUTS.md` / `ANTI-PATTERNS.md` (si aplica)
 - [ ] Tests unitarios escritos (si aplica)
 ```
 

@@ -16,7 +16,7 @@ automaticamente. Ya no necesitas recordarle las reglas en cada prompt.
 | Architect Guard | Claude violaba reglas de codigo | "Usa @if, no *ngIf" | Automatico: bloqueado si viola regla |
 | Bash Guard | Claude creaba archivos por Bash | "Usa Edit, no cat >" | Automatico: bloqueado |
 | Compact Recovery | Claude perdia contexto al compactar | Reiniciar y re-explicar | Automatico: indices re-inyectados |
-| Sync Check | Claude olvidaba actualizar indices | "Ejecuta /sync-indices" | Automatico: se le recuerda al terminar |
+| Sync Check | Claude olvidaba actualizar indices | "Ejecuta /sync-indices" | Automatico: el hook los sincroniza al terminar |
 | Prettier | Formato inconsistente | "Formatea el archivo" | Automatico: post-edit |
 
 ### Que NO resuelven los hooks
@@ -43,7 +43,7 @@ Ahora puedes enfocarte en **QUE** quieres construir:
 ### A. Para Crear Componentes
 > "Crea un componente de estadisticas en `features/dashboard` que muestre 4 KPI cards."
 
-Claude automaticamente: leera los indices (Discovery Gate lo obliga), usara OnPush (Architect Guard lo valida), usara tokens semanticos (Guard bloquea hardcoded colors), y actualizara los indices al terminar (Sync Check se lo recuerda).
+Claude automaticamente: leera los indices (Discovery Gate lo obliga), usara OnPush (Architect Guard lo valida), y usara tokens semanticos (Guard bloquea hardcoded colors). Al terminar, Sync Check actualiza los indices.
 
 ### B. Para Debugging
 > "El proyecto dejo de compilar. Revisa que archivos tocaste y corrige el error."
@@ -51,7 +51,7 @@ Claude automaticamente: leera los indices (Discovery Gate lo obliga), usara OnPu
 ### C. Para Auditoria Completa
 > "Ejecuta `npm run lint:arch` y corrige todos los errores."
 
-El linter arquitectonico (v2.0) valida **44 reglas**: arquitectura (Facade pattern, OnPush, TDD, directivas deprecadas), sistema visual (tokens muertos, clases ad-hoc, contraste AA), accesibilidad, navegacion, iconos, fechas fuera de la zona del negocio y politicas RLS de Supabase. Las 44 tienen un fixture que las pone delante de su propia violacion — `npm run lint:arch:provocar` lo comprueba.
+El linter arquitectonico (v2.0) valida **56 reglas**: arquitectura (Facade pattern, OnPush, TDD, directivas deprecadas), sistema visual (colores fijos, tokens muertos, tarjetas y clases armadas a mano, contraste AA), HTML sin sanitizar, accesibilidad, navegacion, iconos, fechas fuera de la zona del negocio y permisos, RLS, funciones y vistas de Supabase. Todas tienen un fixture que las pone delante de su propia violacion — `npm run lint:arch:provocar` lo comprueba.
 
 ## 4. Limites Actuales y Como Mitigarlos
 
@@ -59,7 +59,7 @@ El linter arquitectonico (v2.0) valida **44 reglas**: arquitectura (Facade patte
    - **Solucion:** Dale instrucciones layout precisas: "El componente padre debe ser bento-feature y contener a su derecha dos bento-square apilados".
 
 2. **Amnesia de Sesion:** Si inicias un chat nuevo, Claude olvidara los cambios recientes.
-   - **Mitigado por**: Discovery Gate (obliga a leer indices), Compact Recovery (re-inyecta tras compactacion), Sync Check (recuerda actualizar al terminar).
+   - **Mitigado por**: Discovery Gate (obliga a leer indices), Compact Recovery (re-inyecta tras compactacion), Sync Check (los actualiza al terminar).
    - **Tu responsabilidad**: Si usas Claude.ai (no Code CLI), debes copiar/pegar las actualizaciones de indices manualmente.
 
 ## 5. Evolucion del Sistema

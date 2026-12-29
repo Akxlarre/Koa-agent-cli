@@ -6,14 +6,10 @@ import {
   patchState,
 } from '@ngrx/signals';
 import { computed, inject } from '@angular/core';
-import { SupabaseService } from '../services/supabase.service';
+import { type ExampleItem, ExampleRepository } from '../repositories/example.repository';
+import { toSafeDbMessage } from '../utils/db-error.utils';
 
 // ─── State shape ─────────────────────────────────────────────────────────────
-
-interface ExampleItem {
-  id: string;
-  name: string;
-}
 
 interface ExampleState {
   items: ExampleItem[];
@@ -31,7 +27,7 @@ const initialState: ExampleState = {
 
 // ─── Signal Store ─────────────────────────────────────────────────────────────
 // Use when: state is shared between 2+ features OR >5 signals with complex derived state.
-// For simple single-domain state, prefer a Facade in core/services/*.facade.ts
+// For simple single-domain state, prefer a Facade in core/facades/
 
 export const ExampleStore = signalStore(
   { providedIn: 'root' },
@@ -48,18 +44,14 @@ export const ExampleStore = signalStore(
     isEmpty: computed(() => store.items().length === 0 && !store.isLoading()),
   })),
 
-  withMethods((store, supabase = inject(SupabaseService)) => ({
+  withMethods((store, repository = inject(ExampleRepository)) => ({
     async loadItems(): Promise<void> {
       patchState(store, { isLoading: true, error: null });
       try {
-        const { data, error } = await supabase.client
-          .from('items')
-          .select('*');
-        if (error) throw error;
-        patchState(store, { items: data ?? [], isLoading: false });
+        patchState(store, { items: await repository.findAll(), isLoading: false });
       } catch (err) {
         patchState(store, {
-          error: err instanceof Error ? err.message : String(err),
+          error: toSafeDbMessage(err, 'No pudimos cargar los datos.'),
           isLoading: false,
         });
       }

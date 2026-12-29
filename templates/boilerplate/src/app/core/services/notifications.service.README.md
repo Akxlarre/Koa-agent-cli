@@ -2,7 +2,7 @@
 
 ## Propósito
 
-Estado de notificaciones del usuario. Listado con filtros (all, unread, por tipo), marcar como leídas, contador de no leídas. Actualmente usa datos mock.
+Las notificaciones de la persona: la lista, los filtros, cuántas faltan leer y marcarlas como leídas. Trae tres de ejemplo, en memoria: reemplázalas por las tuyas.
 
 ## API pública
 
@@ -23,13 +23,12 @@ Estado de notificaciones del usuario. Listado con filtros (all, unread, por tipo
 
 ## Cuándo usarlo
 
-- Panel de notificaciones en el topbar
-- Badge con contador de no leídas
-- Lista de notificaciones con filtros
+- La barra superior: el número sobre la campana y `NotificationsPanelComponent`, que solo recibe datos
+- Una pantalla propia con todas las notificaciones
 
 ## Cuándo no usarlo
 
-- Para toasts/alertas efímeras → PrimeNG MessageService o similar
+- Para avisar que algo se guardó o falló → `ToastService`
 - Para mensajes de validación → formularios
 
 ## Dependencias

@@ -129,6 +129,28 @@ describe('EL `path` DECLARADO ES EL QUE EL PRODUCTOR ESCRIBE (ACO-003)', () => {
   });
 });
 
+describe('LO QUE ESCRIBE EL AGENTE NO VIVE EN .claude/ (HUE-044)', () => {
+  // Claude Code pide permiso por cada escritura en `.claude/`, y ni una regla `allow` ni un hook lo
+  // evitan. `/plan` guardaba ahí su spec: con alguien delante, una aprobación por casilla; sin nadie
+  // (`claude -p`), el plan se perdía. Lo que escribe un hook no pasa por ese permiso.
+  const delAgente = C.all().filter((e) => (e.producers || []).some((p) => p.endsWith('.md')));
+
+  test('hay artefactos que mirar', () => assert.ok(delAgente.length >= 3));
+
+  for (const entry of delAgente) {
+    test(`${entry.id} → ${entry.path}`, () => {
+      assert.ok(!entry.path.startsWith('.claude/'), `lo escribe ${entry.producers.join(', ')}`);
+    });
+  }
+
+  test('quien escribe y quien lee el diff de /review nombran la misma ruta', () => {
+    const diff = C.CONTRACTS['review-diff.patch'];
+    for (const pieza of C.piezasDe(diff)) {
+      assert.ok(fs.readFileSync(enRepo(pieza), 'utf-8').includes(diff.path), `${pieza} no dice ${diff.path}`);
+    }
+  });
+});
+
 describe('LIFETIME Y SCOPE — los dos campos que los ADR agregaron', () => {
   const LIFETIMES = ['turno', 'sesion', 'permanente'];
   const SCOPES = ['sesion', 'hilo', 'proyecto'];
@@ -377,6 +399,15 @@ describe('HUE-008 — la partición 13 auto-generados / 2 manuales', () => {
   test('los 13 + los 2 son los 15 del registro', () => {
     assert.deepEqual(
       [...conMarcadores, ...sinMarcadores].sort(), [...C.INDICES].sort());
+  });
+
+  test('a cada auto-generado lo escribe el script (HUE-036)', () => {
+    // STORES.md traía los marcadores y nadie escribía adentro: el script no lo
+    // conocía y GATE-D1 le impedía hacerlo al agente. Con marcadores y sin
+    // generador, un índice no se puede actualizar de ninguna forma.
+    const script = fs.readFileSync(enRepo('scripts/indices-sync.js'), 'utf-8');
+    const huerfanos = conMarcadores.filter((n) => !script.includes(`INDICES_DIR, '${n}.md'`));
+    assert.deepEqual(huerfanos, []);
   });
 
   test('todo auto-generado cierra su región', () => {

@@ -7,19 +7,19 @@
 
 | Archivo | Responsabilidad | Tamaño actual |
 |---------|----------------|---------------|
-| `bin/index.js` | Entry point: resuelve stack, ejecuta preflight, muestra inquirer prompts, orquesta el flujo de scaffolding. Sin lógica de negocio propia. | 122 líneas (techo declarado: ~150, con test) |
+| `bin/index.js` | Entry point: resuelve stack, ejecuta preflight, muestra inquirer prompts, orquesta el flujo de scaffolding. Sin lógica de negocio propia. | 125 líneas (techo declarado: ~150, con test) |
 
 ## lib/ — Módulos especializados
 
 | Módulo | Responsabilidad | Exports principales | Dependencias externas |
 |--------|----------------|---------------------|-----------------------|
-| `lib/config.js` | Resolución de stack desde CLI flags y koa-config.json. Validación de nombres de proyecto y del schema de `blueprint.json` (contrato compartido con Wikiflow: `tier`/`team`/`product` opcionales, `scaffoldMode` con alias legacy `mode`). Constantes globales. | `BLUEPRINT_VERSION`, `MIN_NODE_MAJOR`, `ANGULAR_MAJOR`, `resolveStack()`, `validateProjectName()`, `validateBlueprintJson()`, `parseMajor()`, `parseJsonc()` | fs, path, chalk |
+| `lib/config.js` | Resolución de stack desde CLI flags y koa-config.json. Validación de nombres de proyecto y del schema de `blueprint.json` (contrato compartido con Wikiflow: `tier`/`team`/`product` opcionales, `scaffoldMode` con alias legacy `mode`). Constantes globales. | `BLUEPRINT_VERSION`, `MIN_NODE_MAJOR`, `ANGULAR_MAJOR`, `VITEST_RANGE`, `SUPABASE_CLI_RANGE`, `resolveStack()`, `validateProjectName()`, `validateBlueprintJson()`, `parseMajor()`, `parseJsonc()` | fs, path, chalk |
 | `lib/runner.js` | Wrapper `spawn` asíncrono para comandos externos. Plataforma-aware (Windows .cmd). | `run(cmd, args, opts)`, `NPM`, `NPX` | child_process |
 | `lib/preflight.js` | Verificación de requisitos del sistema. Termina con exit(1) si falta npm/npx. Warnings para git/docker. | `preflight()`, `checkCommand(cmd, args, opts)` | child_process, chalk, lib/config.js |
-| `lib/installer.js` | Instalación de dependencias npm condicionales por stack. Creación del proyecto Angular base con `ng new <projectName>` dentro de un directorio padre temporal. Pinea Angular a `ANGULAR_MAJOR` y alinea los satélites (`@angular/animations`) al major instalado. | `createAngularProject(projectName, tempParentDir)`, `installDependencies(targetDir, stack)` | lib/runner.js, lib/config.js, fs, path, chalk, ora |
-| `lib/scaffolder.js` | Copia de templates al directorio destino **respetando lo que ya existe** (`CLI_OWNED` = harness sobrescribible; el resto se preserva; `PROJECT_OWNED_FILES` = dos archivos de `docs/` que el CLI siembra y después no pisa). Patching de tsconfig, angular.json, index.html, app.config.ts y `.mcp.json` (`{{ANGULAR_MAJOR}}`). Los tres primeros son **requeridos**: si faltan, para (`patch()`). Merge de blueprint.json. Sin npm. | `copyTemplates(templatesDir, targetDir, projectName, stack)` (incluye los adapters; con `stack.antigravity`, `installAntigravityAdapter(adaptersDir, targetDir)` arma `.agents/` copiando el `.claude/` ya instalado), `injectBoilerplate(templatesDir, targetDir, stack)`, `writeBlueprintJson(targetDir, isFull, stack)` | fs, path, chalk, lib/config.js |
-| `lib/generator.js` | Generador de artefactos para proyectos KoA existentes. Subcomando `generate feature [nombre] [--type list\|detail\|form] [--singular Nombre]`. Valida blueprint.json, resuelve variables de nomenclatura, escribe 5-7 archivos sin sobreescribir. | `runGenerate(args)` | fs, path, chalk, inquirer, lib/feature-templates.js |
-| `lib/feature-templates.js` | Plantillas de código para el generador de features. Sin lógica, solo strings con `{{domain}}`, `{{Domain}}`, `{{Domains}}`. | `FEATURE_TEMPLATES` (11 entradas: repository, facade, facade-detail, smart-page, smart-page-detail, smart-page-form, dumb-card, dumb-skeleton, repository-spec, facade-spec, facade-detail-spec) | — |
+| `lib/installer.js` | Instalación de dependencias npm condicionales por stack. Creación del proyecto Angular base con `ng new <projectName>` dentro de un directorio padre temporal. Pinea Angular a `ANGULAR_MAJOR`, Vitest a `VITEST_RANGE` y la CLI de Supabase a `SUPABASE_CLI_RANGE` (queda como dependencia del proyecto: los scripts `supabase:*` la necesitan), y alinea los satélites (`@angular/animations`, PrimeNG, NgRx) al major de Angular. No corre `supabase init`: la carpeta llega de `templates/`, y el init dejaba una configuración que le ganaba (`HUE-060`). Al final da formato al código y puebla los índices; si algo de eso falla, avisa y sigue. | `createAngularProject(projectName, tempParentDir)`, `installDependencies(targetDir, stack)`, `formatProject(targetDir, files?)`, `syncIndices(targetDir)` | lib/runner.js, lib/config.js, fs, path, chalk, ora |
+| `lib/scaffolder.js` | Copia de templates al directorio destino **respetando lo que ya existe** (`CLI_OWNED` = harness sobrescribible; el resto se preserva; `PROJECT_OWNED_FILES` = lo que el CLI siembra una vez y después no pisa: dos archivos de `docs/` y `.claude/settings.local.json`). Patching de tsconfig, angular.json, index.html (la CSP), app.config.ts, `.gitignore` (el bloque de Koa sobre el de `ng new`) y `.mcp.json` (`{{ANGULAR_MAJOR}}`). Los tres primeros son **requeridos**: si faltan, para (`patch()`). Merge de blueprint.json. Si el proyecto ya tiene su base en Supabase no recibe `supabase/` (`HUE-061`). Sin npm. | `copyTemplates(templatesDir, targetDir, projectName, stack, { proyectoNuevo })` (incluye los adapters; con `stack.antigravity`, `installAntigravityAdapter(adaptersDir, targetDir)` arma `.agents/` desde el `.claude/` ya instalado, con las reglas traducidas), `injectBoilerplate(templatesDir, targetDir, stack)`, `writeBlueprintJson(targetDir, isFull, stack)` | fs, path, chalk, lib/config.js, `templates/boilerplate/scripts/lib/agents-mirror.js` (la traducción de reglas a Antigravity: la misma que después verifica ARCH-35 en el proyecto) |
+| `lib/generator.js` | Generador de artefactos para proyectos KoA existentes. Subcomando `generate feature [nombre] [--type list\|detail\|form] [--singular Nombre]`. Valida blueprint.json, resuelve variables de nomenclatura, escribe 5 o 6 archivos sin sobreescribir, les da el formato del proyecto, avisa si usan piezas del boilerplate que el proyecto no tiene y dice qué queda por hacer a mano. | `runGenerate(args)`, `featureVars(domain, Domain)`, `applyTemplate(template, vars)`, `buildFileList(srcDir, domain, type)`, `proximosPasos(type, vars)`, `piezasQueFaltan(srcDir, generados)` | fs, path, chalk, inquirer, lib/feature-templates.js |
+| `lib/feature-templates.js` | Plantillas de código para el generador de features. Sin lógica, solo strings con las variables de `featureVars()`. | `FEATURE_TEMPLATES` (10 entradas: repository, facade, smart-page, drawer-form, repository-spec, facade-spec, facade-detail, smart-page-detail, drawer-form-detail, facade-detail-spec) | — |
 | `lib/prompts.js` | De dónde salen las respuestas: prompts de inquirer y los dos modos de `TEST_MODE`. Sin FS ni spawn — qué se hace con las respuestas es de `bin/index.js`. | `askWhatToBuild()`, `esFullScaffold(action)`, `applyAiTools(stack, aiTools)`, `applyPresets(stack, answers)` | inquirer, path, lib/config.js |
 | `lib/ui.js` | Salida visual: banner ASCII y mensaje de éxito con próximos pasos. Sin FS ni spawn. | `printBanner()`, `printSuccess(projectName, isFull, targetDir)` | chalk, lib/config.js |
 
@@ -27,7 +27,7 @@
 
 | Subcomando | Uso | Descripción |
 |------------|-----|-------------|
-| `generate feature [nombre] [--type list\|detail\|form]` | Dentro de un proyecto KoA existente | Genera archivos pre-conectados según el tipo: **list** (7 archivos: repository + facade + smart-page + dumb-card + skeleton + 2 specs), **detail** (5: repository + facade-detail + smart-page-detail + 2 specs), **form** (5: repository + facade + smart-page-form + 2 specs). Default: `list`. Si se omite `[nombre]`, muestra prompt interactivo con selector de tipo. `--singular` corrige el nombre del modelo cuando la heurística del plural falla (`categories` → `Categorie`); en modo interactivo el prompt ya lo ofrecía. |
+| `generate feature [nombre] [--type list\|detail\|form]` | Dentro de un proyecto KoA existente | Genera archivos pre-conectados según el tipo: **list** (6 archivos: repository + facade + página + formulario + 2 specs), **detail** (6: lo mismo para un solo registro, con su ruta), **form** (5: sin página, para abrirlo desde otra). El formulario va en el panel lateral. Default: `list`. Si se omite `[nombre]`, muestra prompt interactivo con selector de tipo. `--singular` corrige el nombre del modelo cuando la heurística del plural falla (`categories` → `Categorie`); en modo interactivo el prompt ya lo ofrecía. |
 
 ## Flags CLI (scaffolding inicial)
 
@@ -56,11 +56,33 @@ payload, que corren en el layout de un proyecto generado (ver `TEMPLATES-REGISTR
 |---|---|
 | `test/presets.test.mjs` | El preset `b2b-app` llega de `--preset` o del prompt a `blueprint.json` → `presets`, que es donde lo lee ARCH-47. Inject Only lo puede activar, nunca apagar en silencio |
 | `test/harness-catalogs.test.mjs` | El payload nace en verde para ARCH-36/45/46: sin credenciales escritas, `docs/PATTERNS.md` cita rutas que existen, y `docs/HARNESS-SCOPE.md` clasifica cada regla, antipatrón y skill |
-| `test/antigravity-bridge.test.mjs` | Puente de Antigravity contra los hooks reales, y el scaffold con `.agents/` en verde para ARCH-35 (AC6) |
-| `test/scaffolder.test.mjs` | Precedencia de copia: el CLI corrido dentro de una carpeta con trabajo del usuario no lo pisa (`CLI_OWNED` vs. lo que se preserva) |
-| `test/patch-contract.test.mjs` | Los 9 parches sobre la salida de `ng new`. Los tres requeridos paran el CLI si el archivo no está (`HUE-022`) |
+| `test/clases-muertas.test.mjs` | Lo que escribe `generate feature` y lo que recomienda ARCH-08 no son clases que `tailwind.css` no genera |
+| `test/plantillas-feature.test.mjs` | Lo que escribe `generate feature` usa componentes, inputs y directivas que existen en el boilerplate, importados y con el tipo correcto (`HUE-037`); que los próximos pasos nombran lo que se escribió, y que cada commit que proponen entra en `COMMIT-02` |
+| `test/indices-vigentes.test.mjs` | Los índices nombran archivos que existen, y cada pieza del boilerplate tiene su fila en `templates/indices/` |
+| `test/antigravity-bridge.test.mjs` | Puente de Antigravity contra los hooks reales, y el scaffold con `.agents/`: en verde para ARCH-35 (AC6), toda regla con un `trigger:` válido y las `always_on` dentro del presupuesto |
+| `test/scaffolder.test.mjs` | Precedencia de copia: el CLI corrido dentro de una carpeta con trabajo del usuario no lo pisa (`CLI_OWNED` vs. lo que se preserva), y a un proyecto con su propia base no le suma la de Koa (`HUE-061`) |
+| `test/gitignore.test.mjs` | Qué se commitea en un proyecto generado, preguntándole a git: proyecto nuevo, Inject Only en carpeta vacía y sobre un repo ajeno (`HUE-039`) |
+| `test/patch-contract.test.mjs` | Los parches sobre la salida de `ng new`. Los tres requeridos paran el CLI si el archivo no está (`HUE-022`) |
 | `test/jsonc.test.mjs` | `parseJsonc` respeta strings: un `tsconfig.json` con `$schema` no pierde los path aliases (`HUE-020`) |
-| `test/templates-sql.test.mjs` | Las migraciones que viajan al proyecto cumplen las reglas RLS que el propio linter emite |
+| `test/templates-sql.test.mjs` | Las migraciones que viajan al proyecto cumplen las reglas de permisos y RLS del linter y del guard, y sin sesión no se lee ningún perfil (`HUE-059`) |
+| `test/set-env.test.mjs` | `scripts/set-env.js` escribe la clave pública de Supabase, rechaza la del servidor y no la muestra en el log |
+| `test/feature-fallas-bd.test.mjs` | Lo que escribe `generate feature` no esconde fallas de la base: corre el Repository y los Facades generados contra una base que rechaza la consulta o filtra la fila, y mira qué lanza y qué dice el toast |
 | `test/generador-callado.test.mjs` | El generador de features no escribe sobre archivos existentes |
 | `test/smoke-comprobaciones.test.mjs` | **Cruza la dualidad**: `COMPROBACIONES` (payload) contra los scripts que emite `lib/scaffolder.js` (generador). Único lugar donde los dos contextos se miran (`ACO-010`) |
+| `test/eval-capas.test.mjs` | Sin llamar al modelo: cada brazo de `evals/capas/` quita de verdad su capa en el payload de hoy, y las piezas que busca siguen en el boilerplate |
+| `test/integracion/proyecto-nuevo.test.mjs` | `npm run test:integracion` — crea un proyecto con dependencias y comprueba que se puede reinstalar, que la CLI de Supabase acepta su configuración y es la de Koa (`HUE-060`), que los índices nacen poblados y que sus scripts pasan, y fallan con un defecto adentro (`HUE-040`). ~2 min |
+| `test/integracion/ejemplos-docs.mjs` | Lo usa el anterior: compila cada ejemplo de las skills, reglas, índices y README que recibe el agente |
 | `test/integracion/ng-new.test.mjs` | `npm run test:integracion` — corre `ng new` de verdad y le pasa `architect.js` encima (`HUE-021`, `HUE-022`) |
+
+## Eval de capas (`evals/capas/`) — `npm run eval:capas`
+
+Mide qué aporta cada capa del harness: la misma tarea, en el proyecto completo y sin esa capa.
+**Gasta uso real del modelo**, no está en el CI y no viaja en el paquete npm.
+
+| Archivo | Qué hace |
+|---|---|
+| `evals/capas/correr.mjs` | Copia un proyecto generado, le quita la capa, lanza `claude -p` con un entorno mínimo y chequea el resultado. `--en-seco` hace todo menos llamar al modelo; `--repasar` vuelve a pasar las pruebas ocultas sobre lo ya guardado |
+| `evals/capas/brazos.mjs` | Qué quita cada brazo: `completo`, `sin-indices`, `sin-reglas`, `sin-koa`. Falla si el texto a quitar ya no está |
+| `evals/capas/tareas.mjs` | Los pedidos, y qué piezas del boilerplate los resuelven |
+| `evals/capas/medir.mjs` | De la transcripción y el diff a números |
+| `evals/capas/ocultos/` | Pruebas que el agente no ve: abren la app y miran texto, roles y clics |

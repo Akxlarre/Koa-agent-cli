@@ -3,13 +3,14 @@
 
 # Registro de Pipes
 
-> **Regla de Actualización:** El Agente debe sugerir adiciones a esta tabla usando `<memory_update>` cada vez que cree un pipe nuevo.
+> Antes de crear un pipe, busca aquí si ya existe. El inventario lo regenera `npm run indices:sync`, que un hook corre al terminar cada respuesta: no agregues filas a mano.
 
 ## Pipes de Formateo
 
 | Pipe | Nombre en template | Propósito | Params | Estado |
 |------|--------------------|-----------|--------|--------|
 | `RelativeTimePipe` | `relativeTime` | Convierte fecha a texto relativo ("hace 5 min", "ayer") | `locale` (default: `'es'`) | ✅ Estable |
+| `SafePipe` | `safe` | Un documento de Storage en un visor: `<iframe [src]="doc.url \| safe: 'resourceUrl'">`. Lo que no sale de Storage ni de la app queda en blanco. Para HTML usa `[innerHTML]`, que ya lo limpia | `'resourceUrl'` | ✅ Estable |
 | `AppDatePipe` | `appDate` | Fecha u hora con la zona del negocio (`APP_TIME_ZONE`). **Usar en vez de `date` y de `slice: 0 : 10`** (ARCH-32) | `pattern` (default: `'dd/MM/yyyy'`) | ✅ Estable |
 
 <!-- DETAIL:BEGIN -->

@@ -13,10 +13,10 @@ El Architect Guard valida estos contratos automáticamente en cada escritura.
 
 ## Contratos obligatorios
 
-### A11Y-01 — `<app-icon>` requiere aria-label si es acción
-- **PROHIBIDO**: `<app-icon name="trash" />`  
-- **OBLIGATORIO**: `<app-icon name="trash" [attr.aria-label]="'Eliminar registro'" />`
-- **Excepción**: si hay texto hermano visible (`<button><app-icon name="plus" /> Agregar</button>`), el aria-label es opcional en el icono
+### A11Y-01 — `<app-icon>` dice si es decorativo o si significa algo
+- Prohibido: `<app-icon name="trash-2" />`
+- Decorativo (el botón ya se nombra con texto visible o `aria-label`): `<app-icon name="plus" [ariaHidden]="true" />`
+- Con significado propio: `<app-icon name="alert-circle" [ariaHidden]="false" ariaLabel="Error de validación" />`
 
 ### A11Y-02 — `<p-table>` requiere caption o aria-label
 - **PROHIBIDO**: `<p-table [value]="datos()">`  
@@ -24,8 +24,8 @@ El Architect Guard valida estos contratos automáticamente en cada escritura.
 
 <a id="a11y-03"></a>
 ### A11Y-03 — botones de solo icono requieren aria-label
-- **PROHIBIDO**: `<button (click)="borrar()"><app-icon name="trash" /></button>`  
-- **OBLIGATORIO**: `<button (click)="borrar()" aria-label="Eliminar registro"><app-icon name="trash" /></button>`
+- Prohibido: `<button (click)="borrar()"><app-icon name="trash-2" [ariaHidden]="true" /></button>`
+- Obligatorio: `<button (click)="borrar()" aria-label="Eliminar registro"><app-icon name="trash-2" [ariaHidden]="true" /></button>`
 
 ### `data-llm-action` en botones de mutación — lo emiten `LLM-01` y `LLM-02`
 - Toda acción que modifica datos (`save`, `delete`, `submit`) debe tener `data-llm-action`.

@@ -31,7 +31,7 @@ describe("MenuConfigService", () => {
     });
   });
 
-  it("dashboard item should be the first item with path /app/dashboard", () => {
+  it("the first item should be the home screen, /app/dashboard", () => {
     const first = service.menuItems()[0];
     expect(first.routerLink).toBe("/app/dashboard");
     expect(first.icon).toBe("layout-dashboard");

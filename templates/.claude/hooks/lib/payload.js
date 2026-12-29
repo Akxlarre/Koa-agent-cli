@@ -18,6 +18,8 @@
  * Ver docs/diseno/ADR-001 §2.
  */
 
+const { raizDelProyecto } = require('./raiz.js');
+
 /** SEC-04: tope de stdin para que un payload fabricado no agote la memoria. */
 const MAX_STDIN_BYTES = 10 * 1024 * 1024;
 
@@ -32,7 +34,7 @@ const MAX_STDIN_BYTES = 10 * 1024 * 1024;
  *   ok: boolean, raw: object,
  *   toolName: string, hookEvent: string,
  *   sessionId: string|null, agentId: string|null, agentType: string|null,
- *   source: string|null, cwd: string,
+ *   source: string|null, cwd: string, carpeta: string,
  *   filePath: string, newContent: string, command: string,
  * }>}
  */
@@ -99,7 +101,9 @@ function normalizar(raw, ok = true) {
     // `source` distingue startup de resume/compact/fork/clear en SessionStart (INC-020).
     source: r.source ? str(r.source) : null,
 
-    cwd: str(r.cwd) || process.cwd(),
+    // `cwd` es la raíz del proyecto; `carpeta`, dónde está parado el agente (un `cd` la mueve).
+    cwd: raizDelProyecto(str(r.cwd) || process.cwd()),
+    carpeta: str(r.cwd) || process.cwd(),
 
     // Los tres campos que cambian de nombre según la herramienta.
     filePath: str(input.file_path ?? input.path).replace(/\\/g, '/'),

@@ -1,5 +1,5 @@
 {
-  "_comentario": "Criterios de la rubrica sin fixture todavia. Esta lista SOLO puede achicarse: agregar un criterio nuevo a un juez sin su fixture hace fallar /eval-jueces. Exigir los ocho el primer dia garantizaria que alguien desactive el chequeo entero.",
+  "_comentario": "Criterios de la rubrica sin fixture todavia. Esta lista SOLO puede achicarse: agregar un criterio nuevo a un juez sin su fixture hace fallar /eval-jueces. Exigirlos todos el primer dia garantizaria que alguien desactive el chequeo entero.",
   "security-judge": {
     "sinFixture": ["S3", "S5", "S7", "S8"]
   },

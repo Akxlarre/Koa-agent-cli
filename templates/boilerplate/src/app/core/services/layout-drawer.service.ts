@@ -15,6 +15,8 @@ export type LayoutDrawerCloseGuard = () => boolean | Promise<boolean>;
 
 export interface LayoutDrawerState {
     isOpen: boolean;
+    /** Distinto en cada `open()`: dos registros con el mismo componente son dos paneles. */
+    panelId: number;
     component: Type<any> | null;
     title: string;
     icon?: string;
@@ -48,9 +50,10 @@ export interface LayoutDrawerState {
  * a un detalle desde una lista obliga a cerrar y volver a abrir.
  *
  * Pregunta de cierre: un formulario con cambios sin guardar registra un guard con
- * `setCloseGuard()`. Los cierres que pide el **usuario** (la X, el backdrop, Escape)
- * pasan por `requestClose()`, que pregunta; el cierre que decide el propio
- * componente (guardó y termina) usa `close()`, que no pregunta.
+ * `setCloseGuard()`. Se hace siempre que el **usuario** lo saca de la vista: la X, el
+ * backdrop, Escape, «Volver», otro panel que se abre encima o ir a otra pantalla
+ * (`drawerChangesGuard`). Cuando lo decide el propio componente (guardó y termina) usa
+ * `close()` o `back()`, que no preguntan.
  */
 @Injectable({
     providedIn: 'root'
@@ -58,6 +61,7 @@ export interface LayoutDrawerState {
 export class LayoutDrawerService {
     private _state = signal<LayoutDrawerState>({
         isOpen: false,
+        panelId: 0,
         component: null,
         title: '',
         icon: undefined,
@@ -66,6 +70,7 @@ export class LayoutDrawerService {
         inputs: undefined,
         width: undefined
     });
+    private lastPanelId = 0;
 
     /** Pregunta que el componente visible quiere hacer antes de un cierre del usuario. */
     private closeGuard: LayoutDrawerCloseGuard | null = null;
@@ -78,6 +83,7 @@ export class LayoutDrawerService {
     // ── Selectores ───────────────────────────────────────────────────────────
     readonly state = this._state.asReadonly();
     readonly isOpen = computed(() => this._state().isOpen);
+    readonly panelId = computed(() => this._state().panelId);
     readonly component = computed(() => this._state().component);
     readonly title = computed(() => this._state().title);
     readonly icon = computed(() => this._state().icon);
@@ -93,6 +99,9 @@ export class LayoutDrawerService {
      * Si ya estaba abierto, apila el estado actual: se está navegando hacia
      * adentro y `back()` tiene que poder volver. Si estaba cerrado, la pila
      * arranca vacía — abrir de cero no hereda el historial de la sesión previa.
+     *
+     * Si el panel que se va a tapar registró una pregunta, se hace antes: sale de la
+     * vista y lo escrito en él se pierde.
      */
     open(
         component: Type<any>,
@@ -102,18 +111,25 @@ export class LayoutDrawerService {
         inputs?: Record<string, unknown>,
         width?: number
     ): void {
-        // El componente que se va deja de verse: su pregunta ya no aplica. El que
-        // entra registra la suya al crearse.
-        this.closeGuard = null;
-        if (this._state().isOpen && this._state().component) {
-            this._history.update((h) => [...h, { ...this._state() }]);
-            this._state.update((s) => ({
-                ...s, component, title, icon, actions: actions ?? [], badge: null, inputs, width: width ?? s.width
-            }));
-            return;
-        }
-        this._history.set([]);
-        this._state.set({ isOpen: true, component, title, icon, actions: actions ?? [], badge: null, inputs, width });
+        const show = () => {
+            const current = this._state();
+            const stacked = current.isOpen && current.component !== null;
+            this.closeGuard = null; // el que entra registra la suya al crearse
+            this._history.update((h) => (stacked ? [...h, current] : []));
+            this._state.set({
+                isOpen: true,
+                panelId: ++this.lastPanelId,
+                component,
+                title,
+                icon,
+                actions: actions ?? [],
+                badge: null,
+                inputs,
+                width: width ?? (stacked ? current.width : undefined)
+            });
+        };
+        if (!this.closeGuard || !this.isOpen()) show();
+        else void this.mayLeave().then((ok) => ok && show());
     }
 
     /** Registra la pregunta previa al cierre del componente visible; `null` la quita. */
@@ -123,24 +139,33 @@ export class LayoutDrawerService {
 
     /**
      * Cierre pedido por el usuario. Si el componente visible registró una pregunta,
-     * cierra solo si responde que sí. Si la pregunta lanza, el panel queda abierto y
-     * el error sube: tragárselo cerraría un formulario con datos sin guardar.
+     * cierra solo si responde que sí.
      */
     async requestClose(): Promise<void> {
-        if (this.closeGuardPending) return;
-        const guard = this.closeGuard;
-        if (guard) {
-            this.closeGuardPending = true;
-            try {
-                if (!(await guard())) return;
-            } finally {
-                this.closeGuardPending = false;
-            }
-        }
-        this.close();
+        if (!this.closeGuard || (await this.mayLeave())) this.close();
     }
 
-    /** Vuelve al estado anterior de la pila. Sin historial no hace nada. */
+    /** «Volver» pedido por el usuario: pregunta igual que `requestClose()`. */
+    async requestBack(): Promise<void> {
+        if (!this.closeGuard || (await this.mayLeave())) this.back();
+    }
+
+    /**
+     * ¿Se puede sacar de la vista lo que hay abierto? Hace la pregunta registrada, si la
+     * hay. Si lanza, el panel queda como está y el error sube: tragárselo descartaría un
+     * formulario con datos sin guardar.
+     */
+    async mayLeave(): Promise<boolean> {
+        if (this.closeGuardPending) return false;
+        this.closeGuardPending = true;
+        try {
+            return (await this.closeGuard?.()) ?? true;
+        } finally {
+            this.closeGuardPending = false;
+        }
+    }
+
+    /** Vuelve al estado anterior de la pila, sin preguntar. Sin historial no hace nada. */
     back(): void {
         const historia = this._history();
         const anterior = historia[historia.length - 1];

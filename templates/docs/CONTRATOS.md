@@ -25,13 +25,13 @@ respeta. Los dos campos que más cuesta adivinar leyendo el código:
 | `breaker.json` | `.claude/temp/session/<sid>/thread-<tid>/breaker.json` | `.claude/hooks/pre-write-guard.js` | `.claude/hooks/pre-write-guard.js` | sesion | hilo |
 | `ctx-<categoria>.json` | `.claude/temp/session/<sid>/thread-<tid>/ctx-<categoria>.json` | `.claude/hooks/pre-write-guard.js` | `.claude/hooks/pre-write-guard.js` | sesion | hilo |
 | `budget-<clave>.json` | `.claude/temp/session/<sid>/thread-<tid>/budget-<clave>.json` | `.claude/hooks/lib/budget.js` | `.claude/hooks/lib/budget.js` | sesion | hilo |
-| `task-spec` | `.claude/temp/task-spec-YYYYMMDD-HHMMSS.md` | `.claude/skills/plan/SKILL.md` | `.claude/hooks/spec-reflection.js`<br>`.claude/hooks/prompt-context.js`<br>`.claude/hooks/compact-recovery.js`<br>`.claude/hooks/session-start.js`<br>`.claude/hooks/validators/validate-file-contains.js` | permanente | proyecto |
+| `task-spec` | `tmp/task-spec-YYYYMMDD-HHMMSS.md` | `.claude/skills/plan/SKILL.md` | `.claude/hooks/spec-reflection.js`<br>`.claude/hooks/prompt-context.js`<br>`.claude/hooks/compact-recovery.js`<br>`.claude/hooks/session-start.js`<br>`.claude/hooks/validators/validate-file-contains.js` | permanente | proyecto |
 | `blueprint.json` | `blueprint.json` | *el CLI, al generar* | `.claude/hooks/pre-write-guard.js`<br>`scripts/architect.js` | permanente | proyecto |
 | `LESSONS_LEARNED.md` | `.claude/temp/LESSONS_LEARNED.md` | `.claude/hooks/failure-tracker.js`<br>`scripts/lint-arch-wrapper.js` | `.claude/hooks/pre-write-guard.js`<br>`.claude/hooks/lib/lessons.js` | permanente | proyecto |
-| `indices-cache.json` | `.claude/temp/indices-cache.json` | `scripts/indices-sync.js` | `scripts/indices-sync.js` | sesion | proyecto |
+| `indices-cache.json` | `.claude/temp/indices-cache.json` | `scripts/indices-sync.js` | `scripts/indices-sync.js`<br>`.claude/hooks/sync-check.js` | sesion | proyecto |
 | `specs/.active` | `specs/.active` | `.claude/commands/spec-activate.md`<br>`.claude/commands/hotfix.md` | `.claude/hooks/sdd/spec-gate.js`<br>`.claude/hooks/sdd/plan-injector.js`<br>`.claude/hooks/sdd/hotfix-autoclose.js` | permanente | proyecto |
-| `review-diff.patch` | `.claude/temp/review-diff.patch` | `.claude/skills/review/SKILL.md` | `.claude/agents/code-judge.md` | turno | sesion |
-| `DETAIL:BEGIN` | `indices/*.md` | `.claude/agents/index-syncer.md` | `.claude/hooks/session-start.js`<br>`.claude/hooks/compact-recovery.js`<br>`.claude/hooks/lib/budget.js` | permanente | proyecto |
+| `review-diff.patch` | `tmp/review-diff.patch` | `.claude/scripts/review-diff.js`<br>`.claude/skills/eval-jueces/SKILL.md` | `.claude/skills/review/SKILL.md`<br>`.claude/agents/code-judge.md`<br>`.claude/agents/security-judge.md` | turno | sesion |
+| `DETAIL:BEGIN` | `indices/*.md` | `.claude/agents/index-syncer.md` | `.claude/hooks/lib/budget.js` | permanente | proyecto |
 | `last_updated:` | `context/brief.md` | *el humano* | `.claude/hooks/session-start.js`<br>`.claude/hooks/discovery-tracker.js` | permanente | proyecto |
 | `provocacion.baseline.json` | `scripts/provocacion.baseline.json` | `scripts/provocar-reglas.mjs` | `scripts/provocar-reglas.mjs` | permanente | proyecto |
 | `AUTO-GENERATED:BEGIN` | `indices/*.md, specs/ASSIGNMENTS.md, .claude/temp/LESSONS_LEARNED.md` | `scripts/indices-sync.js`<br>`scripts/assignments-sync.js`<br>`.claude/hooks/lib/lessons.js` | `scripts/indices-sync.js`<br>`scripts/assignments-sync.js`<br>`.claude/hooks/lib/lessons.js`<br>`.claude/agents/index-syncer.md`<br>`.claude/hooks/harness-gate.js` | permanente | proyecto |
@@ -83,7 +83,7 @@ Lo escribe budget.js por cuenta de quien lo llama: prompt-context —de donde sa
 
 **Formato:** encabezados ## exactos + casillas "- [ ]" / "- [x]"; el nombre ordena por fecha. Las rutas entre backticks de "## Artefactos afectados" son una declaracion: spec-reflection las coteja con session-writes.json
 
-El contrato con mas consumidores. Era el unico de los cinco sin test (HUE-006): los cinco consumidores tenian el suyo, y lo que NO tenia ninguno era lo que los ata — los encabezados, el orden del nombre y las casillas. Eso prueba .claude/tests/task-spec.test.js, corriendo los consumidores de verdad.
+El contrato con mas consumidores. Era el unico de los cinco sin test (HUE-006): los cinco consumidores tenian el suyo, y lo que NO tenia ninguno era lo que los ata — los encabezados, el orden del nombre y las casillas. Eso prueba .claude/tests/task-spec.test.js, corriendo los consumidores de verdad. Vive en tmp/ porque lo escribe el agente, y Claude Code pide permiso por cada escritura en .claude/, sin regla ni hook que lo evite (HUE-044).
 
 ### `blueprint.json`
 
@@ -99,21 +99,21 @@ DUP-002 y HUE-016, cerrados. Eran: dos productores donde uno reescribia el archi
 
 ### `indices-cache.json`
 
-**Formato:** objeto JSON de mtimes; decide que se re-parsea
+**Formato:** objeto JSON de mtimes; decide que se re-parsea. Su fecha es la de la ultima corrida
 
-ACO-003. La ruta estaba MAL declarada —decia scripts/— y nada lo verificaba: el test miraba que las PIEZAS existieran, no que el `path` fuera real. Vive bajo .claude/temp/, que va gitignored y se limpia; por eso su lifetime es de sesion aunque el artefacto sobreviva a la corrida: perderlo solo cuesta un re-parseo.
+ACO-003. La ruta estaba MAL declarada —decia scripts/— y nada lo verificaba: el test miraba que las PIEZAS existieran, no que el `path` fuera real. Vive bajo .claude/temp/, que va gitignored y se limpia; por eso su lifetime es de sesion aunque el artefacto sobreviva a la corrida: perderlo solo cuesta un re-parseo. HUE-035: sync-check compara contra su FECHA, asi que el script la guarda siempre, tambien cuando ningun indice cambio.
 
 ### `review-diff.patch`
 
-**Formato:** diff unificado; canal entre /review y el subagente code-judge
+**Formato:** diff unificado; canal entre /review y los jueces
 
-ACO-011: no estaba declarado en ningun lado.
+ACO-011: no estaba declarado en ningun lado. En tmp/ por lo mismo que el task-spec.
 
 ### `DETAIL:BEGIN`
 
 **Formato:** marcador HTML que separa Quick Reference de los ejemplos
 
-ACO-005: contrato de 3 piezas sin declarar.
+ACO-005: contrato de 3 piezas sin declarar. HUE-050: los nombres de lo que queda despues del marcador se inyectan igual.
 
 ### `last_updated:`
 
@@ -125,7 +125,7 @@ ACO-005.
 
 **Formato:** { sinFixture: string[] } — solo puede achicarse
 
-ACO-009: la provocacion depende de que architect.js nombre el codigo de la regla. Hoy esta VACIO: las 44 reglas tienen fixture (DEC-004, HUE-019).
+ACO-009: la provocacion depende de que architect.js nombre el codigo de la regla. Hoy esta VACIO: las 56 reglas tienen fixture (DEC-004, HUE-019).
 
 ### `AUTO-GENERATED:BEGIN`
 

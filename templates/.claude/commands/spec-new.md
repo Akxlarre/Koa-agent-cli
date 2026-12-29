@@ -7,7 +7,7 @@ hooks:
     - hooks:
         - type: command
           command: >-
-            node $CLAUDE_PROJECT_DIR/.claude/hooks/validators/validate-file-contains.js
+            node "${CLAUDE_PROJECT_DIR}/.claude/hooks/validators/validate-file-contains.js"
             --directory specs
             --pattern "spec.md"
             --recursive
@@ -51,7 +51,7 @@ ls specs/
 
 ### 2. Determinar el próximo ID secuencial
 
-- Lista las carpetas existentes en `specs/` con formato `NNNN-*`
+- Lista las carpetas existentes en `specs/specs/` con formato `NNNN-*`
 - El próximo ID es el máximo encontrado + 1, formateado como 4 dígitos (`0001`, `0002`, etc.)
 - Si no hay specs, empieza en `0001`
 

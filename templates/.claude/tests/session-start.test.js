@@ -21,6 +21,7 @@ function makeProject({ indices = {}, brief, spec } = {}) {
   created.push(root);
   fs.mkdirSync(path.join(root, 'indices'), { recursive: true });
   fs.mkdirSync(path.join(root, '.claude', 'temp'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'tmp'));
 
   for (const [name, body] of Object.entries(indices)) {
     fs.writeFileSync(path.join(root, 'indices', `${name}.md`), body);
@@ -30,7 +31,7 @@ function makeProject({ indices = {}, brief, spec } = {}) {
     fs.writeFileSync(path.join(root, 'context', 'brief.md'), brief);
   }
   if (spec) {
-    fs.writeFileSync(path.join(root, '.claude', 'temp', spec.name), spec.body);
+    fs.writeFileSync(path.join(root, 'tmp', spec.name), spec.body);
   }
   return root;
 }
@@ -100,11 +101,11 @@ describe('SESSION START — inyeccion de indices', () => {
     assert.ok(!r.stdout.includes('LARGO-OCULTO'));
   });
 
-  test('trunca indices desmedidos (presupuesto de tokens)', () => {
+  test('recorta indices desmedidos (presupuesto de tokens)', () => {
     const r = runHook(makeProject({
       indices: { COMPONENTS: '# C\n' + 'x'.repeat(9000) },
     }));
-    assert.ok(r.stdout.includes('truncado'));
+    assert.ok(r.stdout.includes('recortado'));
     assert.ok(r.stdout.length < 9000, 'no debe volcar el indice entero');
   });
 
@@ -114,6 +115,42 @@ describe('SESSION START — inyeccion de indices', () => {
     }));
     assert.ok(r.stdout.includes('core-ok'));
     assert.ok(!r.stdout.includes('NO-CORE-TOKEN'));
+  });
+});
+
+describe('HUE-050 — lo que no entra se nombra', () => {
+  const filas = (n) => Array.from({ length: n },
+    (_, i) => `| \`app-pieza-${i}\` | \`valor:string\` | ${'descripcion '.repeat(12)}| ✅ |`).join('\n');
+
+  test('de un indice largo llegan todos los nombres, no solo los del principio', () => {
+    const r = runHook(makeProject({
+      indices: { COMPONENTS: `# C\n| Componente | API | Que | Estado |\n|---|---|---|---|\n${filas(40)}` },
+    }));
+    for (let i = 0; i < 40; i++) assert.ok(r.stdout.includes(`\`app-pieza-${i}\``), `falta app-pieza-${i}`);
+    assert.ok(r.stdout.length < 5000, `sigue siendo un resumen: ${r.stdout.length} chars`);
+  });
+
+  test('los Facades del proyecto figuran: estan en la tabla generada, despues de DETAIL:BEGIN', () => {
+    const r = runHook(makeProject({
+      indices: {
+        FACADES: '# F\n| Facade | Dominio |\n|---|---|\n| `AuthFacade` | Sesion |\n\n<!-- DETAIL:BEGIN -->\n'
+          + '<!-- AUTO-GENERATED:BEGIN -->\n| Clase | Signals |\n|---|---|\n| `PedidosFacade` | — |\n'
+          + '<!-- AUTO-GENERATED:END -->\n',
+      },
+    }));
+    assert.match(r.stdout, /También existen: `PedidosFacade`/);
+    assert.ok(!/AUTO-GENERATED|DETAIL:BEGIN/.test(r.stdout), 'los marcadores no le sirven al agente');
+  });
+
+  test('los indices que reparte el blueprint entran enteros, al menos por el nombre', () => {
+    const real = (n) => fs.readFileSync(path.resolve(__dirname, '..', '..', 'indices', `${n}.md`), 'utf-8');
+    const r = runHook(makeProject({
+      indices: { COMPONENTS: real('COMPONENTS'), SERVICES: real('SERVICES'), FACADES: real('FACADES') },
+    }));
+    for (const n of ['app-tabs', 'app-badge', 'app-section-hero', 'ConfirmModalService', 'phone.utils']) {
+      assert.ok(r.stdout.includes(`\`${n}\``), `falta ${n}`);
+    }
+    assert.ok(!/ y \d+ más$/m.test(r.stdout), 'algun nombre quedo afuera del techo');
   });
 });
 
@@ -166,6 +203,12 @@ describe('SESSION START — brief', () => {
       brief: '# Brief\n<!-- ' + 'y'.repeat(400) + ' -->\n',
     }));
     assert.ok(!r.stdout.includes('objetivo de esta sesión'));
+  });
+
+  test('DEC-006: la plantilla real de context/brief.md, sin llenar, tampoco se inyecta', () => {
+    const plantilla = fs.readFileSync(path.resolve(__dirname, '..', '..', 'context', 'brief.md'), 'utf-8');
+    const r = runHook(makeProject({ indices: { COMPONENTS: '# C\nx' }, brief: plantilla }));
+    assert.ok(!r.stdout.includes('context/brief.md (objetivo'), 'pasaba por su propio andamiaje');
   });
 });
 

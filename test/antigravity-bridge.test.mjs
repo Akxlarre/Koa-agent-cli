@@ -241,7 +241,7 @@ describe('scaffold con Antigravity (AC6)', () => {
     fs.appendFileSync(path.join(destino, '.claude', 'rules', 'architecture.md'), '\nCambio.\n');
     const roto = spawnSync(process.execPath, [runner], { cwd: destino, encoding: 'utf8' });
     assert.equal(roto.status, 1);
-    assert.match(roto.stderr, /ARCH-35 \.agents\/rules\/architecture\.md: desfasado/);
+    assert.match(roto.stderr, /ARCH-35 \.agents\/rules\/architecture\.md: Desfasado/);
     assert.equal(spawnSync(process.execPath, [runner, '--fix'], { cwd: destino }).status, 0);
     assert.equal(spawnSync(process.execPath, [runner], { cwd: destino }).status, 0);
   });

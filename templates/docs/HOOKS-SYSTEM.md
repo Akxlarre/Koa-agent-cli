@@ -498,7 +498,7 @@ tolerancia cero.
 
 | Regla | Qué detecta |
 |---|---|
-| ARCH-35 | `.agents/rules` o `.agents/skills` (el adaptador de Antigravity) desfasado respecto de `.claude/rules` / `.claude/skills`: falta un archivo, quedó viejo o sobra un huérfano. Antigravity lee **su versión**, así que una regla corregida en `.claude/` y no sincronizada sigue rota para ese agente. `npm run agents:sync` escribe lo que falta y lo viejo; los huérfanos se resuelven a mano. Sin `.agents/`, no mira nada. Ver [Antigravity](#antigravity-agents) |
+| ARCH-35 | `.agents/rules` o `.agents/skills` (el adaptador de Antigravity) desfasado respecto de `.claude/rules` / `.claude/skills`: falta un archivo, quedó viejo o sobra un huérfano. Antigravity lee **su versión**, así que una regla corregida en `.claude/` y no sincronizada sigue rota para ese agente. `npm run agents:sync` escribe lo que falta y lo viejo; los huérfanos se resuelven a mano. No mira lo que `blueprint.json` marca como tuyo con `!`, ni nada si no está el adaptador. Ver [Antigravity](#antigravity-agents) |
 
 **Fuera de `src/app` y en los catálogos (QA):**
 
@@ -601,7 +601,8 @@ Es intencional: es la única señal que distingue "no hay violaciones" de "la re
 
 Si el proyecto se generó con la opción Antigravity, `.agents/` trae tres cosas:
 
-- `hooks.json` — enchufa los eventos de Antigravity (`PreToolUse`, `PostToolUse`, `Stop`) a un único puente.
+- `hooks.json` — enchufa los eventos de Antigravity (`PreToolUse`, `PostToolUse`, `Stop`) a un único puente,
+  en el grupo `koa-guardrails`. Los tuyos van en un grupo con otro nombre: al actualizar Koa quedan.
 - `scripts/antigravity-bridge.cjs` — traduce el payload de Antigravity (`write_file`,
   `edit_file`, `read_file`, `run_command`) al de Claude Code y corre **los mismos hooks que
   declara `.claude/settings.json`**. No tiene una lista propia: agregar un hook en
@@ -622,6 +623,17 @@ Si el proyecto se generó con la opción Antigravity, `.agents/` trae tres cosas
   (`ALWAYS_ON` en `scripts/lib/agents-mirror.js`). A una regla nueva y larga, ponle `paths:`.
 
 Edita siempre en `.claude/` y corre `npm run agents:sync`.
+
+**Una regla o skill solo para Antigravity** va en `.agents/`, y se declara en `managedPaths` de
+`blueprint.json`: `"!.agents/rules/mia.md"`, o `"!.agents/skills/mia/**"` para una skill. Ni ARCH-35, ni
+`agents:sync`, ni una actualización de Koa la tocan. Sin esa línea, ARCH-35 la marca y te dice cuál agregar.
+
+Las que ya tenías al instalar el adaptador quedaron así, con la línea puesta. Si alguna se llama como una de Koa,
+el agente de Antigravity lee la tuya, aunque los hooks exijan lo de Koa. La de Koa quedó en
+`tmp/koa-<versión>/.agents/`. Para unirlas, pasa lo tuyo a la de `.claude/`, quita la línea y corre
+`npm run agents:sync`.
+
+No enlaces `.agents/rules` a `.claude/rules`: Antigravity descarta las reglas sin traducir.
 
 Lo que el puente **no** cubre, porque Antigravity no tiene dónde recibirlo: el
 `additionalContext` de un hook que deja pasar (los recordatorios del plan) se descarta, los

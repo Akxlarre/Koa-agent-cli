@@ -199,6 +199,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-072` | S2 | `G-06` (`entregado.js`) | Al actualizar se comparaba con una versión de Koa que el proyecto nunca tuvo: un guardia nuevo no llegaba, o quedaban archivos viejos | resuelto · la versión de partida tiene que ser una que el proyecto pudo tener; si no está, reemplaza y lo nombra |
 | `HUE-073` | S2 | `T-01` (`.claude/tests/`) | Con un hook propio sano, `claude:test-hooks` quedaba en rojo y dejaba de probar los de Koa | resuelto · lo que Koa se exige lo mira solo en sus hooks; de uno propio, que su archivo esté y se encuentre |
 | `HUE-074` | **S1** | `H-00` (`hooks/package.json`) | Al instalar Koa dejaba de correr, sin aviso, un hook del proyecto escrito en ESM; o no corría ninguno de Koa, si el proyecto declaraba `"module"` en esa carpeta | resuelto · Koa ya no declara `type`: corren los de los dos. Si lo declara el proyecto, el CLI dice qué línea quitar |
+| `HUE-075` | S2 | `G-06` (`scaffolder.js`) | Sumar Antigravity reemplazaba, sin decirlo, los hooks, reglas y skills que el proyecto ya tenía en `.agents/`, y ponía el linter en rojo por los demás | resuelto · quedan, anotados con `!`; la versión de Koa va a `tmp/` y `hooks.json` se une por grupo |
 
 ---
 
@@ -4510,8 +4511,7 @@ queda lo mismo, archivo por archivo.
 
 **Lo que no hace:** sin historial, una corrida posterior sigue reemplazando lo que no está anotado con `!`, y lo nombra:
 `settings.json` siempre, también lo que agregó el proyecto, y el resto si la primera instalación fue desde un clon
-completo. Y `--with-antigravity` reemplaza, sin nombrarlos, los archivos propios de `.agents/` que se llamen como uno de
-Koa: esa carpeta es un espejo de `.claude/`, y qué hacer ahí con lo ajeno está sin decidir.
+completo. Con `--with-antigravity` pasaba lo mismo en `.agents/`: es `HUE-075`.
 
 **Estado:** resuelto
 
@@ -4630,5 +4630,43 @@ Se probó con y sin `type` en el proyecto y en la carpeta, en Node 20 y 22.
 
 **Lo que no hace:** Node reconoce la sintaxis desde la 20.19 y la 22.7, y Angular 20 y 21 ya piden 20.19 o 22.12. Con una
 anterior, un hook propio en ESM necesita llamarse `.mjs`.
+
+**Estado:** resuelto
+
+---
+
+## HUE-075 · Sumar Antigravity reemplazaba lo que el proyecto tenía en `.agents/`
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`lib/scaffolder.js`) y `scripts/lib/agents-mirror.js` · **Contexto:** A y B
+
+`.agents/rules` y `.agents/skills` se generan desde `.claude/`, pero la carpeta no es solo de Koa: Antigravity lee ahí lo
+que el proyecto le escriba, y otras herramientas guardan ahí sus skills. En un proyecto que ya la usaba,
+`--with-antigravity` escribía encima sin decirlo:
+
+- Se perdían sus grupos de `hooks.json` y las reglas y skills que se llamaban como una de Koa. Los grupos que agregara
+  después se perdían en la actualización siguiente.
+- Las que tenían otro nombre quedaban, y ARCH-35 las marcaba porque no están en `.claude/`. No había forma de tener una
+  regla solo para Antigravity con el linter en verde.
+- Con `.agents/rules` enlazada a `.claude/rules`, escribir la copia traducida reescribía la original: las 18 reglas
+  perdían su `paths:`, y el linter daba verde.
+
+Y sin haber pedido Antigravity, una sola skill en `.agents/skills/` hacía que el linter marcara 51 errores. El comando que
+recomienda para arreglarlo escribía 50 archivos ahí, y seguía en rojo.
+
+**Qué se hizo:** cuando el adaptador llega por primera vez, aunque el proyecto ya tenga Koa, las reglas y skills que había
+quedan y se anotan en `blueprint.json` con `!`. El linter y `agents:sync` leen esa lista. Así se declara también una regla
+solo para Antigravity, y ARCH-35 dice qué línea agregar. Si se llama como una de Koa, la de Koa va a
+`tmp/koa-<versión>/.agents/`. En `hooks.json`, cada grupo tiene nombre: el de Koa se pone al día y los otros quedan,
+también al actualizar. Por un enlace a `.claude/` no se escribe nada, y sin el puente de Koa el linter no mira `.agents/`.
+
+Al actualizar, una copia que no coincidía con `.claude/` se vuelve a generar, como antes, y ahora el CLI la nombra. La
+comparación es una sola, en `agents-mirror.js`, y la usan el linter, `agents:sync` y el CLI.
+
+Se probó instalar y actualizar con el historial de Koa, sin él y desde un clon recortado, y actualizar proyectos con el
+adaptador de cuatro versiones anteriores.
+
+**Lo que no hace:** donde coincide el nombre, el agente de Antigravity lee la regla del proyecto y no la de Koa hasta que
+alguien las una; los hooks exigen la de Koa igual. Y actualizar sin repetir `--with-antigravity` no toca el puente ni
+`hooks.json`, y no lo avisa.
 
 **Estado:** resuelto

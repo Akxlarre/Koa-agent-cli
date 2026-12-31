@@ -65,6 +65,13 @@ pueda leer, sin correrlos. **Llega con Inject Only** (`HUE-073`).
 `.claude/hooks/`. Y si esa carpeta ya tenía un `package.json` tuyo con `"module"`, no corría ningún hook de Koa. Ahora
 corren los de los dos, y en el segundo caso el CLI te dice qué línea quitar. **Llega con Inject Only** (`HUE-074`).
 
+**Sumar Antigravity a un proyecto que ya usaba `.agents/` le reemplazaba lo suyo.** `--with-antigravity` escribía encima
+de tu `hooks.json` y de las reglas y skills que se llamaran como una de Koa, y las demás te dejaban `lint:arch` en rojo.
+Ahora quedan como estaban, anotadas con `!` en `blueprint.json`, y la versión de Koa de las que se llaman igual va a
+`tmp/koa-<versión>/`. En `hooks.json` tus grupos quedan junto al de Koa, también al actualizar. Una regla o skill solo
+para Antigravity se declara con esa misma línea. Y si `.agents/` la usa otra herramienta y no pediste Antigravity, el
+linter ya no la mira. **Llega con Inject Only** (`HUE-075`).
+
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
 los hooks, `settings.json` y los permisos de agentes y skills se te preguntan (`GATE-C1` deja de bloquear);
@@ -447,7 +454,7 @@ leyendo un índice).
 
 Las reglas y skills de Antigravity se generan desde `.claude/`. **ARCH-35** (`lint:arch`) marca
 la que falta, la que quedó vieja y la que sobra; `npm run agents:sync` escribe lo que falta y lo
-viejo, y deja los huérfanos para que alguien decida. Sin `.agents/`, la regla no mira nada.
+viejo, y deja los huérfanos para que alguien decida. Sin el adaptador, la regla no mira nada.
 
 Las reglas no se copian byte a byte: Antigravity descarta en silencio la que no trae `trigger:`
 y no entiende `paths:`, así que una copia lo dejaba sin ninguna. `architecture`,
@@ -691,10 +698,10 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
 13. Los campos (`date-input`, `email-input`, `phone-input`, `password-requirements`) y
     `core/utils/password-policy.utils.ts` también son nuevos. Si los adoptás, alineá la
     política de contraseñas de Supabase (local y hospedado) con `PASSWORD_MIN_LENGTH`.
-14. Para Antigravity en un proyecto existente: copiá `templates/adapters/antigravity/` a
-    `.agents/`, `scripts/lib/{agents-mirror,rules-budget}.js`, `scripts/check-agents-mirror.mjs` y
-    el bloque ARCH-35 de `scripts/architect.js`, sumá `"agents:sync": "node scripts/check-agents-mirror.mjs --fix"`
-    a `package.json` y corré `npm run agents:sync`.
+14. Para Antigravity en un proyecto existente, corré el paso 37 con `--with-antigravity`: lo que ya tengas en
+    `.agents/` queda. Repetilo en cada actualización, o el puente se queda en la versión anterior.
+    Si tenías `.agents/rules` enlazada a `.claude/rules` y ya lo habías instalado, tus reglas de `.claude/` perdieron
+    su `paths:` y Claude Code las carga todas siempre: recuperalas del commit anterior.
 15. Para los guardrails de QA, copiá de `scripts/lib/` los módulos `versioned-credentials`,
     `test-discipline`, `pattern-guards`, `shared-roles` y `harness-scope`, los dos allowlists
     (`qa-guardrails.allowlist.json`, `shared-organisms.allowlist.json`) y el bloque ARCH-36…46

@@ -145,10 +145,11 @@ const CONTRACTS = {
     path: 'blueprint.json',
     format: 'objeto JSON con `stack` como objeto de banderas booleanas',
     producers: ['<el CLI, al generar>'],
-    consumers: ['.claude/hooks/pre-write-guard.js', 'scripts/architect.js'],
+    consumers: ['.claude/hooks/pre-write-guard.js', 'scripts/architect.js', 'scripts/lib/agents-mirror.js'],
     lifetime: 'permanente',
     scope: 'proyecto',
-    nota: 'HUE-005 (S1): su `stack` crudo decide que guardrails corren y nadie lo valida.',
+    nota: 'HUE-005 (S1): su `stack` crudo decide que guardrails corren y nadie lo valida. '
+        + 'HUE-075: lo que `managedPaths` lleva con «!» en .agents/ no lo mira ARCH-35.',
   },
 
   'LESSONS_LEARNED.md': {

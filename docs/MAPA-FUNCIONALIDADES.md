@@ -64,7 +64,7 @@ existe para convertir *guidelines* en *guardrails*.
 | `--with-e2e` | `@playwright/test` + `e2e/` + `playwright.config.ts` | off |
 | `--with-cursor` / `--with-windsurf` | Adapters de reglas para esos editores | off |
 | `--preset b2b-app` | App de gestión: toda página de `features/` llena la ventana (ARCH-47). También se pregunta en el prompt; se guarda en `blueprint.json` → `presets` | off |
-| `--with-antigravity` | `.agents/`: los mismos hooks de `.claude/settings.json` vía puente, más espejo de rules/skills (ARCH-35) | off |
+| `--with-antigravity` | `.agents/`: los mismos hooks de `.claude/settings.json` vía puente, más espejo de rules/skills (ARCH-35). Lo que el proyecto ya tenía ahí queda (`HUE-075`) | off |
 
 > ⚠️ En un proyecto nuevo estos dos dejan una app que no compila: el boilerplate importa las dos
 > librerías igual. Abierto, ver `HUE-053` en `docs/auditoria/HALLAZGOS.md`.
@@ -164,7 +164,8 @@ Correr el CLI dentro de una carpeta que ya existe **no pisa el trabajo ajeno**:
 En `inject-only` el CLI **no** reclama autoridad sobre `stack` (no instaló nada).
 `managedPaths` se deriva de `CLI_OWNED` para que lo declarado y lo ejecutado no diverjan. Los archivos que el
 proyecto ya tenía con el nombre de uno de Koa quedan anotados ahí con `!`: la corrida siguiente no los toca. Si la
-primera instalación fue desde un clon completo, solo se anotan los de `scripts/`: los demás se comparan cada vez.
+primera instalación fue desde un clon completo, solo se anotan los de `scripts/`: los demás se comparan cada vez. Las
+reglas y skills que tenía en `.agents/` se anotan siempre, porque el linter del proyecto lee esa lista (ARCH-35).
 
 ## 1.5 `generate feature` — el andamio de un feature
 

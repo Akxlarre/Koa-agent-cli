@@ -60,17 +60,24 @@ async function proyecto(archivos) {
 
 /** Una copia de Koa con historial, como la clona quien lo usa; con el historial `recortado`, o sin él, como llega desde npm. */
 async function koa({ conHistorial, recortado = false }) {
-    let dir = carpeta('cli');
+    const dir = carpeta('cli');
     for (const f of ['bin', 'lib', 'templates', 'package.json']) fs.cpSync(path.join(RAIZ, f), path.join(dir, f), { recursive: true });
+    escribe(dir, '.gitignore', 'node_modules\n');
     if (conHistorial) { await git(dir, 'init', '-q'); await commit(dir); }
     if (recortado) {
         await git(dir, 'commit', '-q', '--allow-empty', '-m', 'otro');
-        const corto = path.join(carpeta('corto'), 'koa');
-        await git(dir, 'clone', '-q', '--depth', '1', pathToFileURL(dir).href, corto);
-        dir = corto;
+        return recortar(dir);
     }
     conDependencias(dir);
     return dir;
+}
+
+/** Esa copia de Koa, clonada con `--depth 1`: de lo anterior a su último commit no sabe nada. */
+async function recortar(cli) {
+    const corto = path.join(carpeta('corto'), 'koa');
+    await git(cli, 'clone', '-q', '--depth', '1', pathToFileURL(cli).href, corto);
+    conDependencias(corto);
+    return corto;
 }
 
 async function inyectar(dir, cli = RAIZ, ...opciones) {
@@ -88,6 +95,7 @@ const SUYO = {
     'scripts/numero.js': "module.exports = '1.0';\n",
     'scripts/set-env.js': "console.log('el mío');\n",
     'supabase/config.toml': 'project_id = "tienda"\n', // su propia base: la migración que cita Koa no le llega
+    '.agents/skills/ajena/SKILL.md': 'De otra herramienta.\n', // sin Antigravity, esa carpeta no es de Koa (HUE-075)
     [COMPONENTE]: `import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 @Component({
@@ -290,6 +298,115 @@ describe('Inject Only en un proyecto que ya existía', { concurrency: true }, ()
         });
     });
 
+    describe('--with-antigravity no pierde lo que ya había en .agents/ (HUE-075)', { concurrency: true }, () => {
+        const regla = (texto) => `---\ntrigger: always_on\n---\n\n# ${texto}\n`;
+        const HOOKS = '.agents/hooks.json';
+        const deKoa = (cli) => JSON.parse(lee(cli, 'templates/adapters/antigravity/hooks.json'));
+        const mios = { 'mis-hooks': { Stop: [{ type: 'command', command: 'node scripts/mio.cjs' }] } };
+        const SUYO_AHI = {
+            [HOOKS]: JSON.stringify(mios),
+            '.agents/rules/architecture.md': regla('Mi arquitectura'), // se llama como una de Koa
+            '.agents/rules/propia.md': regla('Mi regla'),
+            '.agents/skills/plan/SKILL.md': 'Mi plan.\n', // también
+            '.agents/skills/mia/SKILL.md': 'Mi skill.\n',
+        };
+        const ANOTADO = ['.agents/rules/architecture.md', '.agents/rules/propia.md', '.agents/skills/plan/**', '.agents/skills/mia/**'];
+        const cambios = async (dir) => (await git(dir, 'status', '--porcelain', '-uno')).salida.trim().split('\n').map((l) => l.trim());
+
+        for (const conHistorial of [false, true]) {
+            for (const yaTeniaKoa of [false, true]) {
+                test(`queda, y Koa llega al lado: ${conHistorial ? 'con' : 'sin'} el historial, ${yaTeniaKoa ? 'y con Koa ya puesto' : 'la primera vez'}`, async () => {
+                    const [cli, dir] = await Promise.all([koa({ conHistorial }), proyecto({ 'package.json': VACIO, ...SUYO_AHI })]);
+                    if (yaTeniaKoa) { await inyectar(dir, cli); await commit(dir); }
+                    const dicho = await inyectar(dir, cli, '--with-antigravity');
+
+                    assert.deepEqual(await cambios(dir), [`M ${HOOKS}`, yaTeniaKoa ? 'M blueprint.json' : 'M package.json']);
+                    assert.deepEqual(JSON.parse(lee(dir, HOOKS)), { ...deKoa(cli), ...mios });
+                    assert.match(lee(dir, `${AL_LADO}/.agents/rules/architecture.md`), /^---\ntrigger: always_on\n/);
+                    assert.ok(existe(dir, `${AL_LADO}/.agents/skills/plan/SKILL.md`));
+                    assert.match(dicho, /· \.agents\/rules\/architecture\.md — la de Koa está en tmp\/[^\n]*\n\s+· \.agents\/rules\/propia\.md\n/);
+                    assert.doesNotMatch(dicho, /se reemplazaron|chocan|volví a generar/);
+                    assert.deepEqual(anotados(dir, ...ANOTADO), ANOTADO);
+
+                    const linter = await node(dir, 'scripts/architect.js');
+                    assert.equal(linter.exit, 0, linter.salida);
+                    await commit(dir);
+                    assert.equal((await node(dir, 'scripts/check-agents-mirror.mjs', '--fix')).exit, 0);
+                    await inyectar(dir, cli, '--with-antigravity');
+                    assert.deepEqual(await cambios(dir), ['M blueprint.json'], 'ni agents:sync ni volver a correrlo');
+                });
+            }
+
+        }
+
+        for (const [desde, { conHistorial = false, recortado = false }] of Object.entries({
+            'sin el historial de Koa': {},
+            'desde un clon que empieza después de la suya': { conHistorial: true, recortado: true },
+            'desde un clon completo': { conHistorial: true },
+        })) {
+            test(`al actualizar ${desde}, sus hooks quedan junto a los nuevos de Koa, y lo que cambió en una copia se nombra`, async () => {
+                const [primero, dir] = await Promise.all([koa({ conHistorial }), proyecto({ 'package.json': VACIO })]);
+                await inyectar(dir, primero, '--with-antigravity');
+                escribe(dir, HOOKS, JSON.stringify({ ...mios, ...JSON.parse(lee(dir, HOOKS)) }));
+                cambia(dir, '.agents/rules/dates.md', '\n# ', '\nAlgo mío.\n\n# ');
+                cambia(dir, '.claude/rules/models.md', '\n# ', '\nY esto, sin sincronizar.\n\n# ');
+                // Los dos commits de Koa son de hoy: lo que los separa es que el proyecto diga que es de antes.
+                if (recortado) escribe(dir, 'blueprint.json', JSON.stringify({ ...JSON.parse(lee(dir, 'blueprint.json')), generatedAt: '2020-01-01' }));
+                await commit(dir);
+                cambia(primero, 'templates/adapters/antigravity/hooks.json', 'read_file|write_file|edit_file', 'read_file|write_file|edit_file|otra');
+                if (conHistorial) await commit(primero);
+                const cli = recortado ? await recortar(primero) : primero;
+
+                const dicho = await inyectar(dir, cli, '--with-antigravity');
+                assert.deepEqual(JSON.parse(lee(dir, HOOKS)), { ...deKoa(cli), ...mios });
+                assert.match(lee(dir, HOOKS), /edit_file\|otra/);
+                assert.match(dicho, /volví a generar[^\n]*\n\s+· \.agents\/rules\/dates\.md\n/);
+                assert.doesNotMatch(lee(dir, '.agents/rules/dates.md'), /Algo mío/);
+                // La de `.claude/` solo queda si se sabe que la cambió; la copia dice siempre lo mismo que ella.
+                assert.equal(/sin sincronizar/.test(lee(dir, '.agents/rules/models.md')), conHistorial && !recortado);
+                assert.equal((await node(dir, 'scripts/check-agents-mirror.mjs')).exit, 0);
+            });
+        }
+
+        test('las copias sin traducir de las primeras versiones del adaptador se rehacen sin decir que las cambió', async () => {
+            const dir = await proyecto({ 'package.json': VACIO });
+            await inyectar(dir, RAIZ, '--with-antigravity');
+            fs.cpSync(path.join(dir, '.claude', 'rules'), path.join(dir, '.agents', 'rules'), { recursive: true });
+            await commit(dir);
+            assert.doesNotMatch(await inyectar(dir, RAIZ, '--with-antigravity'), /volví a generar/);
+            assert.match(lee(dir, '.agents/rules/facades.md'), /^---\ntrigger: model_decision\n/);
+        });
+
+        test('.agents/rules enlazada a .claude/rules: no cambia las de Claude Code, y dice cómo le llegan a Antigravity', async () => {
+            const suya = '---\npaths:\n  - "src/**"\n---\n\n# Mía\n';
+            const dir = await proyecto({ 'package.json': VACIO, '.claude/rules/propia.md': suya, '.agents/LEEME.md': 'x\n' });
+            fs.symlinkSync(path.join(dir, '.claude', 'rules'), path.join(dir, '.agents', 'rules'), 'junction');
+
+            assert.match(await inyectar(dir, RAIZ, '--with-antigravity'), /\.agents\/rules y \.claude\/rules son la misma carpeta/);
+            const intactas = () => {
+                assert.equal(lee(dir, '.claude/rules/propia.md'), suya);
+                assert.equal(lee(dir, '.claude/rules/facades.md'), lee(RAIZ, 'templates/.claude/rules/facades.md'));
+            };
+            intactas();
+            assert.doesNotMatch((await node(dir, 'scripts/architect.js')).salida, /ARCH-35\]/);
+
+            // Lo que le dice que haga, en ese orden.
+            fs.unlinkSync(path.join(dir, '.agents', 'rules'));
+            cambia(dir, 'blueprint.json', '"!.agents/rules/**"', '"!otra"');
+            assert.equal((await node(dir, 'scripts/check-agents-mirror.mjs', '--fix')).exit, 0);
+            assert.match(lee(dir, '.agents/rules/propia.md'), /^---\ntrigger: model_decision\n/);
+            intactas();
+        });
+
+        test('un hooks.json que no se puede leer queda, y avisa que los de Koa no están conectados', async () => {
+            const roto = '{ "mis-hooks": {,} }\n';
+            const dir = await proyecto({ 'package.json': VACIO, [HOOKS]: roto });
+            assert.match(await inyectar(dir, RAIZ, '--with-antigravity'), /\.agents\/hooks\.json no es un JSON válido: los hooks de Koa no quedaron conectados/);
+            assert.equal(lee(dir, HOOKS), roto);
+            assert.deepEqual(anotados(dir, HOOKS), []);
+        });
+    });
+
     describe('con código, scripts y formato propios', { concurrency: false }, () => {
         let dir, dicho;
         before(async () => { dir = await proyecto(SUYO); dicho = await inyectar(dir); });
@@ -423,6 +540,19 @@ describe('Inject Only en un proyecto que ya existía', { concurrency: true }, ()
         assert.match(await inyectar(dir), /sacaste del proyecto[\s\S]*scripts\/architect\.js/);
         assert.ok(!existe(dir, 'scripts'));
         assert.deepEqual(comandos(dir), {});
+    });
+
+    test('lo que el proyecto marca con «!» en blueprint.json no se toca al actualizar: un archivo o una carpeta', async () => {
+        const [cli, dir] = await Promise.all([koa({ conHistorial: false }), proyecto({ 'package.json': VACIO })]);
+        await inyectar(dir, cli);
+        const { managedPaths, ...resto } = JSON.parse(lee(dir, 'blueprint.json'));
+        escribe(dir, 'blueprint.json', JSON.stringify({ ...resto, managedPaths: [...managedPaths, '!docs/BRAND_GUIDELINES.md', '!.claude/skills/plan/**'] }));
+        const [marcados, sinMarcar] = [['docs/BRAND_GUIDELINES.md', '.claude/skills/plan/SKILL.md'], '.claude/skills/verify/SKILL.md'];
+        for (const f of [...marcados, sinMarcar]) escribe(dir, f, 'Lo mío.\n');
+
+        assert.match(await inyectar(dir, cli), /1 archivo\(s\) tenían otro contenido y se reemplazaron[^\n]*\n\s+· \.claude\/skills\/verify\/SKILL\.md\n/);
+        assert.deepEqual(marcados.map((f) => lee(dir, f)), ['Lo mío.\n', 'Lo mío.\n']);
+        assert.deepEqual(anotados(dir, 'docs/BRAND_GUIDELINES.md', '.claude/skills/plan/**').length, 2, 'y siguen marcados');
     });
 
     test('con el harness de antes, que no traía scripts/: llegan al actualizar', async () => {

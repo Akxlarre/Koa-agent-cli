@@ -101,8 +101,8 @@ also gets `supabase/`. Your `src/` is not touched and no package is installed.
 **It respects what you wrote**: your code, your `context/` and your `indices/` are preserved, and
 in `scripts/` and `package.json` whatever already had the same name stays yours. So does a
 `CLAUDE.md`, a rule or a doc you had before Koa: Koa's version is left in `tmp/koa-<version>/`, for
-you to pick from. Only `.claude/settings.json` is merged: your hooks and permissions stay, and Koa's
-are added.
+you to pick from. Only the files that connect hooks are merged, `.claude/settings.json` and
+Antigravity's `.agents/hooks.json`: yours stay, and Koa's are added.
 
 ```bash
 cd my-existing-angular-app
@@ -407,7 +407,7 @@ writes a `blueprint.json` recording the blueprint **version**, the chosen **stac
 ```
 
 A path with `!` is yours even inside a managed folder: a file the harness seeds for you to fill in,
-or one you already had under the same name.
+or one you already had under the same name. For a whole folder, end it in `/**`.
 
 That contract is what makes upgrades tractable: re-running the CLI in Inject Only mode updates
 the managed paths, adds the npm scripts that are missing and leaves everything else alone, and the
@@ -502,8 +502,10 @@ consumer app keeps normal page scroll.
 `.claude/settings.json` declares — the same list, not a copy, so a hook you add there reaches
 both. Its rules and skills are generated from `.claude/`, checked by `npm run lint:arch` (ARCH-35)
 and repaired by `npm run agents:sync`. Rules get the frontmatter Antigravity needs: three load in
-every conversation, the rest arrive as a description the agent opens on demand. What Antigravity has no channel for — extra context from
-a hook that allows, session-start injection — is dropped, and `docs/HOOKS-SYSTEM.md` lists it.
+every conversation, the rest arrive as a description the agent opens on demand. Rules and skills you
+already keep in `.agents/` stay as they are, marked with `!` in `blueprint.json`. What Antigravity has
+no channel for — extra context from a hook that allows, session-start injection — is dropped, and
+`docs/HOOKS-SYSTEM.md` lists it.
 
 Each adapter says so on its first line. Those editors don't run hooks, so **there the rules are
 prose, not guardrails**, and the file tells you to run `npm run lint:arch` to verify for real.

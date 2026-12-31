@@ -57,7 +57,7 @@ import { findSanitizerBypasses } from './lib/unsafe-html.js';
 import { findRepeatedSlots } from './lib/content-projection.js';
 import { parsearTemas, verificarPares } from './lib/contrast-check.js';
 import { findShorthandTransitionTokens, findShorthandUtilityUsages } from './lib/transition-shorthand-tokens.js';
-import { MIRRORS as AGENT_MIRRORS, diffMirror, readTree } from './lib/agents-mirror.js';
+import { checkMirrors } from './lib/agents-mirror.js';
 import { findCredentialLiterals, isUnitTestFixture, isLocalState, compareCredentialCounts } from './lib/versioned-credentials.js';
 import {
     countUnitSkips, countFocused, countFixedWaits, countE2eSkips, countVitestExcludedSpecs, compareHygiene,
@@ -201,7 +201,7 @@ const RULES = {
     'ARCH-35': {
         name: 'Antigravity mirror out of sync with .claude/',
         doc: 'docs/HOOKS-SYSTEM.md',
-        fix: 'Corre `npm run agents:sync`: .agents/rules y .agents/skills se generan desde .claude/, no son una segunda fuente. Un huérfano (solo en .agents/) se borra o se agrega en .claude/ a mano.',
+        fix: 'Corre `npm run agents:sync`: .agents/rules y .agents/skills se generan desde .claude/, no son una segunda fuente. Un huérfano (solo en .agents/) se resuelve a mano: se borra, se agrega en .claude/ o se declara con «!» en `managedPaths` de blueprint.json.',
     },
     'ARCH-36': {
         name: 'Credential written in a versioned file',
@@ -1153,21 +1153,10 @@ checkClassDiscipline();
 
 // ARCH-35: .agents/ (adaptador de Antigravity) desfasado respecto de .claude/.
 // Antigravity lee las reglas de su copia: una regla corregida en .claude/ y no copiada
-// sigue rota para ese agente, y nada más lo delata. Sin .agents/ no hay nada que mirar.
-if (fs.existsSync(path.join(process.cwd(), '.agents'))) {
-    try {
-        for (const { source, mirror, transform } of AGENT_MIRRORS) {
-            const { missing, stale, orphan } = diffMirror(
-                readTree(path.join(process.cwd(), source)),
-                readTree(path.join(process.cwd(), mirror)),
-                transform,
-            );
-            for (const rel of missing) reportError('ARCH-35', path.join(mirror, rel), `Falta la copia de ${source}/${rel}.`);
-            for (const rel of stale) reportError('ARCH-35', path.join(mirror, rel), `Desfasado respecto de ${source}/${rel}.`);
-            for (const rel of orphan) reportError('ARCH-35', path.join(mirror, rel), `No existe en ${source}/.`);
-        }
-    } catch { /* fail-open */ }
-}
+// sigue rota para ese agente, y nada más lo delata. Sin el adaptador no hay nada que mirar.
+try {
+    for (const { file, message } of checkMirrors(process.cwd())) reportError('ARCH-35', path.normalize(file), message);
+} catch { /* fail-open */ }
 
 // ICON-01: iconos usados en templates vs registrados en el pick() de app.config.
 // Un icono usado y no registrado NO rompe el build: lucide lanza en runtime.

@@ -205,6 +205,54 @@ describe('Inject Only en un proyecto que ya existía', { concurrency: true }, ()
         });
     });
 
+    describe('con hooks propios, los tests del harness miran los de Koa (HUE-073)', { concurrency: true }, () => {
+        const hook = (command, extra) => ({ type: 'command', command, ...extra });
+        const suites = (dir, ...nombres) => node(dir, '--test', ...nombres.map((s) => `.claude/tests/${s}.test.js`));
+        /** Sanos y sin nada de lo que Koa se pide a sí mismo: Node, `entrar()`, `onFailure`, un evento de su lista, un comando. */
+        const conPropios = async (corrio = 'corrio') => {
+            const dir = await proyecto({
+                'package.json': VACIO,
+                'scripts/avisa.sh': 'exit 0\n',
+                '.claude/hooks/ayuda.js': 'module.exports = {};\n',
+                '.claude/hooks/campana.js': "process.stdin.on('data', (d) => JSON.parse(d).message.length);\n",
+                '.claude/settings.json': JSON.stringify({
+                    hooks: {
+                        SessionStart: [{ hooks: [hook('git status --short')] }],
+                        PreToolUse: [{ matcher: '*', hooks: [hook(`touch "${corrio}"`)] }, { matcher: 'Bash', hooks: [hook('true')] }],
+                        PostToolUse: [{ matcher: 'Edit', hooks: [hook('npx prettier --write .'), hook('bash', { args: ['${CLAUDE_PROJECT_DIR}/scripts/avisa.sh'] })] }],
+                        Notification: [{ hooks: [hook('node "$CLAUDE_PROJECT_DIR"/.claude/hooks/campana.js')] }],
+                        PermissionRequest: [{ hooks: [{ type: 'http', url: 'http://localhost:1' }] }],
+                        Stop: [{ hooks: [{ type: 'prompt', prompt: '¿Terminaste?' }] }],
+                    },
+                }),
+            });
+            await inyectar(dir);
+            return dir;
+        };
+
+        test('pasan, y no corren ninguno del proyecto', async () => {
+            const corrio = path.join(carpeta('corrio'), 'si');
+            const { exit, salida } = await suites(await conPropios(corrio), 'settings', 'raiz', 'hook-wiring', 'payload', 'contracts',
+                'subagent-cleanup', 'hotfix-autoclose', 'compact-recovery', 'context-enrichment-guard');
+            assert.equal(exit, 0, salida.slice(-3000));
+            assert.ok(!fs.existsSync(corrio), 'corrió un hook del proyecto');
+        });
+
+        for (const [rotura, romper, dice] of [
+            ['uno propio con la ruta relativa', (dir) => cambia(dir, '.claude/settings.json', '\\"$CLAUDE_PROJECT_DIR\\"/.claude/hooks/campana.js', '.claude/hooks/campana.js'), /src\/app\/\.claude\/hooks\/campana\.js/],
+            ['uno de Koa que apunta a un archivo que no está', (dir) => cambia(dir, '.claude/settings.json', 'hooks/session-start.js', 'hooks/no-esta.js'), /no-esta\.js/],
+            ['uno de Koa en `Bash` sin `onFailure`', (dir) => cambia(dir, '.claude/settings.json', ',\n            "onFailure": "block"', ''), /not ok \d+ - frena la terminal/],
+        ]) {
+            test(`y siguen en rojo con ${rotura}`, async () => {
+                const dir = await conPropios();
+                romper(dir);
+                const { exit, salida } = await suites(dir, 'settings', 'hook-wiring');
+                assert.equal(exit, 1);
+                assert.match(salida, dice);
+            });
+        }
+    });
+
     describe('con código, scripts y formato propios', { concurrency: false }, () => {
         let dir, dicho;
         before(async () => { dir = await proyecto(SUYO); dicho = await inyectar(dir); });

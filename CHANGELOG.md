@@ -56,6 +56,11 @@ se sigue reemplazando lo que sea distinto, también lo que agregaste a `settings
 saltea lo que `blueprint.json` marca con `!`. Además, `npm run contracts:doc` ya no pisa un `docs/CONTRATOS.md` tuyo.
 Si perdiste algo así, mirá el paso 39 (`HUE-070`).
 
+**Con un hook propio, `npm run claude:test-hooks` daba rojo aunque estuviera todo bien.** Alcanzaba un
+`npx prettier --write .`, y de paso 21 chequeos de los hooks de Koa no llegaban a correr. Ahora lo que Koa se exige lo
+mira solo en los suyos. De los tuyos revisa que el archivo exista, que se encuentre desde cualquier carpeta y que se
+pueda leer, sin correrlos. **Llega con Inject Only** (`HUE-073`).
+
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
 los hooks, `settings.json` y los permisos de agentes y skills se te preguntan (`GATE-C1` deja de bloquear);

@@ -14,6 +14,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { enKoa } = require('./en-koa.js');
+const { conectados } = require('./conectados.js');
 
 const HOOK = path.resolve(__dirname, '..', 'hooks', 'compact-recovery.js');
 
@@ -273,9 +274,8 @@ describe('CAR-004 / HUE-017 / DEC-006 — presupuesto de la re-inyeccion', () =>
   });
 
   test('CAR-004: session-start no corre al compactar — el matcher lo excluye', () => {
-    const cfg = JSON.parse(fs2.readFileSync(path2.join(TPL, '.claude', 'settings.json'), 'utf-8'));
-    const entrada = cfg.hooks.SessionStart[0];
-    assert.equal(typeof entrada.matcher, 'string', 'sin matcher corre en los cinco origenes');
+    const entrada = conectados.find((h) => h.deKoa === 'hooks/session-start.js');
+    assert.ok(entrada.matcher, 'sin matcher corre en los cinco origenes');
     assert.ok(!entrada.matcher.includes('compact'),
       'compact lo cubre PostCompact; los dos juntos inyectaban lo mismo dos veces');
     for (const origen of ['startup', 'resume', 'clear', 'fork']) {

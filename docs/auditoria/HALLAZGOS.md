@@ -197,6 +197,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-070` | S2 | `G-06` (`scaffolder.js`) | La primera instalación sin el historial de Koa, que es como llega desde npm, reemplazaba el `CLAUDE.md`, los permisos y los documentos que el proyecto ya tenía | resuelto · lo que ya existía queda, con historial y sin él; solo se une `settings.json` |
 | `HUE-071` | S2 | `G-06` (`entregado.js`) | Al actualizar se perdía lo que el proyecto había cambiado en los hooks de Koa, y volvían los que había sacado | resuelto · se unen hook por hook, y lo que se sacó se lee del git del proyecto |
 | `HUE-072` | S2 | `G-06` (`entregado.js`) | Al actualizar se comparaba con una versión de Koa que el proyecto nunca tuvo: un guardia nuevo no llegaba, o quedaban archivos viejos | resuelto · la versión de partida tiene que ser una que el proyecto pudo tener; si no está, reemplaza y lo nombra |
+| `HUE-073` | S2 | `T-01` (`.claude/tests/`) | Con un hook propio sano, `claude:test-hooks` quedaba en rojo y dejaba de probar los de Koa | resuelto · lo que Koa se exige lo mira solo en sus hooks; de uno propio, que su archivo esté y se encuentre |
 
 ---
 
@@ -4572,5 +4573,34 @@ misma que partiendo de su versión real.
 
 **Lo que no hace:** en un archivo de texto, si el proyecto se generó con un paquete viejo, puede partir de otra: en 2 de
 esos 792 no avisaba de un choque.
+
+**Estado:** resuelto
+
+---
+
+## HUE-073 · Un hook propio ponía en rojo los tests del harness
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `T-01` (`templates/.claude/tests/`) · **Contexto:** B
+
+`npm run claude:test-hooks` viaja al proyecto, y le pedía a cada hook de `settings.json` lo que Koa se pide a sí mismo:
+que lo corra Node, que esté escrito de una sola forma, que use un evento de su lista, que frene si no arranca. Con un
+`npx prettier --write .` fallaba ese, y con él se cortaba `raiz.test.js`: 21 chequeos de los hooks de Koa no llegaban a
+correr. Se probaron 26 formas de hook sano, de a una: las 26 daban rojo, y en 16 pasaba también eso. Un rojo que está
+siempre no avisa nada. Y a los de Node los corría de verdad, con un payload inventado.
+
+**Qué se hizo:** `conectados.js` dice cuáles son los hooks de Koa, y los tests le exigen eso solo a ellos. De uno propio
+miran que su archivo esté, que se encuentre con el agente parado en otra carpeta (`HUE-042`) y que, si es de Node, se
+pueda leer. No lo corren. Un hook de Koa escrito de otra manera también pasa: con `args`, con la ruta en la otra forma que
+acepta Claude Code, con un `matcher` más ancho. Y `context-enrichment-guard`, que viene apagado, se puede encender como
+dice su documentación sin que un test lo reclame.
+
+Las 26 formas quedan en verde y con los mismos chequeos de Koa que un proyecto sin hooks propios. Se rompió además un
+proyecto sano de 29 maneras, ocho en un hook propio y el resto en uno de Koa: todas siguen dando rojo.
+`test/inject-only.test.mjs` lo cubre con el CLI entero.
+
+**Lo que no hace:** con los textos pasa algo parecido. Una regla propia sin `enforcement:`, un subagente propio, o un
+`AGENTS.md`, un `.claude/CLAUDE.md`, una skill o un documento del proyecto que quedaron en lugar de los de Koa dejan
+entre 1 y 4 tests en rojo. Ahí la suite avisa algo cierto, que al harness le falta ese texto, y a la vez exige cosas que
+nadie le pidió al proyecto. Dónde va el corte está sin decidir.
 
 **Estado:** resuelto

@@ -469,7 +469,7 @@ Tres mecanismos que no miran el código del usuario sino al propio harness:
 | Mecanismo | Qué sostiene |
 |---|---|
 | `hooks/lib/contracts.js` → `docs/CONTRATOS.md` | Los **22 artefactos compartidos**: qué pieza escribe cada uno, quién lo lee, cuándo se borra. Agregar un consumidor sin declararlo rompe el test. La copia viaja al proyecto generado, que antes no tenía cómo enterarse de que `sync-check` borra el archivo del que depende `spec-diff-check` (`ACO-013`) |
-| `hook-wiring.test.js` | Que el sistema **ejecute** lo que la suite prueba: hook en disco sin cablear, entrada muerta en `settings.json`, validador referenciado desde un frontmatter que no existe. Es `ARCH-26` aplicado a los hooks en vez de al linter (`HUE-025`) |
+| `hook-wiring.test.js` | Que el sistema **ejecute** lo que la suite prueba: hook de Koa en disco sin cablear, entrada muerta en `settings.json`, validador referenciado desde un frontmatter que no existe. Es `ARCH-26` aplicado a los hooks en vez de al linter (`HUE-025`) |
 | `agent-contracts.test.js` | Lo verificable de un subagente: el formato que promete, sus permisos, y que la prosa del harness no afirme garantías que el frontmatter no da (`HUE-023`, `INC-026`) |
 
 **Y hay una frontera declarada**: la calidad del resumen de un subagente no la verifica

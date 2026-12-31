@@ -657,18 +657,24 @@ actualizar Koa, el hook sigue desactivado porque tu git dice que lo sacaste.
 
 Cada hook corre en la carpeta donde está parado el agente, y un `cd src/app` la cambia para el resto
 de la sesión. Con una ruta relativa, desde ahí el hook no encuentra su archivo y sale en 1, que no
-bloquea: queda apagado sin avisar. Hacen falta dos cosas:
+bloquea: queda apagado sin avisar. Escribe la ruta desde `${CLAUDE_PROJECT_DIR}`:
 
 ```json
 { "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/mi-hook.js\"" }
 ```
+
+Y si es de Node y abre archivos del proyecto, que empiece por entrar a la raíz:
 
 ```js
 require('./lib/raiz.js').entrar(); // primera línea: desde acá las rutas son las del proyecto
 ```
 
 El payload de `lib/payload.js` ya trae las dos carpetas: `cwd` es la raíz del proyecto y `carpeta`,
-donde está el agente. `raiz.test.js` corre desde una subcarpeta todo lo que cablea `settings.json`.
+donde está el agente.
+
+`npm run claude:test-hooks` revisa que el archivo de tu hook exista, que se encuentre desde cualquier
+carpeta y, si es de Node, que se pueda leer. No lo corre, porque podría mandar un mensaje o borrar
+algo: lo que hace, pruébalo tú.
 
 ### Agregar reglas nuevas al Architect Guard
 

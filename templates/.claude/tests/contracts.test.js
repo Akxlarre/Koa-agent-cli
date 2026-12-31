@@ -17,6 +17,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { enKoa } = require('./en-koa.js');
+const { enDisco } = require('./conectados.js');
 
 const C = require(path.resolve(__dirname, '..', 'hooks', 'lib', 'contracts.js'));
 
@@ -181,18 +182,10 @@ describe('LIFETIME Y SCOPE — los dos campos que los ADR agregaron', () => {
 describe('NINGÚN ESTADO SIN DECLARAR (ACO-006, ACO-007)', () => {
   // Los 12 ACO salieron de artefactos que una pieza escribía y otra leía sin que
   // figuraran en ningún lado. Declararlos a mano no impide que aparezca el 13º;
-  // esto sí: se leen las claves que los hooks escriben de verdad y se exige que
-  // cada una tenga una fila. Una clave nueva sin declarar rompe este test.
+  // esto sí: se leen las claves que los hooks de Koa escriben de verdad y se exige
+  // que cada una tenga una fila. Una clave nueva sin declarar rompe este test.
 
   const HOOKS = path.join(TEMPLATES, '.claude', 'hooks');
-
-  function archivosJs(dir) {
-    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-      const full = path.join(dir, e.name);
-      if (e.isDirectory()) return e.name === 'lib' ? [] : archivosJs(full);
-      return e.name.endsWith('.js') ? [full] : [];
-    });
-  }
 
   /**
    * `writeState(x, 'breaker.json'` y `appendState(x, 'discovery.flag'` → la clave.
@@ -227,7 +220,7 @@ describe('NINGÚN ESTADO SIN DECLARAR (ACO-006, ACO-007)', () => {
   const declarado = new Set(C.all().map((e) => e.id));
   declarado.add('discovery.flag'); // se declara como `discovery-flag`
 
-  for (const archivo of archivosJs(HOOKS)) {
+  for (const archivo of enDisco.filter((h) => h.startsWith('hooks/')).map((h) => path.join(TEMPLATES, '.claude', h))) {
     const claves = clavesEscritas(fs.readFileSync(archivo, 'utf-8'));
     if (claves.length === 0) continue;
     const rel = path.relative(TEMPLATES, archivo);

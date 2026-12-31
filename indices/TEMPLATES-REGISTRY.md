@@ -39,7 +39,7 @@
 | `templates/.claude/skills/` | `.claude/skills/` | 16 skills, incl. `harness-feedback` y `eval-jueces` (ver tabla de skills abajo). |
 | `templates/.claude/evals/` | `.claude/evals/` | Corpus para medir a los jueces: 10 fixtures con verdad de campo en el frontmatter (6 vulnerables, 4 controles limpios) + `baseline.json` de criterios sin fixture. Lo consume la skill `eval-jueces`. Es la otra mitad de `HUE-023`: no verifica la calidad del resumen —eso sigue sin ser verificable— pero mide si el juez **detecta** lo que su rúbrica promete. |
 | `templates/.claude/scripts/` | `.claude/scripts/` | post-edit.js (Prettier automático), `contracts-doc.js` (genera `docs/CONTRATOS.md` desde el registro; `--check` falla si quedó desfasado; si el proyecto ya tenía uno suyo con ese nombre, no lo toca — `HUE-070`), `review-diff.js` (el diff que leen los jueces de `/review`, con los archivos nuevos y sin tocar el stage), más `package.json` que declara la carpeta como ESM — sin él, cada edición del proyecto generado imprime un `MODULE_TYPELESS_PACKAGE_JSON` (`DEC-003`). |
-| `templates/.claude/tests/` | `.claude/tests/` | 44 archivos de tests de contrato, 1481 tests (`node --test`, `npm run claude:test-hooks`). Incluye `doc-links.test.js`, que verifica que toda referencia `archivo.md#ancla` del payload resuelva y que toda regla emitida esté documentada, `harness-gate.test.js` (32 tests: el Generalization Gate, la localidad de `GATE-A1`, el Capability Guard `GATE-C1` y el Region Guard `GATE-D1`), `contracts.test.js`, que contrasta los **22 artefactos** del registro contra el filesystem y verifica que `docs/CONTRATOS.md` siga sincronizado, `task-spec.test.js`, que prueba las convenciones que atan a `/plan` con sus consumidores (incluida la tabla de `## Artefactos afectados` que coteja `spec-reflection`), `commit-guard.test.js`, que arma repos git de verdad para fijar qué commit se frena y cuál no, e `indices-authority.test.js`, que fija el reparto de `DUP-003`. |
+| `templates/.claude/tests/` | `.claude/tests/` | 44 archivos de tests de contrato, 1498 tests (`node --test`, `npm run claude:test-hooks`). Incluye `doc-links.test.js`, que verifica que toda referencia `archivo.md#ancla` del payload resuelva y que toda regla emitida esté documentada, `harness-gate.test.js` (32 tests: el Generalization Gate, la localidad de `GATE-A1`, el Capability Guard `GATE-C1` y el Region Guard `GATE-D1`), `contracts.test.js`, que contrasta los **22 artefactos** del registro contra el filesystem y verifica que `docs/CONTRATOS.md` siga sincronizado, `task-spec.test.js`, que prueba las convenciones que atan a `/plan` con sus consumidores (incluida la tabla de `## Artefactos afectados` que coteja `spec-reflection`), `commit-guard.test.js`, que arma repos git de verdad para fijar qué commit se frena y cuál no, e `indices-authority.test.js`, que fija el reparto de `DUP-003`. |
 
 ## Adapters de AI tools (condicional)
 
@@ -284,11 +284,12 @@ sintaxis durante varias versiones, fallando en silencio en cada compactación, p
 ningún test lo ejecutaba.
 
 Un test por hook y por módulo de `lib/`, más los transversales, que son los que fijan
-propiedades del harness entero en vez de una pieza:
+propiedades del harness entero en vez de una pieza. Los que miran `settings.json` comparten `conectados.js`, que dice
+qué hooks son de Koa: a uno del proyecto solo se le pide que su archivo esté y se encuentre (`HUE-073`).
 
 | Test transversal | Qué fija |
 |---|---|
-| `hook-wiring.test.js` | Que el sistema **ejecute** lo que la suite prueba: hooks cableados, entradas vivas, validadores que existen (`HUE-025`) |
+| `hook-wiring.test.js` | Que el sistema **ejecute** lo que la suite prueba: los hooks de Koa cableados, entradas vivas, validadores que existen (`HUE-025`) |
 | `agent-contracts.test.js` | Lo verificable de un subagente: formato declarado, permisos, y que la prosa del harness no afirme garantías que el frontmatter no da (`HUE-023`, `INC-026`) |
 | `rules-enforcement.test.js` | Qué regla bloquea y cuál sólo pide, derivado de quién emite cada código (`HUE-027`, `HUE-029`) |
 | `indices-authority.test.js` | Quién puede escribir en `indices/` |

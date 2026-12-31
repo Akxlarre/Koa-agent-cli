@@ -691,7 +691,7 @@ Envuelve los `echo` en `if [[ $- == *i* ]]; then ... fi`.
 
 ### "Quiero cambiar un hook"
 Pídeselo a Claude y aprueba la pregunta, o edítalo tú. En los modos `auto` y `bypassPermissions` lo hace con
-Edit o Write: por la terminal no se te preguntaría, así que se frena. Después corre
+Edit o Write: por la terminal no siempre se te preguntaría, así que se frena. Después corre
 `npm run claude:test-hooks`. Tu cambio sigue ahí cuando actualices Koa.
 
 ### "Ningún comando de terminal pasa: `failed; blocking because onFailure is "block"`"

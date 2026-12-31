@@ -162,7 +162,7 @@ describe('las herramientas MCP de Supabase', () => {
     ['mcp__supabase__execute_sql'], ['mcp__otro__execute_sql', { query: 'DELETE FROM items' }],
   ]) test(`lo corre el agente: ${h} ${e?.query ?? ''}`, () => assert.equal(motivoDeMcp(h, e), null));
 
-  // Preguntar no alcanza: en `auto` y `bypassPermissions` la pregunta no llega, y esto escribe en la base alojada.
+  // Preguntar no alcanza: la pregunta no podría mostrar qué SQL va a correr en la base alojada.
   test('lo corre una persona: un cuaderno guardado, porque su SQL no viene en el pedido', () => {
     const motivo = motivoDeMcp('mcp__claude_ai_Supabase__run_notebook', { notebook_id: 'x' });
     assert.equal(motivo?.pregunta, false);

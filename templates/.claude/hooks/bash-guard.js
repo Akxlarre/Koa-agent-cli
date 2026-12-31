@@ -183,15 +183,15 @@ payload.read().then((input) => {
     // ═══════════════════════════════════════════════════════════════════════
     // `permissions.ask` de settings.json ya pregunta por Edit, Write, `>`, `tee`, `cp` y `sed -i`; acá
     // quedan un `cd` antes y un `bash -c`, que esa regla no ve. En dos modos la pregunta por un comando que
-    // escribe estos archivos no llega a la persona (medido en 2.1.358): con bypassPermissions corre igual y
-    // con auto lo decide el clasificador. Ahí se frena.
+    // escribe estos archivos no siempre llega a la persona (con `tee` no, medido en 2.1.358): con
+    // bypassPermissions corre igual y con auto lo decide el clasificador. Ahí se frena.
     const VIGILA = /\.claude\/(?:settings(?:\.local)?\.json|hooks\/)/;
     const vigila = escribe.find((r) => /^\.claude\/(?:settings(?:\.local)?\.json$|hooks\/)/.test(r));
     if (vigila || enTexto(new RegExp(`>\\s*${VIGILA.source}|\\bsed\\b[^|;&]*\\s-i[^|;&]*${VIGILA.source}`))) {
       const que = `Cambia ${vigila ?? 'un hook o settings.json'}, que revisa lo que hace el agente.`;
       if (['auto', 'bypassPermissions'].includes(input.raw?.permission_mode)) {
         process.stderr.write(`\u{1F6E1}\u{FE0F} BASH GUARD: ${que}\n`
-          + 'Cámbialo con Edit o Write, que le preguntan a la persona. En este modo la terminal no le pregunta.');
+          + 'Cámbialo con Edit o Write, que le preguntan a la persona. En este modo la terminal no siempre le pregunta.');
         process.exit(2);
       }
       preguntas.push(que);

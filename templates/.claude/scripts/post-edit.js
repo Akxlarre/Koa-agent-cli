@@ -12,10 +12,9 @@
 //
 // execFileSync sin shell pasa el argumento tal cual: no hay string que romper.
 
-import { execFileSync } from 'child_process';
-import { createRequire } from 'module';
+const { execFileSync } = require('child_process');
 
-createRequire(import.meta.url)('../hooks/lib/raiz.js').entrar();
+require('../hooks/lib/raiz.js').entrar();
 
 let data = '';
 process.stdin.on('data', chunk => (data += chunk));

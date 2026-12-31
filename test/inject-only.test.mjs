@@ -27,8 +27,9 @@ const carpeta = (nombre) => {
     return dir;
 };
 const correr = (dir, cmd, args, env = {}) => new Promise((listo) => {
-    execFile(cmd, args, { cwd: dir, encoding: 'utf8', env: { ...ENV, ...env }, maxBuffer: 1 << 26 }, (error, out, err) =>
+    const hijo = execFile(cmd, args, { cwd: dir, encoding: 'utf8', env: { ...ENV, ...env }, maxBuffer: 1 << 26 }, (error, out, err) =>
         listo({ exit: error?.code ?? 0, salida: `${out}${err}`.replace(/\x1b\[[0-9;]*m/g, '') }));
+    hijo.stdin.end(); // un hook espera a que se termine
 });
 const node = (dir, ...args) => correr(dir, process.execPath, args);
 const git = (dir, ...args) => correr(dir, 'git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args]);
@@ -251,6 +252,42 @@ describe('Inject Only en un proyecto que ya existía', { concurrency: true }, ()
                 assert.match(salida, dice);
             });
         }
+    });
+
+    describe('lo propio de .claude/ sigue corriendo, esté en ESM o en CommonJS (HUE-074)', { concurrency: true }, () => {
+        const PROPIOS = Object.fromEntries(['hooks', 'scripts'].flatMap((d) => [
+            [`.claude/${d}/esm.js`, "import fs from 'node:fs';\nfs.statSync('.');\n"],
+            [`.claude/${d}/cjs.js`, "const fs = require('fs');\nfs.statSync('.');\n"],
+        ]));
+        const DE_KOA = ['.claude/hooks/sync-check.js', '.claude/hooks/sdd/spec-gate.js', '.claude/scripts/post-edit.js'];
+        const corren = async (dir, archivos) => {
+            const exits = await Promise.all(archivos.map(async (f) => (await node(dir, f)).exit));
+            return archivos.filter((_, i) => exits[i] === 0);
+        };
+
+        for (const type of [undefined, 'commonjs', 'module']) {
+            test(`en un proyecto ${type ? `con "type": "${type}"` : 'sin "type"'}, y los de Koa también corren`, async () => {
+                const dir = await proyecto({ 'package.json': JSON.stringify({ type }), ...PROPIOS });
+                const antes = await corren(dir, Object.keys(PROPIOS));
+                assert.ok(antes.length >= 2, antes.join());
+                await inyectar(dir);
+                assert.deepEqual(await corren(dir, [...antes, ...DE_KOA]), [...antes, ...DE_KOA]);
+            });
+        }
+
+        test('con un package.json suyo que dice "module", los de Koa no corren: dice qué línea quitar', async () => {
+            const suyo = '{ "type": "module", "dependencies": {} }\n';
+            const dir = await proyecto({ 'package.json': VACIO, ...PROPIOS, '.claude/hooks/package.json': suyo });
+            const dicho = await inyectar(dir);
+            assert.equal(lee(dir, '.claude/hooks/package.json'), suyo);
+            assert.match(dicho, /\.claude\/hooks\/package\.json dice "type": "module"/);
+            assert.doesNotMatch(dicho, /scripts\/package\.json dice/);
+            assert.deepEqual(await corren(dir, DE_KOA), [], 'post-edit usa hooks/lib/');
+
+            cambia(dir, '.claude/hooks/package.json', '"type": "module", ', '');
+            assert.deepEqual(await corren(dir, [...DE_KOA, '.claude/hooks/esm.js']), [...DE_KOA, '.claude/hooks/esm.js']);
+            assert.doesNotMatch(await inyectar(dir), /dice "type"/);
+        });
     });
 
     describe('con código, scripts y formato propios', { concurrency: false }, () => {

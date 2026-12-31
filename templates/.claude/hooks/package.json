@@ -1,3 +1,3 @@
 {
-  "type": "commonjs"
+  "//": "No declara \"type\", y es a propósito (HUE-074). Que el archivo esté alcanza para que Node corra los hooks de Koa como CommonJS aunque el proyecto declare \"module\". Y sin un \"type\" escrito, un hook del proyecto en ESM también corre: Node lo reconoce por su sintaxis."
 }

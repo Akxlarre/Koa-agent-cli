@@ -198,6 +198,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-071` | S2 | `G-06` (`entregado.js`) | Al actualizar se perdía lo que el proyecto había cambiado en los hooks de Koa, y volvían los que había sacado | resuelto · se unen hook por hook, y lo que se sacó se lee del git del proyecto |
 | `HUE-072` | S2 | `G-06` (`entregado.js`) | Al actualizar se comparaba con una versión de Koa que el proyecto nunca tuvo: un guardia nuevo no llegaba, o quedaban archivos viejos | resuelto · la versión de partida tiene que ser una que el proyecto pudo tener; si no está, reemplaza y lo nombra |
 | `HUE-073` | S2 | `T-01` (`.claude/tests/`) | Con un hook propio sano, `claude:test-hooks` quedaba en rojo y dejaba de probar los de Koa | resuelto · lo que Koa se exige lo mira solo en sus hooks; de uno propio, que su archivo esté y se encuentre |
+| `HUE-074` | **S1** | `H-00` (`hooks/package.json`) | Al instalar Koa dejaba de correr, sin aviso, un hook del proyecto escrito en ESM; o no corría ninguno de Koa, si el proyecto declaraba `"module"` en esa carpeta | resuelto · Koa ya no declara `type`: corren los de los dos. Si lo declara el proyecto, el CLI dice qué línea quitar |
 
 ---
 
@@ -4602,5 +4603,32 @@ proyecto sano de 29 maneras, ocho en un hook propio y el resto en uno de Koa: to
 `AGENTS.md`, un `.claude/CLAUDE.md`, una skill o un documento del proyecto que quedaron en lugar de los de Koa dejan
 entre 1 y 4 tests en rojo. Ahí la suite avisa algo cierto, que al harness le falta ese texto, y a la vez exige cosas que
 nadie le pidió al proyecto. Dónde va el corte está sin decidir.
+
+**Estado:** resuelto
+
+---
+
+## HUE-074 · Un hook del proyecto en ESM dejaba de correr al llegar Koa
+
+- **Tipo / severidad:** `HUE` · S1 · **Unidad:** `H-00` (`templates/.claude/hooks/package.json`) · **Contexto:** B
+
+Koa ponía un `package.json` en dos carpetas de `.claude/`: `"commonjs"` en `hooks/` y `"module"` en `scripts/`. Esa línea
+vale para todo lo que haya ahí, también lo del proyecto. Un hook propio en ESM en `hooks/`, o uno en CommonJS en
+`scripts/`, corría antes de instalar Koa y después salía en 1, que no bloquea y casi no se ve. Si era un control, quedaba
+apagado.
+
+Al revés era peor. El proyecto puede tener ya un `package.json` en esa carpeta que diga `"module"`, y ese archivo queda.
+Entonces no corría **ningún** hook de Koa, y los de la terminal, que frenan si no arrancan, dejaban al agente sin poder
+correr un comando. El CLI no decía nada.
+
+**Qué se hizo:** los dos `package.json` siguen estando y no declaran `type`. Con que estén, Node corre los de Koa como
+CommonJS aunque el proyecto sea `"module"`; y sin un `type` escrito reconoce los del proyecto por su sintaxis. Para eso los
+tres scripts de `.claude/scripts/` pasaron a CommonJS, que además les saca los rodeos con que cargaban piezas de `hooks/`.
+Si el `"module"` lo declara el proyecto, el CLI lo respeta y dice qué línea quitar: sin ella corren los de los dos.
+
+Se probó con y sin `type` en el proyecto y en la carpeta, en Node 20 y 22.
+
+**Lo que no hace:** Node reconoce la sintaxis desde la 20.19 y la 22.7, y Angular 20 y 21 ya piden 20.19 o 22.12. Con una
+anterior, un hook propio en ESM necesita llamarse `.mjs`.
 
 **Estado:** resuelto

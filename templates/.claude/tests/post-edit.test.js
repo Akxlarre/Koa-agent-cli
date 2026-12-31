@@ -89,21 +89,6 @@ describe('SOBRE QUE ARCHIVOS ACTUA', () => {
     // Si lo invocara, prettier se quejaria del archivo inexistente en stderr.
     assert.equal(correr('README.md').stderr, '');
   });
-
-  test('la carpeta declara su tipo de modulo (DEC-003, L-08)', () => {
-    // Este test existe porque el de arriba pasaba por el motivo equivocado.
-    //
-    // post-edit.js es ESM y .claude/scripts/ no tenia package.json: Node lo
-    // reparseaba con un MODULE_TYPELESS_PACKAGE_JSON a stderr. En el repo del
-    // CLI no se veia —el package.json raiz ya declara "module"— y el assert de
-    // stderr vacio pasaba en verde. En un proyecto Angular generado el raiz no
-    // lo declara, y el warning salia en CADA edicion: este hook corre en
-    // PostToolUse. Se descubrio corriendo esta misma suite en el layout del
-    // proyecto generado, que es donde el harness de verdad vive.
-    const pkg = path.resolve(__dirname, '..', 'scripts', 'package.json');
-    assert.ok(fs.existsSync(pkg), 'sin package.json el warning vuelve en el proyecto generado');
-    assert.equal(JSON.parse(fs.readFileSync(pkg, 'utf-8')).type, 'module');
-  });
 });
 
 describe('FAIL-OPEN — nunca bloquea una edicion', () => {
@@ -130,21 +115,15 @@ describe('FAIL-OPEN — nunca bloquea una edicion', () => {
   });
 });
 
-describe('EL HOOK CORRE — no es ESM roto (DEC-003)', () => {
-  test('usa import y Node lo ejecuta igual', () => {
-    const src = fs.readFileSync(HOOK, 'utf-8');
-    assert.match(src, /^import /m, 'el archivo es ESM');
-    assert.equal(correr('a.ts').exit, 0, 'y aun asi corre');
-  });
-
-  test('no importa execSync — solo execFileSync', () => {
-    // Se mira el IMPORT, no el cuerpo: el docblock cita el execSync viejo como
+describe('EL HOOK NO PASA POR EL SHELL (SEC-001)', () => {
+  test('no carga execSync — solo execFileSync', () => {
+    // Se mira lo que carga, no el cuerpo: el docblock cita el execSync viejo como
     // ejemplo de lo que no hay que hacer, y un grep sobre el cuerpo lo confunde
-    // con una llamada real. Lo que no se puede llamar es lo que no se importa.
+    // con una llamada real. Lo que no se puede llamar es lo que no se carga.
     const src = fs.readFileSync(HOOK, 'utf-8');
-    const importLine = src.split('\n').find((l) => l.startsWith('import '));
-    assert.ok(importLine.includes('execFileSync'), importLine);
-    assert.ok(!/\bexecSync\b/.test(importLine),
+    const carga = src.split('\n').find((l) => l.includes("require('child_process')"));
+    assert.ok(carga.includes('execFileSync'), carga);
+    assert.ok(!/\bexecSync\b/.test(carga),
       'execSync interpreta su argumento como una linea de shell');
   });
 });

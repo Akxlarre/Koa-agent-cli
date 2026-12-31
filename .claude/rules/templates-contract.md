@@ -106,10 +106,12 @@ node --test scripts/lib/*.test.mjs
 node scripts/provocar-reglas.mjs
 ```
 
-## CommonJS obligatorio en templates/.claude/hooks/
+## CommonJS obligatorio en templates/.claude/hooks/ y scripts/
 
-`templates/.claude/hooks/*.js` usan `require()` — no convertir a ESM.
-El `package.json` en esa carpeta fuerza CommonJS. Esto es intencional.
+`templates/.claude/hooks/*.js` y `templates/.claude/scripts/*.js` usan `require()` — no convertir a ESM.
+El `package.json` de cada carpeta no declara `type`, y es intencional: con que esté, Node los corre como
+CommonJS aunque el proyecto declare `"module"`, y sin un `type` escrito también corre un hook del proyecto
+en ESM (`HUE-074`).
 
 ## Variables de template
 

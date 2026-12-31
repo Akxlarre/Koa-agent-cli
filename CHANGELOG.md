@@ -61,6 +61,10 @@ Si perdiste algo así, mirá el paso 39 (`HUE-070`).
 mira solo en los suyos. De los tuyos revisa que el archivo exista, que se encuentre desde cualquier carpeta y que se
 pueda leer, sin correrlos. **Llega con Inject Only** (`HUE-073`).
 
+**Un hook tuyo escrito con `import` dejaba de correr al instalar Koa, sin avisar.** Koa declaraba `"commonjs"` para todo
+`.claude/hooks/`. Y si esa carpeta ya tenía un `package.json` tuyo con `"module"`, no corría ningún hook de Koa. Ahora
+corren los de los dos, y en el segundo caso el CLI te dice qué línea quitar. **Llega con Inject Only** (`HUE-074`).
+
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
 los hooks, `settings.json` y los permisos de agentes y skills se te preguntan (`GATE-C1` deja de bloquear);

@@ -19,6 +19,7 @@ const { spawnSync } = require('child_process');
 
 const { buscarRaiz, raizDelProyecto } = require('../hooks/lib/raiz.js');
 const { conectados, deKoa } = require('./conectados.js');
+const { enKoa } = require('./en-koa.js');
 
 const CLAUDE = path.resolve(__dirname, '..');
 
@@ -111,6 +112,34 @@ describe('CADA HOOK CABLEADO ARRANCA DESDE UNA SUBCARPETA', () => {
       assert.match(fuente, /\bentrar\(\);/, `${rel} no llama a entrar()`);
     }
   });
+});
+
+describe('CORREN LOS DE KOA Y LOS DEL PROYECTO, DIGA LO QUE DIGA SU package.json (HUE-074)', { skip: !enKoa }, () => {
+  // El `type` de una carpeta es para todo lo que tenga. Koa declaraba el suyo en `hooks/` y en `scripts/`, y dejaba sin
+  // correr un hook propio escrito de la otra forma: salía en 1, que no bloquea.
+  const PROPIOS = { esm: "import fs from 'node:fs';\nfs.statSync('.');\n", cjs: "const fs = require('fs');\nfs.statSync('.');\n" };
+
+  for (const type of [undefined, 'commonjs', 'module']) {
+    test(type ? `"type": "${type}"` : 'sin "type"', () => {
+      const raiz = fs.mkdtempSync(path.join(padre, 'tipo-'));
+      fs.cpSync(CLAUDE, path.join(raiz, '.claude'), { recursive: true });
+      fs.writeFileSync(path.join(raiz, 'package.json'), JSON.stringify({ type }));
+
+      for (const nombre of ['sync-check.js', 'spec-gate.js', 'post-edit.js']) {
+        const r = correr(hookDe(nombre), { hook_event_name: 'Stop' }, raiz, raiz);
+        // Y en silencio: post-edit corre en cada edición, y Node avisaba en todas que adivinó el tipo (DEC-003).
+        assert.deepEqual([r.status, r.stderr], [0, ''], nombre);
+      }
+      for (const carpeta of ['hooks', 'hooks/validators', 'scripts', 'tests']) {
+        for (const [forma, texto] of Object.entries(PROPIOS)) {
+          const archivo = path.join(raiz, '.claude', carpeta, `${forma}.js`);
+          fs.writeFileSync(archivo, texto);
+          const r = correr({ command: 'node', args: [archivo] }, {}, raiz, raiz);
+          assert.equal(r.status, 0, `${carpeta}/${forma}.js: ${r.stderr}`);
+        }
+      }
+    });
+  }
 });
 
 describe('LOS HOOKS DECLARADOS EN UN FRONTMATTER TAMBIÉN', () => {

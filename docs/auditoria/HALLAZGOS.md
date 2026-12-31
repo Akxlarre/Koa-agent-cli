@@ -193,6 +193,14 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `INC-032` | S3 | `L-04` | Las guías para otros editores contaban 28 reglas, mandaban a escribir los índices a mano y no nombraban a `security-judge` | resuelto · sin el número, con el comando, y un test cruza los subagentes con los archivos que los enumeran |
 | `DEC-014` | **S2** | `S-01` (linter) | `startsWith` sobre una ruta de Storage parece un control y no lo es: con `..` en el medio se firma o se pisa el archivo de otra persona | resuelto · `ARCH-55` |
 | `HUE-068` | S2 | `security-judge.md` | El criterio de edge functions no decía que un teléfono o un documento no prueban quién escribe | resuelto · en S9, con un caso probado |
+| `HUE-069` | S2 | `G-06` (`scaffolder.js`) | Inject Only no instalaba `scripts/` en un proyecto que ya existía, y el README decía que sí: sin linter, sin auto-indexer y con 38 tests en rojo | resuelto · llegan sin tocar lo del proyecto, y un test corre el CLI entero en ese modo |
+| `HUE-070` | S2 | `G-06` (`scaffolder.js`) | La primera instalación sin el historial de Koa, que es como llega desde npm, reemplazaba el `CLAUDE.md`, los permisos y los documentos que el proyecto ya tenía | resuelto · lo que ya existía queda, con historial y sin él; solo se une `settings.json` |
+| `HUE-071` | S2 | `G-06` (`entregado.js`) | Al actualizar se perdía lo que el proyecto había cambiado en los hooks de Koa, y volvían los que había sacado | resuelto · se unen hook por hook, y lo que se sacó se lee del git del proyecto |
+| `HUE-072` | S2 | `G-06` (`entregado.js`) | Al actualizar se comparaba con una versión de Koa que el proyecto nunca tuvo: un guardia nuevo no llegaba, o quedaban archivos viejos | resuelto · la versión de partida tiene que ser una que el proyecto pudo tener; si no está, reemplaza y lo nombra |
+| `HUE-073` | S2 | `T-01` (`.claude/tests/`) | Con un hook propio sano, `claude:test-hooks` quedaba en rojo y dejaba de probar los de Koa | resuelto · lo que Koa se exige lo mira solo en sus hooks; de uno propio, que su archivo esté y se encuentre |
+| `HUE-074` | **S1** | `H-00` (`hooks/package.json`) | Al instalar Koa dejaba de correr, sin aviso, un hook del proyecto escrito en ESM; o no corría ninguno de Koa, si el proyecto declaraba `"module"` en esa carpeta | resuelto · Koa ya no declara `type`: corren los de los dos. Si lo declara el proyecto, el CLI dice qué línea quitar |
+| `HUE-075` | S2 | `G-06` (`scaffolder.js`) | Sumar Antigravity reemplazaba, sin decirlo, los hooks, reglas y skills que el proyecto ya tenía en `.agents/`, y ponía el linter en rojo por los demás | resuelto · quedan, anotados con `!`; la versión de Koa va a `tmp/` y `hooks.json` se une por grupo |
+| `HUE-076` | **S1** | `adapters/antigravity/` | En Antigravity, un hook propio con `matcher: "*"` apagaba todos los controles de Koa; uno con `args` no corría, y uno con `if` corría siempre | resuelto · el puente lee cada hook como Claude Code, y llega al actualizar sin repetir la opción |
 
 ---
 
@@ -4438,5 +4446,267 @@ de ids, roles y precios, no de un dato que mucha gente sabe tomado como prueba d
 
 **Qué se hizo:** S9 lo nombra, `errores-silenciosos.md` lo explica y el corpus suma `s9-cuenta-por-telefono`, cuyo código
 se corrió contra un Supabase local: la cuenta de un `admin` queda con el correo de quien ataca. Al juez no se le corrió.
+
+**Estado:** resuelto
+
+---
+
+## HUE-069 · Inject Only no instalaba `scripts/` en un proyecto que ya existía
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`lib/scaffolder.js`) · **Contexto:** A
+
+El README promete `scripts/` en Inject Only desde abril de 2026 (`0ad6f3a`), y la carpeta solo viajaba con el
+boilerplate. A un proyecto sin Koa le llegaban 23 archivos que nombran `npm run lint:arch` y 28 que nombran
+`indices:sync`, sin contar los tests, y ninguno de los dos comandos. `COMMIT-03` se callaba porque no hay linter en el
+último commit, y 38 de los 1.453 tests del harness fallaban. Nadie corría el CLI en ese modo: los tests llamaban a sus
+funciones sueltas.
+
+Copiar la carpeta tal cual tampoco servía. Probado en una app de `ng new` con lo suyo:
+
+- `scripts/package.json` dice `"type": "module"`, y los `.js` propios que usan `require` dejan de correr.
+- `docs/PATTERNS.md` cita archivos del boilerplate, que no llegan: el linter nacía con 14 errores ajenos (`ARCH-45`,
+  `ARCH-48`) y el agente partía de archivos que no existen.
+- `check:bento` y dos tests del linter leían el SCSS y el tema de Koa, y se caían.
+
+**Qué se hizo:** `scripts/` y sus comandos llegan a todo proyecto. Lo que ya tenía el mismo nombre queda y se anota en
+`managedPaths` con `!`, para que la corrida siguiente no lo tome por una versión vieja. El marcador de ESM no se agrega
+si la carpeta tiene `.js` o `.ts` propios. El catálogo de patrones llega sin las citas que no le tocan, también cuando
+Koa lo cambia. Y lo que el proyecto sacó, sea la carpeta o un solo comando, no vuelve. `test/inject-only.test.mjs` corre
+el CLI entero sobre proyectos que ya existían, cada uno con algo distinto que cuidar, y compara lo que llega con lo que
+promete el README.
+
+**Lo que no hace:** los comandos que corren herramientas del proyecto (`test:ci`, `typecheck`, `supabase:*`) los nombra y
+no los agrega. Y con `"type": "commonjs"` escrito y scripts propios, los de Koa no corren hasta quitar esa línea: lo dice.
+
+**Estado:** resuelto
+
+---
+
+## HUE-070 · La primera instalación reemplazaba lo que el proyecto ya tenía
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`lib/scaffolder.js`) · **Contexto:** A
+
+Para no pisar lo que cambió el proyecto, Inject Only compara cada archivo con el historial de git de este repo. El paquete
+de npm llega sin él, y entonces reemplaza lo que sea distinto y lo nombra. Al actualizar no queda otra. La primera vez sí:
+todavía no hay nada de Koa, así que lo distinto lo escribió el proyecto. Con un archivo propio en cada una de las 300
+rutas que escribe Koa, sumando los adaptadores de Cursor y Windsurf, se perdían 265, entre ellas `CLAUDE.md` y
+`.claude/settings.json`. El README lo advertía, y quien no había hecho commit los perdía igual.
+
+Desde un clon no se perdía ningún archivo, pero `settings.json` se unía como si hubiera partido de la versión de Koa más
+parecida, y no había partido de ninguna. Un hook propio podía desaparecer, como un `prettier` en `Edit|Write`, y con un
+`settings.json` grande quedaban conectados entre 6 y 9 de los 21 hooks de Koa. Con `--depth 1`, ninguno.
+
+**Qué se hizo:** la primera vez, con historial y sin él, lo que ya existe queda como estaba y la versión de Koa va a
+`tmp/koa-<versión>/`. Solo se une `settings.json`, partiendo de `{}`: suma lo de los dos y no saca nada. Primera vez es no
+tener `blueprint.json` ni el guardia de una versión anterior a él. Un clon completo compara lo que quedó cada vez; desde
+npm o con `--depth` se anota en `managedPaths` con `!`, porque la corrida siguiente lo tomaría por una versión vieja. Y
+tres cosas que aparecieron al probarlo:
+
+- Un `CLAUDE.md` en UTF-16 cortaba la instalación desde un clon, y uno en Latin-1 se reescribía con los acentos rotos.
+- `npm run contracts:doc` pisaba un `docs/CONTRATOS.md` del proyecto, y los tests del harness mandaban a correrlo.
+- A quien había sacado Koa y lo volvía a instalar no le llegaba lo que alguna vez borró: hooks conectados sin su archivo.
+
+`test/inject-only.test.mjs` corre el CLI entero en cada caso. Se comparó además actualizar 13 proyectos con versiones de
+Koa de febrero a diciembre de 2026, sin historial y desde un clon completo y uno recortado, antes y después del cambio:
+queda lo mismo, archivo por archivo.
+
+**Lo que no hace:** sin historial, una corrida posterior sigue reemplazando lo que no está anotado con `!`, y lo nombra:
+`settings.json` siempre, también lo que agregó el proyecto, y el resto si la primera instalación fue desde un clon
+completo. Con `--with-antigravity` pasaba lo mismo en `.agents/`: es `HUE-075`.
+
+**Estado:** resuelto
+
+---
+
+## HUE-071 · Al actualizar se perdía lo que el proyecto cambió en los hooks de Koa
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`lib/entregado.js`) · **Contexto:** A
+
+`settings.json` se unía grupo por grupo, y un hook se reconocía por el texto de su comando. Ese texto cambió con `HUE-042`,
+que puso la ruta desde `CLAUDE_PROJECT_DIR`. Para un proyecto anterior, entonces, todos los hooks de Koa eran nuevos: el
+que había sacado volvía y el que había ajustado quedaba como de fábrica. Y si Koa le cambiaba el `matcher` a un grupo, se
+iba con él el hook propio que tuviera adentro. El CLI decía «uní tu cambio con la versión nueva».
+
+Un cambio por vez, sobre las 18 versiones de `settings.json` que entregó Koa, actualizando a la de hoy:
+
+| Qué hizo el proyecto | Se perdía | Ahora |
+|---|---|---|
+| Agregó un hook a un grupo de Koa | 5 de 147 | 0 |
+| Ajustó un hook de Koa (`timeout`) | 186 de 226 | 0 |
+| Sacó un hook de Koa | 187 de 226 | 0 |
+| Sacó un evento entero | 93 de 112 | 0 |
+| Cambió el `matcher` de un grupo | 66 de 77 | 0 |
+
+A quien había sacado `bash-guard` o todo `PreToolUse` le llega igual el grupo de las herramientas MCP de Supabase, que es
+una protección nueva.
+
+**Qué se hizo:** se une hook por hook. Es el mismo si corre el mismo comando, escriba como escriba la ruta y aunque Koa o
+el proyecto lo hayan cambiado de grupo. Y lo que el proyecto sacó se lee de su propio git, como ya se hacía con los
+archivos: sin el hook que trajo la última versión, `settings.json` queda igual al de la anterior, y ese hook volvía
+conectado a un archivo que no estaba.
+
+**Lo que no hace:** si el hook se sacó antes de commitear la actualización que lo trajo, no queda rastro y vuelve con la
+siguiente. Y un archivo de texto que el proyecto volvió a una versión anterior de Koa se toma por intacto.
+
+**Estado:** resuelto
+
+---
+
+## HUE-072 · Al actualizar se partía de una versión de Koa que el proyecto nunca tuvo
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`lib/entregado.js`) · **Contexto:** A
+
+Para unir un archivo que cambió el proyecto se partía de la versión de Koa más parecida, sin mirar si la pudo tener.
+Partiendo de una posterior, lo que Koa cambió desde entonces parece escrito por la persona, y lo que agregó, sacado:
+
+- **Desde un clon completo**, un cambio propio puede parecerse a una versión posterior. Un proyecto de abril que había
+  agregado un hook a un grupo de Koa no recibía `harness-gate` en agosto, ni en las cuatro versiones que siguieron.
+- **Desde un clon recortado** pueden faltar todas las anteriores. Con `--depth 1`, un proyecto del 26 de diciembre se
+  quedaba con 19 archivos viejos de `.claude/` y sin 2 de los 21 hooks, y el CLI decía que los había cambiado la persona.
+
+**Qué se hizo:** se parte de una versión que ya había salido la última vez que se generó o se actualizó el proyecto
+(`generatedAt`). Como un paquete viejo se puede usar mucho después, en `settings.json` se descartan también las que
+conectan un hook cuyo archivo el proyecto nunca tuvo. Si un clon recortado empieza después que el proyecto es como no
+tener historial: reemplaza y lo nombra, que es lo que dice el README.
+
+Con diez cambios propios que solo agregan, sobre cada versión de la rama principal y actualizando a la siguiente y a la de
+hoy, 0 de 230 dejan afuera algo de Koa, también con un paquete viejo. Y en 792 archivos de texto cambiados, la unión es la
+misma que partiendo de su versión real.
+
+**Lo que no hace:** en un archivo de texto, si el proyecto se generó con un paquete viejo, puede partir de otra: en 2 de
+esos 792 no avisaba de un choque.
+
+**Estado:** resuelto
+
+---
+
+## HUE-073 · Un hook propio ponía en rojo los tests del harness
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `T-01` (`templates/.claude/tests/`) · **Contexto:** B
+
+`npm run claude:test-hooks` viaja al proyecto, y le pedía a cada hook de `settings.json` lo que Koa se pide a sí mismo:
+que lo corra Node, que esté escrito de una sola forma, que use un evento de su lista, que frene si no arranca. Con un
+`npx prettier --write .` fallaba ese, y con él se cortaba `raiz.test.js`: 21 chequeos de los hooks de Koa no llegaban a
+correr. Se probaron 26 formas de hook sano, de a una: las 26 daban rojo, y en 16 pasaba también eso. Un rojo que está
+siempre no avisa nada. Y a los de Node los corría de verdad, con un payload inventado.
+
+**Qué se hizo:** `conectados.js` dice cuáles son los hooks de Koa, y los tests le exigen eso solo a ellos. De uno propio
+miran que su archivo esté, que se encuentre con el agente parado en otra carpeta (`HUE-042`) y que, si es de Node, se
+pueda leer. No lo corren. Un hook de Koa escrito de otra manera también pasa: con `args`, con la ruta en la otra forma que
+acepta Claude Code, con un `matcher` más ancho. Y `context-enrichment-guard`, que viene apagado, se puede encender como
+dice su documentación sin que un test lo reclame.
+
+Las 26 formas quedan en verde y con los mismos chequeos de Koa que un proyecto sin hooks propios. Se rompió además un
+proyecto sano de 29 maneras, ocho en un hook propio y el resto en uno de Koa: todas siguen dando rojo.
+`test/inject-only.test.mjs` lo cubre con el CLI entero.
+
+**Lo que no hace:** con los textos pasa algo parecido. Una regla propia sin `enforcement:`, un subagente propio, o un
+`AGENTS.md`, un `.claude/CLAUDE.md`, una skill o un documento del proyecto que quedaron en lugar de los de Koa dejan
+entre 1 y 4 tests en rojo. Ahí la suite avisa algo cierto, que al harness le falta ese texto, y a la vez exige cosas que
+nadie le pidió al proyecto. Dónde va el corte está sin decidir.
+
+**Estado:** resuelto
+
+---
+
+## HUE-074 · Un hook del proyecto en ESM dejaba de correr al llegar Koa
+
+- **Tipo / severidad:** `HUE` · S1 · **Unidad:** `H-00` (`templates/.claude/hooks/package.json`) · **Contexto:** B
+
+Koa ponía un `package.json` en dos carpetas de `.claude/`: `"commonjs"` en `hooks/` y `"module"` en `scripts/`. Esa línea
+vale para todo lo que haya ahí, también lo del proyecto. Un hook propio en ESM en `hooks/`, o uno en CommonJS en
+`scripts/`, corría antes de instalar Koa y después salía en 1, que no bloquea y casi no se ve. Si era un control, quedaba
+apagado.
+
+Al revés era peor. El proyecto puede tener ya un `package.json` en esa carpeta que diga `"module"`, y ese archivo queda.
+Entonces no corría **ningún** hook de Koa, y los de la terminal, que frenan si no arrancan, dejaban al agente sin poder
+correr un comando. El CLI no decía nada.
+
+**Qué se hizo:** los dos `package.json` siguen estando y no declaran `type`. Con que estén, Node corre los de Koa como
+CommonJS aunque el proyecto sea `"module"`; y sin un `type` escrito reconoce los del proyecto por su sintaxis. Para eso los
+tres scripts de `.claude/scripts/` pasaron a CommonJS, que además les saca los rodeos con que cargaban piezas de `hooks/`.
+Si el `"module"` lo declara el proyecto, el CLI lo respeta y dice qué línea quitar: sin ella corren los de los dos.
+
+Se probó con y sin `type` en el proyecto y en la carpeta, en Node 20 y 22.
+
+**Lo que no hace:** Node reconoce la sintaxis desde la 20.19 y la 22.7, y Angular 20 y 21 ya piden 20.19 o 22.12. Con una
+anterior, un hook propio en ESM necesita llamarse `.mjs`.
+
+**Estado:** resuelto
+
+---
+
+## HUE-075 · Sumar Antigravity reemplazaba lo que el proyecto tenía en `.agents/`
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`lib/scaffolder.js`) y `scripts/lib/agents-mirror.js` · **Contexto:** A y B
+
+`.agents/rules` y `.agents/skills` se generan desde `.claude/`, pero la carpeta no es solo de Koa: Antigravity lee ahí lo
+que el proyecto le escriba, y otras herramientas guardan ahí sus skills. En un proyecto que ya la usaba,
+`--with-antigravity` escribía encima sin decirlo:
+
+- Se perdían sus grupos de `hooks.json` y las reglas y skills que se llamaban como una de Koa. Los grupos que agregara
+  después se perdían en la actualización siguiente.
+- Las que tenían otro nombre quedaban, y ARCH-35 las marcaba porque no están en `.claude/`. No había forma de tener una
+  regla solo para Antigravity con el linter en verde.
+- Con `.agents/rules` enlazada a `.claude/rules`, escribir la copia traducida reescribía la original: las 18 reglas
+  perdían su `paths:`, y el linter daba verde.
+
+Y sin haber pedido Antigravity, una sola skill en `.agents/skills/` hacía que el linter marcara 51 errores. El comando que
+recomienda para arreglarlo escribía 50 archivos ahí, y seguía en rojo.
+
+**Qué se hizo:** cuando el adaptador llega por primera vez, aunque el proyecto ya tenga Koa, las reglas y skills que había
+quedan y se anotan en `blueprint.json` con `!`. El linter y `agents:sync` leen esa lista. Así se declara también una regla
+solo para Antigravity, y ARCH-35 dice qué línea agregar. Si se llama como una de Koa, la de Koa va a
+`tmp/koa-<versión>/.agents/`. En `hooks.json`, cada grupo tiene nombre: el de Koa se pone al día y los otros quedan,
+también al actualizar. Por un enlace a `.claude/` no se escribe nada, y sin el puente de Koa el linter no mira `.agents/`.
+
+Al actualizar, una copia que no coincidía con `.claude/` se vuelve a generar, como antes, y ahora el CLI la nombra. La
+comparación es una sola, en `agents-mirror.js`, y la usan el linter, `agents:sync` y el CLI.
+
+Se probó instalar y actualizar con el historial de Koa, sin él y desde un clon recortado, y actualizar proyectos con el
+adaptador de cuatro versiones anteriores.
+
+**Lo que no hace:** donde coincide el nombre, el agente de Antigravity lee la regla del proyecto y no la de Koa hasta que
+alguien las una; los hooks exigen la de Koa igual. Actualizar sin repetir `--with-antigravity` seguía sin tocar el puente ni
+`hooks.json`: lo resolvió `HUE-076`.
+
+**Estado:** resuelto
+
+---
+
+## HUE-076 · Un hook propio apagaba los controles de Koa en Antigravity
+
+- **Tipo / severidad:** `HUE` · S1 · **Unidad:** `templates/adapters/antigravity/` y `G-06` (`lib/scaffolder.js`) · **Contexto:** A y B
+
+Antigravity corre los hooks de `.claude/settings.json` a través de un puente. Ahí también están los del proyecto, y el
+puente solo entendía los que están escritos como los de Koa:
+
+- **`matcher: "*"`**, que en Claude Code vale para todas las herramientas, lo hacía fallar, y cuando falla deja pasar: no
+  frenaba ningún control de Koa, ni `npx supabase db push`. Pasaba lo mismo con un `matcher` mal escrito, y con un
+  `settings.json` guardado con BOM, como hacen algunos editores de Windows.
+- **`args`** no se leía, así que ese hook no controlaba nada. Tampoco uno escrito `node "$CLAUDE_PROJECT_DIR/…"`.
+- **`if`** no se leía: un hook que tenía que frenar solo `rm` frenaba también `ls`.
+
+Con los controles de Koa tampoco decidía siempre igual. Si `bash-guard.js` no podía correr, `db push` pasaba, aunque su
+`onFailure: "block"` pide lo contrario. Y donde un control pregunta (`supabase db reset`, cambiar un hook), el comando
+corría sin preguntar.
+
+**Qué se hizo:** el puente lee `matcher`, `if`, `args`, `timeout`, `async` y `onFailure` como Claude Code. Un hook que no se
+entiende no corre, y los demás sí. Si un control que pide bloquear no puede correr, se bloquea; si pregunta, Antigravity le
+pregunta a la persona. También le llegan las lecturas de archivos, y cada hook tiene los diez minutos de Claude Code en vez
+de los 30 segundos de Antigravity.
+
+El `if` mira los comandos de una línea, así que el puente la separa con el mismo lector que usa `bash-guard`
+(`.claude/hooks/lib/shell.js`). Si lo que corre recién se sabe al correrlo, como en `$CMD x`, el hook corre y decide él.
+
+Un proyecto que ya tiene el puente lo recibe al día en cada actualización, sin repetir `--with-antigravity`.
+
+Las reglas se midieron con Claude Code 2.1.358. Con 368 comandos reales y 13 reglas, los dos deciden igual en el 98 % de los
+casos. En el resto, Claude Code no pudo separar la línea y corrió el hook por las dudas; el puente la separó, y ninguno de
+sus comandos era el de la regla.
+
+**Lo que no hace:** las herramientas MCP no pasan por el puente, así que en Antigravity no corre el control que frena al MCP
+de Supabase cuando va a cambiar la base. Tampoco pasan los hooks que no son de tipo `command`, ni los de
+`settings.local.json`. La lista completa está en `docs/HOOKS-SYSTEM.md`, sección Antigravity.
 
 **Estado:** resuelto

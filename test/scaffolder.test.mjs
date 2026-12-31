@@ -36,6 +36,9 @@ function write(root, rel, content) {
     return full;
 }
 
+/** Lo que distingue una actualización de la primera vez: con él, lo que hay puede ser de Koa (HUE-070). */
+const conKoa = (root) => write(root, 'blueprint.json', '{}');
+
 const read = (root, rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const exists = (root, rel) => fs.existsSync(path.join(root, rel));
 
@@ -64,6 +67,7 @@ test('docs/PATTERNS.md y docs/HARNESS-SCOPE.md: el CLI los siembra y después so
     assert.equal(read(nuevo, 'docs/PATTERNS.md'), 'CATALOGO v7');
 
     const existente = mkdtemp();
+    conKoa(existente);
     write(existente, 'docs/PATTERNS.md', 'con las referencias del proyecto');
     write(existente, 'docs/HARNESS-SCOPE.md', 'con las reglas del proyecto');
     write(existente, 'docs/GUIDE.md', 'GUIA vieja');
@@ -82,6 +86,7 @@ test('settings.local.json: el CLI lo siembra y después es de la persona (HUE-04
     assert.equal(read(nuevo, '.claude/settings.local.json'), 'permisos sugeridos');
 
     const existente = mkdtemp();
+    conKoa(existente);
     write(existente, '.claude/settings.json', 'CABLEADO v6');
     write(existente, '.claude/settings.local.json', 'permisos que aprobó la persona');
     copyTemplates(tmpl, existente, 'proyecto');
@@ -116,6 +121,7 @@ test('sí escribe el skeleton cuando el archivo no existe', () => {
 test('el harness SÍ se sobrescribe — es lo que el CLI mantiene', () => {
     const tmpl = makeTemplates();
     const target = mkdtemp();
+    conKoa(target);
     write(target, '.claude/CLAUDE.md', 'HARNESS v6 viejo');
     write(target, 'docs/GUIDE.md', 'GUIA v6 vieja');
     write(target, 'CLAUDE.md', 'RAIZ v6 vieja');

@@ -22,18 +22,21 @@
  * descableado es peor que ausente: el ausente se nota.
  *
  * Este archivo cubre el eje de ejecución en sus tres direcciones. La verdad se
- * DERIVA del filesystem y de `settings.json`; no hay lista que mantener salvo
- * la de los opt-in declarados, que sólo puede achicarse.
+ * DERIVA del filesystem y de `settings.json`, salvo dos listas: la de los opt-in
+ * declarados, que sólo puede achicarse, y la de los hooks que trae Koa
+ * (`conectados.js`), que acá se compara con la carpeta. Hace falta porque en un
+ * proyecto hay otros, y un archivo suyo sin cablear puede ser un ayudante (HUE-073).
  */
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const { enKoa } = require('./en-koa.js');
+const { DE_KOA, PROYECTO, conectados, corre, enDisco } = require('./conectados.js');
 
 const CLAUDE = path.resolve(__dirname, '..');
 const HOOKS = path.join(CLAUDE, 'hooks');
-const SETTINGS = path.join(CLAUDE, 'settings.json');
 
 /**
  * Hooks que existen a propósito sin estar cableados.
@@ -44,42 +47,33 @@ const SETTINGS = path.join(CLAUDE, 'settings.json');
  * dominio lo amerita. Está acá para que la excepción sea una decisión escrita y
  * no un descuido que se lee igual.
  */
-const OPT_IN = ['context-enrichment-guard.js'];
+const OPT_IN = ['hooks/context-enrichment-guard.js'];
 
-const settings = fs.readFileSync(SETTINGS, 'utf-8');
+/** Los hooks de Koa que `settings.json` debería nombrar: a un validador lo cablea un frontmatter. */
+const cableables = enDisco.filter((h) => !h.includes('/validators/'));
 
-/** Los hooks de primer nivel: los que `settings.json` debería nombrar. */
-function hooksEnDisco() {
-  return fs.readdirSync(HOOKS)
-    .filter((f) => f.endsWith('.js'))
-    .sort();
-}
-
-/** Toda ruta `.js` bajo `hooks/` que `settings.json` menciona. */
-function rutasEnSettings() {
-  return [...new Set(
-    [...settings.matchAll(/[\w./$-]*hooks\/[\w./-]+\.js/g)].map((m) => m[0]),
-  )];
-}
-
-/** De una ruta de `settings.json` a la ruta real en disco. */
-function aDisco(ruta) {
-  return path.join(CLAUDE, ruta.replace(/^.*?\.claude\//, ''));
-}
+/** Los archivos del proyecto que corre `settings.json`, desde la raíz. */
+const corridos = [...new Set(conectados.flatMap((h) => corre(h.hook, PROYECTO)))];
 
 describe('HUE-025 — que el sistema EJECUTE lo que la suite prueba', () => {
   test('hay hooks y hay settings.json que mirar', () => {
     // Sin esto, un `hooks/` que no se encuentra haría pasar todo lo de abajo
     // por vacuidad — el modo de fallar que este archivo persigue, cometido acá.
-    assert.ok(hooksEnDisco().length >= 10, `solo ${hooksEnDisco().length} hooks`);
-    assert.ok(rutasEnSettings().length >= 10, 'settings.json no nombra hooks');
+    assert.ok(cableables.length >= 10, `solo ${cableables.length} hooks`);
+    assert.ok(corridos.length >= 10, 'settings.json no nombra hooks');
+  });
+
+  test('la lista de los hooks de Koa es la que hay', { skip: !enKoa }, () => {
+    const enCarpeta = fs.readdirSync(HOOKS, { recursive: true }).filter((f) => f.endsWith('.js') && !f.startsWith('lib')).map((f) => path.join(HOOKS, f));
+    const hay = [...new Set([...enCarpeta, ...corridos])].map((f) => path.relative(CLAUDE, f).split(path.sep).join('/'));
+    assert.deepEqual(hay.sort(), [...DE_KOA].sort(), 'agregalo o sacalo de DE_KOA, en conectados.js');
   });
 
   test('todo hook en disco está cableado, o declarado opt-in', () => {
     // La dirección que importa: un hook con sus tests en verde que nadie
     // ejecuta. Es ARCH-26 aplicado al harness en vez de al linter.
-    const sueltos = hooksEnDisco()
-      .filter((h) => !settings.includes(h))
+    const sueltos = cableables
+      .filter((h) => !conectados.some((c) => c.deKoa === h))
       .filter((h) => !OPT_IN.includes(h));
     assert.deepEqual(sueltos, [],
       'estos hooks existen, tienen tests, y el sistema no los corre nunca');
@@ -88,14 +82,13 @@ describe('HUE-025 — que el sistema EJECUTE lo que la suite prueba', () => {
   test('todo lo que settings.json nombra existe en disco', () => {
     // La dirección contraria, y falla distinto: un hook renombrado deja una
     // entrada muerta. Claude Code intenta ejecutar un archivo que no está.
-    const muertas = rutasEnSettings().filter((r) => !fs.existsSync(aDisco(r)));
-    assert.deepEqual(muertas, []);
+    assert.deepEqual(corridos.filter((f) => !fs.existsSync(f)), []);
   });
 
   test('lo declarado opt-in existe de verdad', () => {
     // Un opt-in que ya no está deja la excusa viva sin nada que excusar. La
     // lista sólo puede achicarse.
-    const fantasmas = OPT_IN.filter((h) => !fs.existsSync(path.join(HOOKS, h)));
+    const fantasmas = OPT_IN.filter((h) => !enDisco.includes(h));
     assert.deepEqual(fantasmas, []);
   });
 

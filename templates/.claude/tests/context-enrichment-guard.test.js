@@ -26,6 +26,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { enKoa } = require('./en-koa.js');
+const { conectados } = require('./conectados.js');
 const { spawnSync } = require('child_process');
 
 const HOOK = path.resolve(__dirname, '..', 'hooks', 'context-enrichment-guard.js');
@@ -61,10 +62,11 @@ beforeEach(() => { proyecto = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-ceg-'))
 afterEach(() => { fs.rmSync(proyecto, { recursive: true, force: true }); });
 
 describe('NO ESTA CABLEADO — es opt-in', () => {
-  test('no figura en settings.json', () => {
-    const s = fs.readFileSync(path.join(TEMPLATES, '.claude', 'settings.json'), 'utf-8');
-    assert.ok(!s.includes('context-enrichment-guard'),
-      'si alguien lo cablea, hay que revisar DEC-008 primero');
+  const donde = conectados.filter((h) => h.deKoa === 'hooks/context-enrichment-guard.js').map((h) => h.evento);
+
+  test('no figura en settings.json, salvo que el proyecto lo active', () => {
+    if (enKoa) assert.deepEqual(donde, [], 'si alguien lo cablea, hay que revisar DEC-008 primero');
+    else assert.ok(donde.every((e) => e === 'PreToolUse'), `en ${donde} no puede impedir una escritura`);
   });
 });
 

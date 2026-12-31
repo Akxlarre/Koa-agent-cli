@@ -54,7 +54,8 @@ para consumirlos.
 CommonJS es obligatorio: `templates/.claude/hooks/package.json` declara
 `{"type": "commonjs"}` y `templates-contract.md` lo marca como intencional. El núcleo vive
 dentro de esa carpeta y hereda la declaración — que es, de paso, exactamente el mecanismo
-cuya ausencia en `.claude/scripts/` produjo `DEC-003`.
+cuya ausencia en `.claude/scripts/` produjo `DEC-003`. *(Desde `HUE-074` ese archivo no declara `type`:
+con que esté alcanza, y así también corre un hook ESM del proyecto.)*
 
 ---
 

@@ -13,12 +13,11 @@
  *   node .claude/scripts/review-diff.js --staged   solo lo que ya está en stage
  */
 
-import { execFileSync } from 'child_process';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
 
-process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'));
+process.chdir(path.resolve(__dirname, '..', '..'));
 
 const env = { ...process.env };
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', env, maxBuffer: 256 * 1024 * 1024 });

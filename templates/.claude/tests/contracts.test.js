@@ -13,9 +13,11 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { enKoa } = require('./en-koa.js');
+const { enDisco } = require('./conectados.js');
 
 const C = require(path.resolve(__dirname, '..', 'hooks', 'lib', 'contracts.js'));
 
@@ -180,18 +182,10 @@ describe('LIFETIME Y SCOPE — los dos campos que los ADR agregaron', () => {
 describe('NINGÚN ESTADO SIN DECLARAR (ACO-006, ACO-007)', () => {
   // Los 12 ACO salieron de artefactos que una pieza escribía y otra leía sin que
   // figuraran en ningún lado. Declararlos a mano no impide que aparezca el 13º;
-  // esto sí: se leen las claves que los hooks escriben de verdad y se exige que
-  // cada una tenga una fila. Una clave nueva sin declarar rompe este test.
+  // esto sí: se leen las claves que los hooks de Koa escriben de verdad y se exige
+  // que cada una tenga una fila. Una clave nueva sin declarar rompe este test.
 
   const HOOKS = path.join(TEMPLATES, '.claude', 'hooks');
-
-  function archivosJs(dir) {
-    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-      const full = path.join(dir, e.name);
-      if (e.isDirectory()) return e.name === 'lib' ? [] : archivosJs(full);
-      return e.name.endsWith('.js') ? [full] : [];
-    });
-  }
 
   /**
    * `writeState(x, 'breaker.json'` y `appendState(x, 'discovery.flag'` → la clave.
@@ -226,7 +220,7 @@ describe('NINGÚN ESTADO SIN DECLARAR (ACO-006, ACO-007)', () => {
   const declarado = new Set(C.all().map((e) => e.id));
   declarado.add('discovery.flag'); // se declara como `discovery-flag`
 
-  for (const archivo of archivosJs(HOOKS)) {
+  for (const archivo of enDisco.filter((h) => h.startsWith('hooks/')).map((h) => path.join(TEMPLATES, '.claude', h))) {
     const claves = clavesEscritas(fs.readFileSync(archivo, 'utf-8'));
     if (claves.length === 0) continue;
     const rel = path.relative(TEMPLATES, archivo);
@@ -308,7 +302,11 @@ describe('HUE-003 / HUE-030 — el hueco, cerrado', () => {
   });
 });
 
-describe('ACO-013 — el proyecto generado recibe la declaración de sus contratos', () => {
+// Un proyecto que ya existía puede tener el suyo, de otra cosa: Koa no lo pisa, y no hay nada que comparar (HUE-070).
+const docAjeno = !enKoa && fs.existsSync(enRepo('docs/CONTRATOS.md'))
+  && !/^# Contratos del harness|AUTO-GENERATED:BEGIN/.test(fs.readFileSync(enRepo('docs/CONTRATOS.md'), 'utf-8'));
+
+describe('ACO-013 — el proyecto generado recibe la declaración de sus contratos', { skip: docAjeno && 'docs/CONTRATOS.md es del proyecto' }, () => {
   // La primera mitad del hallazgo la cerró este registro: 21 artefactos, no 3.
   // La otra mitad era DÓNDE vive la declaración. `templates-contract.md` está en
   // el repo del CLI: es una regla para quien mantiene el generador. Un agente
@@ -345,6 +343,32 @@ describe('ACO-013 — el proyecto generado recibe la declaración de sus contrat
     const txt = fs.readFileSync(DOC, 'utf-8');
     assert.match(txt, /<!-- AUTO-GENERATED:BEGIN -->/);
     assert.match(txt, /<!-- AUTO-GENERATED:END -->/);
+  });
+});
+
+describe('HUE-070 — contracts:doc no pisa un documento del proyecto que se llama igual', () => {
+  const generar = (texto, ...args) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-contratos-'));
+    try {
+      const doc = path.join(dir, 'docs', 'CONTRATOS.md');
+      fs.mkdirSync(path.dirname(doc));
+      fs.writeFileSync(doc, texto);
+      const r = spawnSync('node', [enRepo('.claude/scripts/contracts-doc.js'), ...args], { cwd: dir, encoding: 'utf8' });
+      return { exit: r.status, salida: r.stdout, texto: fs.readFileSync(doc, 'utf-8') };
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  };
+
+  test('el de otra cosa queda como está, y --check no lo da por desfasado', () => {
+    const suyo = '# Contratos con proveedores\n\nVencen en marzo.\n';
+    for (const args of [[], ['--check']]) {
+      const r = generar(suyo, ...args);
+      assert.deepEqual([r.exit, r.texto], [0, suyo], r.salida);
+      assert.match(r.salida, /es del proyecto/);
+    }
+  });
+
+  test('el de Koa al que le borraron los marcadores se vuelve a generar', () => {
+    assert.match(generar('# Contratos del harness\n\nSin tabla.\n').texto, /AUTO-GENERATED:BEGIN/);
   });
 });
 

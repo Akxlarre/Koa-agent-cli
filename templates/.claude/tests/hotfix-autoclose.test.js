@@ -21,6 +21,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { conectados } = require('./conectados.js');
 
 const HOOK = path.resolve(__dirname, '..', 'hooks', 'sdd', 'hotfix-autoclose.js');
 const GATE = path.resolve(__dirname, '..', 'hooks', 'sdd', 'spec-gate.js');
@@ -119,20 +120,15 @@ describe('QUE NO TOCA', () => {
 });
 
 describe('INC-007 — CERRADO: el evento es SessionEnd, no Stop', () => {
-  const SETTINGS = JSON.parse(fs.readFileSync(
-    path.resolve(__dirname, '..', 'settings.json'), 'utf-8'));
-
-  /** Los comandos cableados a un evento. */
-  const cableados = (evento) => (SETTINGS.hooks[evento] || [])
-    .flatMap((g) => g.hooks || []).map((h) => h.command);
+  const eventos = conectados.filter((h) => h.deKoa === 'hooks/sdd/hotfix-autoclose.js').map((h) => h.evento);
 
   test('esta cableado en SessionEnd', () => {
-    assert.ok(cableados('SessionEnd').some((c) => c.includes('hotfix-autoclose')),
+    assert.ok(eventos.includes('SessionEnd'),
       'el auto-cierre solo tiene sentido cuando la sesion termina de verdad');
   });
 
   test('y NO en Stop, que corre por respuesta', () => {
-    assert.equal(cableados('Stop').filter((c) => c.includes('hotfix-autoclose')).length, 0,
+    assert.ok(!eventos.includes('Stop'),
       'ahi cerraba el hotfix en el primer turno');
   });
 

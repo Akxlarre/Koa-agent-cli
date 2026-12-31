@@ -94,10 +94,15 @@ npx create-koa-agent my-app
 ### Inject Only — an existing project
 
 Drops the harness (`.claude/`, `indices/`, `context/`, `docs/`, `scripts/`) into a project
-you already have. **It respects what you wrote**: your code, your `context/` and your
-`indices/` are preserved. If you changed a harness file, your change is merged with the new
-version; when both touched the same lines yours stays, and the new one is left in `tmp/`. What
-you removed does not come back.
+you already have, along with `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, Copilot's instructions,
+`blueprint.json` and the npm scripts the harness calls. A project with no database of its own
+also gets `supabase/`. Your `src/` is not touched and no package is installed.
+
+**It respects what you wrote**: your code, your `context/` and your `indices/` are preserved, and
+in `scripts/` and `package.json` whatever already had the same name stays yours. So does a
+`CLAUDE.md`, a rule or a doc you had before Koa: Koa's version is left in `tmp/koa-<version>/`, for
+you to pick from. Only the files that connect hooks are merged, `.claude/settings.json` and
+Antigravity's `.agents/hooks.json`: yours stay, and Koa's are added.
 
 ```bash
 cd my-existing-angular-app
@@ -105,9 +110,20 @@ npx create-koa-agent
 # → choose "Inject Only"
 ```
 
-This is also how you upgrade between blueprint versions. Telling your changes from Koa's takes this
-repository's git history, so upgrade from a clone of it: without it, changed harness files are
-replaced and listed.
+Then run `npm run lint:arch`: it lists what your code does not follow yet and how to fix it, and it
+blocks nothing. Most rules only look inside `core/`, `features/`, `shared/` and `layout/` under
+`src/app`. The harness also names `test:ci`, `typecheck`, `supabase:test` and `supabase:types`: those
+run your own tools, so add the ones you use.
+
+This is also how you upgrade between blueprint versions. If you changed a harness file, your change is
+merged with the new version; when both touched the same lines yours stays, and the new one is left in
+`tmp/`. What you removed does not come back once the removal is committed, and that includes a hook in
+`settings.json`.
+
+Telling your changes from Koa's takes this repository's git history, so upgrade from a full clone, not
+one made with `--depth`. Without that history, an upgrade replaces and lists every harness file that
+differs, and that includes what you added to `settings.json`: commit first. It skips only the files
+`blueprint.json` marks with `!`, such as the ones you already had on a first install without history.
 
 ## What you get
 
@@ -379,20 +395,23 @@ blocked by `[ARCH-12]` and having no way to reach the rule that explains it.
 
 Starter templates abandon you the day you clone them. Koa projects don't: every scaffold
 writes a `blueprint.json` recording the blueprint **version**, the chosen **stack**, and the
-**managed paths** — the parts owned by the harness, as opposed to your application code:
+**managed paths** — the parts owned by the harness, as opposed to your application code. Shortened:
 
 ```json
 {
-  "blueprintVersion": "7.2.0",
-  "scaffoldMode": "full",
+  "version": "7.2.0",
+  "scaffoldMode": "inject-only",
   "stack": { "supabase": true, "primeng": true, "gsap": false },
-  "managedPaths": [".claude/", "docs/", "scripts/"]
+  "managedPaths": [".claude/**", "docs/**", "scripts/**", "!docs/PATTERNS.md", "!scripts/set-env.js"]
 }
 ```
 
+A path with `!` is yours even inside a managed folder: a file the harness seeds for you to fill in,
+or one you already had under the same name. For a whole folder, end it in `/**`.
+
 That contract is what makes upgrades tractable: re-running the CLI in Inject Only mode updates
-the managed paths and leaves everything else alone, and the managed-path boundary tells you
-exactly what is safe to replace. Breaking changes are documented per version in the
+the managed paths, adds the npm scripts that are missing and leaves everything else alone, and the
+managed-path boundary tells you exactly what is safe to replace. Breaking changes are documented per version in the
 [CHANGELOG](./CHANGELOG.md).
 
 ## Feature generator
@@ -480,11 +499,14 @@ consumer app keeps normal page scroll.
 
 **Antigravity is the exception: it gets the hooks.** `--with-antigravity` (or the prompt) installs
 `.agents/`, whose bridge translates Antigravity's tool calls and runs the hooks that
-`.claude/settings.json` declares — the same list, not a copy, so a hook you add there reaches
-both. Its rules and skills are generated from `.claude/`, checked by `npm run lint:arch` (ARCH-35)
-and repaired by `npm run agents:sync`. Rules get the frontmatter Antigravity needs: three load in
-every conversation, the rest arrive as a description the agent opens on demand. What Antigravity has no channel for — extra context from
-a hook that allows, session-start injection — is dropped, and `docs/HOOKS-SYSTEM.md` lists it.
+`.claude/settings.json` declares — the same list, not a copy, so a hook you add there reaches both
+and is read the same way. Its rules and skills are generated from `.claude/`, checked by
+`npm run lint:arch` (ARCH-35) and repaired by `npm run agents:sync`. Rules get the frontmatter
+Antigravity needs: three load in every conversation, the rest arrive as a description the agent
+opens on demand. Rules and skills you already keep in `.agents/` stay as they are, marked with `!`
+in `blueprint.json`. Once installed, every upgrade refreshes it without the flag. MCP tools, extra
+context from a hook that allows and session-start injection do not go through the bridge:
+`docs/HOOKS-SYSTEM.md` has the full list.
 
 Each adapter says so on its first line. Those editors don't run hooks, so **there the rules are
 prose, not guardrails**, and the file tells you to run `npm run lint:arch` to verify for real.

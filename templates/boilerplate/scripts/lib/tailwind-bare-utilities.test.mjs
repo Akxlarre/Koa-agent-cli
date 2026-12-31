@@ -2,7 +2,7 @@
  * Micro-suite de tailwind-bare-utilities.js. Sin framework:
  * `node scripts/lib/tailwind-bare-utilities.test.mjs`. Exit 1 si algún caso falla.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   extractDefinedClassNames,
   findReservedTailwindClassCollisions,
@@ -108,10 +108,10 @@ check('detecta colisiones de anchos de borde y ring',
 check('sin bloque @theme no explota',
   colisiones(':root { --color-base: red; }').length === 0);
 
-// Regresión del bug: si alguien vuelve a poner --color-base, esto falla.
-const real = findThemeTokenCollisions(
-  readFileSync(new URL('../../src/tailwind.css', import.meta.url), 'utf8'),
-);
+// Regresión del bug: si alguien vuelve a poner --color-base, esto falla. Un proyecto que ya existía
+// puede no tener el archivo.
+const css = new URL('../../src/tailwind.css', import.meta.url);
+const real = existsSync(css) ? findThemeTokenCollisions(readFileSync(css, 'utf8')) : [];
 check('el @theme real del proyecto no tiene colisiones',
   real.length === 0);
 if (real.length > 0) console.error('   →', real.map((x) => `${x.token} rompe ${x.utilidad}`).join(', '));

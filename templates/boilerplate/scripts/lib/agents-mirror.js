@@ -8,8 +8,11 @@
  * Las skills se copian tal cual. Las reglas se traducen (toAntigravityRule): el frontmatter
  * de Claude Code no le sirve a Antigravity, que descarta la regla sin decir nada.
  *
- * Todo es puro salvo readTree. Lo usan tres: architect.js (reporta el desfase),
- * check-agents-mirror.mjs (lo repara con --fix) y el CLI de Koa al generar el proyecto.
+ * Otras herramientas también leen .agents/, así que el proyecto puede tener ahí lo suyo: lo que
+ * declara con «!» en `managedPaths` (blueprint.json) no se compara ni se regenera (HUE-075).
+ *
+ * Lo usan tres: architect.js (reporta el desfase), check-agents-mirror.mjs (lo repara con --fix)
+ * y el CLI de Koa al instalar el adaptador.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,6 +62,9 @@ export function toAntigravityRule(text, relPath) {
     : `description: ${JSON.stringify(`${title}. Léela antes de leer o editar: ${globs.join(', ')}`)}\n`;
   return `---\ntrigger: model_decision\n${description}${rest}---\n${body}`;
 }
+
+/** Lo que solo pone Koa en .agents/. Si no está, la carpeta es de otra herramienta y no hay espejo que cuidar. */
+export const BRIDGE = '.agents/scripts/antigravity-bridge.cjs';
 
 /** Pares fuente → espejo, relativos a la raíz del proyecto. */
 export const MIRRORS = [
@@ -130,6 +136,7 @@ export function diffMirror(sourceFiles, mirrorFiles, transform) {
 /**
  * Lee un árbol como Map(ruta relativa con "/" → Buffer). Un directorio que no existe es un
  * árbol vacío: así un espejo borrado entero aparece como todo `missing`, no como un error.
+ * Sigue los enlaces, salvo el que está roto y el que apunta a una carpeta que lo contiene.
  *
  * @param {string} dir
  * @returns {Map<string, Buffer>}
@@ -137,13 +144,111 @@ export function diffMirror(sourceFiles, mirrorFiles, transform) {
 export function readTree(dir) {
   const out = new Map();
   if (!fs.existsSync(dir)) return out;
-  const walk = (current) => {
+  const walk = (current, parents) => {
+    const real = fs.realpathSync(current);
+    if (parents.includes(real)) return;
     for (const name of fs.readdirSync(current)) {
       const full = path.join(current, name);
-      if (fs.statSync(full).isDirectory()) walk(full);
-      else out.set(path.relative(dir, full).split(path.sep).join('/'), fs.readFileSync(full));
+      const stat = fs.statSync(full, { throwIfNoEntry: false });
+      if (stat?.isDirectory()) walk(full, [...parents, real]);
+      else if (stat) out.set(path.relative(dir, full).split(path.sep).join('/'), fs.readFileSync(full));
     }
   };
-  walk(dir);
+  walk(dir, []);
   return out;
+}
+
+/** ¿Las dos rutas llevan al mismo archivo o carpeta? Escribir en una sería cambiar la otra. */
+export const samePath = (a, b) => fs.existsSync(a) && fs.existsSync(b) && fs.realpathSync(a) === fs.realpathSync(b);
+
+/**
+ * Las rutas que el proyecto declara suyas con «!»: un archivo, o una carpeta con todo lo que tenga.
+ *
+ * @param {unknown} managedPaths
+ * @returns {{ entry: string, path: string, covers: (relPath: string) => boolean }[]}
+ */
+export function projectPaths(managedPaths) {
+  return [managedPaths].flat().filter((entry) => typeof entry === 'string' && entry.startsWith('!')).map((entry) => {
+    const own = entry.slice(1).replace(/\/(?:\*\*)?$/, '');
+    return { entry, path: own, covers: (rel) => rel === own || rel.startsWith(`${own}/`) };
+  });
+}
+
+/** Cómo se declara un archivo del espejo: una regla es un archivo, y una skill es su carpeta entera. */
+export function projectEntry(mirror, relPath) {
+  const [name, ...inside] = relPath.split('/');
+  return `!${mirror}/${name}${inside.length ? '/**' : ''}`;
+}
+
+/**
+ * diffMirror sobre el disco, sin lo que el proyecto declara suyo.
+ *
+ * @param {string} root
+ * @param {{ source: string, mirror: string, transform?: (text: string, relPath: string) => string }} pair  uno de MIRRORS
+ * @param {unknown} managedPaths
+ * @returns {{ sourceFiles: Map<string, Buffer>, missing: string[], stale: string[], orphan: string[], linked: string[], unused: string[] }}
+ *   linked: habría que traducirlo, pero es un enlace a su fuente: hacerlo cambiaría la regla para Claude Code.
+ *   unused: lo declarado con «!» que ya no es distinto de la fuente.
+ */
+export function compareMirror(root, { source, mirror, transform }, managedPaths) {
+  const sourceFiles = readTree(path.join(root, source));
+  const diff = diffMirror(sourceFiles, readTree(path.join(root, mirror)), transform);
+  const declared = projectPaths(managedPaths);
+  const protects = (p) => [...diff.stale, ...diff.orphan].some((rel) => p.covers(`${mirror}/${rel}`));
+  const owned = declared.filter(protects);
+  const rest = (list) => list.filter((rel) => !owned.some((p) => p.covers(`${mirror}/${rel}`)));
+  const isLink = (rel) => samePath(path.join(root, source, rel), path.join(root, mirror, rel));
+  const stale = rest(diff.stale);
+  return {
+    sourceFiles,
+    missing: rest(diff.missing),
+    stale: stale.filter((rel) => !isLink(rel)),
+    orphan: rest(diff.orphan),
+    linked: stale.filter(isLink),
+    unused: declared.filter((p) => `${p.path}/`.startsWith(`${mirror}/`) && !protects(p)).map((p) => p.entry),
+  };
+}
+
+/**
+ * Los problemas del espejo de un proyecto, cada uno con su archivo. El que trae `content` se arregla
+ * escribiéndolo; los demás los decide una persona.
+ *
+ * @param {string} root
+ * @returns {{ file: string, message: string, content?: Buffer }[]}
+ */
+export function checkMirrors(root) {
+  if (!fs.existsSync(path.join(root, BRIDGE))) return [];
+  const blueprint = path.join(root, 'blueprint.json');
+  let managedPaths;
+  try {
+    if (fs.existsSync(blueprint)) managedPaths = JSON.parse(fs.readFileSync(blueprint, 'utf8'))?.managedPaths;
+  } catch (e) {
+    // Sin saber qué es del proyecto, regenerar lo pisaría.
+    return [{ file: 'blueprint.json', message: `No es un JSON válido, y ahí dice qué es tuyo en .agents/: no se comparó nada (${e.message}).` }];
+  }
+
+  return MIRRORS.flatMap((pair) => {
+    const { source, mirror, transform } = pair;
+    const { sourceFiles, missing, stale, orphan, linked, unused } = compareMirror(root, pair, managedPaths);
+    const links = linked.length && samePath(path.join(root, source), path.join(root, mirror)) ? [''] : linked;
+    const copy = (rel, message) => ({
+      file: `${mirror}/${rel}`, message, content: expectedMirror(rel, sourceFiles.get(rel), transform),
+    });
+    return [
+      ...missing.map((rel) => copy(rel, `Falta la copia de ${source}/${rel}.`)),
+      ...stale.map((rel) => copy(rel, `Desfasado respecto de ${source}/${rel}.`)),
+      ...orphan.map((rel) => ({
+        file: `${mirror}/${rel}`,
+        message: `No existe en ${source}/. Bórralo, agrégalo ahí o, si es solo para Antigravity, suma "${projectEntry(mirror, rel)}" a managedPaths en blueprint.json.`,
+      })),
+      ...links.map((rel) => ({
+        file: path.posix.join(mirror, rel),
+        message: `Es lo mismo que ${path.posix.join(source, rel)}, por un enlace: traducirlo para Antigravity lo cambiaría también para Claude Code. Quita el enlace, no el contenido, y corre "npm run agents:sync".`,
+      })),
+      ...unused.map((entry) => ({
+        file: 'blueprint.json',
+        message: `"${entry}" sobra: ahí ya no hay nada distinto de ${source}/. Quita esa línea, o los cambios de ${source}/ no van a llegar.`,
+      })),
+    ];
+  });
 }

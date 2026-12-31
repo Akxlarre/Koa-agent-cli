@@ -22,11 +22,8 @@
  *   node .claude/scripts/contracts-doc.js --check    sale en 1 si está desfasado
  */
 
-import fs from 'fs';
-import path from 'path';
-import { createRequire } from 'module';
-
-const require = createRequire(import.meta.url);
+const fs = require('fs');
+const path = require('path');
 const { CONTRACTS } = require('../hooks/lib/contracts.js');
 
 const INICIO = '<!-- AUTO-GENERATED:BEGIN -->';
@@ -98,6 +95,13 @@ function componer(previo) {
 }
 
 const previo = fs.existsSync(DESTINO) ? fs.readFileSync(DESTINO, 'utf-8') : '';
+
+// El proyecto ya podía tener un documento suyo con este nombre, de otra cosa: ese no se pisa (HUE-070).
+if (previo.trim() && !previo.includes(INICIO) && !previo.startsWith(CABECERA.split('\n')[0])) {
+  console.log('docs/CONTRATOS.md es del proyecto, no el que genera este comando: queda como está.');
+  process.exit(0);
+}
+
 const nuevo = componer(previo);
 
 if (process.argv.includes('--check')) {

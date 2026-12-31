@@ -498,7 +498,7 @@ tolerancia cero.
 
 | Regla | Qué detecta |
 |---|---|
-| ARCH-35 | `.agents/rules` o `.agents/skills` (el adaptador de Antigravity) desfasado respecto de `.claude/rules` / `.claude/skills`: falta un archivo, quedó viejo o sobra un huérfano. Antigravity lee **su versión**, así que una regla corregida en `.claude/` y no sincronizada sigue rota para ese agente. `npm run agents:sync` escribe lo que falta y lo viejo; los huérfanos se resuelven a mano. Sin `.agents/`, no mira nada. Ver [Antigravity](#antigravity-agents) |
+| ARCH-35 | `.agents/rules` o `.agents/skills` (el adaptador de Antigravity) desfasado respecto de `.claude/rules` / `.claude/skills`: falta un archivo, quedó viejo o sobra un huérfano. Antigravity lee **su versión**, así que una regla corregida en `.claude/` y no sincronizada sigue rota para ese agente. `npm run agents:sync` escribe lo que falta y lo viejo; los huérfanos se resuelven a mano. No mira lo que `blueprint.json` marca como tuyo con `!`, ni nada si no está el adaptador. Ver [Antigravity](#antigravity-agents) |
 
 **Fuera de `src/app` y en los catálogos (QA):**
 
@@ -601,11 +601,14 @@ Es intencional: es la única señal que distingue "no hay violaciones" de "la re
 
 Si el proyecto se generó con la opción Antigravity, `.agents/` trae tres cosas:
 
-- `hooks.json` — enchufa los eventos de Antigravity (`PreToolUse`, `PostToolUse`, `Stop`) a un único puente.
+- `hooks.json` — enchufa los eventos de Antigravity (`PreToolUse`, `PostToolUse`, `Stop`) a un único puente,
+  en el grupo `koa-guardrails`. Los tuyos van en un grupo con otro nombre: al actualizar Koa quedan.
 - `scripts/antigravity-bridge.cjs` — traduce el payload de Antigravity (`write_file`,
   `edit_file`, `read_file`, `run_command`) al de Claude Code y corre **los mismos hooks que
-  declara `.claude/settings.json`**. No tiene una lista propia: agregar un hook en
-  `settings.json` lo activa también para Antigravity, y no hay segunda fuente que se desfase.
+  declara `.claude/settings.json`**, los de Koa y los tuyos. No tiene una lista propia: agregar un
+  hook en `settings.json` lo activa también para Antigravity, y no hay segunda fuente que se desfase.
+  Lee cada uno como Claude Code (`matcher`, `if`, `args`, `timeout`, `async`, `onFailure`). Donde un
+  hook pregunta, Antigravity te pregunta. El que no se entiende no corre, y los demás sí.
 - `rules/` y `skills/` — se generan desde `.claude/`, y ARCH-35 vigila que sigan al día. Las
   skills se copian tal cual. Las reglas llevan otro frontmatter, porque Antigravity descarta sin
   avisar la que no trae `trigger:` y no entiende `paths:`:
@@ -621,13 +624,36 @@ Si el proyecto se generó con la opción Antigravity, `.agents/` trae tres cosas
   globales. Cuando no entran, Antigravity saca las más grandes sin avisar: por eso son tres
   (`ALWAYS_ON` en `scripts/lib/agents-mirror.js`). A una regla nueva y larga, ponle `paths:`.
 
-Edita siempre en `.claude/` y corre `npm run agents:sync`.
+Edita siempre en `.claude/` y corre `npm run agents:sync`. Al actualizar Koa, el puente y las copias se
+ponen al día solos: no hace falta repetir `--with-antigravity`.
 
-Lo que el puente **no** cubre, porque Antigravity no tiene dónde recibirlo: el
-`additionalContext` de un hook que deja pasar (los recordatorios del plan) se descarta, los
-avisos de Stop van a stderr en vez de volver al agente, y `SessionStart` / `UserPromptSubmit`
-no se puentean. El Discovery Gate sigue funcionando: lo levanta la lectura de un índice, que
-sí pasa por el puente.
+**Antigravity no corre los hooks de un proyecto hasta que confías en su carpeta**
+([cómo funciona](https://antigravity.google/docs/workspace-trust/)). Mientras tanto, ninguno de estos
+controles frena nada.
+
+**Una regla o skill solo para Antigravity** va en `.agents/`, y se declara en `managedPaths` de
+`blueprint.json`: `"!.agents/rules/mia.md"`, o `"!.agents/skills/mia/**"` para una skill. Ni ARCH-35, ni
+`agents:sync`, ni una actualización de Koa la tocan. Sin esa línea, ARCH-35 la marca y te dice cuál agregar.
+
+Las que ya tenías al instalar el adaptador quedaron así, con la línea puesta. Si alguna se llama como una de Koa,
+el agente de Antigravity lee la tuya, aunque los hooks exijan lo de Koa. La de Koa quedó en
+`tmp/koa-<versión>/.agents/`. Para unirlas, pasa lo tuyo a la de `.claude/`, quita la línea y corre
+`npm run agents:sync`.
+
+No enlaces `.agents/rules` a `.claude/rules`: Antigravity descarta las reglas sin traducir.
+
+Lo que **no** pasa por el puente:
+
+- **Las herramientas MCP.** En Antigravity no corre el control que frena al MCP de Supabase cuando va a
+  cambiar la base. Si lo conectas ahí, ponle `--read-only`, como en `.mcp.json`.
+- **Lo que un hook dice sin bloquear ni preguntar.** El `additionalContext` (los recordatorios del plan)
+  se descarta, y los avisos de Stop van a stderr en vez de volver al agente.
+- **Lo que un hook cambia o aprueba.** Con `updatedInput` o `permissionDecision: "allow"` corre lo que
+  pidió el agente, con los permisos de Antigravity.
+- **Los demás eventos**, como `SessionStart` y `UserPromptSubmit`. El Discovery Gate sigue funcionando: lo
+  levanta la lectura de un índice, que sí pasa por el puente.
+- **Los hooks que no son de tipo `command`**, y los que no están en `.claude/settings.json`: los de
+  `settings.local.json` y los de tu usuario.
 
 ## Diferencia entre Hooks y Linter
 
@@ -646,7 +672,8 @@ en tiempo real, el linter las atrapa en auditoría completa.
 
 ### Desactivar un hook específico
 
-Edita `.claude/settings.json` y elimina el bloque del hook que quieres desactivar.
+Edita `.claude/settings.json` y elimina el bloque del hook que quieres desactivar. Commitea el cambio: al
+actualizar Koa, el hook sigue desactivado porque tu git dice que lo sacaste.
 
 ### Desactivar todos los hooks temporalmente
 
@@ -656,18 +683,24 @@ Edita `.claude/settings.json` y elimina el bloque del hook que quieres desactiva
 
 Cada hook corre en la carpeta donde está parado el agente, y un `cd src/app` la cambia para el resto
 de la sesión. Con una ruta relativa, desde ahí el hook no encuentra su archivo y sale en 1, que no
-bloquea: queda apagado sin avisar. Hacen falta dos cosas:
+bloquea: queda apagado sin avisar. Escribe la ruta desde `${CLAUDE_PROJECT_DIR}`:
 
 ```json
 { "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/mi-hook.js\"" }
 ```
+
+Y si es de Node y abre archivos del proyecto, que empiece por entrar a la raíz:
 
 ```js
 require('./lib/raiz.js').entrar(); // primera línea: desde acá las rutas son las del proyecto
 ```
 
 El payload de `lib/payload.js` ya trae las dos carpetas: `cwd` es la raíz del proyecto y `carpeta`,
-donde está el agente. `raiz.test.js` corre desde una subcarpeta todo lo que cablea `settings.json`.
+donde está el agente.
+
+`npm run claude:test-hooks` revisa que el archivo de tu hook exista, que se encuentre desde cualquier
+carpeta y, si es de Node, que se pueda leer. No lo corre, porque podría mandar un mensaje o borrar
+algo: lo que hace, pruébalo tú.
 
 ### Agregar reglas nuevas al Architect Guard
 

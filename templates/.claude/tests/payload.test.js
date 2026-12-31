@@ -14,6 +14,7 @@ const path = require('path');
 
 const P = require(path.resolve(__dirname, '..', 'hooks', 'lib', 'payload.js'));
 const { raizDelProyecto } = require('../hooks/lib/raiz.js');
+const { enDisco } = require('./conectados.js');
 
 /** Simula el stdin que Claude Code le pasa a un hook. */
 function conStdin(texto, opts = {}) {
@@ -172,10 +173,10 @@ describe('ACO-012 — un solo dueño de la entrada, y la lista solo se achica', 
   // fail-open y la normalización de `file_path`/`path`, reimplementados en cada
   // uno—, y los 16 tests de este archivo no los cubrían: no pasan por acá.
   //
-  // El baseline se achica, nunca crece. Un hook nuevo que parsee a mano falla
-  // este test, que es el momento correcto para decírselo a quien lo escribe.
+  // El baseline se achica, nunca crece. Un hook nuevo de Koa que parsee a mano falla
+  // este test, que es el momento correcto para decírselo a quien lo escribe. Uno del
+  // proyecto lee stdin como quiera (HUE-073).
   const fs2 = require('fs');
-  const HOOKS = path.resolve(__dirname, '..', 'hooks');
 
   /** Los hooks que TODAVÍA leen stdin por su cuenta. Medido, no supuesto. */
   const A_MANO = [
@@ -184,16 +185,10 @@ describe('ACO-012 — un solo dueño de la entrada, y la lista solo se achica', 
     'pre-write-guard.js',
   ];
 
-  function hooksJs(dir, base = '') {
-    return fs2.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-      const full = path.join(dir, e.name);
-      const rel = base ? `${base}/${e.name}` : e.name;
-      if (e.isDirectory()) return e.name === 'lib' ? [] : hooksJs(full, rel);
-      return e.name.endsWith('.js') ? [{ rel, full }] : [];
-    });
-  }
+  const hooksJs = enDisco.filter((h) => h.startsWith('hooks/'))
+    .map((h) => ({ rel: h.slice('hooks/'.length), full: path.resolve(__dirname, '..', h) }));
 
-  const parseanAMano = hooksJs(HOOKS)
+  const parseanAMano = hooksJs
     .filter(({ full }) => /process\.stdin\.on\(/.test(fs2.readFileSync(full, 'utf-8')))
     .map(({ rel }) => rel)
     .sort();
@@ -212,7 +207,7 @@ describe('ACO-012 — un solo dueño de la entrada, y la lista solo se achica', 
   test('ningún hook lee la entrada de una variable de entorno (DEC-001, HUE-002)', () => {
     // El modo de fallo que fundó este módulo: una env var inventada no falla,
     // devuelve vacío, y el guardrail queda decorativo para siempre.
-    const culpables = hooksJs(HOOKS).filter(({ full }) => {
+    const culpables = hooksJs.filter(({ full }) => {
       const src = fs2.readFileSync(full, 'utf-8');
       // Se ignoran los comentarios: varios hooks NOMBRAN la variable para
       // explicar por qué no la usan, y eso es documentación, no una lectura.
@@ -227,6 +222,6 @@ describe('ACO-012 — un solo dueño de la entrada, y la lista solo se achica', 
     // vacío — exactamente el falso verde que esta auditoría cataloga.
     assert.ok(parseanAMano.includes('pre-write-guard.js'),
       'el detector no encontró el hook más grande: revisá el regex');
-    assert.ok(hooksJs(HOOKS).length >= 15, 'no se están recorriendo los hooks');
+    assert.ok(hooksJs.length >= 15, 'no se están recorriendo los hooks');
   });
 });

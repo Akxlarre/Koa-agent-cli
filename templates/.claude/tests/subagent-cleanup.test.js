@@ -17,6 +17,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { conectados } = require('./conectados.js');
 
 const HOOK = path.resolve(__dirname, '..', 'hooks', 'subagent-cleanup.js');
 const session = require(path.resolve(__dirname, '..', 'hooks', 'lib', 'session.js'));
@@ -115,14 +116,8 @@ describe('FAIL-OPEN — limpia, no bloquea', () => {
 });
 
 describe('CABLEADO', () => {
-  const settings = JSON.parse(fs.readFileSync(
-    path.resolve(__dirname, '..', 'settings.json'), 'utf-8'));
-
   test('está en SubagentStop y en ningún otro evento', () => {
-    const eventos = Object.entries(settings.hooks)
-      .filter(([, grupos]) => grupos.some((g) => (g.hooks || [])
-        .some((h) => h.command.includes('subagent-cleanup'))))
-      .map(([e]) => e);
+    const eventos = conectados.filter((h) => h.deKoa === 'hooks/subagent-cleanup.js').map((h) => h.evento);
     assert.deepEqual(eventos, ['SubagentStop']);
   });
 });

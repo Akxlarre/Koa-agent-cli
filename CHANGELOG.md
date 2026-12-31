@@ -37,6 +37,47 @@ historial de Koa: lo intacto se reemplaza, lo cambiado se une con la versión nu
 como estaba, con la versión nueva en `tmp/koa-<versión>/`. También actualiza `scripts/`, así que el linter
 nuevo llega sin copiarlo a mano. Hay que correrlo desde un clon de este repo.
 
+En `settings.json` une hook por hook: quedan los que agregaste y lo que ajustaste en los de Koa, y no vuelve el que
+sacaste, si commiteaste el cambio (`HUE-071`). Y desde un clon con `--depth` que no llega a tu versión reemplaza y lo
+nombra, en vez de dejarte archivos viejos como si los hubieras cambiado vos (`HUE-072`).
+
+**En un proyecto que ya existía, Inject Only no instalaba `scripts/`, y el README decía que sí.** Las reglas, las
+skills y los hooks mandaban a correr un linter y un auto-indexer que no estaban, `COMMIT-03` no tenía con qué
+comparar y 38 tests del harness fallaban de entrada. Ahora llegan con sus comandos de `package.json`, sin tocar un
+archivo ni un comando tuyo que se llame igual, y los índices nacen con el código que ya tenías. El linter marca lo
+que ese código no cumple y no frena nada. **Llega con Inject Only**; si ya habías inyectado Koa así, mirá el paso 39
+(`HUE-069`).
+
+**Inyectar Koa en un proyecto que ya existía reemplazaba su `CLAUDE.md`, su `settings.json` y cualquier documento con el
+nombre de uno de Koa.** Quien no había hecho commit los perdía. Ahora, la primera vez, lo que ya tenías queda como
+estaba y la versión de Koa va a `tmp/koa-<versión>/`. Solo se une `settings.json`: quedan tus hooks y permisos, más
+los de Koa. Funciona igual desde un clon y sin el historial, que es como llega desde npm. Al actualizar sin historial
+se sigue reemplazando lo que sea distinto, también lo que agregaste a `settings.json`: lo nombra al terminar, y solo se
+saltea lo que `blueprint.json` marca con `!`. Además, `npm run contracts:doc` ya no pisa un `docs/CONTRATOS.md` tuyo.
+Si perdiste algo así, mirá el paso 39 (`HUE-070`).
+
+**Con un hook propio, `npm run claude:test-hooks` daba rojo aunque estuviera todo bien.** Alcanzaba un
+`npx prettier --write .`, y de paso 21 chequeos de los hooks de Koa no llegaban a correr. Ahora lo que Koa se exige lo
+mira solo en los suyos. De los tuyos revisa que el archivo exista, que se encuentre desde cualquier carpeta y que se
+pueda leer, sin correrlos. **Llega con Inject Only** (`HUE-073`).
+
+**Un hook tuyo escrito con `import` dejaba de correr al instalar Koa, sin avisar.** Koa declaraba `"commonjs"` para todo
+`.claude/hooks/`. Y si esa carpeta ya tenía un `package.json` tuyo con `"module"`, no corría ningún hook de Koa. Ahora
+corren los de los dos, y en el segundo caso el CLI te dice qué línea quitar. **Llega con Inject Only** (`HUE-074`).
+
+**Sumar Antigravity a un proyecto que ya usaba `.agents/` le reemplazaba lo suyo.** `--with-antigravity` escribía encima
+de tu `hooks.json` y de las reglas y skills que se llamaran como una de Koa, y las demás te dejaban `lint:arch` en rojo.
+Ahora quedan como estaban, anotadas con `!` en `blueprint.json`, y la versión de Koa de las que se llaman igual va a
+`tmp/koa-<versión>/`. En `hooks.json` tus grupos quedan junto al de Koa, también al actualizar. Una regla o skill solo
+para Antigravity se declara con esa misma línea. Y si `.agents/` la usa otra herramienta y no pediste Antigravity, el
+linter ya no la mira. **Llega con Inject Only** (`HUE-075`).
+
+**En Antigravity, un hook tuyo con `matcher: "*"` apagaba todos los controles de Koa.** El puente fallaba al leerlo, y
+cuando falla deja pasar todo, también `npx supabase db push`. Si tu hook usaba `args` no corría, y si usaba `if` corría
+siempre. Ahora lee los tuyos como Claude Code. Además, si un control de la terminal no puede correr, bloquea, y donde Koa
+pregunta, te pregunta: antes los dos casos pasaban. **Llega con Inject Only**, y si ya tenés Antigravity no hace falta
+repetir `--with-antigravity` (`HUE-076`).
+
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
 los hooks, `settings.json` y los permisos de agentes y skills se te preguntan (`GATE-C1` deja de bloquear);
@@ -413,13 +454,12 @@ diferencia de esos dos, Antigravity corre hooks, así que no recibe prosa sino e
 payload de Claude Code y corre **los hooks que declara `.claude/settings.json`**. El puente no
 tiene lista propia: agregar o quitar un hook ahí lo hace para los dos agentes, y no hay una
 segunda fuente que se quede atrás. Si el puente mismo falla, deja pasar y lo dice por stderr;
-un hook que bloquea sigue bloqueando. `additionalContext`, `SessionStart` y `UserPromptSubmit`
-no tienen dónde llegar en Antigravity y no se puentean (el Discovery Gate se levanta igual,
-leyendo un índice).
+un hook que bloquea sigue bloqueando. `additionalContext`, `SessionStart`, `UserPromptSubmit` y las
+herramientas MCP no pasan por el puente (el Discovery Gate se levanta igual, leyendo un índice).
 
 Las reglas y skills de Antigravity se generan desde `.claude/`. **ARCH-35** (`lint:arch`) marca
 la que falta, la que quedó vieja y la que sobra; `npm run agents:sync` escribe lo que falta y lo
-viejo, y deja los huérfanos para que alguien decida. Sin `.agents/`, la regla no mira nada.
+viejo, y deja los huérfanos para que alguien decida. Sin el adaptador, la regla no mira nada.
 
 Las reglas no se copian byte a byte: Antigravity descarta en silencio la que no trae `trigger:`
 y no entiende `paths:`, así que una copia lo dejaba sin ninguna. `architecture`,
@@ -663,10 +703,10 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
 13. Los campos (`date-input`, `email-input`, `phone-input`, `password-requirements`) y
     `core/utils/password-policy.utils.ts` también son nuevos. Si los adoptás, alineá la
     política de contraseñas de Supabase (local y hospedado) con `PASSWORD_MIN_LENGTH`.
-14. Para Antigravity en un proyecto existente: copiá `templates/adapters/antigravity/` a
-    `.agents/`, `scripts/lib/{agents-mirror,rules-budget}.js`, `scripts/check-agents-mirror.mjs` y
-    el bloque ARCH-35 de `scripts/architect.js`, sumá `"agents:sync": "node scripts/check-agents-mirror.mjs --fix"`
-    a `package.json` y corré `npm run agents:sync`.
+14. Para Antigravity en un proyecto existente, corré el paso 37 con `--with-antigravity`: lo que ya tengas en
+    `.agents/` queda. Alcanza con la primera vez: las actualizaciones siguientes lo ponen al día solas.
+    Si tenías `.agents/rules` enlazada a `.claude/rules` y ya lo habías instalado, tus reglas de `.claude/` perdieron
+    su `paths:` y Claude Code las carga todas siempre: recuperalas del commit anterior.
 15. Para los guardrails de QA, copiá de `scripts/lib/` los módulos `versioned-credentials`,
     `test-discipline`, `pattern-guards`, `shared-roles` y `harness-scope`, los dos allowlists
     (`qa-guardrails.allowlist.json`, `shared-organisms.allowlist.json`) y el bloque ARCH-36…46
@@ -847,12 +887,23 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     abierto. Y no cuentes con `verify_jwt` para dejar afuera a quien no inició sesión: la clave pública de la app
     lo pasa. Lo que cierra una función es que compruebe a quien llama (ARCH-38).
 37. Corré Inject Only desde un clon de este repo con todo su historial (`git pull`, sin `--depth`) y revisá
-    con `git diff` lo que unió. Después corré `npm run claude:test-hooks` y `npm run lint:arch`: las reglas
-    nuevas pueden marcar código que antes pasaba. Los pasos que piden copiar archivos de `scripts/` ya no
-    hacen falta. Si copiás los hooks a mano, copiá también su parte de `settings.json`: el bloque
-    `permissions.ask`, el grupo `mcp__.*[Ss]upabase.*` y `aviso-controles.js` en `Stop`.
+    con `git diff` lo que unió. Si ya lo habías corrido desde `master`, mirá que `.claude/settings.json` no haya
+    recuperado un hook que habías sacado ni perdido un ajuste tuyo. Después corré `npm run claude:test-hooks` y
+    `npm run lint:arch`: las reglas nuevas pueden marcar código que antes pasaba. Los pasos que piden copiar
+    archivos de `scripts/` ya no hacen falta. Si copiás los hooks a mano, copiá también su parte de `settings.json`:
+    el bloque `permissions.ask`, el grupo `mcp__.*[Ss]upabase.*` y `aviso-controles.js` en `Stop`.
 38. Copiá a tu `src/styles.scss` la regla `:where(.overflow-auto, …)` del `@layer base` de
     `templates/boilerplate/src/styles.scss`.
+39. Solo si inyectaste Koa en un proyecto que ya existía: el paso 37 te agrega también `scripts/` y sus comandos en
+    `package.json`.
+    - Si al inyectarlo se reemplazó tu `CLAUDE.md`, tu `settings.json` o un documento, está en el commit anterior:
+      buscalo con `git log --oneline -- CLAUDE.md` y sumá lo que te falte antes del paso 37.
+    - Los índices se generan desde tu código. Si escribiste algo a mano entre las marcas `AUTO-GENERATED` de
+      `indices/`, movelo afuera antes, porque se reemplaza.
+    - Corré `npm run lint:arch`: es la primera vez que revisa tu código. No frena nada.
+    - Agregá los comandos que las reglas nombran y dependen de tus herramientas: `test:ci`, `typecheck` y, si usás
+      Supabase, `supabase:test` y `supabase:types`.
+    - Si no querés el linter, borrá `scripts/` y esos comandos y commiteá: la próxima vez no vuelven.
 
 ### Sabido y no resuelto
 

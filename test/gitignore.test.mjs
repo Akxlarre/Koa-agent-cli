@@ -82,7 +82,7 @@ describe('.gitignore del proyecto generado', () => {
         const dir = proyecto(GITIGNORE_NG_NEW);
         comoNgNew(dir);
         callado(() => {
-            copyTemplates(TEMPLATES, dir, 'demo', STACK);
+            copyTemplates(TEMPLATES, dir, 'demo', STACK, { proyectoNuevo: true });
             injectBoilerplate(TEMPLATES, dir, STACK);
         });
 

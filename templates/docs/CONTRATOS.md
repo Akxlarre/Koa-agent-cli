@@ -26,7 +26,7 @@ respeta. Los dos campos que más cuesta adivinar leyendo el código:
 | `ctx-<categoria>.json` | `.claude/temp/session/<sid>/thread-<tid>/ctx-<categoria>.json` | `.claude/hooks/pre-write-guard.js` | `.claude/hooks/pre-write-guard.js` | sesion | hilo |
 | `budget-<clave>.json` | `.claude/temp/session/<sid>/thread-<tid>/budget-<clave>.json` | `.claude/hooks/lib/budget.js` | `.claude/hooks/lib/budget.js` | sesion | hilo |
 | `task-spec` | `tmp/task-spec-YYYYMMDD-HHMMSS.md` | `.claude/skills/plan/SKILL.md` | `.claude/hooks/spec-reflection.js`<br>`.claude/hooks/prompt-context.js`<br>`.claude/hooks/compact-recovery.js`<br>`.claude/hooks/session-start.js`<br>`.claude/hooks/validators/validate-file-contains.js` | permanente | proyecto |
-| `blueprint.json` | `blueprint.json` | *el CLI, al generar* | `.claude/hooks/pre-write-guard.js`<br>`scripts/architect.js` | permanente | proyecto |
+| `blueprint.json` | `blueprint.json` | *el CLI, al generar* | `.claude/hooks/pre-write-guard.js`<br>`scripts/architect.js`<br>`scripts/lib/agents-mirror.js` | permanente | proyecto |
 | `LESSONS_LEARNED.md` | `.claude/temp/LESSONS_LEARNED.md` | `.claude/hooks/failure-tracker.js`<br>`scripts/lint-arch-wrapper.js` | `.claude/hooks/pre-write-guard.js`<br>`.claude/hooks/lib/lessons.js` | permanente | proyecto |
 | `indices-cache.json` | `.claude/temp/indices-cache.json` | `scripts/indices-sync.js` | `scripts/indices-sync.js`<br>`.claude/hooks/sync-check.js` | sesion | proyecto |
 | `specs/.active` | `specs/.active` | `.claude/commands/spec-activate.md`<br>`.claude/commands/hotfix.md` | `.claude/hooks/sdd/spec-gate.js`<br>`.claude/hooks/sdd/plan-injector.js`<br>`.claude/hooks/sdd/hotfix-autoclose.js` | permanente | proyecto |
@@ -89,7 +89,7 @@ El contrato con mas consumidores. Era el unico de los cinco sin test (HUE-006): 
 
 **Formato:** objeto JSON con `stack` como objeto de banderas booleanas
 
-HUE-005 (S1): su `stack` crudo decide que guardrails corren y nadie lo valida.
+HUE-005 (S1): su `stack` crudo decide que guardrails corren y nadie lo valida. HUE-075: lo que `managedPaths` lleva con «!» en .agents/ no lo mira ARCH-35.
 
 ### `LESSONS_LEARNED.md`
 

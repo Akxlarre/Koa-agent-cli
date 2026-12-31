@@ -64,7 +64,7 @@ existe para convertir *guidelines* en *guardrails*.
 | `--with-e2e` | `@playwright/test` + `e2e/` + `playwright.config.ts` | off |
 | `--with-cursor` / `--with-windsurf` | Adapters de reglas para esos editores | off |
 | `--preset b2b-app` | App de gestión: toda página de `features/` llena la ventana (ARCH-47). También se pregunta en el prompt; se guarda en `blueprint.json` → `presets` | off |
-| `--with-antigravity` | `.agents/`: los mismos hooks de `.claude/settings.json` vía puente, más espejo de rules/skills (ARCH-35) | off |
+| `--with-antigravity` | `.agents/`: los mismos hooks de `.claude/settings.json` vía puente, más espejo de rules/skills (ARCH-35). Lo que el proyecto ya tenía ahí queda (`HUE-075`), y al actualizar llega sin repetirla (`HUE-076`) | off |
 
 > ⚠️ En un proyecto nuevo estos dos dejan una app que no compila: el boilerplate importa las dos
 > librerías igual. Abierto, ver `HUE-053` en `docs/auditoria/HALLAZGOS.md`.
@@ -136,7 +136,9 @@ Correr el CLI dentro de una carpeta que ya existe **no pisa el trabajo ajeno**:
 
 | Zona | Comportamiento | Motivo |
 |---|---|---|
-| `.claude/`, `docs/`, `CLAUDE.md`, `AGENTS.md` (`CLI_OWNED`) | **Se sobrescribe siempre** | Es el harness: lo que el CLI mantiene y actualiza |
+| `.claude/`, `docs/`, `CLAUDE.md`, `AGENTS.md` (`CLI_OWNED`) | **Se actualiza**: lo que el proyecto cambió se une, y lo que sacó no vuelve. Sin el historial de Koa se reemplaza, y se nombra. **La primera vez** lo que ya existía queda, y el de Koa va a `tmp/koa-<versión>/`; solo se une `settings.json` (`HUE-070`) | Es el harness: lo que el CLI mantiene |
+| `scripts/` y sus comandos en `package.json` | **Se instala si falta y se actualiza si está.** Un archivo o un comando del proyecto con el mismo nombre queda | Los corren los hooks, las reglas y las skills (`HUE-069`) |
+| `docs/PATTERNS.md`, `docs/HARNESS-SCOPE.md` y las excepciones del linter (`PROJECT_OWNED_FILES`) | **Se siembra una vez**; después solo se une, nunca se reemplaza | El proyecto les agrega sus filas |
 | `context/`, `indices/`, `supabase/`, `.gitignore` | **Se preserva si ya existe** | Es contenido del proyecto; puede venir de Wikiflow o del auto-indexer. En un proyecto nuevo, al `.gitignore` que crea `ng new` se le agrega el bloque de Koa |
 | `blueprint.json` | **Merge por campos** | Contrato de dos productores (ver abajo) |
 
@@ -148,7 +150,8 @@ Correr el CLI dentro de una carpeta que ya existe **no pisa el trabajo ajeno**:
   "name": "koa-agent-blueprint", "version": "7.0.0", "generatedAt": "...",
   "scaffoldMode": "full-scaffold" | "inject-only",
   "managedPaths": [".claude/**", "docs/**", "CLAUDE.md", "AGENTS.md",
-                   "scripts/architect.js", ".mcp.json"],
+                   "scripts/**", ".mcp.json",
+                   "!docs/PATTERNS.md", "!scripts/set-env.js"], // con «!», del proyecto
   "stack": { "angular": true, "primeng": true, "supabase": true, ... },
 
   // ── escribe Wikiflow (opcional, el CLI nunca lo pisa) ──
@@ -159,7 +162,10 @@ Correr el CLI dentro de una carpeta que ya existe **no pisa el trabajo ajeno**:
 ```
 
 En `inject-only` el CLI **no** reclama autoridad sobre `stack` (no instaló nada).
-`managedPaths` se deriva de `CLI_OWNED` para que lo declarado y lo ejecutado no diverjan.
+`managedPaths` se deriva de `CLI_OWNED` para que lo declarado y lo ejecutado no diverjan. Los archivos que el
+proyecto ya tenía con el nombre de uno de Koa quedan anotados ahí con `!`: la corrida siguiente no los toca. Si la
+primera instalación fue desde un clon completo, solo se anotan los de `scripts/`: los demás se comparan cada vez. Las
+reglas y skills que tenía en `.agents/` se anotan siempre, porque el linter del proyecto lee esa lista (ARCH-35).
 
 ## 1.5 `generate feature` — el andamio de un feature
 
@@ -464,7 +470,7 @@ Tres mecanismos que no miran el código del usuario sino al propio harness:
 | Mecanismo | Qué sostiene |
 |---|---|
 | `hooks/lib/contracts.js` → `docs/CONTRATOS.md` | Los **22 artefactos compartidos**: qué pieza escribe cada uno, quién lo lee, cuándo se borra. Agregar un consumidor sin declararlo rompe el test. La copia viaja al proyecto generado, que antes no tenía cómo enterarse de que `sync-check` borra el archivo del que depende `spec-diff-check` (`ACO-013`) |
-| `hook-wiring.test.js` | Que el sistema **ejecute** lo que la suite prueba: hook en disco sin cablear, entrada muerta en `settings.json`, validador referenciado desde un frontmatter que no existe. Es `ARCH-26` aplicado a los hooks en vez de al linter (`HUE-025`) |
+| `hook-wiring.test.js` | Que el sistema **ejecute** lo que la suite prueba: hook de Koa en disco sin cablear, entrada muerta en `settings.json`, validador referenciado desde un frontmatter que no existe. Es `ARCH-26` aplicado a los hooks en vez de al linter (`HUE-025`) |
 | `agent-contracts.test.js` | Lo verificable de un subagente: el formato que promete, sus permisos, y que la prosa del harness no afirme garantías que el frontmatter no da (`HUE-023`, `INC-026`) |
 
 **Y hay una frontera declarada**: la calidad del resumen de un subagente no la verifica

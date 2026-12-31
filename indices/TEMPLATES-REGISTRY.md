@@ -43,7 +43,7 @@
 
 ## Adapters de AI tools (condicional)
 
-> Copiados desde `templates/adapters/`. GitHub Copilot siempre se genera. Cursor, Windsurf y Antigravity solo con flag `--with-cursor` / `--with-windsurf` / `--with-antigravity` o selección en el prompt interactivo.
+> Copiados desde `templates/adapters/`. GitHub Copilot siempre se genera. Cursor, Windsurf y Antigravity solo con flag `--with-cursor` / `--with-windsurf` / `--with-antigravity` o selección en el prompt interactivo. Al actualizar, Antigravity llega sin el flag si el proyecto ya lo tenía (`HUE-076`).
 
 | Ruta en templates/adapters/ | Destino en proyecto | Cuándo | Propósito |
 |---|---|---|---|
@@ -52,7 +52,7 @@
 | `cursor/rules/architecture.mdc` | `.cursor/rules/architecture.mdc` | `--with-cursor` | Reglas de arquitectura y sistema visual. Path-scoped a `src/**/*.ts`, `.html`, `.scss`. |
 | `windsurf/rules/project.md` | `.windsurf/rules/project.md` | `--with-windsurf` | Reglas condensadas en un archivo único (respeta límite 6k chars de Windsurf). |
 | `antigravity/hooks.json` | `.agents/hooks.json` | `--with-antigravity` | Enchufa `PreToolUse` / `PostToolUse` / `Stop` de Antigravity al puente, en el grupo `koa-guardrails`: los que el proyecto tenga con otro nombre quedan. Comandos relativos a `.agents/`. |
-| `antigravity/scripts/antigravity-bridge.cjs` | `.agents/scripts/antigravity-bridge.cjs` | `--with-antigravity` | Traduce el payload de Antigravity al de Claude Code y corre **los hooks que declara `.claude/settings.json`** — sin lista propia, no hay segunda fuente. Falla abierto si el puente mismo se rompe. Tests: `test/antigravity-bridge.test.mjs`. |
+| `antigravity/scripts/antigravity-bridge.cjs` | `.agents/scripts/antigravity-bridge.cjs` | `--with-antigravity` | Traduce el payload de Antigravity al de Claude Code y corre **los hooks que declara `.claude/settings.json`** — sin lista propia, no hay segunda fuente. Lee cada hook como Claude Code, también los del proyecto (`HUE-076`); para el `if` separa la línea con `.claude/hooks/lib/shell.js`. Falla abierto si el puente mismo se rompe. Tests: `test/antigravity-bridge.test.mjs`. |
 | *(espejo, no vive en adapters/)* | `.agents/rules/`, `.agents/skills/` | `--with-antigravity` | Se generan desde `.claude/` al scaffoldear. Las skills se copian; las reglas llevan `trigger:` en vez de `paths:` (`toAntigravityRule` en `scripts/lib/agents-mirror.js`), porque Antigravity descarta la que no lo trae. ARCH-35 las vigila; `npm run agents:sync` las repara. Lo propio del proyecto se declara con `!` en `managedPaths` y no se toca (`HUE-075`). |
 
 ## Boilerplate Angular (solo Full Scaffold; `scripts/` llega siempre)
@@ -241,7 +241,7 @@ CommonJS, sin estado, importado por los hooks. Cada módulo tiene su `.test.js` 
 |---|---|
 | `payload.js` | Leer el stdin del hook. Único punto donde se parsea la entrada (`ACO-012`). `cwd` es la raíz del proyecto; `carpeta`, donde está parado el agente |
 | `raiz.js` | La raíz del proyecto, subiendo desde la carpeta actual. Todo hook empieza con `entrar()`: sin eso, un `cd` del agente lo apaga (`HUE-042`) |
-| `shell.js` | Leer una línea de Bash: `leer()` da sus comandos, qué escribe cada uno y en qué carpeta corre; `resolver()`, la ruta absoluta de una palabra |
+| `shell.js` | Leer una línea de Bash: `leer()` da sus comandos, qué escribe cada uno y en qué carpeta corre; `resolver()`, la ruta absoluta de una palabra. También lo usa el puente de Antigravity |
 | `session.js` | De dónde sale el `sessionId` y dónde vive el estado por sesión y por hilo (`HUE-002`, `DUP-004`) |
 | `paths.js` | Qué ruta pertenece a qué índice — incluidas las migraciones `supabase/migrations/**.sql` |
 | `indices.js` | Qué está declarado en un índice: `declarados()`, `normalizar()`, `registrado()` |

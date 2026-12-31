@@ -64,7 +64,7 @@ existe para convertir *guidelines* en *guardrails*.
 | `--with-e2e` | `@playwright/test` + `e2e/` + `playwright.config.ts` | off |
 | `--with-cursor` / `--with-windsurf` | Adapters de reglas para esos editores | off |
 | `--preset b2b-app` | App de gestión: toda página de `features/` llena la ventana (ARCH-47). También se pregunta en el prompt; se guarda en `blueprint.json` → `presets` | off |
-| `--with-antigravity` | `.agents/`: los mismos hooks de `.claude/settings.json` vía puente, más espejo de rules/skills (ARCH-35). Lo que el proyecto ya tenía ahí queda (`HUE-075`) | off |
+| `--with-antigravity` | `.agents/`: los mismos hooks de `.claude/settings.json` vía puente, más espejo de rules/skills (ARCH-35). Lo que el proyecto ya tenía ahí queda (`HUE-075`), y al actualizar llega sin repetirla (`HUE-076`) | off |
 
 > ⚠️ En un proyecto nuevo estos dos dejan una app que no compila: el boilerplate importa las dos
 > librerías igual. Abierto, ver `HUE-053` en `docs/auditoria/HALLAZGOS.md`.

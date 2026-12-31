@@ -2,16 +2,16 @@
   "koa-guardrails": {
     "PreToolUse": [
       {
-        "matcher": "write_file|edit_file|run_command",
-        "hooks": [{ "type": "command", "command": "node scripts/antigravity-bridge.cjs PreToolUse" }]
+        "matcher": "read_file|write_file|edit_file|run_command",
+        "hooks": [{ "type": "command", "command": "node scripts/antigravity-bridge.cjs PreToolUse", "timeout": 600 }]
       }
     ],
     "PostToolUse": [
       {
-        "matcher": "read_file|write_file|edit_file",
-        "hooks": [{ "type": "command", "command": "node scripts/antigravity-bridge.cjs PostToolUse" }]
+        "matcher": "read_file|write_file|edit_file|run_command",
+        "hooks": [{ "type": "command", "command": "node scripts/antigravity-bridge.cjs PostToolUse", "timeout": 600 }]
       }
     ],
-    "Stop": [{ "type": "command", "command": "node scripts/antigravity-bridge.cjs Stop" }]
+    "Stop": [{ "type": "command", "command": "node scripts/antigravity-bridge.cjs Stop", "timeout": 600 }]
   }
 }

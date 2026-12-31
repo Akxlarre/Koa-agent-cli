@@ -368,6 +368,15 @@ describe('Inject Only en un proyecto que ya existía', { concurrency: true }, ()
             });
         }
 
+        test('sin repetir la opción, actualizar también trae el puente y las copias al día (HUE-076)', async () => {
+            const [cli, dir] = await Promise.all([koa({ conHistorial: false }), proyecto({ 'package.json': VACIO })]);
+            await inyectar(dir, cli, '--with-antigravity');
+            await commit(dir);
+            for (const f of ['templates/adapters/antigravity/scripts/antigravity-bridge.cjs', 'templates/.claude/rules/dates.md']) escribe(cli, f, `${lee(cli, f)}// Lo nuevo.\n`);
+            await inyectar(dir, cli);
+            for (const f of ['.agents/scripts/antigravity-bridge.cjs', '.agents/rules/dates.md']) assert.match(lee(dir, f), /Lo nuevo\.\n$/, f);
+        });
+
         test('las copias sin traducir de las primeras versiones del adaptador se rehacen sin decir que las cambió', async () => {
             const dir = await proyecto({ 'package.json': VACIO });
             await inyectar(dir, RAIZ, '--with-antigravity');
@@ -413,6 +422,7 @@ describe('Inject Only en un proyecto que ya existía', { concurrency: true }, ()
 
         test('lo del proyecto queda como estaba, y sus scripts siguen corriendo', async () => {
             for (const f of Object.keys(SUYO).filter((x) => x !== 'package.json')) assert.equal(lee(dir, f), SUYO[f], f);
+            assert.ok(!existe(dir, '.agents/hooks.json'), 'su .agents/ es de otra herramienta: el puente no llega sin pedirlo');
             // `scripts/package.json` haría ESM a la carpeta, y `require` dejaría de existir.
             assert.equal((await node(dir, 'scripts/version.js')).salida, 'versión 1.0\n');
             assert.match(dicho, /set-env\.js ya estaba: queda el tuyo/);

@@ -605,8 +605,10 @@ Si el proyecto se generó con la opción Antigravity, `.agents/` trae tres cosas
   en el grupo `koa-guardrails`. Los tuyos van en un grupo con otro nombre: al actualizar Koa quedan.
 - `scripts/antigravity-bridge.cjs` — traduce el payload de Antigravity (`write_file`,
   `edit_file`, `read_file`, `run_command`) al de Claude Code y corre **los mismos hooks que
-  declara `.claude/settings.json`**. No tiene una lista propia: agregar un hook en
-  `settings.json` lo activa también para Antigravity, y no hay segunda fuente que se desfase.
+  declara `.claude/settings.json`**, los de Koa y los tuyos. No tiene una lista propia: agregar un
+  hook en `settings.json` lo activa también para Antigravity, y no hay segunda fuente que se desfase.
+  Lee cada uno como Claude Code (`matcher`, `if`, `args`, `timeout`, `async`, `onFailure`). Donde un
+  hook pregunta, Antigravity te pregunta. El que no se entiende no corre, y los demás sí.
 - `rules/` y `skills/` — se generan desde `.claude/`, y ARCH-35 vigila que sigan al día. Las
   skills se copian tal cual. Las reglas llevan otro frontmatter, porque Antigravity descarta sin
   avisar la que no trae `trigger:` y no entiende `paths:`:
@@ -622,7 +624,12 @@ Si el proyecto se generó con la opción Antigravity, `.agents/` trae tres cosas
   globales. Cuando no entran, Antigravity saca las más grandes sin avisar: por eso son tres
   (`ALWAYS_ON` en `scripts/lib/agents-mirror.js`). A una regla nueva y larga, ponle `paths:`.
 
-Edita siempre en `.claude/` y corre `npm run agents:sync`.
+Edita siempre en `.claude/` y corre `npm run agents:sync`. Al actualizar Koa, el puente y las copias se
+ponen al día solos: no hace falta repetir `--with-antigravity`.
+
+**Antigravity no corre los hooks de un proyecto hasta que confías en su carpeta**
+([cómo funciona](https://antigravity.google/docs/workspace-trust/)). Mientras tanto, ninguno de estos
+controles frena nada.
 
 **Una regla o skill solo para Antigravity** va en `.agents/`, y se declara en `managedPaths` de
 `blueprint.json`: `"!.agents/rules/mia.md"`, o `"!.agents/skills/mia/**"` para una skill. Ni ARCH-35, ni
@@ -635,11 +642,18 @@ el agente de Antigravity lee la tuya, aunque los hooks exijan lo de Koa. La de K
 
 No enlaces `.agents/rules` a `.claude/rules`: Antigravity descarta las reglas sin traducir.
 
-Lo que el puente **no** cubre, porque Antigravity no tiene dónde recibirlo: el
-`additionalContext` de un hook que deja pasar (los recordatorios del plan) se descarta, los
-avisos de Stop van a stderr en vez de volver al agente, y `SessionStart` / `UserPromptSubmit`
-no se puentean. El Discovery Gate sigue funcionando: lo levanta la lectura de un índice, que
-sí pasa por el puente.
+Lo que **no** pasa por el puente:
+
+- **Las herramientas MCP.** En Antigravity no corre el control que frena al MCP de Supabase cuando va a
+  cambiar la base. Si lo conectas ahí, ponle `--read-only`, como en `.mcp.json`.
+- **Lo que un hook dice sin bloquear ni preguntar.** El `additionalContext` (los recordatorios del plan)
+  se descarta, y los avisos de Stop van a stderr en vez de volver al agente.
+- **Lo que un hook cambia o aprueba.** Con `updatedInput` o `permissionDecision: "allow"` corre lo que
+  pidió el agente, con los permisos de Antigravity.
+- **Los demás eventos**, como `SessionStart` y `UserPromptSubmit`. El Discovery Gate sigue funcionando: lo
+  levanta la lectura de un índice, que sí pasa por el puente.
+- **Los hooks que no son de tipo `command`**, y los que no están en `.claude/settings.json`: los de
+  `settings.local.json` y los de tu usuario.
 
 ## Diferencia entre Hooks y Linter
 

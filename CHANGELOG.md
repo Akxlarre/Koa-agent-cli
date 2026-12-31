@@ -72,6 +72,12 @@ Ahora quedan como estaban, anotadas con `!` en `blueprint.json`, y la versión d
 para Antigravity se declara con esa misma línea. Y si `.agents/` la usa otra herramienta y no pediste Antigravity, el
 linter ya no la mira. **Llega con Inject Only** (`HUE-075`).
 
+**En Antigravity, un hook tuyo con `matcher: "*"` apagaba todos los controles de Koa.** El puente fallaba al leerlo, y
+cuando falla deja pasar todo, también `npx supabase db push`. Si tu hook usaba `args` no corría, y si usaba `if` corría
+siempre. Ahora lee los tuyos como Claude Code. Además, si un control de la terminal no puede correr, bloquea, y donde Koa
+pregunta, te pregunta: antes los dos casos pasaban. **Llega con Inject Only**, y si ya tenés Antigravity no hace falta
+repetir `--with-antigravity` (`HUE-076`).
+
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
 los hooks, `settings.json` y los permisos de agentes y skills se te preguntan (`GATE-C1` deja de bloquear);
@@ -448,9 +454,8 @@ diferencia de esos dos, Antigravity corre hooks, así que no recibe prosa sino e
 payload de Claude Code y corre **los hooks que declara `.claude/settings.json`**. El puente no
 tiene lista propia: agregar o quitar un hook ahí lo hace para los dos agentes, y no hay una
 segunda fuente que se quede atrás. Si el puente mismo falla, deja pasar y lo dice por stderr;
-un hook que bloquea sigue bloqueando. `additionalContext`, `SessionStart` y `UserPromptSubmit`
-no tienen dónde llegar en Antigravity y no se puentean (el Discovery Gate se levanta igual,
-leyendo un índice).
+un hook que bloquea sigue bloqueando. `additionalContext`, `SessionStart`, `UserPromptSubmit` y las
+herramientas MCP no pasan por el puente (el Discovery Gate se levanta igual, leyendo un índice).
 
 Las reglas y skills de Antigravity se generan desde `.claude/`. **ARCH-35** (`lint:arch`) marca
 la que falta, la que quedó vieja y la que sobra; `npm run agents:sync` escribe lo que falta y lo
@@ -699,7 +704,7 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     `core/utils/password-policy.utils.ts` también son nuevos. Si los adoptás, alineá la
     política de contraseñas de Supabase (local y hospedado) con `PASSWORD_MIN_LENGTH`.
 14. Para Antigravity en un proyecto existente, corré el paso 37 con `--with-antigravity`: lo que ya tengas en
-    `.agents/` queda. Repetilo en cada actualización, o el puente se queda en la versión anterior.
+    `.agents/` queda. Alcanza con la primera vez: las actualizaciones siguientes lo ponen al día solas.
     Si tenías `.agents/rules` enlazada a `.claude/rules` y ya lo habías instalado, tus reglas de `.claude/` perdieron
     su `paths:` y Claude Code las carga todas siempre: recuperalas del commit anterior.
 15. Para los guardrails de QA, copiá de `scripts/lib/` los módulos `versioned-credentials`,

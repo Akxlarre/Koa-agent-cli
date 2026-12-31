@@ -200,6 +200,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-073` | S2 | `T-01` (`.claude/tests/`) | Con un hook propio sano, `claude:test-hooks` quedaba en rojo y dejaba de probar los de Koa | resuelto · lo que Koa se exige lo mira solo en sus hooks; de uno propio, que su archivo esté y se encuentre |
 | `HUE-074` | **S1** | `H-00` (`hooks/package.json`) | Al instalar Koa dejaba de correr, sin aviso, un hook del proyecto escrito en ESM; o no corría ninguno de Koa, si el proyecto declaraba `"module"` en esa carpeta | resuelto · Koa ya no declara `type`: corren los de los dos. Si lo declara el proyecto, el CLI dice qué línea quitar |
 | `HUE-075` | S2 | `G-06` (`scaffolder.js`) | Sumar Antigravity reemplazaba, sin decirlo, los hooks, reglas y skills que el proyecto ya tenía en `.agents/`, y ponía el linter en rojo por los demás | resuelto · quedan, anotados con `!`; la versión de Koa va a `tmp/` y `hooks.json` se une por grupo |
+| `HUE-076` | **S1** | `adapters/antigravity/` | En Antigravity, un hook propio con `matcher: "*"` apagaba todos los controles de Koa; uno con `args` no corría, y uno con `if` corría siempre | resuelto · el puente lee cada hook como Claude Code, y llega al actualizar sin repetir la opción |
 
 ---
 
@@ -4666,7 +4667,46 @@ Se probó instalar y actualizar con el historial de Koa, sin él y desde un clon
 adaptador de cuatro versiones anteriores.
 
 **Lo que no hace:** donde coincide el nombre, el agente de Antigravity lee la regla del proyecto y no la de Koa hasta que
-alguien las una; los hooks exigen la de Koa igual. Y actualizar sin repetir `--with-antigravity` no toca el puente ni
-`hooks.json`, y no lo avisa.
+alguien las una; los hooks exigen la de Koa igual. Actualizar sin repetir `--with-antigravity` seguía sin tocar el puente ni
+`hooks.json`: lo resolvió `HUE-076`.
+
+**Estado:** resuelto
+
+---
+
+## HUE-076 · Un hook propio apagaba los controles de Koa en Antigravity
+
+- **Tipo / severidad:** `HUE` · S1 · **Unidad:** `templates/adapters/antigravity/` y `G-06` (`lib/scaffolder.js`) · **Contexto:** A y B
+
+Antigravity corre los hooks de `.claude/settings.json` a través de un puente. Ahí también están los del proyecto, y el
+puente solo entendía los que están escritos como los de Koa:
+
+- **`matcher: "*"`**, que en Claude Code vale para todas las herramientas, lo hacía fallar, y cuando falla deja pasar: no
+  frenaba ningún control de Koa, ni `npx supabase db push`. Pasaba lo mismo con un `matcher` mal escrito, y con un
+  `settings.json` guardado con BOM, como hacen algunos editores de Windows.
+- **`args`** no se leía, así que ese hook no controlaba nada. Tampoco uno escrito `node "$CLAUDE_PROJECT_DIR/…"`.
+- **`if`** no se leía: un hook que tenía que frenar solo `rm` frenaba también `ls`.
+
+Con los controles de Koa tampoco decidía siempre igual. Si `bash-guard.js` no podía correr, `db push` pasaba, aunque su
+`onFailure: "block"` pide lo contrario. Y donde un control pregunta (`supabase db reset`, cambiar un hook), el comando
+corría sin preguntar.
+
+**Qué se hizo:** el puente lee `matcher`, `if`, `args`, `timeout`, `async` y `onFailure` como Claude Code. Un hook que no se
+entiende no corre, y los demás sí. Si un control que pide bloquear no puede correr, se bloquea; si pregunta, Antigravity le
+pregunta a la persona. También le llegan las lecturas de archivos, y cada hook tiene los diez minutos de Claude Code en vez
+de los 30 segundos de Antigravity.
+
+El `if` mira los comandos de una línea, así que el puente la separa con el mismo lector que usa `bash-guard`
+(`.claude/hooks/lib/shell.js`). Si lo que corre recién se sabe al correrlo, como en `$CMD x`, el hook corre y decide él.
+
+Un proyecto que ya tiene el puente lo recibe al día en cada actualización, sin repetir `--with-antigravity`.
+
+Las reglas se midieron con Claude Code 2.1.358. Con 368 comandos reales y 13 reglas, los dos deciden igual en el 98 % de los
+casos. En el resto, Claude Code no pudo separar la línea y corrió el hook por las dudas; el puente la separó, y ninguno de
+sus comandos era el de la regla.
+
+**Lo que no hace:** las herramientas MCP no pasan por el puente, así que en Antigravity no corre el control que frena al MCP
+de Supabase cuando va a cambiar la base. Tampoco pasan los hooks que no son de tipo `command`, ni los de
+`settings.local.json`. La lista completa está en `docs/HOOKS-SYSTEM.md`, sección Antigravity.
 
 **Estado:** resuelto

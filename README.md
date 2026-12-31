@@ -117,7 +117,8 @@ run your own tools, so add the ones you use.
 
 This is also how you upgrade between blueprint versions. If you changed a harness file, your change is
 merged with the new version; when both touched the same lines yours stays, and the new one is left in
-`tmp/`. What you removed does not come back.
+`tmp/`. What you removed does not come back once the removal is committed, and that includes a hook in
+`settings.json`.
 
 Telling your changes from Koa's takes this repository's git history, so upgrade from a full clone, not
 one made with `--depth`. Without that history, an upgrade replaces and lists every harness file that

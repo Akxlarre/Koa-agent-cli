@@ -646,7 +646,8 @@ en tiempo real, el linter las atrapa en auditoría completa.
 
 ### Desactivar un hook específico
 
-Edita `.claude/settings.json` y elimina el bloque del hook que quieres desactivar.
+Edita `.claude/settings.json` y elimina el bloque del hook que quieres desactivar. Commitea el cambio: al
+actualizar Koa, el hook sigue desactivado porque tu git dice que lo sacaste.
 
 ### Desactivar todos los hooks temporalmente
 

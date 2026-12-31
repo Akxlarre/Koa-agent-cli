@@ -195,6 +195,8 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-068` | S2 | `security-judge.md` | El criterio de edge functions no decía que un teléfono o un documento no prueban quién escribe | resuelto · en S9, con un caso probado |
 | `HUE-069` | S2 | `G-06` (`scaffolder.js`) | Inject Only no instalaba `scripts/` en un proyecto que ya existía, y el README decía que sí: sin linter, sin auto-indexer y con 38 tests en rojo | resuelto · llegan sin tocar lo del proyecto, y un test corre el CLI entero en ese modo |
 | `HUE-070` | S2 | `G-06` (`scaffolder.js`) | La primera instalación sin el historial de Koa, que es como llega desde npm, reemplazaba el `CLAUDE.md`, los permisos y los documentos que el proyecto ya tenía | resuelto · lo que ya existía queda, con historial y sin él; solo se une `settings.json` |
+| `HUE-071` | S2 | `G-06` (`entregado.js`) | Al actualizar se perdía lo que el proyecto había cambiado en los hooks de Koa, y volvían los que había sacado | resuelto · se unen hook por hook, y lo que se sacó se lee del git del proyecto |
+| `HUE-072` | S2 | `G-06` (`entregado.js`) | Al actualizar se comparaba con una versión de Koa que el proyecto nunca tuvo: un guardia nuevo no llegaba, o quedaban archivos viejos | resuelto · la versión de partida tiene que ser una que el proyecto pudo tener; si no está, reemplaza y lo nombra |
 
 ---
 
@@ -4508,5 +4510,67 @@ queda lo mismo, archivo por archivo.
 `settings.json` siempre, también lo que agregó el proyecto, y el resto si la primera instalación fue desde un clon
 completo. Y `--with-antigravity` reemplaza, sin nombrarlos, los archivos propios de `.agents/` que se llamen como uno de
 Koa: esa carpeta es un espejo de `.claude/`, y qué hacer ahí con lo ajeno está sin decidir.
+
+**Estado:** resuelto
+
+---
+
+## HUE-071 · Al actualizar se perdía lo que el proyecto cambió en los hooks de Koa
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`lib/entregado.js`) · **Contexto:** A
+
+`settings.json` se unía grupo por grupo, y un hook se reconocía por el texto de su comando. Ese texto cambió con `HUE-042`,
+que puso la ruta desde `CLAUDE_PROJECT_DIR`. Para un proyecto anterior, entonces, todos los hooks de Koa eran nuevos: el
+que había sacado volvía y el que había ajustado quedaba como de fábrica. Y si Koa le cambiaba el `matcher` a un grupo, se
+iba con él el hook propio que tuviera adentro. El CLI decía «uní tu cambio con la versión nueva».
+
+Un cambio por vez, sobre las 18 versiones de `settings.json` que entregó Koa, actualizando a la de hoy:
+
+| Qué hizo el proyecto | Se perdía | Ahora |
+|---|---|---|
+| Agregó un hook a un grupo de Koa | 5 de 147 | 0 |
+| Ajustó un hook de Koa (`timeout`) | 186 de 226 | 0 |
+| Sacó un hook de Koa | 187 de 226 | 0 |
+| Sacó un evento entero | 93 de 112 | 0 |
+| Cambió el `matcher` de un grupo | 66 de 77 | 0 |
+
+A quien había sacado `bash-guard` o todo `PreToolUse` le llega igual el grupo de las herramientas MCP de Supabase, que es
+una protección nueva.
+
+**Qué se hizo:** se une hook por hook. Es el mismo si corre el mismo comando, escriba como escriba la ruta y aunque Koa o
+el proyecto lo hayan cambiado de grupo. Y lo que el proyecto sacó se lee de su propio git, como ya se hacía con los
+archivos: sin el hook que trajo la última versión, `settings.json` queda igual al de la anterior, y ese hook volvía
+conectado a un archivo que no estaba.
+
+**Lo que no hace:** si el hook se sacó antes de commitear la actualización que lo trajo, no queda rastro y vuelve con la
+siguiente. Y un archivo de texto que el proyecto volvió a una versión anterior de Koa se toma por intacto.
+
+**Estado:** resuelto
+
+---
+
+## HUE-072 · Al actualizar se partía de una versión de Koa que el proyecto nunca tuvo
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`lib/entregado.js`) · **Contexto:** A
+
+Para unir un archivo que cambió el proyecto se partía de la versión de Koa más parecida, sin mirar si la pudo tener.
+Partiendo de una posterior, lo que Koa cambió desde entonces parece escrito por la persona, y lo que agregó, sacado:
+
+- **Desde un clon completo**, un cambio propio puede parecerse a una versión posterior. Un proyecto de abril que había
+  agregado un hook a un grupo de Koa no recibía `harness-gate` en agosto, ni en las cuatro versiones que siguieron.
+- **Desde un clon recortado** pueden faltar todas las anteriores. Con `--depth 1`, un proyecto del 26 de diciembre se
+  quedaba con 19 archivos viejos de `.claude/` y sin 2 de los 21 hooks, y el CLI decía que los había cambiado la persona.
+
+**Qué se hizo:** se parte de una versión que ya había salido la última vez que se generó o se actualizó el proyecto
+(`generatedAt`). Como un paquete viejo se puede usar mucho después, en `settings.json` se descartan también las que
+conectan un hook cuyo archivo el proyecto nunca tuvo. Si un clon recortado empieza después que el proyecto es como no
+tener historial: reemplaza y lo nombra, que es lo que dice el README.
+
+Con diez cambios propios que solo agregan, sobre cada versión de la rama principal y actualizando a la siguiente y a la de
+hoy, 0 de 230 dejan afuera algo de Koa, también con un paquete viejo. Y en 792 archivos de texto cambiados, la unión es la
+misma que partiendo de su versión real.
+
+**Lo que no hace:** en un archivo de texto, si el proyecto se generó con un paquete viejo, puede partir de otra: en 2 de
+esos 792 no avisaba de un choque.
 
 **Estado:** resuelto

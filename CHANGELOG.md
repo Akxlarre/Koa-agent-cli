@@ -37,6 +37,10 @@ historial de Koa: lo intacto se reemplaza, lo cambiado se une con la versión nu
 como estaba, con la versión nueva en `tmp/koa-<versión>/`. También actualiza `scripts/`, así que el linter
 nuevo llega sin copiarlo a mano. Hay que correrlo desde un clon de este repo.
 
+En `settings.json` une hook por hook: quedan los que agregaste y lo que ajustaste en los de Koa, y no vuelve el que
+sacaste, si commiteaste el cambio (`HUE-071`). Y desde un clon con `--depth` que no llega a tu versión reemplaza y lo
+nombra, en vez de dejarte archivos viejos como si los hubieras cambiado vos (`HUE-072`).
+
 **En un proyecto que ya existía, Inject Only no instalaba `scripts/`, y el README decía que sí.** Las reglas, las
 skills y los hooks mandaban a correr un linter y un auto-indexer que no estaban, `COMMIT-03` no tenía con qué
 comparar y 38 tests del harness fallaban de entrada. Ahora llegan con sus comandos de `package.json`, sin tocar un
@@ -862,10 +866,11 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     abierto. Y no cuentes con `verify_jwt` para dejar afuera a quien no inició sesión: la clave pública de la app
     lo pasa. Lo que cierra una función es que compruebe a quien llama (ARCH-38).
 37. Corré Inject Only desde un clon de este repo con todo su historial (`git pull`, sin `--depth`) y revisá
-    con `git diff` lo que unió. Después corré `npm run claude:test-hooks` y `npm run lint:arch`: las reglas
-    nuevas pueden marcar código que antes pasaba. Los pasos que piden copiar archivos de `scripts/` ya no
-    hacen falta. Si copiás los hooks a mano, copiá también su parte de `settings.json`: el bloque
-    `permissions.ask`, el grupo `mcp__.*[Ss]upabase.*` y `aviso-controles.js` en `Stop`.
+    con `git diff` lo que unió. Si ya lo habías corrido desde `master`, mirá que `.claude/settings.json` no haya
+    recuperado un hook que habías sacado ni perdido un ajuste tuyo. Después corré `npm run claude:test-hooks` y
+    `npm run lint:arch`: las reglas nuevas pueden marcar código que antes pasaba. Los pasos que piden copiar
+    archivos de `scripts/` ya no hacen falta. Si copiás los hooks a mano, copiá también su parte de `settings.json`:
+    el bloque `permissions.ask`, el grupo `mcp__.*[Ss]upabase.*` y `aviso-controles.js` en `Stop`.
 38. Copiá a tu `src/styles.scss` la regla `:where(.overflow-auto, …)` del `@layer base` de
     `templates/boilerplate/src/styles.scss`.
 39. Solo si inyectaste Koa en un proyecto que ya existía: el paso 37 te agrega también `scripts/` y sus comandos en

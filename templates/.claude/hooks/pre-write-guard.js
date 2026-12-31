@@ -109,26 +109,9 @@ process.stdin.on('end', () => {
     const toolName = input.tool_name || '';
     const normalizedPath = filePath.replace(/\\/g, '/');
 
-    // ═══════════════════════════════════════════════════════════════════════
-    // 1. FILE PROTECTION — Archivos del sistema de guardrails
-    // ═══════════════════════════════════════════════════════════════════════
-    const protectedPatterns = [
-      '.claude/hooks/',
-      '.claude/settings.json',
-      '.claude/settings.local.json',
-      'scripts/architect.js',
-    ];
-
-    for (const pattern of protectedPatterns) {
-      if (normalizedPath.includes(pattern)) {
-        process.stderr.write(
-          `\u{1F6E1}\u{FE0F} FILE PROTECTOR: ${path.basename(filePath)} es parte del sistema de guardrails.\n` +
-          `No se permite modificar archivos en: ${pattern}\n` +
-          `Si necesitas cambiar la configuracion de hooks, pide al humano que lo haga manualmente.`
-        );
-        process.exit(2);
-      }
-    }
+    // Los hooks y settings.json no se frenan acá: `permissions.ask` de settings.json le pregunta a la
+    // persona, en todos los modos. El linter y sus excepciones se cambian sin preguntar: lo que dejan de
+    // marcar lo informan aviso-controles.js, al terminar, y commit-guard.js, antes del commit.
 
     // ═══════════════════════════════════════════════════════════════════════
     // 2. DISCOVERY GATE — Leer índices antes de escribir código fuente

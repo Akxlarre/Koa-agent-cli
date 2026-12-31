@@ -48,6 +48,12 @@ body.modal-open {
    el alto. Sin esto, con un formulario largo los botones del pie quedan fuera de la pantalla.
    En `base`, para que cualquier clase del envoltorio mande. */
 @layer base {
+  /* Toda caja que se desplaza contiene sus elementos absolutos. Sin esto, un `sr-only` en una fila de más
+     abajo estira la página: al llegar al final de la lista, la app entera se va de la pantalla. */
+  :where(.overflow-auto, .overflow-y-auto, .overflow-scroll, .overflow-y-scroll) {
+    position: relative;
+  }
+
   [data-drawer-panel] :has(app-drawer-form) {
     display: flex;
     flex: 1;

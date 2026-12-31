@@ -30,6 +30,30 @@ Gate, los checks de RLS. Ahora la ruta sale de `CLAUDE_PROJECT_DIR` y cada hook 
 proyecto antes de empezar, también dentro de un worktree. **Llega con Inject Only.** Si editaste tu
 `settings.json` a mano o tenés hooks propios, mirá el paso 22 de la migración (`HUE-042`).
 
+**Lo que un proyecto cambia del harness ya no se pierde al actualizar.** Inject Only reemplazaba entero
+`.claude/`, `docs/`, `CLAUDE.md` y `AGENTS.md`, sin decirlo: se perdía una regla editada, un hook propio en
+`settings.json` o una sección de `CLAUDE.md`, y volvía la skill que habías sacado. Ahora compara contra el
+historial de Koa: lo intacto se reemplaza, lo cambiado se une con la versión nueva, y lo que choca queda
+como estaba, con la versión nueva en `tmp/koa-<versión>/`. También actualiza `scripts/`, así que el linter
+nuevo llega sin copiarlo a mano. Hay que correrlo desde un clon de este repo.
+
+**El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
+prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
+los hooks, `settings.json` y los permisos de agentes y skills se te preguntan (`GATE-C1` deja de bloquear);
+el linter, sus excepciones y las líneas base son libres, y si un cambio deja pasar algo que el último commit
+no dejaba, te lo dice `aviso-controles` al terminar y se te pregunta al commitear (`COMMIT-03`). El Approval
+Gate deja de frenar comandos que solo nombran `db reset`, y por el de tu base local pregunta en vez de
+bloquear. A cambio mira lo que antes pasaba: los `.sql` y `.sh` que corre un comando, `pg_restore`, la API de
+administración y las herramientas MCP de Supabase. El servidor de `.mcp.json` ya corría con `--read-only`;
+esto cuenta si se lo sacaste o si usás el conector de Claude, donde aprobar `execute_sql` una vez para leer
+dejaba aprobado borrar. Y un hook roto ya no deja pasar los comandos de terminal (`onFailure`, desde Claude
+Code 2.1.295).
+
+**Al llegar al final de una lista, la app entera se iba de la pantalla.** En las filas con texto para
+lectores de pantalla (`sr-only`), seguir deslizando movía la página completa y quedaba en blanco: 1.472 px en
+un teléfono, 180 px en escritorio. Toda caja que se desplaza contiene ahora sus elementos absolutos. **No
+llega con Inject Only: es el paso 38.**
+
 **`/plan` no podía guardar su plan sin que lo aprobaras.** Lo escribía en `.claude/temp/`, y Claude
 Code pide permiso por cada escritura en `.claude/`, sin regla ni hook que lo evite. Si nadie
 aprobaba, el plan se perdía y su validador frenaba el cierre nueve veces pidiendo un archivo
@@ -822,6 +846,13 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     Si ARCH-54 marca un archivo, arreglalo **antes** de apagarle `verify_jwt` a su función: ahí es cuando queda
     abierto. Y no cuentes con `verify_jwt` para dejar afuera a quien no inició sesión: la clave pública de la app
     lo pasa. Lo que cierra una función es que compruebe a quien llama (ARCH-38).
+37. Corré Inject Only desde un clon de este repo con todo su historial (`git pull`, sin `--depth`) y revisá
+    con `git diff` lo que unió. Después corré `npm run claude:test-hooks` y `npm run lint:arch`: las reglas
+    nuevas pueden marcar código que antes pasaba. Los pasos que piden copiar archivos de `scripts/` ya no
+    hacen falta. Si copiás los hooks a mano, copiá también su parte de `settings.json`: el bloque
+    `permissions.ask`, el grupo `mcp__.*[Ss]upabase.*` y `aviso-controles.js` en `Stop`.
+38. Copiá a tu `src/styles.scss` la regla `:where(.overflow-auto, …)` del `@layer base` de
+    `templates/boilerplate/src/styles.scss`.
 
 ### Sabido y no resuelto
 

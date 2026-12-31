@@ -37,7 +37,11 @@ Claude recibe un prompt del humano
     │   └─ PreToolUse → spec-diff-check.js + commit-guard.js
     │       ├─ ¿Componente nuevo sin registrar en indices/? → BLOQUEADO
     │       ├─ ¿Cambia aserciones de un test existente junto con código? → BLOQUEADO [COMMIT-01]
-    │       └─ ¿Más de 400 líneas de código de producto? → BLOQUEADO [COMMIT-02]
+    │       ├─ ¿Más de 400 líneas de código de producto? → BLOQUEADO [COMMIT-02]
+    │       └─ ¿Deja pasar algo que el anterior no dejaba? → TE PREGUNTA, con la lista [COMMIT-03]
+    │
+    ├─ Intenta Edit(".claude/hooks/bash-guard.js") o Edit(".claude/settings.json")
+    │   └─ `permissions.ask` de settings.json → TE PREGUNTA
     │
     ├─ Intenta Edit(".claude/rules/visual-system.md")
     │   └─ PreToolUse → harness-gate.js
@@ -47,6 +51,7 @@ Claude recibe un prompt del humano
     ├─ Claude termina de responder
     │   └─ Stop → spec-reflection.js → ¿criterio de done abierto? ¿escribió algo no declarado?
     │   └─ Stop → sync-check.js → ¿escribió código desde la última sincronización? → corre indices:sync
+    │   └─ Stop → aviso-controles.js → ¿un chequeo deja pasar algo nuevo? → TE AVISA
     │
     ├─ Un tool falla
     │   └─ PostToolUseFailure → failure-tracker.js → registra en LESSONS_LEARNED.md
@@ -115,11 +120,10 @@ objetivo equivocado.
 ### 1. Pre-Write Guard (`pre-write-guard.js`)
 - **Evento**: PreToolUse
 - **Matcher**: `Edit|Write|MultiEdit`
-- **Función**: Cuádruple capa de protección antes de cada escritura
+- **Función**: Triple capa antes de cada escritura
 
 | Capa | Qué hace | Resultado si falla |
 |------|----------|--------------------|
-| File Protection | Bloquea edits a `.claude/hooks/`, `settings.json`, `architect.js` | BLOQUEADO: archivo protegido |
 | Discovery Gate | Verifica que se leyeron los índices | BLOQUEADO: lee indices/ primero |
 | Architect Guard | Valida reglas en el contenido nuevo | BLOQUEADO: violación específica |
 | Context Injection | Inyecta rules y skills relevantes según tipo de archivo | Contexto adicional para Claude |
@@ -182,7 +186,7 @@ tenga las rules y skills presentes **sin tener que leerlas manualmente**.
 
 ### 3. Bash Guard (`bash-guard.js`)
 - **Evento**: PreToolUse
-- **Matcher**: `Bash`
+- **Matcher**: `Bash`, y `mcp__.*[Ss]upabase.*` para el Approval Gate
 - **Función**: Tres capas:
   - **Creación de archivos fuente** — `.ts/.html/.scss/.sql` via Bash queda bloqueado
     (debe usar Edit/Write). Cubre redirecciones (`>`, `cat`, `tee`), creación directa
@@ -198,27 +202,38 @@ tenga las rules y skills presentes **sin tener que leerlas manualmente**.
 #### Approval Gate (dentro de bash-guard)
 
 Las capas anteriores protegen el filesystem, que es recuperable con git.
-Una migración aplicada contra una base remota no lo es.
+Una migración aplicada contra una base remota no lo es. Lo que toca la base remota o el proyecto alojado
+se bloquea. Lo que borra datos en la base **local** (`db reset`, `migration down`, SQL destructivo) se te
+pregunta: es tu copia, y resetearla es parte de probar una migración.
+
+Se juzga lo que se ejecuta, no lo que se nombra: `--help`, un `grep` o un mensaje de commit que hablan de
+`db reset` pasan. Y se abre lo que el comando corre: `psql -f limpiar.sql` y `bash subir.sh` valen lo que
+diga el archivo.
 
 | Comando | Por qué necesita un humano |
 |---|---|
 | `supabase db push` | Ejecuta DDL sin rollback automático. Hasta la CLI 2 iba a la base remota; desde la 3 va a la local salvo `--remote`, y el hook no sabe cuál tiene el proyecto: se bloquea siempre |
-| `supabase db reset`, `migration down` | Borran todos los datos |
+| `supabase db reset`, `migration down` | Borran todos los datos. En la base local se te pregunta |
 | `supabase migration repair` | Reescribe el historial de migraciones |
 | `supabase migration up`/`squash` con `--remote`, `--linked` o `--db-url` | Lo mismo que `db push`, contra la base remota |
 | `supabase link` | Define contra qué base apuntan los comandos siguientes |
-| `psql` o `supabase db query` con DROP/TRUNCATE/DELETE/ALTER | Cambios de esquema fuera de migraciones versionadas |
+| `psql` o `supabase db query` con DROP/TRUNCATE/DELETE/ALTER, escrito o en un archivo | Cambios de esquema fuera de migraciones versionadas |
+| `dropdb`, `pg_restore -d` | Borran una base o escriben encima. En la local, `dropdb` y `--clean` se te preguntan |
 | `supabase db query` contra la base remota sin `--read-only` | Puede escribir en datos reales |
-| `supabase config push`, `secrets set`/`unset`, `backups restore`, `projects`/`branches`/`functions delete`, `storage rm`/`mv` sin `--local` | Cambian el proyecto alojado, no tu copia |
+| `supabase config push`, `secrets set`/`unset`, `backups restore`, `projects`/`branches`/`functions delete`, `storage rm`/`mv` sin `--local`, y un `curl` a `api.supabase.com` que no sea para leer | Cambian el proyecto alojado, no tu copia |
+| Las herramientas MCP de Supabase que cambian algo: `apply_migration`, borrar o unir ramas, `execute_sql` si no es solo leer, y `run_notebook` | Lo mismo por otra vía. El servidor de `.mcp.json` corre con `--read-only` y no puede escribir. Sin eso, o con el conector de Claude, aprobar `execute_sql` una vez para leer la deja aprobada para borrar. De `run_notebook` el hook no ve el SQL: para leer está `execute_sql` |
 
-Un script de npm se juzga por lo que corre: `npm run supabase:reset` se bloquea porque
-`package.json` dice que es `supabase db reset`, y el aviso muestra ese comando.
+Un script de npm se juzga por lo que corre: por `npm run supabase:reset` se te pregunta porque
+`package.json` dice que es `supabase db reset`, y la pregunta muestra ese comando.
 
 El agente **sí** escribe la migración en `supabase/migrations/` y **sí** la prueba en la
 base local: `npx supabase migration up` aplica las pendientes sin borrar datos y
 `npm run supabase:test` corre los tests SQL. Lo que no hace es aplicarla al proyecto
 alojado: informa el comando exacto y espera. `supabase start`, `migration new`, `db diff` y
 `gen types` tampoco se ven afectados. Las reglas están en `hooks/lib/approval-gate.js`.
+
+**No es un muro.** Siempre hay otra forma de escribir un comando, y esto cubre las de todos los días. Lo que
+protege la base remota es que la terminal del agente no tenga su contraseña ni un token que pueda escribir.
 
 ### 4. Compact Recovery (`compact-recovery.js`)
 - **Evento**: PostCompact
@@ -339,7 +354,7 @@ alojado: informa el comando exacto y espera. `supabase start`, `migration new`, 
   | GATE-A2 | Guía | Snippet de despacho por keyword-matching literal (`if ("token" in text)`) — ni siquiera como prosa/pseudo-código |
   | GATE-B1 | Guía | Lógica ejecutable real (`require`/`process.exit`/`fs.*`) colada en un archivo que debería ser solo prosa |
   | GATE-B2 | Capacidad | `console.log`/`console.warn` con tono de consejo y sin ningún `process.exit(2)` que lo respalde — guía disfrazada de script |
-  | GATE-C1 | Capacidad declarada | Tocar `tools:`, `hooks:`, `model:` o `permission-mode:` en `.claude/agents/`, `.claude/skills/` o `.claude/commands/`. El texto de esos archivos es del agente; esas claves deciden qué puede hacer y las cambia el humano (`HUE-031`) |
+  | GATE-C1 | Capacidad declarada | No bloquea, te pregunta: tocar `tools:`, `hooks:`, `model:` o `permission-mode:` en `.claude/agents/`, `.claude/skills/` o `.claude/commands/`. El texto de esos archivos es del agente; esas claves deciden qué puede hacer y las apruebas tú (`HUE-031`). Con `bypassPermissions` Claude Code no pregunta: te lo dice el aviso del final |
   | GATE-D1 | Cualquier archivo con marcadores | Escribir DENTRO de una región `AUTO-GENERATED`. No falla ahora: desaparece en la próxima corrida del generador, sin rastro (`HUE-007`) |
 
   `GATE-A1` es un chequeo **léxico**, y su alcance es el párrafo a propósito: antes
@@ -370,6 +385,10 @@ alojado: informa el comando exacto y espera. `supabase start`, `migration new`, 
   | `COMMIT-01` | Un commit que cambia código de producto **y además** quita o cambia aserciones de un test que ya estaba en HEAD (`expect`, `assert`, `.toBe…`, `it(`), le agrega `.skip`/`.only`/`.ignore`, o lo borra | Es la trampa para llegar a verde: tocar el test en el mismo commit que el código, donde el diff no lo deja ver |
   | `COMMIT-02` | Un commit con más de 400 líneas de código de producto | Un diff así no se revisa: se acepta. Se entrega por slices, y un slice entra en un `/review` |
 
+  `COMMIT-03` no bloquea, te pregunta: el commit deja pasar algo que el anterior no dejaba. Corre el
+  linter del último commit sobre tu código de ahora y compara, así que da lo mismo con qué se escribió el
+  cambio. Ver el punto 12.
+
   Lo que **no** frena, a propósito: un commit que solo toca tests (cambiar un test a la
   vista es legítimo, y es justo el commit del test en rojo de cada slice); agregar tests
   nuevos o casos nuevos a un spec existente; el primer commit del repo; y los merges,
@@ -391,6 +410,23 @@ alojado: informa el comando exacto y espera. `supabase start`, `migration new`, 
   tiene además los permisos cerrados: `--disallowedTools "Edit(**/*.spec.ts)"`, Bash
   limitado a `npm run test:ci` y `--max-turns 25`. Ahí no se puede editar un test, y no
   porque el prompt lo pida.
+
+<a id="aviso-controles"></a>
+
+### 12. Aviso de controles (`aviso-controles.js`)
+- **Evento**: Stop
+- **Función**: te dice, sin pasar por el agente, si la tarea dejó un chequeo más flojo.
+
+Las excepciones, las líneas base y el linter se cambian con libertad: un proyecto los ajusta de verdad. Lo
+que no puede pasar es que un chequeo se ponga verde sin que te enteres. El aviso trae dos listas:
+
+- **Lo que ahora pasa y antes no.** Un hallazgo que el linter ya no marca, `strict` apagado, un test que
+  dejó de correr, un tope de tamaño que subió, `npm run lint:arch` que ya no corre el linter.
+- **Lo que cambió en lo que vigila al agente**, o en lo que puede hacer: hooks, `settings.json`, los dos
+  jueces y los permisos de agentes y skills.
+
+Sale una vez por resultado, y si nada se aflojó no dice nada. La comparación está en
+`hooks/lib/controles.js` y puedes correrla a mano: `node .claude/hooks/lib/controles.js`.
 
 ## Linter Arquitectónico Completo (`architect.js` v2.0)
 
@@ -614,7 +650,7 @@ Edita `.claude/settings.json` y elimina el bloque del hook que quieres desactiva
 
 ### Desactivar todos los hooks temporalmente
 
-En Claude Code, ejecuta `/hooks` y usa el toggle al final del menú.
+`claude --settings '{"disableAllHooks": true}'` abre una sesión sin hooks. El menú `/hooks` solo los muestra.
 
 ### Agregar un hook propio
 
@@ -638,9 +674,10 @@ donde está el agente. `raiz.test.js` corre desde una subcarpeta todo lo que cab
 Edita `.claude/hooks/pre-write-guard.js` y agrega checks en la sección 3 (Architect Guard).
 Para reglas que requieren AST, agrégalas en `scripts/architect.js`.
 
-### Agregar archivos protegidos
+### Pedir tu permiso para otros archivos
 
-Edita el array `protectedPatterns` en `pre-write-guard.js`.
+Agrégalos en `permissions.ask` de `.claude/settings.json`: `"Edit(/ruta/**)"` pregunta por
+Edit y Write, también con `bypassPermissions`.
 
 ## Troubleshooting
 
@@ -652,9 +689,14 @@ de `indices/` de nuevo. Cualquier archivo de esa carpeta sirve.
 Verifica que tu `~/.zshrc` o `~/.bashrc` no imprima texto en shells no-interactivas.
 Envuelve los `echo` en `if [[ $- == *i* ]]; then ... fi`.
 
-### "Quiero editar un archivo protegido"
-Los archivos del sistema de hooks están protegidos contra edición por Claude.
-Edítalos manualmente en tu editor de texto.
+### "Quiero cambiar un hook"
+Pídeselo a Claude y aprueba la pregunta, o edítalo tú. En los modos `auto` y `bypassPermissions` lo hace con
+Edit o Write: por la terminal no siempre se te preguntaría, así que se frena. Después corre
+`npm run claude:test-hooks`. Tu cambio sigue ahí cuando actualices Koa.
+
+### "Ningún comando de terminal pasa: `failed; blocking because onFailure is "block"`"
+Un hook de la terminal está roto, y ahí se cuida la base remota: nada corre hasta arreglarlo. Las ediciones
+siguen, así que Claude puede repararlo. El error dice qué archivo es.
 
 ---
 

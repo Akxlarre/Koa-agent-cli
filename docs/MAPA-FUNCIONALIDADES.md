@@ -73,7 +73,7 @@ existe para convertir *guidelines* en *guardrails*.
 > Los booleanos de *desactivación* usan AND, los de *activación* usan OR.
 > Solo se leen claves de una allowlist — nunca se hace spread del objeto crudo.
 
-## 1.2 Los 9 módulos y su responsabilidad única
+## 1.2 Los 10 módulos y su responsabilidad única
 
 ```
 bin/index.js ─────────────── orquesta. Sin lógica de negocio.
@@ -84,6 +84,7 @@ bin/index.js ─────────────── orquesta. Sin lógica
    ├─▶ lib/installer.js ──── SOLO npm/npx: ng new + install (con la CLI de Supabase)
    │        └─▶ lib/runner.js ── spawn puro (NPM/NPX, shell=true solo en Windows)
    ├─▶ lib/scaffolder.js ─── SOLO filesystem: copiar, parchear, blueprint.json
+   │        └─▶ lib/entregado.js ── al actualizar: qué cambió el proyecto, y unirlo
    ├─▶ lib/generator.js ──── subcomando `generate feature`
    │        └─▶ lib/feature-templates.js ── 10 plantillas de código (strings puros)
    ├─▶ lib/prompts.js ────── SOLO inquirer y los modos de TEST_MODE. Sin FS ni spawn.
@@ -197,7 +198,7 @@ Lo que recibe el proyecto generado. Seis capas que se refuerzan entre sí.
 ┌─ CAPA 2 · REGLAS path-scoped (15) ────────────────────────────────┐
 │  .claude/rules/*.md — se inyectan SOLO si el archivo editado matchea│
 └────────────────────────────────────────────────────────────────────┘
-┌─ CAPA 3 · GUARDRAILS (19 hooks, 9 eventos) ───────────────────────┐
+┌─ CAPA 3 · GUARDRAILS (20 hooks, 9 eventos) ───────────────────────┐
 │  El único mecanismo que puede DECIR QUE NO. exit 2 = bloqueado.    │
 └────────────────────────────────────────────────────────────────────┘
 ┌─ CAPA 4 · PROCEDIMIENTO (16 skills · 13 commands · 6 subagentes) ─┐
@@ -280,17 +281,19 @@ verdad de quién emite cada código, así que la etiqueta no puede mentir.
 ▼ PreToolUse · Edit|Write|MultiEdit   ← los 4 en cadena
   1. sdd/spec-gate.js ····· ¿hay specs/ y no hay spec activa con plan? → BLOQUEA
                             ¿la spec trae más de una historia, o tareas por capas? → BLOQUEA
-  2. pre-write-guard.js ··· 4 capas: File Protection · Discovery Gate · Architect Guard
-                            · Context Injection (+ CIRCUIT BREAKER a los 3 bloqueos iguales)
+  2. pre-write-guard.js ··· 3 capas: Discovery Gate · Architect Guard · Context Injection
+                            (+ CIRCUIT BREAKER a los 3 bloqueos iguales)
   3. harness-gate.js ······ Generalization Gate sobre rules/, learnings, ANTI-PATTERNS, CLAUDE.md
   4. sdd/plan-injector.js · inyecta spec + plan + tasks vivos como contexto
 
 ▼ PreToolUse · Bash
   bash-guard.js ··········· prohíbe crear .ts/.html/.scss por Bash · rm destructivos
-                            · Approval Gate de Supabase (lib/approval-gate.js)
+                            · Approval Gate de Supabase (lib/approval-gate.js), que también mira
+                              sus herramientas MCP (▼ PreToolUse · mcp__.*[Ss]upabase.*)
   spec-diff-check.js ······ intercepta `git commit`: ¿componentes/facades nuevos sin índice? → BLOQUEA
   commit-guard.js ········· intercepta `git commit`: ¿cambia aserciones de tests existentes junto
                             con código? (COMMIT-01) ¿más de 400 líneas de producto? (COMMIT-02) → BLOQUEA
+                            ¿deja pasar algo que el anterior no dejaba? (COMMIT-03) → PREGUNTA
 
 ▼ PostToolUse · Read
   discovery-tracker.js ···· detectó Read("indices/*.md") → escribe el discovery flag
@@ -306,20 +309,20 @@ verdad de quién emite cada código, así que la etiqueta no puede mentir.
   compact-recovery.js ····· re-inyecta los índices que el agente YA había leído (lee el flag),
                             y solo hasta <!-- DETAIL:BEGIN --> (Quick Reference, no ejemplos)
 
-▼ Stop  (los 4 en cadena)
+▼ Stop  (los 5 en cadena)
   sdd/hotfix-autoclose.js · SessionEnd: red de seguridad; cierra el hotfix que quedo abierto
   spec-reflection.js ······ devuelve las casillas `- [ ]` del task-spec que siguen abiertas
                             y lo escrito que `## Artefactos afectados` no declara (deriva de alcance)
   sync-check.js ··········· ¿la sesión escribió código desde la última sincronización? → corre
                             scripts/indices-sync.js; al agente no le pide nada
   context-guardian.js ····· "¿aprendiste algo hoy?" si learnings.md lleva >14 días quieto
+  aviso-controles.js ······ ¿un chequeo quedó más flojo? → se lo dice a la persona
 ```
 
-### Las 4 capas de `pre-write-guard.js`
+### Las 3 capas de `pre-write-guard.js`
 
 | Capa | Qué hace |
 |---|---|
-| **File Protection** | Bloquea editar `.claude/hooks/`, `settings.json`, `architect.js` — el agente no puede desarmar sus propios frenos |
 | **Discovery Gate** | Sin el flag de índices en contexto, no se escribe en `src/app/` |
 | **Architect Guard** | Validación en tiempo real del contenido nuevo: `*ngIf`, `@Input()`, colores Tailwind hardcodeados, import de Supabase en UI, `@angular/animations`, `@keyframes`, permisos y RLS (`SEC-RLS-01…05` y `07`, en `lib/guard-sql.js`), a11y (`A11Y-01`) |
 | **Context Injection** | Inyecta el contexto relevante al tipo de archivo, con dedup por sesión (1 vez por categoría) |

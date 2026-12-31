@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * bash-guard.js — PreToolUse Hook (Bash)
+ * bash-guard.js — PreToolUse Hook (Bash, y las herramientas MCP de Supabase)
  *
  * Protege contra:
  *   1. Creación de archivos .ts/.html/.scss via Bash (debe usar Edit/Write)
@@ -11,7 +11,8 @@
  * `cd src/app && cat > core/x.ts` crea `src/app/core/x.ts` sin nombrarlo (HUE-043).
  *
  * Exit codes:
- *   0 = permitir el comando
+ *   0 = permitir el comando, o preguntarle a la persona
+ *   1 = el hook falló: Claude Code frena el comando por `onFailure`
  *   2 = bloquear el comando
  */
 
@@ -19,7 +20,7 @@ require('./lib/raiz.js').entrar();
 
 const fs = require('fs');
 const path = require('path');
-const { motivoDeBloqueo } = require('./lib/approval-gate.js');
+const { motivoDeBloqueo, motivoDeMcp } = require('./lib/approval-gate.js');
 const payload = require('./lib/payload.js');
 const { leer, resolver } = require('./lib/shell.js');
 
@@ -74,8 +75,9 @@ function efectos({ command, carpeta, cwd: raiz }) {
 
 payload.read().then((input) => {
   try {
-    const { command } = input;
-    const { escribe, borra, arrasa, textos } = efectos(input);
+    const esMcp = input.toolName.startsWith('mcp__');
+    const command = esMcp ? `${input.toolName} ${input.raw.tool_input?.query ?? ''}` : input.command;
+    const { escribe, borra, arrasa, textos } = efectos(esMcp ? { ...input, command: '' } : input);
     const enTexto = (re) => textos.some((t) => re.test(t));
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -134,11 +136,6 @@ payload.read().then((input) => {
         re: /\brm\b.*(?:\.claude\/hooks|\.claude\/settings|architect\.js)/,
         msg: 'Eliminacion de archivos del sistema de guardrails',
       },
-      {
-        ruta: escribe.find((r) => /^\.claude\/(?:settings(?:\.local)?\.json$|hooks\/)/.test(r)),
-        re: />\s*(?:\.claude\/settings(?:\.local)?\.json|\.claude\/hooks\/)/,
-        msg: 'Sobreescritura de configuracion de guardrails',
-      },
     ];
 
     for (const { ruta, re, msg } of destructivePatterns) {
@@ -159,8 +156,10 @@ payload.read().then((input) => {
     // Una migracion aplicada contra una base remota no lo es: no hay undo,
     // y `db reset` borra los datos. Estas operaciones las autoriza un humano,
     // no el agente — aunque el propio humano se lo haya pedido en el prompt.
-    const bloqueo = motivoDeBloqueo(command, leerScripts());
-    if (bloqueo) {
+    const bloqueo = esMcp ? motivoDeMcp(input.toolName, input.raw.tool_input) : motivoDeBloqueo(command, leerScripts(), input.carpeta);
+    const preguntas = [];
+    if (bloqueo?.pregunta) preguntas.push(bloqueo.why + (bloqueo.script ? ` Corre: ${bloqueo.script.slice(0, 120)}` : ''));
+    if (bloqueo && !bloqueo.pregunta) {
       process.stderr.write(
         `\u{1F9EF} APPROVAL GATE: Esta operacion la tiene que ejecutar un humano.\n\n` +
         `Comando: ${command.trim().slice(0, 200)}\n` +
@@ -179,9 +178,36 @@ payload.read().then((input) => {
       process.exit(2);
     }
 
+    // ═══════════════════════════════════════════════════════════════════════
+    // 4. LO QUE VIGILA AL AGENTE — Los hooks y settings.json se cambian con el sí de la persona
+    // ═══════════════════════════════════════════════════════════════════════
+    // `permissions.ask` de settings.json ya pregunta por Edit, Write, `>`, `tee`, `cp` y `sed -i`; acá
+    // quedan un `cd` antes y un `bash -c`, que esa regla no ve. En dos modos la pregunta por un comando que
+    // escribe estos archivos no siempre llega a la persona (con `tee` no, medido en 2.1.358): con
+    // bypassPermissions corre igual y con auto lo decide el clasificador. Ahí se frena.
+    const VIGILA = /\.claude\/(?:settings(?:\.local)?\.json|hooks\/)/;
+    const vigila = escribe.find((r) => /^\.claude\/(?:settings(?:\.local)?\.json$|hooks\/)/.test(r));
+    if (vigila || enTexto(new RegExp(`>\\s*${VIGILA.source}|\\bsed\\b[^|;&]*\\s-i[^|;&]*${VIGILA.source}`))) {
+      const que = `Cambia ${vigila ?? 'un hook o settings.json'}, que revisa lo que hace el agente.`;
+      if (['auto', 'bypassPermissions'].includes(input.raw?.permission_mode)) {
+        process.stderr.write(`\u{1F6E1}\u{FE0F} BASH GUARD: ${que}\n`
+          + 'Cámbialo con Edit o Write, que le preguntan a la persona. En este modo la terminal no siempre le pregunta.');
+        process.exit(2);
+      }
+      preguntas.push(que);
+    }
+
+    if (preguntas.length > 0) {
+      process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'ask',
+        permissionDecisionReason: `${preguntas.join('\n')} ¿Lo aceptas?`,
+      } }));
+    }
     process.exit(0);
-  } catch {
-    // Fail-open: si el hook falla, permitir el comando
-    process.exit(0);
+  } catch (e) {
+    // Con 1, el `onFailure` de settings.json frena el comando: acá se cuida lo que git no recupera.
+    process.stderr.write(`bash-guard.js falló: ${e.stack}`);
+    process.exit(1);
   }
 });

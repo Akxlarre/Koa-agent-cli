@@ -13,6 +13,7 @@ const { spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { enKoa } = require('./en-koa.js');
 
 const HOOK = path.resolve(__dirname, '..', 'hooks', 'compact-recovery.js');
 
@@ -257,7 +258,7 @@ describe('CAR-004 / HUE-017 / DEC-006 — presupuesto de la re-inyeccion', () =>
     assert.ok(!correr2().includes('// ejemplo'));
   });
 
-  test('DEC-006: las plantillas vacias de context/ NO se inyectan', () => {
+  test('DEC-006: las plantillas vacias de context/ NO se inyectan', { skip: !enKoa }, () => {
     conProyecto();
     const out = correr2();
     assert.ok(!out.includes('Contexto del proyecto'),

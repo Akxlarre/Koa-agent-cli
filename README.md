@@ -95,7 +95,9 @@ npx create-koa-agent my-app
 
 Drops the harness (`.claude/`, `indices/`, `context/`, `docs/`, `scripts/`) into a project
 you already have. **It respects what you wrote**: your code, your `context/` and your
-`indices/` are preserved; only harness-owned paths are overwritten.
+`indices/` are preserved. If you changed a harness file, your change is merged with the new
+version; when both touched the same lines yours stays, and the new one is left in `tmp/`. What
+you removed does not come back.
 
 ```bash
 cd my-existing-angular-app
@@ -103,7 +105,9 @@ npx create-koa-agent
 # → choose "Inject Only"
 ```
 
-This is also how you upgrade between blueprint versions.
+This is also how you upgrade between blueprint versions. Telling your changes from Koa's takes this
+repository's git history, so upgrade from a clone of it: without it, changed harness files are
+replaced and listed.
 
 ## What you get
 
@@ -117,7 +121,7 @@ my-app/
 │
 ├── .claude/               # The agentic harness — the actual product
 │   ├── CLAUDE.md          # Agent directive: stack, rules, workflow
-│   ├── hooks/             # Real-time guardrails — 19 across 9 events
+│   ├── hooks/             # Real-time guardrails — 20 across 9 events
 │   │   └── validators/    # Generic, flag-driven structure validators
 │   ├── agents/            # 6 subagents with their own context windows
 │   ├── rules/             # 17 path-scoped rules — 12 mechanized, 5 social
@@ -158,12 +162,12 @@ runs.
 | `session-start` | On session open | Injects core indexes, the brief's objective and any unfinished task-spec — so the agent never starts blind |
 | `prompt-context` | Before each prompt | Re-surfaces what's out of scope this session and what's still open on the spec |
 | `spec-gate` | Before any write | With a `specs/` folder present, blocks code that has no active spec and plan behind it — or whose spec bundles several user stories, or whose tasks are cut by layer instead of by usable slice |
-| `pre-write-guard` | Before any write | Four layers: File Protection → Discovery Gate → Architect Guard → Context Injection |
+| `pre-write-guard` | Before any write | Three layers: Discovery Gate → Architect Guard → Context Injection |
 | `harness-gate` | Before any write | Guards the harness itself: a "lesson" with no applicability criterion is a recipe, not a rule |
 | `plan-injector` | Before any write | Injects the live spec, plan and open tasks as context |
 | `bash-guard` | Before Bash | Blocks source-file creation via shell (forces Edit/Write so the guards can run), plus the Approval Gate |
 | `spec-diff-check` | Before `git commit` | Blocks the commit if new components or facades aren't registered in the indexes |
-| `commit-guard` | Before `git commit` | Blocks a commit that changes an existing test's assertions alongside the code that turns it green, or that carries more than 400 lines of product code — too big to review |
+| `commit-guard` | Before `git commit` | Blocks a commit that changes an existing test's assertions alongside the code that turns it green, or that carries more than 400 lines of product code — too big to review. Asks you when the commit lets through something the previous one did not |
 | `discovery-tracker` | After any file read | Tracks when indexes are read; unlocks the Discovery Gate |
 | `write-tracker` | After writes | Records modified files, so `sync-check`, `spec-diff-check` and `spec-reflection` know what the session wrote |
 | `post-edit` | After writes | Runs Prettier automatically |
@@ -173,17 +177,17 @@ runs.
 | `hotfix-autoclose` | On session end | Safety net: closes a hotfix left open |
 | `spec-reflection` | On agent stop | Returns the task-spec's done criteria that are still open, and anything written that the spec never declared |
 | `sync-check` | On agent stop | Runs the AST auto-indexer if the session wrote code since the last sync — the agent isn't asked to do it |
+| `aviso-controles` | On agent stop | Tells you, not the agent, when a check got looser: a new exception, a raised baseline, a linter rule that no longer fires |
 | `context-guardian` | On agent stop | "Did you learn anything today?" when `learnings.md` has been still for over 14 days |
 
 Every hook ships with its own contract tests (`npm run claude:test-hooks`). The harness is
 code, and it's tested like code — `compact-recovery.js` sat broken for entire versions,
 failing silently on every compaction, precisely because no test ever ran it.
 
-### The four layers of `pre-write-guard`
+### The three layers of `pre-write-guard`
 
 | Layer | What it does |
 |---|---|
-| **File Protection** | Blocks editing `.claude/hooks/`, `settings.json`, `architect.js` — the agent cannot dismantle its own brakes |
 | **Discovery Gate** | Without the index flag in context, nothing gets written to `src/app/` |
 | **Architect Guard** | Real-time validation of the new content: `*ngIf`, `@Input()`, hardcoded Tailwind colors, Supabase imported in UI, missing RLS (`SEC-RLS-01/02/03`), a11y (`A11Y-03`) |
 | **Context Injection** | Injects the context relevant to the file type, deduplicated once per category per session |
@@ -194,9 +198,9 @@ Two mechanisms only fire when the agent is heading somewhere it shouldn't:
   so a blocked agent can retry the same write forever. After three identical blocks the guard
   stops explaining the fix and orders an escalation to a human, closing the escape hatches by
   name (shell, renaming, splitting the change).
-- **Approval Gate** (inside `bash-guard`) — `supabase db push`, `db reset`, `migration repair`,
-  `link`, destructive SQL and changes to the hosted project need a person, also when an npm script
-  wraps them. Writing the migration and testing it on the local database is the agent's job;
+- **Approval Gate** (inside `bash-guard`) — `supabase db push`, `migration repair`, `link`,
+  destructive SQL and changes to the hosted project need a person, also when they come from an npm
+  script, a `.sql` file or a Supabase MCP tool. A local `db reset` asks you first. Writing the migration and testing it on the local database is the agent's job;
   applying it against a real one is not.
 
 ### Discovery Gate in action
@@ -506,9 +510,8 @@ A file that reads as if it enforced something it can't is worse than no file.
   but not the hooks. The adapters say so.
 - **Supabase is the assumed backend** for the data-layer rules. `--no-supabase` skips it and
   thins the harness.
-- **Upgrades are documented, not automated.** Inject Only updates the managed paths;
-  behavioral migrations follow the CHANGELOG by hand. An `update` command over `managedPaths`
-  is the natural next step.
+- **Upgrades are half automated.** Inject Only updates the harness and `scripts/` and keeps your
+  changes; what lives in `src/` and `supabase/` follows the CHANGELOG by hand.
 
 ## Documentation
 

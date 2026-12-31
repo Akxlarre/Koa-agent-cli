@@ -175,7 +175,8 @@ describe('DESDE UNA SUBCARPETA LOS GUARDIAS SIGUEN DECIDIENDO', () => {
     const git = (cwd, ...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' });
     git(proyecto, 'init', '-q');
     git(proyecto, 'commit', '-q', '--allow-empty', '-m', 'inicio');
-    const grande = Array.from({ length: 450 }, (_, i) => `export const n${i} = ${i};`).join('\n');
+    const { LIMITE_LINEAS } = require('../hooks/commit-guard.js');
+    const grande = Array.from({ length: LIMITE_LINEAS + 50 }, (_, i) => `export const n${i} = ${i};`).join('\n');
     fs.writeFileSync(path.join(proyecto, 'src', 'app', 'core', 'grande.ts'), grande);
     git(proyecto, 'add', 'src');
     const commit = { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'git commit -m "x"' } };

@@ -1548,7 +1548,7 @@ if (errors > 0) {
         console.log(`   ${ruleId} — ${meta.name}${doc}`);
     }
     console.log('');
-    process.exit(1);
+    process.exitCode = 1; // con `process.exit` se pierde parte del informe si va por una tubería
 } else {
     console.log(green, `✅ Auditoría completada: ${errors} errores, ${warnings} advertencias.`);
     console.log(green, '   El proyecto cumple con todas las reglas arquitectónicas.');

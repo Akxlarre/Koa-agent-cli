@@ -55,9 +55,9 @@ export const BRAZOS = {
     },
 
     'sin-koa': {
-        que: 'control: solo el código Angular, sin `.claude/`, `CLAUDE.md`, `AGENTS.md`, índices ni docs',
+        que: 'control: solo el código Angular, sin `.claude/`, `CLAUDE.md`, `AGENTS.md`, las reglas para Copilot, índices ni docs',
         quitar(dir) {
-            for (const r of ['.claude', '.mcp.json', 'CLAUDE.md', 'AGENTS.md', 'indices', 'docs', 'context']) {
+            for (const r of ['.claude', '.mcp.json', 'CLAUDE.md', 'AGENTS.md', '.github', 'indices', 'docs', 'context']) {
                 fs.rmSync(path.join(dir, r), { recursive: true, force: true });
             }
         },

@@ -25,6 +25,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { enKoa } = require('./en-koa.js');
 const { spawnSync } = require('child_process');
 
 const HOOK = path.resolve(__dirname, '..', 'hooks', 'context-enrichment-guard.js');
@@ -123,7 +124,7 @@ describe('CUANDO DEJA PASAR', () => {
   });
 });
 
-describe('DEC-008 — CERRADO: ahora SI dispara en un proyecto recien generado', () => {
+describe('DEC-008 — CERRADO: ahora SI dispara en un proyecto recien generado', { skip: !enKoa }, () => {
   // Se copian las plantillas REALES del repo, aplicando la misma sustitucion
   // de variables que hace el scaffolder.
   function conPlantillasReales({ conInjectVars }) {

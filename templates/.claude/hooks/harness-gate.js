@@ -38,7 +38,7 @@
  *          en .claude/rules/ o context/learnings.md.
  *
  * Exit codes:
- *   0 = permitir la operación
+ *   0 = permitir la operación, o preguntarle a la persona (GATE-C1)
  *   2 = bloquear la operación (stderr se envía a Claude como feedback)
  */
 
@@ -227,24 +227,20 @@ payload.read().then((entrada) => {
     }
 
     const violations = [];
+    let pregunta = null;
 
     // ═══════════════════════════════════════════════════════════════════════
     // C. CAPABILITY GUARD — el frontmatter que reparte permisos (HUE-031)
     // ═══════════════════════════════════════════════════════════════════════
+    // Se le pregunta a la persona: un proyecto crea y ajusta sus agentes y skills de verdad.
     if (isCapabilityDeclaration) {
       // Se mira solo la forma de clave de frontmatter, anclada a principio de
       // línea: una skill puede hablar DE las tools en su prosa sin disparar.
       const CLAVES = /^\s*(tools|allowed-tools|allowedTools|disallowed-tools|disallowedTools|hooks|model|permission-mode)\s*:/m;
       const m = CLAVES.exec(newContent);
       if (m) {
-        violations.push(
-          `[GATE-C1] Estás editando \`${m[1]}:\` en una declaración de capacidad.\n` +
-          '     Esa línea no es documentación: decide qué puede hacer un agente o qué hook\n' +
-          '     corre. `code-judge` no tiene Write ni Bash A PROPÓSITO, y `/plan` valida su\n' +
-          '     propio formato porque declara un hook de Stop.\n' +
-          '     Un agente que se amplía los permisos deja de estar acotado por nada.\n' +
-          '     El texto del archivo es tuyo; estas claves las cambia el humano.'
-        );
+        pregunta = `[GATE-C1] ${path.basename(path.dirname(filePath))}/${path.basename(filePath)} declara \`${m[1]}:\`, `
+          + 'que decide qué puede hacer un agente o qué hook corre. ¿Lo aceptas?';
       }
     }
 
@@ -372,6 +368,11 @@ payload.read().then((entrada) => {
       process.exit(2);
     }
 
+    if (pregunta) {
+      process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+        hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: pregunta,
+      } }));
+    }
     process.exit(0);
   } catch (e) {
     // Si el hook falla por error interno, permitir la operación (fail-open)

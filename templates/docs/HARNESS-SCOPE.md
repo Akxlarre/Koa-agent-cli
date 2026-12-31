@@ -21,8 +21,10 @@ pieza nueva, se clasifica en el mismo cambio. Al editar una `blueprint` para agr
 negocio, pasa a `mixto` en el mismo cambio.
 
 **Fuera de la tabla, por definición:** los hooks de `.claude/hooks/` y los guardrails de
-`scripts/` son mecanismo del blueprint. Lo único propio del proyecto en ellos son las listas de
-excepciones y las líneas base (`scripts/lib/*.allowlist.json`, `*.baseline.json`).
+`scripts/` son mecanismo del blueprint, y las listas de excepciones y las líneas base
+(`scripts/lib/*.allowlist.json`, `*.baseline.json`) son del proyecto. Todos se pueden cambiar: por los
+hooks se te pregunta, y si un cambio del resto deja pasar algo nuevo, se te avisa. Al actualizar Koa,
+lo que cambiaste se une con la versión nueva.
 
 ## Reglas (`.claude/rules/`)
 

@@ -23,6 +23,7 @@ function runHook(input) {
     exitCode: result.status,
     stdout: result.stdout || '',
     stderr: result.stderr || '',
+    pregunta: result.stdout ? JSON.parse(result.stdout).hookSpecificOutput : null,
   };
 }
 
@@ -134,34 +135,29 @@ describe('GATE-A1 — el gate se apagaba solo a medida que crecía el archivo (D
 
 // ─── GATE-C1: el frontmatter que reparte permisos (HUE-031) ────────────────
 describe('GATE-C1 — la superficie que no vigilaba nadie', () => {
-  // El File Protector bloquea lo ejecutable que decide (hooks/, settings.json,
-  // architect.js). El Generalization Gate valida la guía (rules/, learnings.md,
-  // CLAUDE.md). `.claude/agents/`, `.claude/skills/` y `.claude/commands/`
-  // quedaban afuera, y el criterio que las dejaba afuera era «son markdown».
+  // El Generalization Gate valida la guía (rules/, learnings.md, CLAUDE.md).
+  // `.claude/agents/`, `.claude/skills/` y `.claude/commands/` quedaban afuera,
+  // y el criterio que las dejaba afuera era «son markdown».
   //
   // No lo son. `code-judge.md` declara `tools: Read, Grep, Glob` —sin Write ni
   // Bash— y `.claude/CLAUDE.md` vende eso como una garantía dura. La sostenía
-  // una línea que el propio agente podía editar.
+  // una línea que el propio agente podía editar. Se pregunta en vez de prohibir:
+  // un proyecto crea sus propios agentes y skills, y todos declaran estas claves.
 
-  test('agregarle Bash al juez queda bloqueado', () => {
-    const r = runHook(makeInput('/p/.claude/agents/code-judge.md',
-      'tools: Read, Grep, Glob, Bash'));
-    assert.equal(r.exitCode, 2);
-    assert.match(r.stderr, /GATE-C1/);
-  });
-
-  test('vaciar el hook de /plan también', () => {
-    // Sin ese hook de Stop, las cinco secciones del task-spec dejan de
-    // validarse y el contrato del artefacto con más consumidores se afloja.
-    const r = runHook(makeInput('/p/.claude/skills/plan/SKILL.md', 'hooks:\n  Stop: []'));
-    assert.equal(r.exitCode, 2);
-    assert.match(r.stderr, /GATE-C1/);
-  });
-
-  test('y un comando del SDD, igual', () => {
-    assert.equal(
-      runHook(makeInput('/p/.claude/commands/hotfix.md', 'allowed-tools: Bash')).exitCode, 2);
-  });
+  for (const [que, archivo, contenido] of [
+    ['agregarle Bash al juez', 'agents/code-judge.md', 'tools: Read, Grep, Glob, Bash'],
+    // Sin ese hook de Stop, las cinco secciones del task-spec dejan de validarse.
+    ['vaciar el hook de /plan', 'skills/plan/SKILL.md', 'hooks:\n  Stop: []'],
+    ['un comando del SDD', 'commands/hotfix.md', 'allowed-tools: Bash'],
+    ['un agente nuevo del proyecto', 'agents/redactor.md', '---\nname: redactor\ntools: Read, Write\n---\nEscribes.'],
+  ]) {
+    test(`${que} se le pregunta a la persona`, () => {
+      const r = runHook(makeInput(`/p/.claude/${archivo}`, contenido));
+      assert.equal(r.exitCode, 0, r.stderr);
+      assert.equal(r.pregunta?.permissionDecision, 'ask');
+      assert.match(r.pregunta.permissionDecisionReason, /GATE-C1/);
+    });
+  }
 
   test('la PROSA de esos archivos sigue siendo editable', () => {
     // El objetivo no es congelar los archivos: es que el agente pueda mejorar
@@ -177,10 +173,13 @@ describe('GATE-C1 — la superficie que no vigilaba nadie', () => {
     const r = runHook(makeInput('/p/.claude/skills/review/SKILL.md',
       'El juez no recibe tools de escritura, y eso es a proposito.'));
     assert.equal(r.exitCode, 0);
+    assert.equal(r.pregunta, null);
   });
 
   test('fuera de esas tres carpetas no aplica', () => {
-    assert.equal(runHook(makeInput('/p/docs/GUIA.md', 'tools: Read, Bash')).exitCode, 0);
+    const r = runHook(makeInput('/p/docs/GUIA.md', 'tools: Read, Bash'));
+    assert.equal(r.exitCode, 0);
+    assert.equal(r.pregunta, null);
   });
 
   test('los agentes REALES del payload no se rompen con su propio contenido', () => {
@@ -192,6 +191,7 @@ describe('GATE-C1 — la superficie que no vigilaba nadie', () => {
       const cuerpo = fs2.readFileSync(path.join(dir, f), 'utf-8').split(/^---$/m).pop();
       const r = runHook(makeInput(`/p/.claude/agents/${f}`, cuerpo));
       assert.equal(r.exitCode, 0, `${f}: su propio cuerpo dispara el gate\n${r.stderr}`);
+      assert.equal(r.pregunta, null, `${f}: su propio cuerpo pregunta`);
     }
   });
 });
@@ -302,7 +302,7 @@ describe('GATE-B2 — consejo sin mecanismo en script', () => {
     assert.ok(r.exitCode !== 2 || !r.stderr.includes('GATE-B2'));
   });
 
-  test('ignora scripts/architect.js (ya protegido por FILE PROTECTOR)', () => {
+  test('ignora scripts/architect.js', () => {
     const r = runHook(makeInput('/project/scripts/architect.js',
       'console.warn("Recuerda revisar esto");'
     ));

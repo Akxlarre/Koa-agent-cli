@@ -9,6 +9,7 @@ const { spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { enKoa } = require('./en-koa.js');
 
 const HOOK = path.resolve(__dirname, '..', 'hooks', 'session-start.js');
 
@@ -142,7 +143,7 @@ describe('HUE-050 — lo que no entra se nombra', () => {
     assert.ok(!/AUTO-GENERATED|DETAIL:BEGIN/.test(r.stdout), 'los marcadores no le sirven al agente');
   });
 
-  test('los indices que reparte el blueprint entran enteros, al menos por el nombre', () => {
+  test('los indices que reparte el blueprint entran enteros, al menos por el nombre', { skip: !enKoa }, () => {
     const real = (n) => fs.readFileSync(path.resolve(__dirname, '..', '..', 'indices', `${n}.md`), 'utf-8');
     const r = runHook(makeProject({
       indices: { COMPONENTS: real('COMPONENTS'), SERVICES: real('SERVICES'), FACADES: real('FACADES') },
@@ -205,7 +206,7 @@ describe('SESSION START — brief', () => {
     assert.ok(!r.stdout.includes('objetivo de esta sesión'));
   });
 
-  test('DEC-006: la plantilla real de context/brief.md, sin llenar, tampoco se inyecta', () => {
+  test('DEC-006: la plantilla real de context/brief.md, sin llenar, tampoco se inyecta', { skip: !enKoa }, () => {
     const plantilla = fs.readFileSync(path.resolve(__dirname, '..', '..', 'context', 'brief.md'), 'utf-8');
     const r = runHook(makeProject({ indices: { COMPONENTS: '# C\nx' }, brief: plantilla }));
     assert.ok(!r.stdout.includes('context/brief.md (objetivo'), 'pasaba por su propio andamiaje');

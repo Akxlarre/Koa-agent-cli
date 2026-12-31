@@ -17,6 +17,7 @@ Sin lógica de negocio. Si supera ~150 líneas, extraer a lib/.
 | `lib/preflight.js` | Checks de sistema (Node, npm, git). Sin instalaciones. |
 | `lib/installer.js` | SOLO npm/npx. Importa `run` de runner.js. |
 | `lib/scaffolder.js` | SOLO filesystem (copiar, parchear). Sin npm. |
+| `lib/entregado.js` | SOLO git: qué versión entregó Koa y cómo unirla con lo del proyecto. No escribe en el proyecto. |
 | `lib/prompts.js` | SOLO inquirer y los modos de test. Sin FS, sin spawn. |
 | `lib/ui.js` | SOLO chalk/console. Sin FS, sin spawn. |
 

@@ -30,6 +30,13 @@ Gate, los checks de RLS. Ahora la ruta sale de `CLAUDE_PROJECT_DIR` y cada hook 
 proyecto antes de empezar, también dentro de un worktree. **Llega con Inject Only.** Si editaste tu
 `settings.json` a mano o tenés hooks propios, mirá el paso 22 de la migración (`HUE-042`).
 
+**Lo que un proyecto cambia del harness ya no se pierde al actualizar.** Inject Only reemplazaba entero
+`.claude/`, `docs/`, `CLAUDE.md` y `AGENTS.md`, sin decirlo: se perdía una regla editada, un hook propio en
+`settings.json` o una sección de `CLAUDE.md`, y volvía la skill que habías sacado. Ahora compara contra el
+historial de Koa: lo intacto se reemplaza, lo cambiado se une con la versión nueva, y lo que choca queda
+como estaba, con la versión nueva en `tmp/koa-<versión>/`. También actualiza `scripts/`, así que el linter
+nuevo llega sin copiarlo a mano. Hay que correrlo desde un clon de este repo.
+
 **`/plan` no podía guardar su plan sin que lo aprobaras.** Lo escribía en `.claude/temp/`, y Claude
 Code pide permiso por cada escritura en `.claude/`, sin regla ni hook que lo evite. Si nadie
 aprobaba, el plan se perdía y su validador frenaba el cierre nueve veces pidiendo un archivo
@@ -822,6 +829,10 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     Si ARCH-54 marca un archivo, arreglalo **antes** de apagarle `verify_jwt` a su función: ahí es cuando queda
     abierto. Y no cuentes con `verify_jwt` para dejar afuera a quien no inició sesión: la clave pública de la app
     lo pasa. Lo que cierra una función es que compruebe a quien llama (ARCH-38).
+37. Corré Inject Only desde un clon de este repo con todo su historial (`git pull`, sin `--depth`) y revisá
+    con `git diff` lo que unió. Después corré `npm run claude:test-hooks` y `npm run lint:arch`: las reglas
+    nuevas pueden marcar código que antes pasaba. Los pasos que piden copiar archivos de `scripts/` ya no
+    hacen falta.
 
 ### Sabido y no resuelto
 

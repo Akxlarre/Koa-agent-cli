@@ -95,7 +95,9 @@ npx create-koa-agent my-app
 
 Drops the harness (`.claude/`, `indices/`, `context/`, `docs/`, `scripts/`) into a project
 you already have. **It respects what you wrote**: your code, your `context/` and your
-`indices/` are preserved; only harness-owned paths are overwritten.
+`indices/` are preserved. If you changed a harness file, your change is merged with the new
+version; when both touched the same lines yours stays, and the new one is left in `tmp/`. What
+you removed does not come back.
 
 ```bash
 cd my-existing-angular-app
@@ -103,7 +105,9 @@ npx create-koa-agent
 # → choose "Inject Only"
 ```
 
-This is also how you upgrade between blueprint versions.
+This is also how you upgrade between blueprint versions. Telling your changes from Koa's takes this
+repository's git history, so upgrade from a clone of it: without it, changed harness files are
+replaced and listed.
 
 ## What you get
 
@@ -506,9 +510,8 @@ A file that reads as if it enforced something it can't is worse than no file.
   but not the hooks. The adapters say so.
 - **Supabase is the assumed backend** for the data-layer rules. `--no-supabase` skips it and
   thins the harness.
-- **Upgrades are documented, not automated.** Inject Only updates the managed paths;
-  behavioral migrations follow the CHANGELOG by hand. An `update` command over `managedPaths`
-  is the natural next step.
+- **Upgrades are half automated.** Inject Only updates the harness and `scripts/` and keeps your
+  changes; what lives in `src/` and `supabase/` follows the CHANGELOG by hand.
 
 ## Documentation
 

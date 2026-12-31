@@ -73,7 +73,7 @@ existe para convertir *guidelines* en *guardrails*.
 > Los booleanos de *desactivación* usan AND, los de *activación* usan OR.
 > Solo se leen claves de una allowlist — nunca se hace spread del objeto crudo.
 
-## 1.2 Los 9 módulos y su responsabilidad única
+## 1.2 Los 10 módulos y su responsabilidad única
 
 ```
 bin/index.js ─────────────── orquesta. Sin lógica de negocio.
@@ -84,6 +84,7 @@ bin/index.js ─────────────── orquesta. Sin lógica
    ├─▶ lib/installer.js ──── SOLO npm/npx: ng new + install (con la CLI de Supabase)
    │        └─▶ lib/runner.js ── spawn puro (NPM/NPX, shell=true solo en Windows)
    ├─▶ lib/scaffolder.js ─── SOLO filesystem: copiar, parchear, blueprint.json
+   │        └─▶ lib/entregado.js ── al actualizar: qué cambió el proyecto, y unirlo
    ├─▶ lib/generator.js ──── subcomando `generate feature`
    │        └─▶ lib/feature-templates.js ── 10 plantillas de código (strings puros)
    ├─▶ lib/prompts.js ────── SOLO inquirer y los modos de TEST_MODE. Sin FS ni spawn.

@@ -28,6 +28,8 @@ function conBrazo(brazo, usar) {
       const origen = path.join(PLANTILLAS, r);
       if (fs.existsSync(origen)) fs.cpSync(origen, path.join(dir, r), { recursive: true });
     }
+    // El generador las deja siempre, y Claude Code las encuentra y las lee.
+    fs.cpSync(path.join(PLANTILLAS, 'adapters', 'github'), path.join(dir, '.github'), { recursive: true });
     BRAZOS[brazo].quitar(dir);
     usar(dir, (r) => fs.readFileSync(path.join(dir, r), 'utf8'));
   } finally {

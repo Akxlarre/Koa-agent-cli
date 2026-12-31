@@ -12,6 +12,7 @@ const { spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { enKoa } = require('./en-koa.js');
 
 const HOOK = path.resolve(__dirname, '..', 'hooks', 'pre-write-guard.js');
 
@@ -113,18 +114,16 @@ function makeInput(filePath, content, toolName = 'Write') {
   };
 }
 
-// ─── FILE PROTECTOR tests ───────────────────────────────────────────────────
-describe('FILE PROTECTOR', () => {
-  test('bloquea edicion a .claude/hooks/', () => {
-    const r = runHook(makeInput('/project/.claude/hooks/pre-write-guard.js', 'console.log("x")'));
-    assert.equal(r.exitCode, 2);
-    assert.ok(r.stderr.includes('FILE PROTECTOR') || r.stderr.includes('guardrails'));
-  });
-
-  test('bloquea edicion a scripts/architect.js', () => {
-    const r = runHook(makeInput('/project/scripts/architect.js', 'const x = 1'));
-    assert.equal(r.exitCode, 2);
-  });
+// ─── Lo que controla al agente ──────────────────────────────────────────────
+describe('LO QUE CONTROLA AL AGENTE — no se frena acá', () => {
+  // Un proyecto cambia sus hooks y su linter de verdad. Por los hooks y settings.json pregunta
+  // `permissions.ask` (settings.test.js); lo que el linter deja de marcar lo informa controles.test.js.
+  for (const archivo of ['.claude/hooks/pre-write-guard.js', '.claude/settings.json', 'scripts/architect.js', 'scripts/lib/dates.js']) {
+    test(`deja escribir ${archivo}`, () => {
+      const r = runHook(makeInput(`/project/${archivo}`, 'const x = 1'));
+      assert.equal(r.exitCode, 0, r.stderr);
+    });
+  }
 });
 
 // ─── ARCHITECT GUARD tests ──────────────────────────────────────────────────
@@ -499,7 +498,7 @@ describe('ARCHITECT GUARD — politicas RLS permisivas', () => {
     assert.ok(r.stderr.includes('SEC-RLS-02'));
   });
 
-  test('las migraciones que envia el blueprint pasan el guard', () => {
+  test('las migraciones que envia el blueprint pasan el guard', { skip: !enKoa }, () => {
     // Regresion: si un check nuevo rompe las migraciones propias, el proyecto
     // generado arranca bloqueado.
     const migDir = path.resolve(__dirname, '..', '..', 'supabase', 'migrations');

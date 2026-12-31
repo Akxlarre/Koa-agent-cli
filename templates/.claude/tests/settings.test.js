@@ -169,6 +169,33 @@ describe('EL ORDEN QUE LLEVA SEMANTICA (ACO-004)', () => {
   });
 });
 
+describe('LO QUE SE LE PREGUNTA A LA PERSONA', () => {
+  // La regla nativa es lo unico que pregunta tambien con bypassPermissions (medido en Claude Code 2.1.358).
+  for (const ruta of ['/.claude/hooks/**', '/.claude/settings.json', '/.claude/settings.local.json']) {
+    test(`Edit y Write sobre ${ruta}`, () => assert.ok(SETTINGS.permissions.ask.includes(`Edit(${ruta})`)));
+  }
+});
+
+describe('UN HOOK QUE NO ARRANCA', () => {
+  // Por defecto Claude Code sigue adelante: con `lib/raiz.js` roto, `supabase db push` pasaba.
+  const de = (matcher) => SETTINGS.hooks.PreToolUse.filter((g) => g.matcher === matcher).flatMap((g) => g.hooks);
+
+  test('frena la terminal: ahi se cuida lo que git no recupera', () => {
+    assert.ok(de('Bash').length >= 3);
+    for (const h of de('Bash')) assert.equal(h.onFailure, 'block', h.command);
+  });
+
+  test('y las herramientas MCP de Supabase, se llame como se llame el servidor', () => {
+    const g = SETTINGS.hooks.PreToolUse.find((x) => new RegExp(`^(?:${x.matcher})$`).test('mcp__claude_ai_Supabase__execute_sql'));
+    assert.match(g?.hooks[0].command ?? '', /bash-guard\.js/);
+    assert.equal(g.hooks[0].onFailure, 'block');
+  });
+
+  test('y no las ediciones: el agente no podria arreglar el hook', () => {
+    for (const h of de('Edit|Write|MultiEdit')) assert.notEqual(h.onFailure, 'block', h.command);
+  });
+});
+
 describe('LOS MATCHERS QUE LLEVAN SEMANTICA', () => {
   test('SessionStart excluye compact (INC-020, CAR-004)', () => {
     const g = SETTINGS.hooks.SessionStart[0];

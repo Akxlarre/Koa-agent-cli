@@ -12,6 +12,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { enKoa } = require('./en-koa.js');
 
 const B = require(path.resolve(__dirname, '..', 'hooks', 'lib', 'budget.js'));
 
@@ -149,7 +150,7 @@ describe('DEC-006 — las plantillas de context/ no valen un token', () => {
   const plantillas = ['brief', 'domain', 'constraints', 'learnings'];
 
   for (const nombre of plantillas) {
-    test(`la plantilla real de context/${nombre}.md se detecta como vacia`, () => {
+    test(`la plantilla real de context/${nombre}.md se detecta como vacia`, { skip: !enKoa }, () => {
       const p = path.join(REPO_CONTEXT, `${nombre}.md`);
       if (!fs.existsSync(p)) return; // el repo puede no traerla
       const raw = fs.readFileSync(p, 'utf-8');

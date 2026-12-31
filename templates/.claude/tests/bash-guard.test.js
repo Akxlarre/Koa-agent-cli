@@ -14,14 +14,15 @@ const RAIZ = path.resolve(__dirname, '..', '..');
 const HOOK = path.join(RAIZ, '.claude', 'hooks', 'bash-guard.js');
 
 /** Corre el hook con el agente parado en `carpeta`, relativa a la raíz del proyecto. */
-function runHook(cmd, carpeta = '.', raiz = RAIZ) {
-  const input = JSON.stringify({ cwd: path.resolve(raiz, carpeta), tool_name: 'Bash', tool_input: { command: cmd } });
+function runHook(cmd, carpeta = '.', raiz = RAIZ, modo = 'default') {
+  const input = JSON.stringify({ cwd: path.resolve(raiz, carpeta), permission_mode: modo, tool_name: 'Bash', tool_input: { command: cmd } });
   const result = spawnSync('node', [HOOK], {
     input,
     encoding: 'utf8',
     env: { ...process.env, TOOL_INPUT: input }
   });
-  return { exitCode: result.status, stderr: result.stderr || '' };
+  const salida = result.stdout ? JSON.parse(result.stdout).hookSpecificOutput : {};
+  return { exitCode: result.status, stderr: result.stderr || '', decision: salida.permissionDecision, motivo: salida.permissionDecisionReason };
 }
 
 describe('BASH GUARD — creacion de archivos', () => {
@@ -238,8 +239,6 @@ describe('BASH GUARD — los borrados y los guardrails, igual (HUE-043)', () => 
     ['.', 'cd .claude && rm -rf hooks'],
     ['.claude', 'rm hooks/bash-guard.js'],
     ['scripts', 'rm architect.js'],
-    ['.claude', 'echo "{}" > settings.json'],
-    ['.', 'echo x | tee .claude/hooks/bash-guard.js'],
   ];
   for (const [carpeta, cmd] of bloqueados) {
     test(`bloquea, desde ${carpeta}: ${cmd}`, () => {
@@ -297,9 +296,61 @@ describe('BASH GUARD — lo que no sabe leer lo busca en el texto', () => {
     'sudo cp /tmp/x.ts src/app/x.ts',
     'find /tmp -name x.ts -exec cp {} src/app/x.ts \\;',
     'sudo rm -rf src/app',
-    'bash -c "echo > .claude/settings.json"',
   ];
   for (const cmd of bloqueados) {
     test(`bloquea: ${cmd}`, () => assert.equal(runHook(cmd).exitCode, 2));
   }
+});
+
+describe('BASH GUARD — cambiar un hook o settings.json se le pregunta a la persona', () => {
+  const preguntados = [
+    ['.claude', 'echo "{}" > settings.json'],
+    ['.', 'cd .claude && echo "{}" > settings.json'],
+    ['.', 'echo x | tee .claude/hooks/bash-guard.js'],
+    ['.', 'bash -c "echo > .claude/settings.json"'],
+    ['.', "sed -i 's/a/b/' .claude/hooks/bash-guard.js"],
+  ];
+  for (const [carpeta, cmd] of preguntados) {
+    test(`pregunta, desde ${carpeta}: ${cmd}`, () => {
+      const r = runHook(cmd, carpeta);
+      assert.equal(r.exitCode, 0, r.stderr);
+      assert.equal(r.decision, 'ask');
+    });
+    // Ahí la pregunta no llega a la persona: sin esto, el comando corre o lo decide otro.
+    for (const modo of ['auto', 'bypassPermissions']) {
+      test(`frena, en ${modo}: ${cmd}`, () => {
+        const r = runHook(cmd, carpeta, RAIZ, modo);
+        assert.equal(r.exitCode, 2);
+        assert.match(r.stderr, /Edit o Write/);
+      });
+    }
+  }
+
+  for (const cmd of ['cat .claude/settings.json', "sed -n '1,9p' .claude/hooks/bash-guard.js", 'node --check .claude/hooks/bash-guard.js 2>&1 | head -3', 'cp .claude/settings.json tmp/copia.json']) {
+    test(`leerlos no pregunta: ${cmd}`, () => {
+      const r = runHook(cmd, '.', RAIZ, 'bypassPermissions');
+      assert.equal(r.exitCode, 0, r.stderr);
+      assert.equal(r.decision, undefined);
+    });
+  }
+
+  test('dos motivos en una línea son una sola pregunta', () => {
+    const r = runHook('npx supabase db reset && echo "{}" > .claude/settings.json');
+    assert.equal(r.decision, 'ask');
+    assert.match(r.motivo, /base local/);
+    assert.match(r.motivo, /settings\.json/);
+  });
+});
+
+test('si el guard falla al correr no deja pasar el comando: sale en 1, que `onFailure` frena', () => {
+  const copia = fs.mkdtempSync(path.join(os.tmpdir(), 'bg-roto-'));
+  try {
+    fs.cpSync(path.dirname(HOOK), copia, { recursive: true });
+    fs.writeFileSync(path.join(copia, 'lib', 'approval-gate.js'), 'module.exports = { motivoDeBloqueo: () => undefined.nada };');
+    const r = spawnSync('node', [path.join(copia, 'bash-guard.js')], {
+      input: JSON.stringify({ cwd: RAIZ, tool_name: 'Bash', tool_input: { command: 'npx supabase db push' } }), encoding: 'utf8',
+    });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /approval-gate\.js/, 'dice qué archivo arreglar');
+  } finally { fs.rmSync(copia, { recursive: true, force: true }); }
 });

@@ -21,6 +21,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const { enKoa } = require('./en-koa.js');
 
 const I = require(path.resolve(__dirname, '..', 'hooks', 'lib', 'indices.js'));
 const TEMPLATES = path.resolve(__dirname, '..', '..');
@@ -84,7 +85,7 @@ describe('EL FALSO POSITIVO ES EL ERROR CARO', () => {
   // Este hook BLOQUEA un commit. Frenar por un componente que sí está
   // registrado es peor que dejar pasar uno que no lo está: lo primero rompe el
   // trabajo de alguien, lo segundo desactualiza un índice.
-  test('los componentes reales del blueprint se reconocen todos', () => {
+  test('los componentes reales del blueprint se reconocen todos', { skip: !enKoa }, () => {
     const idx = fs.readFileSync(path.join(TEMPLATES, 'indices', 'COMPONENTS.md'), 'utf-8');
     const reales = ['kpi-card', 'skeleton-block', 'icon', 'alert-card', 'drawer', 'empty-state'];
     const noReconocidos = reales.filter((c) => !I.registrado(idx, `app-${c}`, c));

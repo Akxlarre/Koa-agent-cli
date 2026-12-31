@@ -2,7 +2,7 @@
 /**
  * commit-guard.js — PreToolUse Hook (Bash — detecta git commit)
  *
- * Lo que un commit del agente puede llevar. Dos reglas, y las dos salen de cómo
+ * Lo que un commit del agente puede llevar. Tres reglas, y salen de cómo
  * se pierde el control cuando una IA programa en pasos grandes:
  *
  *   COMMIT-01  Un commit que cambia código de producto NO cambia además las
@@ -15,6 +15,11 @@
  *   COMMIT-02  Un commit no lleva más de LIMITE_LINEAS líneas de código de
  *              producto. Un diff de miles de líneas no se revisa: se acepta.
  *              Se entrega por slices, y un slice entra en un `/review`.
+ *
+ *   COMMIT-03  Un commit que hace pasar algo que el linter, los tipos o los tests
+ *              no dejaban pasar se le pregunta a la persona, con la lista. No lo
+ *              prohíbe: un proyecto ajusta sus excepciones de verdad. Por un hook o
+ *              settings.json no pregunta: eso ya se preguntó al editarlo.
  *
  * Qué NO frena, a propósito:
  *   - un commit que solo toca tests (cambiar un test a la vista es legítimo);
@@ -32,7 +37,7 @@
  * eso se miran los `git add` del mismo comando y `-a`/`--all` del commit.
  *
  * Exit codes:
- *   0 = permitir el commit (o no es un commit, o no se pudo leer: fail-open)
+ *   0 = permitir el commit (o no es un commit, o no se pudo leer: fail-open), o preguntar (COMMIT-03)
  *   2 = bloquear el commit, con qué hacer
  */
 
@@ -42,6 +47,7 @@ const { spawnSync } = require('child_process');
 const payload = require('./lib/payload.js');
 const paths = require('./lib/paths.js');
 const { buscarRaiz, entrar } = require('./lib/raiz.js');
+const { aflojes } = require('./lib/controles.js');
 
 /**
  * COMMIT-02. Un `generate feature` entra sin sus specs, salvo el listado (~450 líneas), que va en dos
@@ -213,7 +219,18 @@ if (require.main === module) {
       if (!juzgable(cwd)) return process.exit(0);
 
       const violaciones = revisar(cwd, alc);
-      if (violaciones.length === 0) return process.exit(0);
+      if (violaciones.length === 0) {
+        const { deja, archivos } = aflojes(cwd);
+        const entran = cambios(cwd, alc);
+        if (deja.length > 0 && archivos.some((f) => entran.has(f))) {
+          process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+            hookEventName: 'PreToolUse',
+            permissionDecision: 'ask',
+            permissionDecisionReason: `Este commit deja pasar algo que el anterior no dejaba [COMMIT-03]:\n${deja.map((l) => `- ${l}`).join('\n')}\n¿Lo aceptas?`,
+          } }));
+        }
+        return process.exit(0);
+      }
 
       process.stderr.write(violaciones.join('\n\n')
         + '\n\nDoc: docs/HOOKS-SYSTEM.md#commit-guard');

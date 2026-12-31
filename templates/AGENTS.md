@@ -210,7 +210,7 @@ Writing a migration is your job. **Applying it is not.**
 | Command | Why a human runs it |
 |---|---|
 | `supabase db push`, `migration up --remote` | DDL with no automatic rollback |
-| `supabase db reset`, `migration down` | Destroys all data |
+| `supabase db reset`, `migration down` | Destroys all data. On the local database, ask first; on a remote one, a human runs it |
 | `supabase migration repair` | Rewrites migration history |
 | `supabase link` | Decides which database everything after it targets |
 | `psql … DROP / TRUNCATE / ALTER` | Schema changes outside versioned migrations |
@@ -219,7 +219,8 @@ Writing a migration is your job. **Applying it is not.**
 Try the migration on the local database: `npx supabase migration up` applies the pending ones without
 deleting anything, and `npm run supabase:test` runs the SQL tests. Then tell the human the exact command
 and target environment, and wait. In Claude Code an Approval Gate blocks these commands
-automatically; in other tools nothing stops you, so this is on you.
+automatically (and asks the person before a local reset); in other tools nothing stops you, so this
+is on you.
 
 The Supabase MCP server ships `--read-only` and scoped to a single project on
 purpose. Do not widen it to work around this rule.
@@ -253,7 +254,8 @@ purpose. Do not widen it to work around this rule.
 
 When running Claude Code, `.claude/CLAUDE.md` extends this file with:
 - **Session Start / Prompt Context** hooks that inject the indexes, the session objective, and the out-of-scope list before you can go wrong
-- **Hooks** that automatically enforce rules (Discovery Gate, Architect Guard, File Protector, etc.)
+- **Hooks** that automatically enforce rules (Discovery Gate, Architect Guard, etc.). Changing a hook or `settings.json` asks the person first
+- **Loosened-check notice**: if a change lets through something the last commit did not (an exception, a raised baseline), the person gets the list when the task ends and is asked at commit
 - **Circuit Breaker** that stops retry loops after 3 identical blocked writes
 - **Approval Gate** on irreversible database operations
 - **Skills** (`/angular-component`, `/angular-signals`, `/sync-indices`, `/plan`, `/review`)

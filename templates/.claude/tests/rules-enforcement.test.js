@@ -27,6 +27,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
+const { enKoa } = require('./en-koa.js');
 
 const CLAUDE = path.resolve(__dirname, '..');
 const TEMPLATES = path.resolve(CLAUDE, '..');
@@ -76,7 +77,7 @@ describe('EL DETECTOR MIRA LA FUENTE, NO LA ETIQUETA', () => {
     assert.ok(MECANIZADOS.has('LLM-02'), 'el guard también emite, no solo el linter');
   });
 
-  test('y hay 17 reglas que mirar', () => {
+  test('y hay 17 reglas que mirar', { skip: !enKoa }, () => {
     assert.equal(TODAS.length, 17);
   });
 });
@@ -103,7 +104,7 @@ describe('HUE-027 — cada regla declara si bloquea o solo pide', () => {
     assert.deepEqual(mienten.map((r) => `${r.nombre} (${r.citados.join(', ')})`), []);
   });
 
-  test('la partición es la medida: 12 mecanizadas, 5 sociales', () => {
+  test('la partición es la medida: 12 mecanizadas, 5 sociales', { skip: !enKoa }, () => {
     // No es una lista de nombres a mano —eso se desactualiza (HUE-003)—: es el
     // conteo, para que agregar una regla sin decidir su enforcement se note.
     const mec = TODAS.filter((r) => r.declara === 'mecanizada').length;
@@ -134,11 +135,12 @@ describe('HUE-065 — la guía a la que manda un bloqueo sabe de ese bloqueo', (
   });
 
   test('y cada una lo nombra en su frontmatter', () => {
-    const calladas = destinos.filter(({ id, guia }) => {
-      const texto = fs.readFileSync(path.join(REGLAS, guia), 'utf-8');
-      return !(texto.split(/^---$/m)[1] || '').includes(id);
+    const calladas = destinos.flatMap(({ id, guia }) => {
+      const ruta = path.join(REGLAS, guia);
+      if (!fs.existsSync(ruta)) return [`${id} manda a ${guia}, que ya no está: cambia a dónde manda`];
+      return (fs.readFileSync(ruta, 'utf-8').split(/^---$/m)[1] || '').includes(id) ? [] : [`${id} → ${guia}`];
     });
-    assert.deepEqual(calladas.map((d) => `${d.id} → ${d.guia}`), []);
+    assert.deepEqual(calladas, []);
   });
 });
 

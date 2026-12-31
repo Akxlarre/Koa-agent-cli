@@ -186,7 +186,6 @@ Claude Code tiene un sistema de hooks que ejecuta scripts JavaScript en eventos 
 
 | Capa | Función | Si falla |
 |------|---------|----------|
-| **File Protection** | Bloquea edits a `.claude/hooks/`, `settings.json`, `architect.js` | `BLOQUEADO: archivo protegido` |
 | **Discovery Gate** | Verifica que se leyeron los índices antes de escribir código | `BLOQUEADO: lee indices/ primero` |
 | **Architect Guard** | Valida 11+ reglas en el contenido nuevo | `BLOQUEADO: violación específica` |
 | **Context Injection** | Inyecta rules y skills relevantes según tipo de archivo | Contexto adicional para Claude |

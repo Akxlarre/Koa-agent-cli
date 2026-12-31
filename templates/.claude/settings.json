@@ -1,4 +1,11 @@
 {
+  "permissions": {
+    "ask": [
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {
@@ -48,15 +55,28 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/bash-guard.js\""
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/bash-guard.js\"",
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/spec-diff-check.js\""
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/spec-diff-check.js\"",
+            "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/commit-guard.js\""
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/commit-guard.js\"",
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*[Ss]upabase.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/bash-guard.js\"",
+            "onFailure": "block"
           }
         ]
       }
@@ -139,6 +159,10 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/context-guardian.js\""
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aviso-controles.js\""
           }
         ]
       }

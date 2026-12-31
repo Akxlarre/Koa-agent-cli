@@ -15,6 +15,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { enKoa } = require('./en-koa.js');
 
 const C = require(path.resolve(__dirname, '..', 'hooks', 'lib', 'contracts.js'));
 
@@ -40,7 +41,8 @@ function enRepo(rel) {
 describe('EL REGISTRO EXISTE DE VERDAD — cada pieza declarada es un archivo', () => {
   for (const entry of C.all()) {
     for (const pieza of C.piezasDe(entry)) {
-      test(`${entry.id} → ${pieza}`, () => {
+      test(`${entry.id} → ${pieza}`, (t) => {
+        if (!enKoa && pieza.endsWith('.md') && !fs.existsSync(enRepo(pieza))) return t.skip('este proyecto lo sacó');
         assert.ok(fs.existsSync(enRepo(pieza)), `declarado y no existe: ${pieza}`);
       });
     }
@@ -262,7 +264,7 @@ describe('LOS 15 ÍNDICES — la lista canónica contra el filesystem (HUE-030)'
     .map((f) => f.replace(/\.md$/, ''))
     .sort();
 
-  test('INDICES coincide exactamente con templates/indices/', () => {
+  test('INDICES coincide exactamente con templates/indices/', { skip: !enKoa }, () => {
     assert.deepEqual([...C.INDICES].sort(), enDisco);
   });
 
@@ -365,7 +367,7 @@ describe('API', () => {
   });
 });
 
-describe('HUE-008 — la partición 13 auto-generados / 2 manuales', () => {
+describe('HUE-008 — la partición 13 auto-generados / 2 manuales', { skip: !enKoa }, () => {
   // La partición estaba escrita en tres lugares —`TEMPLATES-REGISTRY.md`, el
   // docblock de `indices-sync.js`, la prosa de las skills— y en ninguno se podía
   // verificar. Un índice nuevo sin marcadores es un archivo que `indices:sync`

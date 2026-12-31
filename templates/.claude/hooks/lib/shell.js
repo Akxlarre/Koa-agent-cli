@@ -40,8 +40,10 @@ function mover(donde, [programa, ...args]) {
  *   carpeta   dónde corre
  *   texto     las palabras como se escribieron. Sirve para mirar un script entre comillas; el cuerpo
  *             de un heredoc llega como un comando que solo trae esto.
+ *   tubo      si lee lo que escribe el comando anterior (`a | b`)
+ *   para      en un heredoc, el comando que lo recibe
  *
- * @returns {{ palabras: string[], escribe: string[], carpeta: string, texto: string }[]}
+ * @returns {{ palabras: string[], escribe: string[], carpeta: string, texto: string, tubo: boolean, para?: object }[]}
  */
 function leer(linea, carpeta) {
   const comandos = [];
@@ -85,7 +87,8 @@ function leer(linea, carpeta) {
   /** Los comandos hasta el `)` que cierra, o hasta el final. Un subshell recibe una copia de `donde`. */
   function lista(donde, anidada) {
     let cmd;
-    const abrir = () => { cmd = { palabras: [], escribe: [], carpeta: donde.carpeta, texto: '' }; };
+    let tubo = false;
+    const abrir = () => { cmd = { palabras: [], escribe: [], carpeta: donde.carpeta, texto: '', tubo }; tubo = false; };
     const cerrar = () => {
       while (PREFIJO.test(cmd.palabras[0])) cmd.palabras.shift();
       if (cmd.texto || cmd.escribe.length) comandos.push(cmd);
@@ -97,7 +100,8 @@ function leer(linea, carpeta) {
     while (i < linea.length) {
       if (come(ESPACIO) || come(/#[^\n]*/y)) continue;
       if (come(/\n/y)) { cerrar(); cuerpos(donde); continue; }
-      if (come(SEPARADOR)) { cerrar(); continue; }
+      const sep = come(SEPARADOR);
+      if (sep) { tubo = /^\|&?$/.test(sep[0]); cerrar(); continue; }
       if (come(/\(/y)) { cerrar(); lista({ ...donde }, true); continue; }
       if (come(/\)/y)) {
         if (anidada) break;
@@ -110,7 +114,7 @@ function leer(linea, carpeta) {
       const desde = i;
       const valor = palabra(donde);
       if (!op) cmd.palabras.push(valor);
-      else if (/^<<-?$/.test(op)) heredocs.push({ fin: valor, tabs: op === '<<-' });
+      else if (/^<<-?$/.test(op)) heredocs.push({ fin: valor, tabs: op === '<<-', para: cmd });
       // `2>&1` y `>&-` manejan descriptores: no escriben ningún archivo.
       else if (op.includes('>') && !(op === '>&' && /^\d*-?$/.test(valor))) cmd.escribe.push(valor);
       if (!op.includes('>')) cmd.texto += `${linea.slice(desde, i)} `;
@@ -119,10 +123,10 @@ function leer(linea, carpeta) {
   }
 
   function cuerpos(donde) {
-    for (const { fin, tabs } of heredocs.splice(0)) {
+    for (const { fin, tabs, para } of heredocs.splice(0)) {
       const hasta = new RegExp(`([\\s\\S]*?)^${tabs ? '\\t*' : ''}${fin.replace(/\W/g, '\\$&')}(?=\\)|$)`, 'my');
       const [, texto] = come(hasta) ?? come(/([\s\S]*)/y);
-      comandos.push({ palabras: [], escribe: [], carpeta: donde.carpeta, texto });
+      comandos.push({ palabras: [], escribe: [], carpeta: donde.carpeta, texto, tubo: false, para });
     }
   }
 

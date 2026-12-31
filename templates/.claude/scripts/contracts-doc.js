@@ -98,6 +98,13 @@ function componer(previo) {
 }
 
 const previo = fs.existsSync(DESTINO) ? fs.readFileSync(DESTINO, 'utf-8') : '';
+
+// El proyecto ya podía tener un documento suyo con este nombre, de otra cosa: ese no se pisa (HUE-070).
+if (previo.trim() && !previo.includes(INICIO) && !previo.startsWith(CABECERA.split('\n')[0])) {
+  console.log('docs/CONTRATOS.md es del proyecto, no el que genera este comando: queda como está.');
+  process.exit(0);
+}
+
 const nuevo = componer(previo);
 
 if (process.argv.includes('--check')) {

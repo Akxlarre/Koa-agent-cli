@@ -194,6 +194,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `DEC-014` | **S2** | `S-01` (linter) | `startsWith` sobre una ruta de Storage parece un control y no lo es: con `..` en el medio se firma o se pisa el archivo de otra persona | resuelto · `ARCH-55` |
 | `HUE-068` | S2 | `security-judge.md` | El criterio de edge functions no decía que un teléfono o un documento no prueban quién escribe | resuelto · en S9, con un caso probado |
 | `HUE-069` | S2 | `G-06` (`scaffolder.js`) | Inject Only no instalaba `scripts/` en un proyecto que ya existía, y el README decía que sí: sin linter, sin auto-indexer y con 38 tests en rojo | resuelto · llegan sin tocar lo del proyecto, y un test corre el CLI entero en ese modo |
+| `HUE-070` | S2 | `G-06` (`scaffolder.js`) | La primera instalación sin el historial de Koa, que es como llega desde npm, reemplazaba el `CLAUDE.md`, los permisos y los documentos que el proyecto ya tenía | resuelto · lo que ya existía queda, con historial y sin él; solo se une `settings.json` |
 
 ---
 
@@ -4470,5 +4471,42 @@ promete el README.
 
 **Lo que no hace:** los comandos que corren herramientas del proyecto (`test:ci`, `typecheck`, `supabase:*`) los nombra y
 no los agrega. Y con `"type": "commonjs"` escrito y scripts propios, los de Koa no corren hasta quitar esa línea: lo dice.
+
+**Estado:** resuelto
+
+---
+
+## HUE-070 · La primera instalación reemplazaba lo que el proyecto ya tenía
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`lib/scaffolder.js`) · **Contexto:** A
+
+Para no pisar lo que cambió el proyecto, Inject Only compara cada archivo con el historial de git de este repo. El paquete
+de npm llega sin él, y entonces reemplaza lo que sea distinto y lo nombra. Al actualizar no queda otra. La primera vez sí:
+todavía no hay nada de Koa, así que lo distinto lo escribió el proyecto. Con un archivo propio en cada una de las 300
+rutas que escribe Koa, sumando los adaptadores de Cursor y Windsurf, se perdían 265, entre ellas `CLAUDE.md` y
+`.claude/settings.json`. El README lo advertía, y quien no había hecho commit los perdía igual.
+
+Desde un clon no se perdía ningún archivo, pero `settings.json` se unía como si hubiera partido de la versión de Koa más
+parecida, y no había partido de ninguna. Un hook propio podía desaparecer, como un `prettier` en `Edit|Write`, y con un
+`settings.json` grande quedaban conectados entre 6 y 9 de los 21 hooks de Koa. Con `--depth 1`, ninguno.
+
+**Qué se hizo:** la primera vez, con historial y sin él, lo que ya existe queda como estaba y la versión de Koa va a
+`tmp/koa-<versión>/`. Solo se une `settings.json`, partiendo de `{}`: suma lo de los dos y no saca nada. Primera vez es no
+tener `blueprint.json` ni el guardia de una versión anterior a él. Un clon completo compara lo que quedó cada vez; desde
+npm o con `--depth` se anota en `managedPaths` con `!`, porque la corrida siguiente lo tomaría por una versión vieja. Y
+tres cosas que aparecieron al probarlo:
+
+- Un `CLAUDE.md` en UTF-16 cortaba la instalación desde un clon, y uno en Latin-1 se reescribía con los acentos rotos.
+- `npm run contracts:doc` pisaba un `docs/CONTRATOS.md` del proyecto, y los tests del harness mandaban a correrlo.
+- A quien había sacado Koa y lo volvía a instalar no le llegaba lo que alguna vez borró: hooks conectados sin su archivo.
+
+`test/inject-only.test.mjs` corre el CLI entero en cada caso. Se comparó además actualizar 13 proyectos con versiones de
+Koa de febrero a diciembre de 2026, sin historial y desde un clon completo y uno recortado, antes y después del cambio:
+queda lo mismo, archivo por archivo.
+
+**Lo que no hace:** sin historial, una corrida posterior sigue reemplazando lo que no está anotado con `!`, y lo nombra:
+`settings.json` siempre, también lo que agregó el proyecto, y el resto si la primera instalación fue desde un clon
+completo. Y `--with-antigravity` reemplaza, sin nombrarlos, los archivos propios de `.agents/` que se llamen como uno de
+Koa: esa carpeta es un espejo de `.claude/`, y qué hacer ahí con lo ajeno está sin decidir.
 
 **Estado:** resuelto

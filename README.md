@@ -99,9 +99,10 @@ you already have, along with `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, Copilot's in
 also gets `supabase/`. Your `src/` is not touched and no package is installed.
 
 **It respects what you wrote**: your code, your `context/` and your `indices/` are preserved, and
-in `scripts/` and `package.json` whatever already had the same name stays yours. If you changed a
-harness file, your change is merged with the new version; when both touched the same lines yours
-stays, and the new one is left in `tmp/`. What you removed does not come back.
+in `scripts/` and `package.json` whatever already had the same name stays yours. So does a
+`CLAUDE.md`, a rule or a doc you had before Koa: Koa's version is left in `tmp/koa-<version>/`, for
+you to pick from. Only `.claude/settings.json` is merged: your hooks and permissions stay, and Koa's
+are added.
 
 ```bash
 cd my-existing-angular-app
@@ -114,9 +115,14 @@ blocks nothing. Most rules only look inside `core/`, `features/`, `shared/` and 
 `src/app`. The harness also names `test:ci`, `typecheck`, `supabase:test` and `supabase:types`: those
 run your own tools, so add the ones you use.
 
-This is also how you upgrade between blueprint versions. Telling your changes from Koa's takes this
-repository's git history, so run it from a clone. Without that history, a harness file that differs is
-replaced and listed, and that includes a `CLAUDE.md` you wrote yourself: commit first.
+This is also how you upgrade between blueprint versions. If you changed a harness file, your change is
+merged with the new version; when both touched the same lines yours stays, and the new one is left in
+`tmp/`. What you removed does not come back.
+
+Telling your changes from Koa's takes this repository's git history, so upgrade from a full clone, not
+one made with `--depth`. Without that history, an upgrade replaces and lists every harness file that
+differs, and that includes what you added to `settings.json`: commit first. It skips only the files
+`blueprint.json` marks with `!`, such as the ones you already had on a first install without history.
 
 ## What you get
 

@@ -136,7 +136,7 @@ Correr el CLI dentro de una carpeta que ya existe **no pisa el trabajo ajeno**:
 
 | Zona | Comportamiento | Motivo |
 |---|---|---|
-| `.claude/`, `docs/`, `CLAUDE.md`, `AGENTS.md` (`CLI_OWNED`) | **Se actualiza**: lo que el proyecto cambió se une, y lo que sacó no vuelve. Sin el historial de Koa se reemplaza, y se nombra | Es el harness: lo que el CLI mantiene |
+| `.claude/`, `docs/`, `CLAUDE.md`, `AGENTS.md` (`CLI_OWNED`) | **Se actualiza**: lo que el proyecto cambió se une, y lo que sacó no vuelve. Sin el historial de Koa se reemplaza, y se nombra. **La primera vez** lo que ya existía queda, y el de Koa va a `tmp/koa-<versión>/`; solo se une `settings.json` (`HUE-070`) | Es el harness: lo que el CLI mantiene |
 | `scripts/` y sus comandos en `package.json` | **Se instala si falta y se actualiza si está.** Un archivo o un comando del proyecto con el mismo nombre queda | Los corren los hooks, las reglas y las skills (`HUE-069`) |
 | `docs/PATTERNS.md`, `docs/HARNESS-SCOPE.md` y las excepciones del linter (`PROJECT_OWNED_FILES`) | **Se siembra una vez**; después solo se une, nunca se reemplaza | El proyecto les agrega sus filas |
 | `context/`, `indices/`, `supabase/`, `.gitignore` | **Se preserva si ya existe** | Es contenido del proyecto; puede venir de Wikiflow o del auto-indexer. En un proyecto nuevo, al `.gitignore` que crea `ng new` se le agrega el bloque de Koa |
@@ -163,7 +163,8 @@ Correr el CLI dentro de una carpeta que ya existe **no pisa el trabajo ajeno**:
 
 En `inject-only` el CLI **no** reclama autoridad sobre `stack` (no instaló nada).
 `managedPaths` se deriva de `CLI_OWNED` para que lo declarado y lo ejecutado no diverjan. Los archivos que el
-proyecto ya tenía con el nombre de uno de Koa quedan anotados ahí con `!`: la corrida siguiente no los toca.
+proyecto ya tenía con el nombre de uno de Koa quedan anotados ahí con `!`: la corrida siguiente no los toca. Si la
+primera instalación fue desde un clon completo, solo se anotan los de `scripts/`: los demás se comparan cada vez.
 
 ## 1.5 `generate feature` — el andamio de un feature
 

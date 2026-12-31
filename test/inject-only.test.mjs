@@ -3,6 +3,9 @@
  *
  * El README prometía `scripts/` y no llegaba: sin linter, sin auto-indexer y con 38 tests de hooks en rojo. Nadie
  * corría el CLI en ese modo, así que acá se corre entero, sobre proyectos con lo suyo.
+ *
+ * Y sin el historial de Koa, que es como llega desde npm, la primera vez reemplazaba el `CLAUDE.md`, los permisos y los
+ * documentos que el proyecto ya tenía (HUE-070).
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +13,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const RAIZ = path.resolve(import.meta.dirname, '..');
 // Un `node --test` que hereda NODE_TEST_CONTEXT se saltea todo y sale en 0.
@@ -53,17 +57,23 @@ async function proyecto(archivos) {
     return dir;
 }
 
-/** Una copia de Koa con historial, como la clona quien lo usa, o sin él, como llega desde npm. */
-async function koa({ conHistorial }) {
-    const dir = carpeta('cli');
+/** Una copia de Koa con historial, como la clona quien lo usa; con el historial `recortado`, o sin él, como llega desde npm. */
+async function koa({ conHistorial, recortado = false }) {
+    let dir = carpeta('cli');
     for (const f of ['bin', 'lib', 'templates', 'package.json']) fs.cpSync(path.join(RAIZ, f), path.join(dir, f), { recursive: true });
     if (conHistorial) { await git(dir, 'init', '-q'); await commit(dir); }
+    if (recortado) {
+        await git(dir, 'commit', '-q', '--allow-empty', '-m', 'otro');
+        const corto = path.join(carpeta('corto'), 'koa');
+        await git(dir, 'clone', '-q', '--depth', '1', pathToFileURL(dir).href, corto);
+        dir = corto;
+    }
     conDependencias(dir);
     return dir;
 }
 
-async function inyectar(dir, cli = RAIZ) {
-    const { exit, salida } = await correr(dir, process.execPath, [path.join(cli, 'bin', 'index.js')], { TEST_MODE: 'inject' });
+async function inyectar(dir, cli = RAIZ, ...opciones) {
+    const { exit, salida } = await correr(dir, process.execPath, [path.join(cli, 'bin', 'index.js'), ...opciones], { TEST_MODE: 'inject' });
     assert.equal(exit, 0, salida);
     return salida;
 }
@@ -90,7 +100,111 @@ export class PrecioComponent {
 `,
 };
 
+/** Todos los archivos de una carpeta, sin lo que instala npm ni lo de git. */
+const archivos = (dir) => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile())
+    .map((e) => path.relative(dir, path.join(e.parentPath, e.name)).split(path.sep).join('/'))
+    .filter((f) => !/^(?:node_modules|\.git)\//.test(f));
+/** Cada hook conectado: su evento, su `matcher` y lo que corre. */
+const conectados = (texto) => Object.entries(JSON.parse(texto).hooks ?? {})
+    .flatMap(([evento, grupos]) => grupos.flatMap((g) => g.hooks.map((h) => JSON.stringify([evento, g.matcher, h]))));
+/** Los archivos de una carpeta de Koa que `blueprint.json` declara del proyecto, de los que se nombran. */
+const anotados = (dir, ...rutas) => rutas.filter((f) => JSON.parse(lee(dir, 'blueprint.json')).managedPaths.includes(`!${f}`));
+const AL_LADO = `tmp/koa-${JSON.parse(lee(RAIZ, 'package.json')).version}`;
+
 describe('Inject Only en un proyecto que ya existía', { concurrency: true }, () => {
+    describe('la primera vez, lo que ya tenía es del proyecto (HUE-070)', { concurrency: true }, () => {
+        const hook = (command, extra) => ({ type: 'command', command, ...extra });
+        /** Lo suyo, con el nombre de cosas de Koa. En los hooks: el mismo comando con otros `args`, y un `matcher` que Koa usó antes. */
+        const YA_TENIA = {
+            'package.json': VACIO,
+            'CLAUDE.md': '# Mis reglas\n',
+            'docs/CONTRATOS.md': '# Contratos con proveedores\n',
+            '.claude/settings.json': JSON.stringify({
+                permissions: { allow: ['Bash(pnpm test)'] },
+                hooks: {
+                    PreToolUse: [{ matcher: 'Bash', hooks: [hook('bash', { args: ['a.sh'] }), hook('bash', { args: ['b.sh'] })] }],
+                    PostToolUse: [{ matcher: 'Edit|Write', hooks: [hook('npx prettier --write')] }],
+                },
+            }),
+        };
+
+        for (const [desde, como] of Object.entries({
+            'sin el historial de Koa': { conHistorial: false },
+            'desde un clon con --depth 1': { conHistorial: true, recortado: true },
+            'desde un clon completo': { conHistorial: true },
+        })) {
+            test(`queda, y los hooks de Koa se conectan junto a los suyos, ${desde}`, async () => {
+                const [cli, dir] = await Promise.all([koa(como), proyecto(YA_TENIA)]);
+                const dicho = await inyectar(dir, cli);
+
+                assert.equal((await git(dir, 'status', '--porcelain', '-uno')).salida, ' M .claude/settings.json\n M package.json\n');
+                assert.match(lee(dir, `${AL_LADO}/CLAUDE.md`), /Koa Agent Blueprint/);
+                assert.equal(lee(dir, `${AL_LADO}/docs/CONTRATOS.md`), lee(cli, 'templates/docs/CONTRATOS.md'));
+                assert.match(dicho, /quedaron como estaban[^\n]*\n\s+· CLAUDE\.md\n\s+· docs\/CONTRATOS\.md/);
+                assert.doesNotMatch(dicho, /chocan|se reemplazaron|Cambiaste/);
+
+                const settings = lee(dir, '.claude/settings.json');
+                assert.deepEqual(JSON.parse(settings).permissions.allow, ['Bash(pnpm test)']);
+                const deKoa = conectados(lee(cli, 'templates/.claude/settings.json'));
+                assert.ok(deKoa.length > 15, `solo ${deKoa.length}`);
+                assert.deepEqual(conectados(settings).sort(), [...deKoa, ...conectados(YA_TENIA['.claude/settings.json'])].sort());
+                // Un clon completo los compara cada vez. Anotado, settings.json no recibiría nunca los hooks de una versión nueva.
+                const comparables = como.conHistorial && !como.recortado;
+                assert.deepEqual(anotados(dir, 'CLAUDE.md', 'docs/CONTRATOS.md', '.claude/settings.json'), comparables ? [] : ['CLAUDE.md', 'docs/CONTRATOS.md']);
+
+                // Volver a correrlo —para sumar Cursor, por ejemplo— tampoco los toca.
+                await inyectar(dir, cli, '--with-cursor');
+                for (const f of ['CLAUDE.md', 'docs/CONTRATOS.md']) assert.equal(lee(dir, f), YA_TENIA[f], f);
+            });
+        }
+
+        test('y así con cualquier archivo que traiga Koa', async () => {
+            const [cli, vacio] = await Promise.all([koa({ conHistorial: false }), proyecto({ 'package.json': VACIO })]);
+            const adaptadores = ['--with-cursor', '--with-windsurf'];
+            await inyectar(vacio, cli, ...adaptadores);
+            const deKoa = archivos(vacio).filter((f) => !['.gitignore', 'package.json', 'blueprint.json'].includes(f));
+            assert.ok(deKoa.length > 200, `solo ${deKoa.length}`);
+
+            const mios = Object.fromEntries(deKoa.map((f) => [f, f.endsWith('.json') ? `{"mio": "${f}"}` : `# Lo mío: ${f}`]));
+            const dir = await proyecto({ 'package.json': VACIO, '.cursor/rules/api/mia.mdc': 'en una subcarpeta', ...mios });
+            assert.doesNotMatch(await inyectar(dir, cli, ...adaptadores), /copilot-instructions\.md generado/);
+            assert.equal((await git(dir, 'status', '--porcelain', '-uno')).salida, ' M .claude/settings.json\n M package.json\n');
+            assert.equal(JSON.parse(lee(dir, '.claude/settings.json')).mio, '.claude/settings.json');
+        });
+
+        test('un archivo que no está en UTF-8 queda byte por byte, con el historial de Koa o sin él', async () => {
+            const [conBom, latin1] = [Buffer.from('\ufeff# Mis reglas del año\r\n', 'utf16le'), Buffer.from('# Diseño\n', 'latin1')];
+            for (const conHistorial of [false, true]) {
+                // En UTF-16 escribe `>` en Windows PowerShell.
+                const dir = await proyecto({ 'package.json': VACIO, 'CLAUDE.md': conBom, 'context/domain.md': latin1 });
+                await inyectar(dir, await koa({ conHistorial }));
+                assert.deepEqual([fs.readFileSync(path.join(dir, 'CLAUDE.md')), fs.readFileSync(path.join(dir, 'context/domain.md'))], [conBom, latin1]);
+            }
+        });
+
+        test('un settings.json que no se puede leer queda, y avisa que los hooks no están conectados', async () => {
+            const roto = '{ "permissions": { "allow": ["Bash(pnpm test)"], } }\n';
+            const dir = await proyecto({ 'package.json': VACIO, '.claude/settings.json': roto });
+            assert.match(await inyectar(dir, await koa({ conHistorial: false })), /settings\.json no es un JSON válido: los hooks de Koa no quedaron conectados/);
+            assert.equal(lee(dir, '.claude/settings.json'), roto);
+            assert.deepEqual(anotados(dir, '.claude/settings.json'), []);
+        });
+
+        test('quien tuvo Koa y lo sacó lo puede volver a poner entero', async () => {
+            const dir = await proyecto({ 'package.json': VACIO, '.claude/settings.json': YA_TENIA['.claude/settings.json'] });
+            await inyectar(dir);
+            await commit(dir);
+            await git(dir, 'revert', '--no-edit', 'HEAD');
+            assert.ok(!existe(dir, 'blueprint.json') && !existe(dir, 'scripts/architect.js'));
+
+            assert.doesNotMatch(await inyectar(dir), /sacaste/);
+            assert.ok('lint:arch' in comandos(dir));
+            const hooks = [...lee(dir, '.claude/settings.json').matchAll(/\.claude\/hooks\/[\w/-]+\.js/g)].map(([f]) => f);
+            assert.ok(hooks.length > 15, `solo ${hooks.length}`);
+            assert.deepEqual(hooks.filter((f) => !existe(dir, f)), []);
+        });
+    });
+
     describe('con código, scripts y formato propios', { concurrency: false }, () => {
         let dir, dicho;
         before(async () => { dir = await proyecto(SUYO); dicho = await inyectar(dir); });

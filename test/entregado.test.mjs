@@ -30,6 +30,12 @@ describe('unirJson: settings.json', () => {
         const r = unirJson(base, { hooks: { Stop: [g(null, 'a')], PreToolUse: [g('Bash', 'c')] } }, { hooks: { Stop: [g(null, 'a', 'b', 'nuevo')], PreToolUse: [] } });
         assert.deepEqual(comandos(r), ['a', 'nuevo']);
     });
+    test('dos hooks del proyecto con el mismo comando y otros args, u otro if, son dos', () => {
+        const hook = (x) => ({ type: 'command', command: 'bash', ...x });
+        const mios = [hook({ args: ['a.sh'] }), hook({ args: ['b.sh'] }), hook({ args: ['b.sh'], if: 'Bash(git *)' })];
+        const r = unirJson({}, { hooks: { PreToolUse: [{ matcher: 'Bash', hooks: mios }] } }, nuevo);
+        assert.deepEqual(r.hooks.PreToolUse.find((x) => x.matcher === 'Bash').hooks, [hook({ command: 'c' }), ...mios]);
+    });
     test('permisos de los dos lados, y un valor que cambiaron los dos queda como lo dejó el proyecto', () => {
         const r = unirJson({ permissions: { allow: ['A'] }, model: 'x' }, { permissions: { allow: ['A', 'mio'] }, model: 'mio' }, { permissions: { allow: ['A', 'koa'] }, model: 'koa' });
         assert.deepEqual(r, { permissions: { allow: ['A', 'koa', 'mio'] }, model: 'mio' });
@@ -49,6 +55,28 @@ describe('resolver', () => {
         assert.deepEqual(resolver(mio, v2, [V2, V1], { fecha: '2026-07-01' }), { que: 'unir', texto: mio }, 'ya tenía la 2');
     });
     test('Koa nunca lo entregó: es del proyecto', () => assert.equal(resolver('otra cosa', v2, []).que, 'al-lado'));
+    test('no es texto UTF-8, y git lo ve binario: queda el del proyecto', () => {
+        assert.equal(resolver(Buffer.from('\ufeff# Lo mío', 'utf16le').toString('utf8'), v2, [V2, V1]).que, 'al-lado');
+    });
+
+    describe('la primera vez, que un archivo se llame igual no dice que partió de uno de Koa', () => {
+        const primera = { primera: true };
+        test('un merge que no trae nada no es una unión; uno que trae algo, sí', () => {
+            assert.deepEqual(resolver('# Lo mío\n', v2, [V2], primera), { que: 'al-lado', texto: v2 });
+            assert.deepEqual(resolver(v1.replace('uno', 'UNO'), v2, [V1], primera), { que: 'unir', texto: v2.replace('uno', 'UNO') });
+        });
+        test('settings.json suma lo de los dos, aunque se parezca a uno viejo de Koa', () => {
+            const s = (matcher, ...cmds) => ({ hooks: { PostToolUse: [g(matcher, ...cmds)] } });
+            // Koa tuvo este mismo `matcher` y después lo cambió: tomarlo de base se llevaría el hook del proyecto.
+            const vieja = { texto: JSON.stringify(s('Edit|Write', 'koa')), desde: '2026-02-26' };
+            const { que, texto } = resolver(JSON.stringify(s('Edit|Write', 'mio')), JSON.stringify(s('Edit|Write|MultiEdit', 'koa')), [vieja], { ...primera, json: true });
+            assert.equal(que, 'unir');
+            assert.deepEqual(comandos(JSON.parse(texto)), ['koa', 'mio']);
+        });
+        test('un settings.json que no se puede leer queda como está', () => {
+            assert.equal(resolver('{ "a": 1, }', '{ "b": 2 }', [], { ...primera, json: true }).que, 'al-lado');
+        });
+    });
 });
 
 test('el nombre, la versión y la fecha no cuentan como un cambio', () => {
@@ -110,6 +138,27 @@ describe('actualizar un proyecto (copyTemplates)', () => {
         actualizar();
         assert.match(lee(`${REGLA}editada.md`), /^Nueva\.(?![\s\S]*Mía)/);
         assert.match(dicho, /se reemplazaron[\s\S]*editada\.md/);
+    });
+
+    describe('con Koa pero sin blueprint.json, que es de la 6.0, se actualiza como los demás', () => {
+        const deKoa = (cmd) => ({ hooks: { PreToolUse: [g('Bash', cmd)] } });
+        const con = (cmd, extra) => ({ '.claude/hooks/pre-write-guard.js': `// lee indices/, y es el ${cmd}`, '.claude/settings.json': JSON.stringify({ ...deKoa(cmd), ...extra }) });
+        beforeEach(() => {
+            for (const cmd of ['viejo', 'nuevo']) { escribir(path.join(koa, 'templates'), con(cmd)); commit(koa); }
+            fs.rmSync(path.join(proyecto, 'blueprint.json'));
+            escribir(proyecto, con('viejo', { permissions: { allow: ['mio'] } }));
+        });
+        test('une, y ningún hook queda conectado dos veces', () => {
+            actualizar();
+            assert.deepEqual(JSON.parse(lee('.claude/settings.json')), { ...deKoa('nuevo'), permissions: { allow: ['mio'] } });
+            assert.match(dicho, /cambiaste y chocan[\s\S]*choca\.md/);
+        });
+        test('y sin el historial de Koa reemplaza, y lo nombra', () => {
+            fs.rmSync(path.join(koa, '.git'), { recursive: true });
+            actualizar();
+            assert.deepEqual(JSON.parse(lee('.claude/settings.json')), deKoa('nuevo'));
+            assert.match(dicho, /se reemplazaron[\s\S]*settings\.json/);
+        });
     });
 
     test('quien borró .claude/ entero lo recupera', () => {

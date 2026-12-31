@@ -44,6 +44,14 @@ archivo ni un comando tuyo que se llame igual, y los índices nacen con el códi
 que ese código no cumple y no frena nada. **Llega con Inject Only**; si ya habías inyectado Koa así, mirá el paso 39
 (`HUE-069`).
 
+**Inyectar Koa en un proyecto que ya existía reemplazaba su `CLAUDE.md`, su `settings.json` y cualquier documento con el
+nombre de uno de Koa.** Quien no había hecho commit los perdía. Ahora, la primera vez, lo que ya tenías queda como
+estaba y la versión de Koa va a `tmp/koa-<versión>/`. Solo se une `settings.json`: quedan tus hooks y permisos, más
+los de Koa. Funciona igual desde un clon y sin el historial, que es como llega desde npm. Al actualizar sin historial
+se sigue reemplazando lo que sea distinto, también lo que agregaste a `settings.json`: lo nombra al terminar, y solo se
+saltea lo que `blueprint.json` marca con `!`. Además, `npm run contracts:doc` ya no pisa un `docs/CONTRATOS.md` tuyo.
+Si perdiste algo así, mirá el paso 39 (`HUE-070`).
+
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
 los hooks, `settings.json` y los permisos de agentes y skills se te preguntan (`GATE-C1` deja de bloquear);
@@ -862,6 +870,8 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     `templates/boilerplate/src/styles.scss`.
 39. Solo si inyectaste Koa en un proyecto que ya existía: el paso 37 te agrega también `scripts/` y sus comandos en
     `package.json`.
+    - Si al inyectarlo se reemplazó tu `CLAUDE.md`, tu `settings.json` o un documento, está en el commit anterior:
+      buscalo con `git log --oneline -- CLAUDE.md` y sumá lo que te falte antes del paso 37.
     - Los índices se generan desde tu código. Si escribiste algo a mano entre las marcas `AUTO-GENERATED` de
       `indices/`, movelo afuera antes, porque se reemplaza.
     - Corré `npm run lint:arch`: es la primera vez que revisa tu código. No frena nada.

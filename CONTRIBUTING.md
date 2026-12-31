@@ -22,15 +22,15 @@ npm link
 After `npm link`, `create-koa-agent` is available globally. Test your changes with:
 
 ```bash
-# Test inject-only mode (fast, no ng new)
-TEST_MODE=inject node bin/index.js
+# Test inject-only mode (fast, no ng new) — from a folder outside this repo
+cd "$(mktemp -d)" && TEST_MODE=inject node /path/to/koa-agent-cli/bin/index.js
 
 # Test full scaffold (slow, runs ng new — use a temp dir outside this repo)
 cd /tmp
 create-koa-agent test-project
 ```
 
-> **Important:** Never run `TEST_MODE=inject` from inside the CLI repo itself. The CLI copies `templates/` into the current directory, which overwrites the repo's own `.claude/` harness.
+> **Important:** Never run `TEST_MODE=inject` from inside the CLI repo itself. The CLI copies `templates/` into the current directory, which overwrites the repo's own `.claude/` harness and edits its `package.json`.
 
 ---
 

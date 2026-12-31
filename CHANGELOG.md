@@ -37,6 +37,13 @@ historial de Koa: lo intacto se reemplaza, lo cambiado se une con la versión nu
 como estaba, con la versión nueva en `tmp/koa-<versión>/`. También actualiza `scripts/`, así que el linter
 nuevo llega sin copiarlo a mano. Hay que correrlo desde un clon de este repo.
 
+**En un proyecto que ya existía, Inject Only no instalaba `scripts/`, y el README decía que sí.** Las reglas, las
+skills y los hooks mandaban a correr un linter y un auto-indexer que no estaban, `COMMIT-03` no tenía con qué
+comparar y 38 tests del harness fallaban de entrada. Ahora llegan con sus comandos de `package.json`, sin tocar un
+archivo ni un comando tuyo que se llame igual, y los índices nacen con el código que ya tenías. El linter marca lo
+que ese código no cumple y no frena nada. **Llega con Inject Only**; si ya habías inyectado Koa así, mirá el paso 39
+(`HUE-069`).
+
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
 los hooks, `settings.json` y los permisos de agentes y skills se te preguntan (`GATE-C1` deja de bloquear);
@@ -853,6 +860,14 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     `permissions.ask`, el grupo `mcp__.*[Ss]upabase.*` y `aviso-controles.js` en `Stop`.
 38. Copiá a tu `src/styles.scss` la regla `:where(.overflow-auto, …)` del `@layer base` de
     `templates/boilerplate/src/styles.scss`.
+39. Solo si inyectaste Koa en un proyecto que ya existía: el paso 37 te agrega también `scripts/` y sus comandos en
+    `package.json`.
+    - Los índices se generan desde tu código. Si escribiste algo a mano entre las marcas `AUTO-GENERATED` de
+      `indices/`, movelo afuera antes, porque se reemplaza.
+    - Corré `npm run lint:arch`: es la primera vez que revisa tu código. No frena nada.
+    - Agregá los comandos que las reglas nombran y dependen de tus herramientas: `test:ci`, `typecheck` y, si usás
+      Supabase, `supabase:test` y `supabase:types`.
+    - Si no querés el linter, borrá `scripts/` y esos comandos y commiteá: la próxima vez no vuelven.
 
 ### Sabido y no resuelto
 

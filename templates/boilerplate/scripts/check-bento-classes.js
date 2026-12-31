@@ -20,7 +20,7 @@
  * `extractBentoClasses` y `diffBentoClasses` son funciones puras (Data In → Data
  * Out), testeables sin fs — ver `scripts/lib/bento-classes.test.mjs`.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -46,6 +46,10 @@ if (isMain) {
   const __dirname = dirname(fileURLToPath(import.meta.url));
   const scssPath = join(__dirname, '..', 'src', 'styles', 'layout', '_bento-grid.scss');
   const allowlistPath = join(__dirname, 'lib', 'bento-classes.allowlist.json');
+  if (!existsSync(scssPath)) {
+    console.log('Sin src/styles/layout/_bento-grid.scss: nada que verificar.');
+    process.exit(0);
+  }
 
   const current = extractBentoClasses(readFileSync(scssPath, 'utf8'));
   const allowlist = JSON.parse(readFileSync(allowlistPath, 'utf8')).classes;

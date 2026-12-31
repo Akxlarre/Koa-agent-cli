@@ -94,10 +94,14 @@ npx create-koa-agent my-app
 ### Inject Only — an existing project
 
 Drops the harness (`.claude/`, `indices/`, `context/`, `docs/`, `scripts/`) into a project
-you already have. **It respects what you wrote**: your code, your `context/` and your
-`indices/` are preserved. If you changed a harness file, your change is merged with the new
-version; when both touched the same lines yours stays, and the new one is left in `tmp/`. What
-you removed does not come back.
+you already have, along with `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, Copilot's instructions,
+`blueprint.json` and the npm scripts the harness calls. A project with no database of its own
+also gets `supabase/`. Your `src/` is not touched and no package is installed.
+
+**It respects what you wrote**: your code, your `context/` and your `indices/` are preserved, and
+in `scripts/` and `package.json` whatever already had the same name stays yours. If you changed a
+harness file, your change is merged with the new version; when both touched the same lines yours
+stays, and the new one is left in `tmp/`. What you removed does not come back.
 
 ```bash
 cd my-existing-angular-app
@@ -105,9 +109,14 @@ npx create-koa-agent
 # → choose "Inject Only"
 ```
 
+Then run `npm run lint:arch`: it lists what your code does not follow yet and how to fix it, and it
+blocks nothing. Most rules only look inside `core/`, `features/`, `shared/` and `layout/` under
+`src/app`. The harness also names `test:ci`, `typecheck`, `supabase:test` and `supabase:types`: those
+run your own tools, so add the ones you use.
+
 This is also how you upgrade between blueprint versions. Telling your changes from Koa's takes this
-repository's git history, so upgrade from a clone of it: without it, changed harness files are
-replaced and listed.
+repository's git history, so run it from a clone. Without that history, a harness file that differs is
+replaced and listed, and that includes a `CLAUDE.md` you wrote yourself: commit first.
 
 ## What you get
 
@@ -379,20 +388,23 @@ blocked by `[ARCH-12]` and having no way to reach the rule that explains it.
 
 Starter templates abandon you the day you clone them. Koa projects don't: every scaffold
 writes a `blueprint.json` recording the blueprint **version**, the chosen **stack**, and the
-**managed paths** — the parts owned by the harness, as opposed to your application code:
+**managed paths** — the parts owned by the harness, as opposed to your application code. Shortened:
 
 ```json
 {
-  "blueprintVersion": "7.2.0",
-  "scaffoldMode": "full",
+  "version": "7.2.0",
+  "scaffoldMode": "inject-only",
   "stack": { "supabase": true, "primeng": true, "gsap": false },
-  "managedPaths": [".claude/", "docs/", "scripts/"]
+  "managedPaths": [".claude/**", "docs/**", "scripts/**", "!docs/PATTERNS.md", "!scripts/set-env.js"]
 }
 ```
 
+A path with `!` is yours even inside a managed folder: a file the harness seeds for you to fill in,
+or one you already had under the same name.
+
 That contract is what makes upgrades tractable: re-running the CLI in Inject Only mode updates
-the managed paths and leaves everything else alone, and the managed-path boundary tells you
-exactly what is safe to replace. Breaking changes are documented per version in the
+the managed paths, adds the npm scripts that are missing and leaves everything else alone, and the
+managed-path boundary tells you exactly what is safe to replace. Breaking changes are documented per version in the
 [CHANGELOG](./CHANGELOG.md).
 
 ## Feature generator

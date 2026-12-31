@@ -136,7 +136,9 @@ Correr el CLI dentro de una carpeta que ya existe **no pisa el trabajo ajeno**:
 
 | Zona | Comportamiento | Motivo |
 |---|---|---|
-| `.claude/`, `docs/`, `CLAUDE.md`, `AGENTS.md` (`CLI_OWNED`) | **Se sobrescribe siempre** | Es el harness: lo que el CLI mantiene y actualiza |
+| `.claude/`, `docs/`, `CLAUDE.md`, `AGENTS.md` (`CLI_OWNED`) | **Se actualiza**: lo que el proyecto cambió se une, y lo que sacó no vuelve. Sin el historial de Koa se reemplaza, y se nombra | Es el harness: lo que el CLI mantiene |
+| `scripts/` y sus comandos en `package.json` | **Se instala si falta y se actualiza si está.** Un archivo o un comando del proyecto con el mismo nombre queda | Los corren los hooks, las reglas y las skills (`HUE-069`) |
+| `docs/PATTERNS.md`, `docs/HARNESS-SCOPE.md` y las excepciones del linter (`PROJECT_OWNED_FILES`) | **Se siembra una vez**; después solo se une, nunca se reemplaza | El proyecto les agrega sus filas |
 | `context/`, `indices/`, `supabase/`, `.gitignore` | **Se preserva si ya existe** | Es contenido del proyecto; puede venir de Wikiflow o del auto-indexer. En un proyecto nuevo, al `.gitignore` que crea `ng new` se le agrega el bloque de Koa |
 | `blueprint.json` | **Merge por campos** | Contrato de dos productores (ver abajo) |
 
@@ -148,7 +150,8 @@ Correr el CLI dentro de una carpeta que ya existe **no pisa el trabajo ajeno**:
   "name": "koa-agent-blueprint", "version": "7.0.0", "generatedAt": "...",
   "scaffoldMode": "full-scaffold" | "inject-only",
   "managedPaths": [".claude/**", "docs/**", "CLAUDE.md", "AGENTS.md",
-                   "scripts/architect.js", ".mcp.json"],
+                   "scripts/**", ".mcp.json",
+                   "!docs/PATTERNS.md", "!scripts/set-env.js"], // con «!», del proyecto
   "stack": { "angular": true, "primeng": true, "supabase": true, ... },
 
   // ── escribe Wikiflow (opcional, el CLI nunca lo pisa) ──
@@ -159,7 +162,8 @@ Correr el CLI dentro de una carpeta que ya existe **no pisa el trabajo ajeno**:
 ```
 
 En `inject-only` el CLI **no** reclama autoridad sobre `stack` (no instaló nada).
-`managedPaths` se deriva de `CLI_OWNED` para que lo declarado y lo ejecutado no diverjan.
+`managedPaths` se deriva de `CLI_OWNED` para que lo declarado y lo ejecutado no diverjan. Los archivos que el
+proyecto ya tenía con el nombre de uno de Koa quedan anotados ahí con `!`: la corrida siguiente no los toca.
 
 ## 1.5 `generate feature` — el andamio de un feature
 

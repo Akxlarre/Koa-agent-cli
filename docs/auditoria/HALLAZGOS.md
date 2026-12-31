@@ -193,6 +193,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `INC-032` | S3 | `L-04` | Las guías para otros editores contaban 28 reglas, mandaban a escribir los índices a mano y no nombraban a `security-judge` | resuelto · sin el número, con el comando, y un test cruza los subagentes con los archivos que los enumeran |
 | `DEC-014` | **S2** | `S-01` (linter) | `startsWith` sobre una ruta de Storage parece un control y no lo es: con `..` en el medio se firma o se pisa el archivo de otra persona | resuelto · `ARCH-55` |
 | `HUE-068` | S2 | `security-judge.md` | El criterio de edge functions no decía que un teléfono o un documento no prueban quién escribe | resuelto · en S9, con un caso probado |
+| `HUE-069` | S2 | `G-06` (`scaffolder.js`) | Inject Only no instalaba `scripts/` en un proyecto que ya existía, y el README decía que sí: sin linter, sin auto-indexer y con 38 tests en rojo | resuelto · llegan sin tocar lo del proyecto, y un test corre el CLI entero en ese modo |
 
 ---
 
@@ -4438,5 +4439,36 @@ de ids, roles y precios, no de un dato que mucha gente sabe tomado como prueba d
 
 **Qué se hizo:** S9 lo nombra, `errores-silenciosos.md` lo explica y el corpus suma `s9-cuenta-por-telefono`, cuyo código
 se corrió contra un Supabase local: la cuenta de un `admin` queda con el correo de quien ataca. Al juez no se le corrió.
+
+**Estado:** resuelto
+
+---
+
+## HUE-069 · Inject Only no instalaba `scripts/` en un proyecto que ya existía
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`lib/scaffolder.js`) · **Contexto:** A
+
+El README promete `scripts/` en Inject Only desde abril de 2026 (`0ad6f3a`), y la carpeta solo viajaba con el
+boilerplate. A un proyecto sin Koa le llegaban 23 archivos que nombran `npm run lint:arch` y 28 que nombran
+`indices:sync`, sin contar los tests, y ninguno de los dos comandos. `COMMIT-03` se callaba porque no hay linter en el
+último commit, y 38 de los 1.453 tests del harness fallaban. Nadie corría el CLI en ese modo: los tests llamaban a sus
+funciones sueltas.
+
+Copiar la carpeta tal cual tampoco servía. Probado en una app de `ng new` con lo suyo:
+
+- `scripts/package.json` dice `"type": "module"`, y los `.js` propios que usan `require` dejan de correr.
+- `docs/PATTERNS.md` cita archivos del boilerplate, que no llegan: el linter nacía con 14 errores ajenos (`ARCH-45`,
+  `ARCH-48`) y el agente partía de archivos que no existen.
+- `check:bento` y dos tests del linter leían el SCSS y el tema de Koa, y se caían.
+
+**Qué se hizo:** `scripts/` y sus comandos llegan a todo proyecto. Lo que ya tenía el mismo nombre queda y se anota en
+`managedPaths` con `!`, para que la corrida siguiente no lo tome por una versión vieja. El marcador de ESM no se agrega
+si la carpeta tiene `.js` o `.ts` propios. El catálogo de patrones llega sin las citas que no le tocan, también cuando
+Koa lo cambia. Y lo que el proyecto sacó, sea la carpeta o un solo comando, no vuelve. `test/inject-only.test.mjs` corre
+el CLI entero sobre proyectos que ya existían, cada uno con algo distinto que cuidar, y compara lo que llega con lo que
+promete el README.
+
+**Lo que no hace:** los comandos que corren herramientas del proyecto (`test:ci`, `typecheck`, `supabase:*`) los nombra y
+no los agrega. Y con `"type": "commonjs"` escrito y scripts propios, los de Koa no corren hasta quitar esa línea: lo dice.
 
 **Estado:** resuelto

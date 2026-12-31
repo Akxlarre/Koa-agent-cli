@@ -69,7 +69,7 @@ before(() => {
     }
 
     // El scaffold, tal cual lo hace bin/index.js para un Full Scaffold.
-    copyTemplates(TEMPLATES, proyecto, NOMBRE, STACK);
+    copyTemplates(TEMPLATES, proyecto, NOMBRE, STACK, { proyectoNuevo: true });
     injectBoilerplate(TEMPLATES, proyecto, STACK);
     writeBlueprintJson(proyecto, true, STACK);
 }, { timeout: 10 * 60 * 1000 });

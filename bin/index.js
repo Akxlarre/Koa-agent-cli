@@ -96,7 +96,7 @@ async function main() {
     }).start();
 
     try {
-        copyTemplates(TEMPLATES_DIR, targetDir, projectName, stack, { proyectoNuevo: isFull });
+        const { scriptsNuevos, suyos } = copyTemplates(TEMPLATES_DIR, targetDir, projectName, stack, { proyectoNuevo: isFull });
         spinnerBlueprint.succeed(chalk.green('Blueprint inyectado'));
 
         if (isFull) {
@@ -110,12 +110,10 @@ async function main() {
             try { fs.rmSync(tempParentDir, { recursive: true, force: true }); } catch { /* ignore */ }
         }
 
-        writeBlueprintJson(targetDir, isFull, stack);
-        if (isFull) {
-            await formatProject(targetDir);
-            await syncIndices(targetDir);
-        }
-        printSuccess(projectName, isFull, targetDir);
+        writeBlueprintJson(targetDir, isFull, stack, suyos);
+        if (isFull) await formatProject(targetDir);
+        if (isFull || scriptsNuevos) await syncIndices(targetDir);
+        printSuccess(projectName, isFull, scriptsNuevos);
     } catch (err) {
         spinnerBlueprint.fail(chalk.red('Error al inyectar Blueprint'));
         console.error(chalk.gray(err.message));

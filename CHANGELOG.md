@@ -49,6 +49,11 @@ esto cuenta si se lo sacaste o si usás el conector de Claude, donde aprobar `ex
 dejaba aprobado borrar. Y un hook roto ya no deja pasar los comandos de terminal (`onFailure`, desde Claude
 Code 2.1.295).
 
+**Al llegar al final de una lista, la app entera se iba de la pantalla.** En las filas con texto para
+lectores de pantalla (`sr-only`), seguir deslizando movía la página completa y quedaba en blanco: 1.472 px en
+un teléfono, 180 px en escritorio. Toda caja que se desplaza contiene ahora sus elementos absolutos. **No
+llega con Inject Only: es el paso 38.**
+
 **`/plan` no podía guardar su plan sin que lo aprobaras.** Lo escribía en `.claude/temp/`, y Claude
 Code pide permiso por cada escritura en `.claude/`, sin regla ni hook que lo evite. Si nadie
 aprobaba, el plan se perdía y su validador frenaba el cierre nueve veces pidiendo un archivo
@@ -846,6 +851,8 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     nuevas pueden marcar código que antes pasaba. Los pasos que piden copiar archivos de `scripts/` ya no
     hacen falta. Si copiás los hooks a mano, copiá también su parte de `settings.json`: el bloque
     `permissions.ask`, el grupo `mcp__.*[Ss]upabase.*` y `aviso-controles.js` en `Stop`.
+38. Copiá a tu `src/styles.scss` la regla `:where(.overflow-auto, …)` del `@layer base` de
+    `templates/boilerplate/src/styles.scss`.
 
 ### Sabido y no resuelto
 

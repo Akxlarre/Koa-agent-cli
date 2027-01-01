@@ -34,7 +34,7 @@ en el panel. El marco que comparten está en `screen-contract.md`.
 | Arquetipo | Cabecera (`app-section-hero`, `slim`) | Panel que llena |
 |---|---|---|
 | `dashboard` | Hasta 4 `kpis` | Lo último que pasó, o lo que falta hacer |
-| `list` | La acción «Agregar …» | Arriba, buscador, filtros y cuántos hay. Abajo, filas; `p-table` si se comparan columnas |
+| `list` | La acción «Agregar …» | Arriba, buscador, filtros y cuántos hay. Abajo, filas; `<table class="data-table">` si se comparan columnas (`indices/LAYOUTS.md`) |
 | `detail` | `backRoute`, el nombre y sus acciones | Los datos en un `<dl>`. Con más de un tema, dos paneles: `data-col-span="8"` y `"4"` |
 | `analytics` | `kpis` y, adentro, el selector de período | Un gráfico por pestaña, y la misma información en una tabla |
 | `settings` | Solo el título | Una pestaña por tema, una fila por ajuste |

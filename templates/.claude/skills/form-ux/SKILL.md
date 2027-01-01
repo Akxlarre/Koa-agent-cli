@@ -110,16 +110,10 @@ Si un campo necesita algo distinto, compón utilidades en el template
 />
 ```
 
-### Date picker (PrimeNG)
+### Fecha
 ```html
-<p-datepicker
-  inputId="fecha"
-  formControlName="fecha"
-  dateFormat="dd/mm/yy"
-  [showIcon]="true"
-  class="w-full"
-  placeholder="dd/mm/aaaa"
-/>
+<!-- Entra y sale como 'YYYY-MM-DD', no como Date. Trae su etiqueta. -->
+<app-date-input id="fecha" label="Fecha" formControlName="fecha" [invalid]="isInvalid('fecha')" />
 ```
 
 ### Input numérico (PrimeNG)

@@ -18,9 +18,9 @@ El Architect Guard valida estos contratos automáticamente en cada escritura.
 - Decorativo (el botón ya se nombra con texto visible o `aria-label`): `<app-icon name="plus" [ariaHidden]="true" />`
 - Con significado propio: `<app-icon name="alert-circle" [ariaHidden]="false" ariaLabel="Error de validación" />`
 
-### A11Y-02 — `<p-table>` requiere caption o aria-label
-- **PROHIBIDO**: `<p-table [value]="datos()">`  
-- **OBLIGATORIO**: `<p-table [value]="datos()" [attr.aria-label]="'Tabla de usuarios'">` o con `<ng-template pTemplate="caption">`
+### A11Y-02 — una tabla requiere `aria-label` o `<caption>`
+- **PROHIBIDO**: `<table class="data-table">`
+- **OBLIGATORIO**: `<table class="data-table" aria-label="Usuarios">`, o un `<caption>` dentro
 
 <a id="a11y-03"></a>
 ### A11Y-03 — botones de solo icono requieren aria-label

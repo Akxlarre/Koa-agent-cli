@@ -158,11 +158,11 @@ const GUARD_RULES = {
   },
 
   'A11Y-02': {
-    que: '<p-table> sin aria-label ni caption',
+    que: 'tabla sin aria-label ni caption',
     doc: 'docs/TECH-STACK-RULES.md#a11y-02',
     fixture: {
       ruta: 'src/app/features/x/x.component.html',
-      contenido: '<p-table [value]="filas"></p-table>',
+      contenido: '<table class="data-table"></table>',
     },
   },
 

@@ -30,9 +30,7 @@ Ya usan los colores y medidas del proyecto (`_primeng-overrides.scss`).
 
 | Necesidad | PrimeNG |
 |-----------|---------|
-| Tablas con sort/filter/paginacion | `p-table` |
 | Inputs de texto | `pInputText` (directiva), `p-floatlabel` |
-| Calendarios/Fechas | `p-datepicker` |
 | Breadcrumbs | `p-breadcrumb` |
 | Numero sobre un icono | `p-badge` |
 
@@ -48,6 +46,8 @@ Ya usan los colores y medidas del proyecto (`_primeng-overrides.scss`).
 | `ToastService` | Avisar que algo se guardó o falló. `p-toast` no está puesto: un `MessageService` no mostraría nada. |
 | `app-menu` | Lista de acciones que se abre desde un botón. En lugar de `p-menu`. |
 | `app-popover` | Panel chico que se abre desde un botón, con cualquier contenido. En lugar de `p-popover`. |
+| `<table class="data-table">` | Tabla, con `app-sort-header` para ordenar y `app-paginator` para las páginas. El ejemplo entero, en `indices/LAYOUTS.md`. En lugar de `p-table`. |
+| `app-date-input`, `app-calendar` | Fechas: en un formulario el primero, suelto el segundo. En lugar de `p-datepicker`. |
 | `app-select` | Lista desplegable, también en formularios y con buscador. En lugar de `p-select`. Para elegir varias, casillas dentro de un `app-popover`. |
 | `app-segmented` | Una de pocas opciones cortas, a la vista. En lugar de `p-selectbutton`. |
 | `app-modal` | Cuadro en el centro para mostrar algo. En lugar de `p-dialog`. Un formulario va en el panel lateral. |

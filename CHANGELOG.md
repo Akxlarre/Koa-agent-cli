@@ -18,6 +18,10 @@ tests para ponerlos en verde, y que agregue cosas que nadie pidió.
 
 ### Lo que más importa si ya tenés un proyecto generado
 
+**El calendario y la tabla tampoco usan PrimeNG.** `app-date-input` se usa igual y ahora también con `formControlName`. Sirve con el
+teclado del celular, se recorre sin mouse, y una fecha que no existe se avisa al salir en vez de borrarse. Una tabla es ahora una
+`<table class="data-table">` común, con `app-sort-header` y `app-paginator`: el ejemplo está en `indices/LAYOUTS.md`, y `A11Y-02` exige que tenga nombre. El código no llega con Inject Only. Para cambiarlos, el paso 49.
+
 **Las listas desplegables y los selectores tampoco usan PrimeNG, y hay un cuadro de diálogo propio.** `app-select` tiene buscador y
 muestra un segundo dato por opción (un RUT); `app-segmented` es el de «Tema»; `app-modal` reemplaza a `p-dialog`. Los dos primeros
 sirven en un formulario con `formControlName`. Cambia a propósito: el texto de «Ordenar por» quedaba 4 px caído y ahora va centrado, y la
@@ -1060,6 +1064,13 @@ trigger: el generador imprime el SQL (`HUE-086`).
     - En tus pantallas, `<p-select inputId="x" optionLabel="nombre" optionValue="id">` pasa a `<app-select id="x">`, con las opciones
       como `{ label, value }`. `[filter]` es `[searchable]`, y `[showClear]` es `[clearable]`.
     - El `_primeng-overrides.scss` nuevo ya no trae los estilos de `p-selectbutton` ni `p-togglebutton`. Si usás alguno, conservalos.
+49. Para sacar PrimeNG de las fechas y las tablas, después del paso 48:
+    - Copiá con sus specs `shared/components/{date-input,calendar,paginator,select,segmented}/`,
+      `core/directives/field-control.directive.ts`, `core/utils/pagination.utils.ts` y `src/styles/components/_data-table.scss`,
+      con su `@use` en `styles.scss`. Sin ese `@use`, las tablas salen sin estilo.
+    - Un `<p-datepicker>` tuyo pasa a `<app-date-input>`. Ojo: entrega `'YYYY-MM-DD'` y no un `Date`.
+    - Un `<p-table>` pasa al ejemplo de `indices/LAYOUTS.md`. El `_primeng-overrides.scss` nuevo ya no trae los estilos de
+      `p-table` ni `p-select`: hasta cambiar la última, conservalos.
 
 ---
 

@@ -1,12 +1,15 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import type { MenuOption } from '@core/models/menu.model';
 import type { SectionHeroAction, SectionHeroKpi } from '@core/models/section-hero.model';
 import type { SelectOption } from '@core/models/select.model';
+import { pageRows } from '@core/utils/pagination.utils';
+import { ariaSortOf, nextSort, sortRows, type TableSort } from '@core/utils/table-sort.utils';
 import type { PasswordRequirement } from '@core/utils/password-policy.utils';
 import { AlertCardComponent } from '@shared/components/alert-card/alert-card.component';
 import { AsyncBtnComponent } from '@shared/components/async-btn/async-btn.component';
 import { AvatarComponent } from '@shared/components/avatar/avatar.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
+import { CalendarComponent } from '@shared/components/calendar/calendar.component';
 import { ClearFiltersButtonComponent } from '@shared/components/clear-filters-button/clear-filters-button.component';
 import { DateInputComponent } from '@shared/components/date-input/date-input.component';
 import { DrawerFormComponent } from '@shared/components/drawer-form/drawer-form.component';
@@ -16,6 +19,7 @@ import { ErrorStateComponent } from '@shared/components/error-state/error-state.
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { KpiCardComponent } from '@shared/components/kpi-card/kpi-card.component';
 import { MenuComponent } from '@shared/components/menu/menu.component';
+import { PaginatorComponent } from '@shared/components/paginator/paginator.component';
 import { PasswordRequirementsComponent } from '@shared/components/password-requirements/password-requirements.component';
 import { PhoneInputComponent } from '@shared/components/phone-input/phone-input.component';
 import { PopoverComponent } from '@shared/components/popover/popover.component';
@@ -39,6 +43,7 @@ import { TabsComponent, type TabOption } from '@shared/components/tabs/tabs.comp
     AsyncBtnComponent,
     AvatarComponent,
     BadgeComponent,
+    CalendarComponent,
     ClearFiltersButtonComponent,
     DateInputComponent,
     DrawerFormComponent,
@@ -48,6 +53,7 @@ import { TabsComponent, type TabOption } from '@shared/components/tabs/tabs.comp
     IconComponent,
     KpiCardComponent,
     MenuComponent,
+    PaginatorComponent,
     PasswordRequirementsComponent,
     PhoneInputComponent,
     PopoverComponent,
@@ -311,6 +317,48 @@ import { TabsComponent, type TabOption } from '@shared/components/tabs/tabs.comp
         </div>
       </section>
 
+      <section data-pieza="calendar">
+        <div style="width: 300px">
+          <app-calendar [value]="dia()" (valueChange)="dia.set($event)" />
+        </div>
+      </section>
+
+      <section data-pieza="tabla">
+        <div class="card overflow-hidden p-0">
+          <div class="overflow-x-auto">
+            <table class="data-table" aria-label="Facturas">
+              <thead>
+                <tr>
+                  <th scope="col" [attr.aria-sort]="ariaSortOf(ordenTabla(), 'cliente')">
+                    <app-sort-header label="Cliente" field="cliente" [sort]="ordenTabla()" (sortClick)="ordenarPor('cliente')" />
+                  </th>
+                  <th scope="col">Estado</th>
+                  <th scope="col" class="text-right" [attr.aria-sort]="ariaSortOf(ordenTabla(), 'monto')">
+                    <app-sort-header label="Monto" field="monto" [sort]="ordenTabla()" (sortClick)="ordenarPor('monto')" />
+                  </th>
+                  <th scope="col"><span class="sr-only">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (fila of facturas(); track fila.id) {
+                  <tr>
+                    <td><span class="item-title">{{ fila.cliente }}</span></td>
+                    <td><app-badge variant="success">Pagada</app-badge></td>
+                    <td class="text-right tabular-nums">{{ fila.monto }}</td>
+                    <td class="text-right">
+                      <button type="button" class="btn-icon" [attr.aria-label]="'Editar la factura de ' + fila.cliente">
+                        <app-icon name="edit" [size]="16" />
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-paginator [total]="45" [pageSize]="4" [page]="pagina()" (pageChange)="pagina.set($event)" />
+        </div>
+      </section>
+
       <section data-pieza="segmented">
         <div class="fila">
           <app-segmented ariaLabel="Período" [options]="periodos" value="mes" />
@@ -344,6 +392,18 @@ export class GaleriaPiezasComponent {
     { id: 'length', label: 'Al menos 8 caracteres', met: true },
     { id: 'number', label: 'Un número', met: false },
   ] as PasswordRequirement[];
+  protected readonly dia = signal('2026-03-10');
+  protected readonly pagina = signal(1);
+  protected readonly ordenTabla = signal<TableSort<'cliente' | 'monto'> | null>({ field: 'cliente', direction: 'asc' });
+  protected readonly ariaSortOf = ariaSortOf;
+  private readonly todas = Array.from({ length: 45 }, (_, i) => ({
+    id: i,
+    cliente: `Cliente ${i + 1}`,
+    monto: (i * 7919) % 1000,
+  }));
+  protected readonly facturas = computed(() =>
+    pageRows(sortRows(this.todas, this.ordenTabla(), (fila, campo) => fila[campo]), this.pagina(), 4),
+  );
   protected readonly cliente = signal<string | null>(null);
   protected readonly estados: SelectOption[] = [
     { value: 'pagada', label: 'Pagada' },
@@ -385,4 +445,8 @@ export class GaleriaPiezasComponent {
     { id: 'b', label: 'Deuda', value: '320', prefix: '$', trend: -2, color: 'error' },
     { id: 'c', label: 'Nuevos', value: 12, clickable: true },
   ];
+
+  protected ordenarPor(campo: 'cliente' | 'monto'): void {
+    this.ordenTabla.set(nextSort(this.ordenTabla(), campo));
+  }
 }

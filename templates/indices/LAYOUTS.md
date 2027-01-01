@@ -37,45 +37,70 @@ Va en el panel del listado generado, en lugar del `<ul>`: el buscador, los filtr
 carga, error y vacío quedan como están.
 
 ```html
-<p-table
-  class="min-h-0 flex-1"
-  [value]="visibles()"
-  dataKey="id"
-  sortField="fecha"
-  [sortOrder]="-1"
-  [scrollable]="true"
-  scrollHeight="flex"
-  [paginator]="visibles().length > 20"
-  [rows]="20"
->
-  <ng-template #header>
-    <tr>
-      <th pSortableColumn="cliente">Cliente <p-sortIcon field="cliente" /></th>
-      <th pSortableColumn="fecha">Fecha <p-sortIcon field="fecha" /></th>
-      <th pSortableColumn="monto" class="text-right">Monto <p-sortIcon field="monto" /></th>
-      <th><span class="sr-only">Acciones</span></th>
-    </tr>
-  </ng-template>
-  <ng-template #body let-item>
-    <tr>
-      <td><span class="item-title">{{ item.cliente }}</span></td>
-      <td>{{ item.fecha | appDate }}</td>
-      <td class="text-right tabular-nums">{{ item.monto | number }}</td>
-      <td class="text-right">
-        <button
-          type="button"
-          class="btn-icon"
-          [attr.aria-label]="'Editar la factura de ' + item.cliente"
-          data-llm-action="editar-factura"
-          (click)="editar(item)"
-        >
-          <app-icon name="edit" />
-        </button>
-      </td>
-    </tr>
-  </ng-template>
-</p-table>
+<div #caja class="min-h-0 flex-1 overflow-auto">
+  <table class="data-table" aria-label="Facturas">
+    <thead>
+      <tr>
+        <th scope="col" [attr.aria-sort]="ariaSortOf(orden(), 'cliente')">
+          <app-sort-header label="Cliente" field="cliente" [sort]="orden()" (sortClick)="ordenarPor('cliente')" />
+        </th>
+        <th scope="col" [attr.aria-sort]="ariaSortOf(orden(), 'fecha')">
+          <app-sort-header label="Fecha" field="fecha" [sort]="orden()" (sortClick)="ordenarPor('fecha')" />
+        </th>
+        <th scope="col" class="text-right" [attr.aria-sort]="ariaSortOf(orden(), 'monto')">
+          <app-sort-header label="Monto" field="monto" [sort]="orden()" (sortClick)="ordenarPor('monto')" />
+        </th>
+        <th scope="col"><span class="sr-only">Acciones</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of enPantalla(); track item.id) {
+        <tr>
+          <td><span class="item-title">{{ item.cliente }}</span></td>
+          <td>{{ item.fecha | appDate }}</td>
+          <td class="text-right tabular-nums">{{ item.monto | number }}</td>
+          <td class="text-right">
+            <button
+              type="button"
+              class="btn-icon"
+              [attr.aria-label]="'Editar la factura de ' + item.cliente"
+              data-llm-action="editar-factura"
+              (click)="editar(item)"
+            >
+              <app-icon name="edit" />
+            </button>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<app-paginator
+  class="shrink-0"
+  [total]="visibles().length"
+  [page]="pagina()"
+  (pageChange)="pagina.set($event); caja.scrollTop = 0"
+/>
 ```
+
+En la clase, con `table-sort.utils` y `pagination.utils`. Reemplaza a `limite` y «Mostrar más»:
+
+```typescript
+type Columna = 'cliente' | 'fecha' | 'monto';
+
+protected readonly ariaSortOf = ariaSortOf;
+protected readonly pagina = signal(1);
+protected readonly orden = signal<TableSort<Columna> | null>({ field: 'fecha', direction: 'desc' });
+private readonly ordenadas = computed(() => sortRows(this.visibles(), this.orden(), (fila, columna) => fila[columna]));
+protected readonly enPantalla = computed(() => pageRows(this.ordenadas(), this.pagina(), 20));
+
+protected ordenarPor(columna: Columna): void {
+  this.orden.set(nextSort(this.orden(), columna));
+}
+```
+
+Si el servidor trae de a una página, `total` es la cuenta del servidor, y el orden y la página van en el
+pedido del Facade en vez de `sortRows` y `pageRows`.
 
 ### `detail` con datos al costado
 

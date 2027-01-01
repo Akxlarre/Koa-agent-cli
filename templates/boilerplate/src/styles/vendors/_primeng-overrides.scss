@@ -8,7 +8,7 @@
 
    Para ajustar algo, en este orden:
    1. La variable base, si el cambio vale para todos los componentes.
-   2. La variable del componente (--p-tag-*, --p-datatable-*), si es solo suyo.
+   2. La variable del componente (--p-tag-*), si es solo suyo.
    3. Una clase .p-*, si no hay variable. Sin !important: PrimeNG vive en @layer primeng y este
       archivo en ninguna capa, así que ya gana. Solo hace falta contra un estilo en línea.
 
@@ -68,7 +68,7 @@
   --p-border-radius-xl: var(--radius-xl);
 
   /* ── Campos ──
-     Los mismos valores que .field-input: un calendario y un input quedan de la misma altura. */
+     Los mismos valores que .field-input: los de PrimeNG y un input quedan de la misma altura. */
   --p-form-field-background: var(--input-bg);
   --p-form-field-color: var(--input-text);
   --p-form-field-placeholder-color: var(--input-placeholder);
@@ -169,21 +169,6 @@
   --p-message-error-border-color: var(--state-error-border);
   --p-message-error-color: var(--state-error);
 
-  /* ── Tabla ──
-     Las filas miden lo mismo que las de una lista de la app (px-4 py-3). */
-  --p-datatable-border-color: var(--border-subtle);
-  --p-datatable-header-cell-background: var(--bg-surface);
-  --p-datatable-header-cell-color: var(--text-muted);
-  --p-datatable-header-cell-selected-background: var(--bg-surface);
-  --p-datatable-header-cell-selected-color: var(--brand-strong);
-  --p-datatable-row-color: var(--text-secondary);
-  --p-datatable-row-hover-background: var(--bg-elevated);
-  --p-datatable-row-striped-background: var(--bg-elevated);
-  --p-datatable-header-cell-padding: var(--space-3) var(--space-4);
-  --p-datatable-body-cell-padding: var(--space-3) var(--space-4);
-  --p-datatable-header-cell-sm-padding: var(--space-2) var(--space-4);
-  --p-datatable-body-cell-sm-padding: var(--space-2) var(--space-4);
-
   /* ── Tarjeta y migas ── */
   --p-card-background: var(--card-bg);
   --p-card-border-radius: var(--card-radius);
@@ -216,46 +201,14 @@
 /* La misma letra que .field-input. Los tamaños `small` y `large` de PrimeNG quedan como son. */
 .p-inputtext:not(.p-inputtext-sm, .p-inputtext-lg),
 .p-textarea:not(.p-textarea-sm, .p-textarea-lg),
-.p-select:not(.p-select-sm, .p-select-lg) .p-select-label,
 .p-multiselect:not(.p-multiselect-sm, .p-multiselect-lg) .p-multiselect-label,
-.p-select-overlay,
 .p-multiselect-overlay,
 .p-autocomplete-overlay {
   font-size: var(--input-font-size);
 }
 
-.p-datatable,
 .p-stepper {
   font-size: var(--text-sm);
-}
-
-/* Los títulos de columna, como .micro-label. */
-.p-datatable-thead > tr > th {
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-/* La flecha del orden, en la misma línea que el título. */
-.p-datatable-sortable-column {
-  white-space: nowrap;
-}
-
-.p-datatable-sortable-column p-sorticon {
-  vertical-align: middle;
-}
-
-/* En el celular, menos aire entre columnas; el de los bordes no cambia. */
-@media (max-width: 639px) {
-  .p-datatable-thead > tr > th:not(:first-child),
-  .p-datatable-tbody > tr > td:not(:first-child) {
-    padding-inline-start: var(--space-2);
-  }
-
-  .p-datatable-thead > tr > th:not(:last-child),
-  .p-datatable-tbody > tr > td:not(:last-child) {
-    padding-inline-end: var(--space-2);
-  }
 }
 
 /* Si los pasos no entran, queda a la vista el nombre del actual. Los demás siguen estando para un

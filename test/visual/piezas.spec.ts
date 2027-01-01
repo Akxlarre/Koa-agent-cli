@@ -7,10 +7,6 @@ const ANCHOS = { celular: { width: 375, height: 812 }, escritorio: { width: 1440
 const TEMAS: Tema[] = ['light', 'dark'];
 
 const SIN_ARREGLO = [
-  // El calendario de PrimeNG anuncia «Elegir mes» en un botón que dice «Marzo», y no deja cambiarlo.
-  // Se sacan de acá cuando `app-date-input` deje de usarlo.
-  '.p-datepicker-select-month',
-  '.p-datepicker-select-year',
   // «Excel. Sin permiso»: la pausa entre los dos renglones es para quien lo escucha, y axe la cuenta
   // como otro texto.
   '[role="menuitem"][aria-disabled="true"]',
@@ -35,6 +31,13 @@ const ABIERTAS: Record<string, { ruta: string; abrir: (page: Page) => Promise<vo
   calendario: {
     ruta: '/galeria/piezas',
     abrir: (p) => p.locator('[data-pieza="date-input"]').getByRole('button').first().click(),
+  },
+  'calendario-meses': {
+    ruta: '/galeria/piezas',
+    abrir: async (p) => {
+      await p.locator('[data-pieza="date-input"]').getByRole('button').first().click();
+      await p.getByRole('dialog').getByRole('button', { name: /^Marzo/ }).click();
+    },
   },
   'lista-para-ordenar': {
     ruta: '/galeria/piezas',

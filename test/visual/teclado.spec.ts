@@ -186,6 +186,56 @@ test('fecha: se escribe, y se elige en el calendario', async ({ page }) => {
   await expect(campo).toHaveValue('20/04/2026');
 });
 
+test('calendario: se abre, se recorre y se elige sin mouse', async ({ page }) => {
+  await abrir(page, '/galeria/piezas');
+  const campo = page.getByLabel('Fecha', { exact: true });
+  const calendario = page.getByRole('dialog', { name: 'Calendario' });
+  await campo.focus();
+  await tecla(page, 'ArrowDown');
+  await enFoco(calendario.getByRole('button', { name: 'martes 10 de marzo de 2026' }));
+  await tecla(page, 'ArrowDown', 'ArrowRight', 'PageDown');
+  await enFoco(calendario.getByRole('button', { name: 'sábado 18 de abril de 2026' }));
+  await tecla(page, 'Enter');
+  await expect(calendario).toHaveCount(0);
+  await expect(campo).toHaveValue('18/04/2026');
+  await enFoco(page.locator('[data-pieza="date-input"]').getByRole('button', { name: 'Elegir fecha' }).first());
+
+  await tecla(page, 'Enter');
+  await calendario.getByRole('button', { name: /^2026/ }).focus();
+  await tecla(page, 'Enter', 'ArrowLeft', 'Enter', 'ArrowDown', 'Enter', 'Enter');
+  await expect(campo).toHaveValue('18/07/2025');
+  await tecla(page, 'Enter', 'Escape');
+  await expect(calendario).toHaveCount(0);
+});
+
+test('fecha: una que no existe se avisa al salir, y no se borra', async ({ page }) => {
+  await abrir(page, '/galeria/piezas');
+  const campo = page.getByLabel('Fecha', { exact: true });
+  await campo.fill('');
+  await campo.pressSequentially('31022026');
+  await expect(campo).toHaveValue('31/02/2026');
+  const aviso = page.locator('[data-pieza="date-input"]').getByRole('alert');
+  await expect(aviso).toHaveCount(0);
+  await tecla(page, 'Tab', 'Tab');
+  await expect(aviso).toContainText('no existe');
+  await expect(campo).toHaveValue('31/02/2026');
+});
+
+test('tabla: se ordena y se pasa de página sin mouse', async ({ page }) => {
+  await abrir(page, '/galeria/piezas');
+  const pieza = page.locator('[data-pieza="tabla"]');
+  const primera = pieza.locator('tbody tr').first();
+  await expect(primera).toContainText('Cliente 1');
+  await pieza.getByRole('button', { name: 'Ordenar por Cliente' }).focus();
+  await tecla(page, 'Enter');
+  await expect(pieza.getByRole('columnheader', { name: /Cliente/ })).toHaveAttribute('aria-sort', 'descending');
+  await expect(primera).toContainText('Cliente 45');
+  await pieza.getByRole('button', { name: 'Página siguiente' }).focus();
+  await tecla(page, 'Enter', 'Enter');
+  await expect(pieza.getByRole('status')).toHaveText('9–12 de 45');
+  await expect(primera).toContainText('Cliente 37');
+});
+
 test('calendario: no deja elegir fuera de los límites', async ({ page }) => {
   await abrir(page, '/galeria/piezas');
   const pieza = page.locator('[data-pieza="date-input-calendario"]');

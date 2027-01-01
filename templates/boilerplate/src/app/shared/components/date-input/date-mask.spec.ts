@@ -1,4 +1,4 @@
-import { nextDateMaskInput } from './date-mask';
+import { dateToText, maskDateText, nextDateMaskInput, parseDateText } from './date-mask';
 
 describe('nextDateMaskInput', () => {
   it('deja pasar teclas de navegación y borrado', () => {
@@ -32,5 +32,38 @@ describe('nextDateMaskInput', () => {
 
   it('no duplica la barra si ya está a la derecha del cursor', () => {
     expect(nextDateMaskInput('1/06/2026', 1, 1, '5')).toBe('allow');
+  });
+});
+
+describe('maskDateText', () => {
+  it.each([
+    ['15', '15/'],
+    ['150', '15/0'],
+    ['1503', '15/03/'],
+    ['15/03', '15/03/'],
+    ['15032026', '15/03/2026'],
+    ['15/03/20261', '15/03/2026'],
+    ['2026-03-15', '15/03/2026'],
+    ['15-03-2026', '15/03/2026'],
+    ['1/3/2026', '1/3/2026'],
+    ['1', '1'],
+    ['abc', ''],
+  ])('«%s» queda «%s»', (text, expected) => {
+    expect(maskDateText(text)).toBe(expected);
+  });
+});
+
+describe('parseDateText', () => {
+  it('solo acepta un día que existe, con el año entero', () => {
+    expect(parseDateText('1/3/2026')).toBe('2026-03-01');
+    expect(parseDateText('29/02/2028')).toBe('2028-02-29');
+    for (const text of ['29/02/2026', '31/04/2026', '00/01/2026', '01/13/2026', '01/01/0026', '15/03/20', '']) {
+      expect(parseDateText(text), text).toBeNull();
+    }
+  });
+
+  it('es la vuelta de dateToText', () => {
+    expect(parseDateText(dateToText('2026-03-10'))).toBe('2026-03-10');
+    expect(dateToText('')).toBe('');
   });
 });

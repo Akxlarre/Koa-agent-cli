@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, forwardRef, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, forwardRef, input, model } from '@angular/core';
 import { NG_VALUE_ACCESSOR } from '@angular/forms';
 import type { SelectOption } from '@core/models/select.model';
 import { FieldControlDirective } from '@core/directives/field-control.directive';
@@ -96,7 +96,10 @@ let nextId = 0;
     }
   `,
 })
-export class SegmentedComponent<T = string> extends FieldControlDirective<T> {
+export class SegmentedComponent<T = string> extends FieldControlDirective<T | null> {
+  readonly value = model<T | null>(null);
+  protected readonly empty = null;
+
   readonly options = input.required<readonly SelectOption<T>[]>();
   readonly ariaLabel = input<string | null>(null);
   readonly ariaLabelledBy = input<string | null>(null);

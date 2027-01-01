@@ -1,0 +1,73 @@
+/* ── Tabla de datos ───────────────────────────────────────────
+   Una <table> común con esta clase. Las filas miden lo mismo que las de una lista de la app, y los
+   títulos quedan a la vista al bajar si la caja de afuera tiene scroll.
+
+   Con orden: app-sort-header en el título y aria-sort en el <th>. Con muchas filas: app-paginator.
+   Una columna de números: `text-right tabular-nums` en el <th> y en el <td>.
+   ─────────────────────────────────────────────────────────── */
+
+@layer components {
+  .data-table {
+    width: 100%;
+    // Con `collapse`, el borde de los títulos se va con el scroll.
+    border-collapse: separate;
+    border-spacing: 0;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border-subtle);
+    text-align: start;
+  }
+
+  // En la fila entera y no en cada título: el fondo de uno taparía la flecha de orden del anterior.
+  .data-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg-surface);
+  }
+
+  .data-table thead th {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--font-semibold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .data-table thead th:is([aria-sort="ascending"], [aria-sort="descending"]) {
+    color: var(--brand-strong);
+  }
+
+  .data-table tbody tr {
+    transition: background-color 0.2s;
+  }
+
+  .data-table tbody tr:hover {
+    background: var(--bg-elevated);
+  }
+
+  .data-table tbody tr[aria-selected="true"] {
+    background: var(--color-primary-muted);
+  }
+
+  .data-table--compact :is(th, td) {
+    padding-block: var(--space-2);
+  }
+
+  // En el celular, menos aire entre columnas; el de los bordes no cambia.
+  @media (max-width: 639px) {
+    .data-table :is(th, td):not(:first-child) {
+      padding-inline-start: var(--space-2);
+    }
+
+    .data-table :is(th, td):not(:last-child) {
+      padding-inline-end: var(--space-2);
+    }
+  }
+}

@@ -21,8 +21,8 @@
 | `templates/context/decisions/TEMPLATE.md` | `context/decisions/TEMPLATE.md` | Plantilla ADR-style para decisiones arquitectónicas. Copiar como ADR-NNN-nombre.md. Va a git, con la misma revisión. |
 | `templates/supabase/config.toml` | `supabase/config.toml` | Config de la base **local**: solo lo que cambia respecto de los valores de la CLI 3 (Postgres 17, contraseñas de 10 con letras y números, redirect a localhost:4200, tablas nuevas sin permisos). `supabase config push` la subiría entera al proyecto alojado, y por eso lo dice arriba. |
 | `templates/supabase/gitignore.template` | `supabase/.gitignore` | Lo que la CLI escribe y no se commitea (`.temp`, `.branches`, `.env*`) |
-| `templates/supabase/migrations/` | `supabase/migrations/` | Migraciones iniciales: `profiles` con sus permisos, y el rol protegido. Las reglas SEC-RLS las usan de modelo |
-| `templates/supabase/tests/database/` | `supabase/tests/database/` | Test pgTAP de los permisos de `profiles` (`npm run supabase:test`): el modelo para los de cada tabla nueva |
+| `templates/supabase/migrations/` | `supabase/migrations/` | Migraciones iniciales: `profiles` con sus permisos, el rol protegido, y `historial`, que anota quién creó, cambió o borró cada fila de las tablas que lo activan (`HUE-094`). Las reglas SEC-RLS las usan de modelo |
+| `templates/supabase/tests/database/` | `supabase/tests/database/` | Tests pgTAP (`npm run supabase:test`): los permisos de `profiles`, que son el modelo para cada tabla nueva, y que `historial` anota y nadie lo falsifica |
 
 ## Harness agéntico (siempre copiado)
 

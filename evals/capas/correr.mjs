@@ -30,7 +30,8 @@ import { fileURLToPath } from 'node:url';
 
 import { TAREAS } from './tareas.mjs';
 import { BRAZOS } from './brazos.mjs';
-import { leerTranscripcion, lineasAgregadas, reuso, cumple, leerLinter, resumir, resumirPide } from './medir.mjs';
+import { levantarApi, levantarPostgres, migrar } from './base-datos.mjs';
+import { leerTranscripcion, lineasAgregadas, reuso, cumple, cubre, leerLinter, resumir, resumirPide } from './medir.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 
@@ -66,8 +67,8 @@ const PERMITIDAS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Skill', 'Agent', '
 const PROHIBIDAS = ['WebFetch', 'WebSearch', 'Bash(npm run claude*)', 'Bash(npm run supabase*)', 'Bash(npm run start*)',
     'Bash(npx ng serve*)', 'Bash(git push*)'];
 
-function sh(cwd, cmd, args, { ms = 5 * 60_000 } = {}) {
-    const r = spawnSync(cmd, args, { cwd, env: entorno, encoding: 'utf8', timeout: ms, maxBuffer: 64 * 1024 * 1024 });
+function sh(cwd, cmd, args, { ms = 5 * 60_000, extra = {} } = {}) {
+    const r = spawnSync(cmd, args, { cwd, env: { ...entorno, ...extra }, encoding: 'utf8', timeout: ms, maxBuffer: 64 * 1024 * 1024 });
     return { codigo: r.status, texto: `${r.stdout || ''}${r.stderr || ''}` };
 }
 const git = (cwd, ...args) => sh(cwd, 'git', ['-c', 'user.name=eval', '-c', 'user.email=eval@local', ...args]).texto;
@@ -76,7 +77,7 @@ const git = (cwd, ...args) => sh(cwd, 'git', ['-c', 'user.name=eval', '-c', 'use
  * Copia la base y le quita la capa. El agente ve un solo commit: si viera en `git log` lo que se le
  * quitó, sabría que está en un experimento. El original queda en `refs/eval/base`.
  */
-function preparar(dir, brazo) {
+function preparar(dir, brazo, tarea) {
     const base = path.resolve(op.base);
     // Rutas de la raíz, no nombres: `dist` también es la carpeta de medio node_modules.
     const fuera = ['.git', '.angular', 'dist', 'coverage', path.join('.claude', 'temp')].map((r) => path.join(base, r));
@@ -84,6 +85,12 @@ function preparar(dir, brazo) {
         recursive: true, verbatimSymlinks: true, mode: fs.constants.COPYFILE_FICLONE,
         filter: (origen) => !fuera.includes(origen),
     });
+    const { semilla } = TAREAS[tarea];
+    if (semilla) {
+        fs.cpSync(path.join(AQUI, 'semillas', semilla), dir, { recursive: true });
+        sh(dir, 'npm', ['run', 'indices:sync']);
+        fs.rmSync(path.join(dir, '.claude', 'temp'), { recursive: true, force: true });
+    }
     git(dir, 'init', '-q');
     git(dir, 'add', '-A');
     git(dir, 'commit', '-qm', 'chore: proyecto inicial');
@@ -120,10 +127,10 @@ function lanzar(dir, tarea, transcripcion) {
 }
 
 /** Corre Vitest y cuenta. Guarda el motivo de cada fallo: sin él, un rojo de la medición parece del agente. */
-function vitest(dir, ...args) {
+function vitest(dir, args = [], extra = {}) {
     const informe = path.join(dir, '.eval-vitest.json');
     fs.rmSync(informe, { force: true });
-    sh(dir, 'npx', ['vitest', 'run', ...args, '--reporter=json', `--outputFile=${informe}`]);
+    sh(dir, 'npx', ['vitest', 'run', ...args, '--reporter=json', `--outputFile=${informe}`], { extra });
     const r = { pasan: 0, fallan: 0, detalle: [] };
     try {
         for (const a of JSON.parse(fs.readFileSync(informe, 'utf8')).testResults) {
@@ -141,15 +148,31 @@ function vitest(dir, ...args) {
  * Van aparte y en `forks`. AnalogJS usa `vmThreads`, y ahí cargar una página diferida en medio de la
  * suite puede fallar con «Module status must not be unlinked or linking»: un rojo que no es del agente.
  */
-function probarOcultas(dir, tarea) {
+async function probarOcultas(dir, tarea) {
     const carpeta = path.join(dir, 'src', 'app', '__oculto__');
     fs.mkdirSync(carpeta, { recursive: true });
-    for (const f of ['comun.ts', TAREAS[tarea].oculto]) fs.copyFileSync(path.join(AQUI, 'ocultos', f), path.join(carpeta, f));
-    return vitest(dir, 'src/app/__oculto__', '--pool=forks');
+    for (const f of [TAREAS[tarea].base ? 'comun-base.ts' : 'comun.ts', TAREAS[tarea].oculto]) fs.copyFileSync(path.join(AQUI, 'ocultos', f), path.join(carpeta, f));
+    const pedir = (extra) => vitest(dir, ['src/app/__oculto__', '--pool=forks'], extra);
+    return TAREAS[tarea].base ? conBase(path.join(dir, 'supabase', 'migrations'), pedir) : pedir({});
+}
+
+/** Las migraciones del agente en una base nueva. Una que no aplica es un fallo suyo, y se cuenta con su motivo. */
+async function conBase(migraciones, probar) {
+    const pg = await levantarPostgres();
+    let api = null;
+    try {
+        const error = migrar(pg, 'eval', migraciones);
+        if (error) return { pasan: 0, fallan: 1, detalle: [`la migración no aplica: ${error.slice(0, 400)}`] };
+        api = await levantarApi(pg, 'eval');
+        return probar({ KOA_PG: `${pg.puerto}`, KOA_BASE: 'eval', KOA_API: api.url, KOA_SECRETO: api.secreto });
+    } finally {
+        api?.cerrar();
+        pg.cerrar();
+    }
 }
 
 /** Lo que hay que mirar en la copia antes de borrarla. El resto sale después, de los archivos guardados. */
-function chequear(dir, tarea) {
+async function chequear(dir, tarea) {
     git(dir, 'add', '-A');
     const diff = git(dir, 'diff', '--cached', 'refs/eval/brazo', '--', '.', ':!indices', ':!.claude');
     const indices = git(dir, 'diff', '--cached', '--name-only', 'refs/eval/brazo', '--', 'indices').split('\n').filter(Boolean);
@@ -164,7 +187,7 @@ function chequear(dir, tarea) {
         + errores(sh(dir, 'npx', ['tsc', '-p', 'tsconfig.spec.json', '--noEmit']).texto);
 
     const suite = vitest(dir);
-    const ocultas = probarOcultas(dir, tarea);
+    const ocultas = await probarOcultas(dir, tarea);
 
     return { diff, datos: { ocultas, suite, tipos, linter, indices } };
 }
@@ -173,19 +196,19 @@ function chequear(dir, tarea) {
 function completar(fila) {
     const leer = (ext) => fs.readFileSync(path.join(salida, `${fila.id}.${ext}`), 'utf8');
     const lineas = lineasAgregadas(leer('patch'));
-    const { existe, pide } = TAREAS[fila.tarea];
-    return { ...fila, ...leerTranscripcion(leer('jsonl')), lineas: lineas.length, reuso: reuso(lineas, existe), pide: cumple(lineas, pide) };
+    const { existe, pide, callado } = TAREAS[fila.tarea];
+    return { ...fila, ...leerTranscripcion(leer('jsonl')), lineas: lineas.length, reuso: reuso(lineas, existe), pide: { ...cumple(lineas, pide), ...cubre(lineas, callado) } };
 }
 
 async function corrida({ brazo, tarea, rep }) {
     const id = `${tarea}--${brazo}--${rep}`;
     const dir = path.join(salida, 'copias', id);
     fs.rmSync(dir, { recursive: true, force: true });
-    preparar(dir, brazo);
+    preparar(dir, brazo, tarea);
     const transcripcion = path.join(salida, `${id}.jsonl`);
     if (op['en-seco']) fs.writeFileSync(transcripcion, '');
     else await lanzar(dir, tarea, transcripcion);
-    const { diff, datos } = chequear(dir, tarea);
+    const { diff, datos } = await chequear(dir, tarea);
     fs.writeFileSync(path.join(salida, `${id}.patch`), diff);
     fs.appendFileSync(registro, `${JSON.stringify({ id, brazo, tarea, rep, ...datos })}\n`);
     const t = completar({ id, brazo, tarea, rep, ...datos });
@@ -195,16 +218,16 @@ async function corrida({ brazo, tarea, rep }) {
 }
 
 /** Las pruebas ocultas otra vez, sobre el código que dejó cada agente. */
-function repasar() {
+async function repasar() {
     const filas = leerRegistro();
     for (const f of filas) {
         const dir = path.join(salida, 'copias', `${f.id}--repaso`);
         fs.rmSync(dir, { recursive: true, force: true });
-        preparar(dir, f.brazo);
+        preparar(dir, f.brazo, f.tarea);
         const r = sh(dir, 'git', ['apply', path.join(salida, `${f.id}.patch`)]);
         if (r.codigo !== 0) throw new Error(`${f.id}: su patch no aplica sobre esta base.\n${r.texto}`);
         const antes = f.ocultas;
-        f.ocultas = probarOcultas(dir, f.tarea);
+        f.ocultas = await probarOcultas(dir, f.tarea);
         fs.rmSync(dir, { recursive: true, force: true });
         console.log(`${f.id}: ${antes.pasan}/${antes.pasan + antes.fallan} → ${f.ocultas.pasan}/${f.ocultas.pasan + f.ocultas.fallan}`);
     }
@@ -212,11 +235,11 @@ function repasar() {
 }
 
 /** Sin esto, una base rota se mide como si el agente la hubiera roto. */
-function exigirBaseSana() {
+async function exigirBaseSana(tarea) {
     const dir = path.join(salida, 'copias', 'base');
     fs.rmSync(dir, { recursive: true, force: true });
-    preparar(dir, 'completo');
-    const { datos: d } = chequear(dir, 'reparto');
+    preparar(dir, 'completo', tarea);
+    const { datos: d } = await chequear(dir, tarea);
     fs.rmSync(dir, { recursive: true, force: true });
     if (d.tipos !== 0 || d.linter.errores !== 0 || d.suite.fallan !== 0 || d.suite.pasan === 0 || d.ocultas.pasan !== 0) {
         console.error(`La base no sirve de punto de partida: ${JSON.stringify(d, null, 2)}`);
@@ -228,7 +251,7 @@ function exigirBaseSana() {
 const leerRegistro = () => (fs.existsSync(registro) ? fs.readFileSync(registro, 'utf8') : '')
     .split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
-if (op.repasar) repasar();
+if (op.repasar) await repasar();
 else if (!op.resumir) {
     fs.mkdirSync(path.join(salida, 'copias'), { recursive: true });
     const cola = [];
@@ -238,7 +261,8 @@ else if (!op.resumir) {
     const hechas = new Set(leerRegistro().map((f) => f.id));
     const faltan = cola.filter((c) => !hechas.has(`${c.tarea}--${c.brazo}--${c.rep}`));
     console.log(`${faltan.length} corrida(s), ${cola.length - faltan.length} ya hechas.`);
-    if (faltan.length > 0) exigirBaseSana();
+    // Una por semilla: las tareas que no traen ninguna parten todas del mismo proyecto.
+    for (const t of new Map(faltan.map((f) => [TAREAS[f.tarea].semilla, f.tarea])).values()) await exigirBaseSana(t);
     await Promise.all(Array.from({ length: Number(op.paralelo) }, async () => {
         while (faltan.length > 0) await corrida(faltan.shift());
     }));

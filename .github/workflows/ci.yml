@@ -67,6 +67,27 @@ jobs:
       - name: 4 · Provocación — ¿cada regla dispara ante su violación?
         run: npm run test:provocacion
 
+  # Las migraciones de fábrica y sus tests pgTAP. Aparte porque `npm test` también corre en equipos sin Postgres.
+  sql:
+    name: Base de datos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: pgTAP
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-"$(ls /usr/lib/postgresql | sort -n | tail -1)"-pgtap
+
+      - run: npm run test:sql
+
   # Crea un proyecto, le suma la galería de piezas y la compara con las referencias de
   # test/visual/referencias/. Aparte de las suites de arriba: necesita red y un navegador.
   visual:

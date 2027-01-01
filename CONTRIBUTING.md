@@ -68,6 +68,7 @@ The rule: each module does one thing. `scaffolder.js` never runs npm. `installer
 ```bash
 npm test               # fast — no network, seconds
 npm run test:integracion   # creates real projects: needs network, ~2 min
+npm run test:sql           # runs the shipped migrations: needs Postgres and pgTAP, a few seconds
 npm run test:visual        # compares every component with its reference: needs a browser, ~3 min
 ```
 

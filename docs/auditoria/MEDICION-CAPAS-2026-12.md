@@ -16,7 +16,7 @@ Qué pregunta responde: si le quito a Koa una capa, ¿el agente trabaja peor? Le
 
 1. No quitar nada por ahora.
 2. Decidir cómo es una página de lista. Dos reglas piden cosas opuestas, y de cuál estuviera cargada dependió la página que salió. Es el hallazgo 48 de la [auditoría de prompts](AUDITORIA-PROMPTS-2026-12.md).
-3. Si se quiere saber si Koa evita errores, medir una tarea más difícil, con migración, RLS y permisos. Calculo entre US$8 y US$12.
+3. Medir una tarea más difícil, con migración, RLS y permisos, para saber si Koa evita errores. Hecho: [medición en un sistema de gestión](MEDICION-ERP-2027-01.md).
 
 ## Qué comparé
 

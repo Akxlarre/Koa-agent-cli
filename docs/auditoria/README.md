@@ -107,6 +107,7 @@ sus casillas. Si el harness no aguanta auditar al harness, ese ya es el primer h
 | `AUDITORIA-PROMPTS-2026-12.md` | Los textos que Koa le entrega al modelo: qué es falso, qué se contradice y qué quedó viejo |
 | `parches/0*.patch` | Los cambios que propone esa auditoría y siguen sin aplicar |
 | `parches/hooks-de-este-repo.patch` | `HUE-042` en el `.claude/` de este repo. Lo aplica una persona |
+| `MEDICION-ERP-2027-01.md` | Dos pedidos de un sistema de gestión contra una base de verdad, con y sin Koa. 6 corridas |
 | `MEDICION-CAPAS-2026-12.md` | Qué cambia al quitarle a Koa los índices, el texto de las reglas o todo. 16 corridas con el modelo |
 
 ## El modo de fallo a evitar

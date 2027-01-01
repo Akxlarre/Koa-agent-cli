@@ -22,7 +22,7 @@ tests para ponerlos en verde, y que agregue cosas que nadie pidió.
 `app-menu`, `app-popover`, `app-avatar`), con las mismas medidas y animaciones, y la app baja 74 kB menos de JavaScript al entrar.
 `ToastService` se usa igual. Cambia a propósito: los íconos de los avisos son los del resto de la app, un menú se separa de su botón lo
 mismo que los demás paneles, las flechas dan la vuelta al llegar al final, y una opción deshabilitada también recibe el foco, para que se
-escuche su motivo. El código no llega con Inject Only: si seguís con los de PrimeNG, funcionan igual. Para cambiarlos, el paso 45.
+escuche su motivo. El código no llega con Inject Only: si seguís con los de PrimeNG, funcionan igual. Para cambiarlos, el paso 47.
 
 **GSAP y `@angular/animations` salieron: las animaciones son las mismas, y las hace el navegador.** `GsapAnimationsService` es
 ahora `MotionService`, sobre `element.animate()`. Son 190 kB menos de JavaScript (sin comprimir) que la app bajaba al entrar. Cada animación se
@@ -128,6 +128,15 @@ persona empezaba sin nada. Ahora viajan `context/learnings.md` y `context/decisi
 objetivo del día siguen en tu máquina. Antes de un commit del agente, una clave en esas notas lo frena y un correo, un teléfono
 o un RUT te lo pregunta (`COMMIT-04`); `lint:arch` revisa lo mismo en lo que commiteás vos. El nombre de una persona o del
 cliente no lo detecta nadie. **Con Inject Only llega el control; qué se comparte no cambia solo**: es el paso 43 (`HUE-093`).
+
+**Queda guardado quién hizo cada cosa.** Medí dos pedidos de un sistema de gestión, pagos con folio y caja por sucursal, y a
+los cuatro resultados les faltó lo mismo: quién registró, y qué se borró. Un proyecto nuevo trae la tabla `historial`: cada
+tabla del negocio la activa con un trigger, y la regla de migraciones lo pide aunque nadie lo nombre. La lee un admin y no
+la puede escribir nadie. **No llega con Inject Only: es el paso 45** (`HUE-094`).
+
+**La zona horaria del negocio ya no nace en UTC.** En Chile, el «hoy» de la app cambiaba a las 20:00 o 21:00. Ahora queda la
+del equipo donde generás el proyecto, y el CLI te la nombra al terminar. **En un proyecto que ya tenés, mirá el paso 46**
+(`HUE-095`).
 
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
@@ -1024,7 +1033,13 @@ trigger: el generador imprime el SQL (`HUE-086`).
       otros). Si usabas alguno, pasalo a `MotionService` como explica su README, o reemplazalo por `animate.enter`.
     - Sacá `provideAnimationsAsync()` de `app.config.ts`. Si no quedó ningún `import` de ellos,
       `npm uninstall gsap @angular/animations`. Con `provideRouter(routes)` a secas, sumale `withViewTransitions()`.
-45. Para sacar PrimeNG de avisos, menús, paneles y avatares. Hacelo después de los pasos 27 a 29, que copian las piezas que los usaban:
+45. Para saber quién hizo cada cosa, copiá `20240101000002_historial_create_historial.sql` de `templates/supabase/migrations/`
+    con la fecha de hoy en el nombre, y `historial.test.sql`. Necesita `private.current_user_role()`, del paso 32. Después
+    agregá el trigger a cada tabla del negocio en otra migración: el modelo está en `.claude/rules/database.md`. Empieza a
+    anotar ahí: lo de antes no se recupera. Si ya tenés tu propia tabla de auditoría, seguí con la tuya y sacá esa línea.
+46. Mirá `APP_TIME_ZONE` en `src/app/core/utils/app-time.utils.ts`. Si dice `'UTC'`, poné la de tu negocio, como
+    `'America/Santiago'`. Cambia el «hoy» y las horas que muestra toda la app: probalo antes de publicar.
+47. Para sacar PrimeNG de avisos, menús, paneles y avatares. Hacelo después de los pasos 27 a 29, que copian las piezas que los usaban:
     - Copiá con sus specs `shared/components/{avatar,menu,popover}/`, `layout/toasts.component.ts`, `core/services/toast.service.ts`,
       `core/directives/{floating-panel,click-outside}.directive.ts`, `core/models/menu.model.ts` y
       `src/styles/components/_overlays.scss`, con su `@use` en `styles.scss`. Sin ese `@use`, los menús y los avisos salen sin estilo.

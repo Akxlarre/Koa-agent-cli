@@ -23,6 +23,7 @@
     "test:guardrails": "cd templates/boilerplate && node --test scripts/lib/*.test.mjs",
     "test:provocacion": "cd templates/boilerplate && node scripts/provocar-reglas.mjs",
     "test:integracion": "node --test test/integracion/*.test.mjs",
+    "test:sql": "node --test test/sql/*.test.mjs",
     "test:visual": "node test/visual/correr.mjs",
     "test:visual:aprobar": "node test/visual/correr.mjs --update-snapshots=changed",
     "eval:capas": "node evals/capas/correr.mjs"

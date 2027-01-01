@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 import { BRAZOS, reglasMecanizadas } from '../evals/capas/brazos.mjs';
 import { TAREAS } from '../evals/capas/tareas.mjs';
-import { leerTranscripcion, lineasAgregadas, reuso, cumple, leerLinter, resumir, resumirPide } from '../evals/capas/medir.mjs';
+import { leerTranscripcion, lineasAgregadas, reuso, cumple, cubre, leerLinter, resumir, resumirPide } from '../evals/capas/medir.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLANTILLAS = path.join(RAIZ, 'templates');
@@ -172,5 +172,25 @@ describe('de una corrida a números', () => {
       reuso: { a: 'usa', b: 'rehace' }, frenos: [{}], rotos: 1, lineas: 10, turnos: 3, segundos: 9, arranque: 26_000, pico: 90_000, costo: 1 };
     const [fila] = resumir([c, { ...c, ocultas: { pasan: 1, fallan: 1 } }]);
     assert.deepEqual([fila.corridas, fila['ocultas en verde'], fila.linter, fila.reutiliza, fila.frenos, fila['hooks rotos']], [2, '1/2', 2, '2/4', 2, 2]);
+  });
+});
+
+describe('las tareas con base de verdad', () => {
+  const conBase = Object.entries(TAREAS).filter(([, t]) => t.base);
+  test('hay alguna, y su semilla está', () => {
+    assert.ok(conBase.length > 0);
+    for (const [, t] of conBase) {
+      if (t.semilla) assert.ok(fs.existsSync(path.join(RAIZ, 'evals', 'capas', 'semillas', t.semilla, 'supabase', 'migrations')));
+    }
+  });
+
+  test('lo que nadie pidió se reconoce cuando está, y no cuando falta', () => {
+    const { callado } = TAREAS.caja;
+    const pelada = ['CREATE TABLE public.movimientos (id uuid, sucursal_id uuid, fecha date DEFAULT CURRENT_DATE);'];
+    const completa = [...pelada, 'creado_por uuid,', "(now() AT TIME ZONE 'America/Santiago')::date",
+      'FOR EACH ROW EXECUTE FUNCTION private.guardar_historial();'];
+    assert.deepEqual(Object.values(cubre(pelada, callado)), [false, false, false]);
+    assert.deepEqual(Object.values(cubre(completa, callado)), [true, true, true]);
+    assert.equal(cubre([completa.at(-1)], callado)['quién registró'], true, 'el historial también dice quién');
   });
 });

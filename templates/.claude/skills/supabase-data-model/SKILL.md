@@ -51,6 +51,7 @@ policy. Está ordenado por lo que se ve.
       la llama una edge function: nacen cerradas
 - [ ] Índice en las FK y en la columna por la que filtra la policy
 - [ ] `updated_at` con su trigger, si dos personas pueden editar la misma fila
+- [ ] Trigger de `historial`, si es del negocio, y en el test que cambiar una fila deje la suya
 - [ ] Test con el caso prohibido, en verde
 - [ ] Publicada en Realtime, si una pantalla la escucha
 
@@ -115,6 +116,9 @@ export default {
   }),
 };
 ```
+
+Si escribe en una tabla con `historial`, dile por quién: `….update(…).eq(…).setHeader('x-persona', ctx.userClaims!.id)`.
+Con la clave de servicio no hay sesión, y sin eso el cambio queda sin autor.
 
 | Quién la llama | `auth` | En `supabase/config.toml` |
 |---|---|---|

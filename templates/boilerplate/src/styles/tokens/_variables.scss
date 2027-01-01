@@ -328,9 +328,7 @@
   --card-shadow: var(--shadow-md);
   --card-shadow-hover: var(--shadow-lg);
   /* Glow de marca en hover (lo usa addCardHover): anillo nítido más difuso hacia
-     afuera y abajo. rgba literal y no color-mix: GSAP interpola la sombra leyendo
-     el valor del token, y color-mix no lo sabe interpolar. Si cambia la marca,
-     cambia también este tono. */
+     afuera y abajo. Si cambia la marca, cambia también este tono. */
   --card-shadow-hover-glow: 0 0 0 1px rgba(14, 165, 233, 0.22), 0 12px 28px -6px rgba(14, 165, 233, 0.22);
   --card-padding: var(--space-6);
   --accent-border-width: 3px;
@@ -765,7 +763,7 @@ body {
    badge-pulse:    Pulso de atención en un badge/chip.
                    Para alertas nuevas, conteos sin leer.
 
-   REGLA GSAP: Las animaciones de entrada usan GsapAnimationsService.
+   Las entradas y salidas usan las directivas, animate.enter o MotionService.
    Estas utilidades son SOLO para animaciones de estado continuo (loops).
    ─────────────────────────────────────────────────────────── */
 

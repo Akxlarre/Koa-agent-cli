@@ -44,7 +44,7 @@ alwaysApply: false
 |---|---|
 | `text-red-500`, `bg-blue-200`, `#hex` | `text-text-primary`, `text-text-muted`, `bg-canvas`, `bg-surface`, `text-brand` |
 | emojis as UI icons | `<app-icon name="kebab-case" [size]="16" />` |
-| `@angular/animations`, `@keyframes` for views | `GsapAnimationsService` in `ngAfterViewInit` |
+| `@angular/animations`, `@keyframes` in components | `appBentoReveal`, `animate.enter` or `MotionService` |
 
 ## Anti-Patterns — Stop and Fix
 
@@ -54,4 +54,4 @@ alwaysApply: false
 | AP-002 | `@Input() value` | `input()` |
 | AP-003 | `inject(SupabaseService)` in features/shared | Use a `*FacadeService` |
 | AP-004 | `text-red-500`, `bg-[#hex]` | Semantic tokens |
-| AP-005 | `@angular/animations` import | `GsapAnimationsService` |
+| AP-005 | `@angular/animations` import | `animate.enter` or `MotionService` |

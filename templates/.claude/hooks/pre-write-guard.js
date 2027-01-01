@@ -34,6 +34,7 @@ const { coloresDePaleta } = require('./lib/colores.js');
 // HUE-005: antes era `{ ...STACK, ...bp.stack }`, que acepta cualquier cosa. Un
 // `{ supabase: null }` apagaba SEC-RLS-01/02/03 en silencio. Ver lib/blueprint.js.
 const STACK = blueprint.readStack(process.cwd()).stack;
+const ANIMA = blueprint.servicioDeAnimaciones(process.cwd());
 
 // ─── CIRCUIT BREAKER ─────────────────────────────────────────────────────────
 // Un bloqueo con exit 2 es un "no" sin memoria: el agente puede reintentar la
@@ -207,7 +208,7 @@ process.stdin.on('end', () => {
 
       // @angular/animations prohibido siempre
       if (newContent.includes('@angular/animations'))
-        violations.push('[ARCH-05] No usar @angular/animations. Usa GsapAnimationsService (con GSAP) o CSS transitions/View Transitions API (sin GSAP).');
+        violations.push(`[ARCH-05] No usar @angular/animations. En un @if: animate.enter y animate.leave con una clase de _animations.scss. Para lo demas: ${ANIMA}.`);
 
       // OnPush check — solo para Write (archivo completo) en .component.ts
       if (
@@ -330,12 +331,11 @@ process.stdin.on('end', () => {
     }
     // --- SCSS / CSS checks (solo en src/) ---
     if (normalizedPath.includes('src/') && (normalizedPath.endsWith('.scss') || normalizedPath.endsWith('.css'))) {
-      // @keyframes: BLOQUEADO en componentes solo si el proyecto usa GSAP
       const isComponentStyle = normalizedPath.includes('src/app/');
-      if (STACK.gsap && isComponentStyle && /@keyframes\s/.test(newContent))
+      if (isComponentStyle && /@keyframes\s/.test(newContent))
         violations.push(
-          '[ARCH-07] No usar @keyframes en estilos de componente (proyecto usa GSAP).\n' +
-          '     Para animaciones de entrada: GsapAnimationsService.\n' +
+          '[ARCH-07] No usar @keyframes en estilos de componente: van en src/styles/_animations.scss.\n' +
+          `     Para una entrada: appBentoReveal, animate.enter="animate-fade-in-up" o ${ANIMA}.\n` +
           '     Para loops de estado: usar .indicator-live o .badge-pulse del design system.'
         );
 
@@ -451,9 +451,7 @@ process.stdin.on('end', () => {
           '  <app-drawer-form> (todo formulario, en el panel lateral) | <app-icon name="kebab-case" [size]="20" /> | <app-skeleton-block variant />',
           'Clases de boton: btn-primary | btn-secondary | btn-ghost (definidas en tailwind.css).',
           'Toast: inject(ToastService) → toast.success() / toast.error(). NUNCA inject(MessageService).',
-          ...(STACK.gsap
-            ? ['Animaciones: GsapAnimationsService como campo (inject), llamado desde ngAfterViewInit.']
-            : ['Animaciones: CSS transitions (.animate-fade-in-up) o View Transitions API.']),
+          `Animaciones: directivas (appBentoReveal, appCardHover), animate.enter="animate-fade-in-up" en un @if, y ${ANIMA} para lo demas.`,
           'Layout: consulta LAYOUTS.md → identifica el arquetipo (dashboard/list/detail/form/auth/analytics/settings/onboarding) antes de estructurar la vista. Pantalla de referencia: features/dashboard/dashboard.component.ts.',
           'Indices: COMPONENTS.md (que existe) | ANTI-PATTERNS.md (que evitar) | LAYOUTS.md (arquetipo de página).',
           'Skills bajo demanda: angular-component | angular-signals | design-system.',
@@ -538,9 +536,7 @@ process.stdin.on('end', () => {
         'Control flow: @if / @for / @switch. Bindings: [class.x] / [style.x].',
         'Semántica IA: data-llm-action en botones de mutación | data-llm-description en inputs críticos.',
         'Iconos: <app-icon name="..." /> SIEMPRE. Botones: btn-primary | btn-secondary | btn-ghost.',
-        ...(STACK.gsap
-          ? ['Bento: .bento-grid + [appBentoGridLayout]. Animaciones: GsapAnimationsService.']
-          : ['Bento: .bento-grid + [appBentoGridLayout]. Animaciones: .animate-fade-in-up.']),
+        'Bento: .bento-grid + [appBentoGridLayout]. Animaciones: appBentoReveal, appCardHover; en un @if, animate.enter="animate-fade-in-up".',
         'PrimeNG: imports standalone (Button, Select, Table — no modules).'
       );
     }
@@ -551,9 +547,7 @@ process.stdin.on('end', () => {
         'Estilos — reglas completas en: visual-tokens.md (auto-cargada).',
         'Tokens: var(--*) de _variables.scss. NO hex hardcodeados.',
         'Layouts: .page-centered / .page-narrow / .page-wide. Grids: .bento-grid.',
-        ...(STACK.gsap
-          ? ['Motion en src/app/: NO @keyframes. GSAP para entradas, View Transitions para rutas.']
-          : ['Motion: @keyframes permitido. Clases: .animate-fade-in-up / .animate-fade-in / .animate-stagger.']),
+        'Motion: @keyframes solo en src/styles/. Clases: .animate-fade-in-up / .animate-fade-in / .animate-fade-out / .animate-stagger.',
         'Consulta indices/STYLES.md para lista completa de tokens y helpers.'
       );
     }

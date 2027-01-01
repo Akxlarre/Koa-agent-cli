@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { IconComponent } from '@shared/components/icon/icon.component';
-import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { MotionService } from '@core/services/motion.service';
 import { StableWidthDirective } from '@core/directives/stable-width.directive';
 
 export type AsyncBtnState = 'idle' | 'loading' | 'success' | 'error';
@@ -128,7 +128,7 @@ export class AsyncBtnComponent {
   });
 
   private readonly btnRef = viewChild<ElementRef<HTMLElement>>('btn');
-  private readonly gsap = inject(GsapAnimationsService);
+  private readonly motion = inject(MotionService);
   private resetTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
@@ -153,7 +153,7 @@ export class AsyncBtnComponent {
     inject(DestroyRef).onDestroy(() => {
       this.clearTimer();
       const el = this.btnRef()?.nativeElement;
-      if (el) this.gsap.killTweensOf(el);
+      if (el) this.motion.stop(el);
     });
   }
 
@@ -163,8 +163,8 @@ export class AsyncBtnComponent {
 
     const el = this.btnRef()?.nativeElement;
     if (el) {
-      if (state === 'success') this.gsap.animateSuccessFeedback(el);
-      else this.gsap.animateFormError(el);
+      if (state === 'success') this.motion.animateSuccessFeedback(el);
+      else this.motion.animateFormError(el);
     }
 
     this.resetTimer = setTimeout(() => {

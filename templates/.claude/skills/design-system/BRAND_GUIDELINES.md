@@ -98,7 +98,7 @@ Los datos numéricos siguen una jerarquía tipográfica explícita:
 └──────────────────────────────┘
 ```
 
-**Combinar siempre con**: `.card-tinted` (fondo) + `animateCounter()` de GSAP al entrar en viewport.
+**Combinar siempre con**: `.card-tinted` (fondo) + `app-kpi-card`, que ya trae el contador.
 
 ## Jerarquía de Superficies
 
@@ -122,19 +122,7 @@ Superficies especiales:
 | `.indicator-live` | Sistema online, conexión real-time activa | Pulse ring verde continuo |
 | `.badge-pulse` | Contador sin leer, alertas nuevas | Pop elástico periódico |
 
-**GSAP vs CSS loops**: Entradas de vistas → GSAP siempre. Loops de estado continuo (como estos indicadores) → CSS keyframes (ya incluidos en el design system).
-
-## Animaciones GSAP
-
-- **NUNCA** CSS `@keyframes` para entradas de vistas
-- **SÍ** CSS `@keyframes` para loops de estado continuo (`.indicator-live`, `.badge-pulse`)
-- Inyectar `GsapAnimationsService` como campo y llamarlo desde `ngAfterViewInit` (`inject()` adentro lanza `NG0203`)
-- Métodos disponibles:
-  - `animateBentoGrid(containerEl)` — stagger de celdas
-  - `animateHero(el)` — entrada con blur + scale
-  - `animateCounter(el, target, suffix?, from?)` — contador KPI (usar con `.kpi-value`; `app-kpi-card` ya lo trae)
-  - `addCardHover(el)` — sombra elevada en hover
-  - `animatePageEnter(el)` / `animatePageLeave(el, onComplete)` — route transitions
+Cómo animar lo demás: [Animaciones](./SKILL.md#animaciones).
 
 ## Regla 3-2-1 de Marca
 

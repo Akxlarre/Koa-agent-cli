@@ -193,7 +193,7 @@ export class LayoutDrawerService {
         this._state.update(s => ({ ...s, isOpen: false }));
     }
 
-    /** Destruye la vista renderizada. Se llama DESPUÉS de la salida de GSAP. */
+    /** Destruye la vista renderizada. Se llama DESPUÉS de la animación de salida. */
     clear(): void {
         this.closeGuard = null;
         this._history.set([]);

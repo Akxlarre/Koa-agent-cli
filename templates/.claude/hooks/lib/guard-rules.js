@@ -73,7 +73,7 @@ const GUARD_RULES = {
   },
 
   'ARCH-05': {
-    que: 'Import de @angular/animations (el proyecto anima con GSAP)',
+    que: 'Import de @angular/animations (Angular lo dio por terminado)',
     doc: 'docs/TECH-STACK-RULES.md#arch-05',
     fixture: {
       ruta: 'src/app/features/x/x.component.ts',

@@ -6,14 +6,14 @@ import {
   input,
   afterNextRender,
 } from '@angular/core';
-import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { MotionService } from '@core/services/motion.service';
 
 /**
  * ScrollRevealDirective — Revelar elementos al entrar al viewport via IntersectionObserver.
  *
  * Aplica automáticamente una animación fade+slide-up cuando el elemento
  * entra al área visible del scroll. Desconecta el observer al destruir.
- * Respeta `prefers-reduced-motion` vía GsapAnimationsService.
+ * Respeta `prefers-reduced-motion` vía MotionService.
  *
  * @example
  * <!-- Reveal estándar (32px desplazamiento) -->
@@ -33,7 +33,7 @@ import { GsapAnimationsService } from '@core/services/gsap-animations.service';
 })
 export class ScrollRevealDirective {
   private readonly el = inject(ElementRef<HTMLElement>);
-  private readonly gsap = inject(GsapAnimationsService);
+  private readonly motion = inject(MotionService);
   private readonly destroyRef = inject(DestroyRef);
 
   /**
@@ -47,7 +47,7 @@ export class ScrollRevealDirective {
       const opts = this.appScrollReveal();
       const options = typeof opts === 'object' ? opts : undefined;
 
-      const cleanup = this.gsap.animateScrollReveal(this.el.nativeElement, options);
+      const cleanup = this.motion.animateScrollReveal(this.el.nativeElement, options);
       this.destroyRef.onDestroy(cleanup);
     });
   }

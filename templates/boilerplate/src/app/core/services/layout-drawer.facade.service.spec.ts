@@ -53,7 +53,7 @@ describe('LayoutDrawerFacadeService', () => {
 
   it('NO re-expone clear() — es responsabilidad del componente del drawer', () => {
     // El facade es la superficie que ve la UI. clear() destruye la vista y solo
-    // debe llamarlo el componente del drawer cuando GSAP terminó la salida.
+    // debe llamarlo el componente del drawer cuando terminó la salida.
     // Exponerlo acá invitaría a cualquier componente a matar la animación.
     expect((facade as unknown as { clear?: unknown }).clear).toBeUndefined();
   });

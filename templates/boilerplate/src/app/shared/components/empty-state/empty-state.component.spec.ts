@@ -2,19 +2,19 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { vi } from "vitest";
 import { LucideAngularModule, Search, Plus, X } from "lucide-angular";
 import { EmptyStateComponent } from "./empty-state.component";
-import { GsapAnimationsService } from "@core/services/gsap-animations.service";
+import { MotionService } from "@core/services/motion.service";
 
 describe("EmptyStateComponent", () => {
   let fixture: ComponentFixture<EmptyStateComponent>;
   let component: EmptyStateComponent;
 
-  const gsapMock = { addPressFeedback: vi.fn(() => () => {}) };
+  const motionMock = { addPressFeedback: vi.fn(() => () => {}) };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [EmptyStateComponent, LucideAngularModule.pick({ Search, Plus, X })],
       providers: [
-        { provide: GsapAnimationsService, useValue: gsapMock },
+        { provide: MotionService, useValue: motionMock },
       ],
     }).compileComponents();
 

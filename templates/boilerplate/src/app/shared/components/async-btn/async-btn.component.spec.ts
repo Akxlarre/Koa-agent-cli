@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { LucideAngularModule, Check, X, LoaderCircle, Save } from 'lucide-angular';
-import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { MotionService } from '@core/services/motion.service';
 import {
   AsyncBtnComponent,
   ASYNC_BTN_ERROR_MS,
@@ -9,10 +9,10 @@ import {
 
 describe('AsyncBtnComponent', () => {
   let fixture: ComponentFixture<AsyncBtnComponent>;
-  const gsap = {
+  const motion = {
     animateSuccessFeedback: vi.fn(),
     animateFormError: vi.fn(),
-    killTweensOf: vi.fn(),
+    stop: vi.fn(),
   };
 
   const button = () => fixture.nativeElement.querySelector('button') as HTMLButtonElement;
@@ -23,10 +23,10 @@ describe('AsyncBtnComponent', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    Object.values(gsap).forEach((fn) => fn.mockReset());
+    Object.values(motion).forEach((fn) => fn.mockReset());
     TestBed.configureTestingModule({
       imports: [AsyncBtnComponent, LucideAngularModule.pick({ Check, X, LoaderCircle, Save })],
-      providers: [{ provide: GsapAnimationsService, useValue: gsap }],
+      providers: [{ provide: MotionService, useValue: motion }],
     });
     fixture = TestBed.createComponent(AsyncBtnComponent);
     set({ label: 'Guardar' });
@@ -52,7 +52,7 @@ describe('AsyncBtnComponent', () => {
     set({ loading: false, success: true });
     expect(button().className).toContain('btn-success-soft');
     expect(button().textContent).toContain('Guardado');
-    expect(gsap.animateSuccessFeedback).toHaveBeenCalledTimes(1);
+    expect(motion.animateSuccessFeedback).toHaveBeenCalledTimes(1);
 
     vi.advanceTimersByTime(ASYNC_BTN_SUCCESS_MS);
     fixture.detectChanges();
@@ -62,7 +62,7 @@ describe('AsyncBtnComponent', () => {
   it('error muestra btn-danger-solid con shake y vuelve solo a idle', () => {
     set({ error: true });
     expect(button().className).toContain('btn-danger-solid');
-    expect(gsap.animateFormError).toHaveBeenCalledTimes(1);
+    expect(motion.animateFormError).toHaveBeenCalledTimes(1);
 
     vi.advanceTimersByTime(ASYNC_BTN_ERROR_MS);
     fixture.detectChanges();

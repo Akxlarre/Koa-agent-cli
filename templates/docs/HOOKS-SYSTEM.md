@@ -149,10 +149,10 @@ objetivo equivocado.
 | No `[ngClass]` / `[ngStyle]` | .ts, .html | Bindings deprecados |
 | No `@Input()` / `@Output()` | .ts | Decoradores legacy (usar signal API) |
 | No `@supabase/supabase-js` | .ts (UI) | Import directo en capa de presentación |
-| No `@angular/animations` | .ts | Usar GSAP en vez de animations |
+| No `@angular/animations` | .ts | Usar `animate.enter` o `MotionService` |
 | OnPush obligatorio | .component.ts | Solo en Write (archivo completo) |
 | No colores de la paleta | .ts, .html, .scss | `text-gray-500`, `bg-blue-200`, etc.: no siguen al tema (`ARCH-08`) |
-| No `@keyframes` | .scss, .css | Usar GSAP para animaciones |
+| No `@keyframes` en componentes | .scss, .css de `src/app/` | Van en `src/styles/` |
 | No Facade en Dumb comp. | shared/.component.ts | Dumb components no inyectan Facades |
 | Naming de migraciones | supabase/migrations/ | Formato: YYYYMMDDHHMMSS_dominio_tipo_desc.sql |
 | RLS obligatorio | .sql con CREATE TABLE | Toda tabla nueva debe tener RLS activado |
@@ -181,7 +181,7 @@ tenga las rules y skills presentes **sin tener que leerlas manualmente**.
 
 | Archivo editado | Rules inyectadas | Skills referenciadas |
 |----------------|-----------------|---------------------|
-| `features/*.component.ts` | architecture.md (Smart), visual-tokens.md, visual-patterns.md (bento, GSAP) | angular-component, design-system, angular-signals |
+| `features/*.component.ts` | architecture.md (Smart), visual-tokens.md, visual-patterns.md (bento, animaciones) | angular-component, design-system, angular-signals |
 | `shared/*.component.ts` | architecture.md (Dumb: solo input/output), visual-tokens.md | angular-component, design-system |
 | `layout/*.component.ts` | architecture.md (Layout), visual-tokens.md (dark mode), visual-patterns.md | — |
 | `core/services/*.facade.ts` | architecture.md (Facade pattern, toSignal) | angular-signals |
@@ -465,7 +465,7 @@ de markup no auditarían nada.
 | Regla | Qué detecta | Método |
 |---|---|---|
 | ARCH-01 | `@supabase/supabase-js` en UI | AST (import declaration) |
-| ARCH-02 | `inject(*Service)` en componentes de `features/` y `shared/`, salvo `ToastService`, `ConfirmModalService` y `GsapAnimationsService` | AST (call expression) |
+| ARCH-02 | `inject(*Service)` en componentes de `features/` y `shared/`, salvo `ToastService`, `ConfirmModalService` y `MotionService` | AST (call expression) |
 | ARCH-03 | Falta `.spec.ts` para facades/services de `core/` | File existence |
 | ARCH-04 | Falta OnPush | AST (decorator) |
 | ARCH-05 | `@angular/animations` | AST (import declaration) |

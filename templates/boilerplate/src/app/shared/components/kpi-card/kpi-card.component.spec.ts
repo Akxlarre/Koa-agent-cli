@@ -2,19 +2,19 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { vi } from "vitest";
 import { LucideAngularModule, TrendingUp, TrendingDown } from "lucide-angular";
 import { KpiCardComponent } from "./kpi-card.component";
-import { GsapAnimationsService } from "@core/services/gsap-animations.service";
+import { MotionService } from "@core/services/motion.service";
 
 describe("KpiCardComponent", () => {
   let fixture: ComponentFixture<KpiCardComponent>;
   let component: KpiCardComponent;
 
-  const gsapMock = { animateCounter: vi.fn() };
+  const motionMock = { animateCounter: vi.fn() };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [KpiCardComponent, LucideAngularModule.pick({ TrendingUp, TrendingDown })],
       providers: [
-        { provide: GsapAnimationsService, useValue: gsapMock },
+        { provide: MotionService, useValue: motionMock },
       ],
     }).compileComponents();
 
@@ -170,21 +170,22 @@ describe("KpiCardComponent", () => {
 describe("KpiCardComponent: el valor cambia después de animar", () => {
   it("should show the new value, counting from the one on screen", async () => {
     // Con el servicio real: es él quien reemplaza el texto que Angular dejó en el span.
-    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn() }));
-    const animate = vi.spyOn(TestBed.inject(GsapAnimationsService), "animateCounter");
+    const motion = TestBed.inject(MotionService);
+    vi.spyOn(motion, "canAnimate").mockReturnValue(true);
+    vi.useFakeTimers();
     const fixture = TestBed.createComponent(KpiCardComponent);
     fixture.componentRef.setInput("label", "Ventas");
     fixture.componentRef.setInput("value", 100);
     fixture.detectChanges();
-    animate.mock.results[0].value.progress(1);
+    vi.advanceTimersByTime(1300);
 
     fixture.componentRef.setInput("value", 250);
     fixture.detectChanges();
     const text = () => fixture.nativeElement.querySelector(".kpi-value").textContent.trim();
     expect(text()).toBe("100");
 
-    animate.mock.results[1].value.progress(1);
+    vi.advanceTimersByTime(1300);
     expect(text()).toBe("250");
-    vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 });

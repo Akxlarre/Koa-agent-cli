@@ -1,9 +1,9 @@
 # appCardHover
 
-Aplica el efecto hover de card vía GSAP sobre cualquier elemento `.card`.
+Aplica el efecto hover de card sobre cualquier elemento `.card`.
 
 ## Propósito
-Centraliza el comportamiento hover de las cards (sombra elevada + y: -2px) sin que cada componente tenga que inyectar `GsapAnimationsService` manualmente. Usa los tokens del design system (`--card-shadow-hover`, `--border-strong`). Respeta `prefers-reduced-motion`.
+Centraliza el comportamiento hover de las cards (sombra elevada + y: -2px) sin que cada componente tenga que inyectar `MotionService` manualmente. Usa los tokens del design system (`--card-shadow-hover`, `--border-strong`). Respeta `prefers-reduced-motion`.
 
 ## Uso
 
@@ -30,5 +30,5 @@ Centraliza el comportamiento hover de las cards (sombra elevada + y: -2px) sin q
 - Si el componente necesita personalizar el hover manualmente
 
 ## Dependencias
-- `GsapAnimationsService.addCardHover()` — lógica de animación
+- `MotionService.addCardHover()` — lógica de animación
 - `afterNextRender` — asegura que el elemento está en el DOM antes de registrar listeners

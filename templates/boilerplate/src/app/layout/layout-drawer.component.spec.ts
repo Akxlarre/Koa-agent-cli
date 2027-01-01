@@ -4,7 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { ArrowLeft, LucideAngularModule, X } from 'lucide-angular';
 import { vi } from 'vitest';
 import { drawerChangesGuard } from '@core/guards/drawer-changes.guard';
-import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { MotionService } from '@core/services/motion.service';
 import { LayoutDrawerService } from '@core/services/layout-drawer.service';
 import { LayoutDrawerComponent } from './layout-drawer.component';
 
@@ -47,12 +47,12 @@ describe('LayoutDrawerComponent', () => {
           },
         ]),
         {
-          provide: GsapAnimationsService,
+          provide: MotionService,
           useValue: {
             addPressFeedback: noop,
             addInteractiveFeedback: noop,
             addCardHover: noop,
-            killTweensOf: vi.fn(),
+            stop: vi.fn(),
             animateLayoutDrawerEnter: enter,
             placeLayoutDrawer: place,
             animateLayoutDrawerLeave: (_host: HTMLElement, _backdrop: HTMLElement, done: () => void) =>

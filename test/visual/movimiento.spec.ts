@@ -1,22 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
 import { abrir } from './abrir';
-import { comparar, contraReferencia, medir, PASO, type Curvas } from './medir';
+import { comparar, contraReferencia, medir, PASO, terminar, type Curvas } from './medir';
 
 const disparar = (page: Page, caso: string) => () =>
   page.evaluate((c) => document.querySelector<HTMLElement>(`[data-caso="${c}"]`)!.click(), caso);
 
 /** Las que arrancan con un botón de la galería, y cuánto duran. */
-const CON_BOTON: Record<string, { hasta?: number; selector?: string; quieta?: boolean }> = {
+const CON_BOTON: Record<string, { hasta?: number; selector?: string }> = {
   'grilla-entra': {},
   'grilla-cambia': { selector: '[data-mide^="celda"]' },
   aparece: {},
   'aparece-al-bajar': {},
   cabecera: { selector: 'app-section-hero > *' },
   contador: { hasta: 1_500 },
-  // Hoy el rebote y el temblor no se ven: la transición de CSS de los botones sobre `transform` los
-  // aplasta. La referencia guarda eso, lo que se ve, y cambia cuando se arregle (HUE-088).
   exito: { selector: 'app-async-btn button' },
-  error: { selector: 'app-async-btn button', quieta: true },
+  error: { selector: 'app-async-btn button' },
   drawer: { selector: '[aria-hidden]:has(+ [data-drawer-panel]), [data-drawer-panel]' },
 };
 
@@ -24,7 +22,7 @@ for (const [caso, opciones] of Object.entries(CON_BOTON)) {
   test(caso, async ({ page }, info) => {
     await abrir(page, '/galeria/movimiento', { movimiento: true });
     const curvas = await medir(page, disparar(page, caso), opciones);
-    if (!opciones.quieta) expect(Object.keys(curvas), 'no se movió nada').not.toEqual([]);
+    expect(Object.keys(curvas), 'no se movió nada').not.toEqual([]);
     expect(contraReferencia(info, caso, curvas)).toEqual([]);
   });
 }
@@ -32,7 +30,7 @@ for (const [caso, opciones] of Object.entries(CON_BOTON)) {
 test('drawer-sale', async ({ page }, info) => {
   await abrir(page, '/galeria/movimiento', { movimiento: true });
   await disparar(page, 'drawer')();
-  await page.clock.runFor(1_000);
+  await terminar(page);
   const curvas = await medir(page, () => page.keyboard.press('Escape'), {
     hasta: 600,
     selector: CON_BOTON['drawer'].selector,
@@ -95,7 +93,7 @@ test('con «reducir movimiento» no se mueve nada', async ({ page }) => {
   }
 });
 
-// Si el medidor no viera las animaciones de CSS, cualquier reemplazo de GSAP daría «ya no se mueve»,
+// Si el medidor no viera las animaciones de CSS, cualquiera daría «ya no se mueve»,
 // o peor: una que el reloj no gobierna pasaría según lo rápida que fuera la máquina.
 test('el medidor ve igual una animación de CSS, de element.animate() y de JavaScript', async ({ page }) => {
   const curvas: Curvas[] = [];
@@ -126,7 +124,7 @@ test('el medidor ve igual una animación de CSS, de element.animate() y de JavaS
       ),
     );
   }
-  expect(curvas[0]['a.opacidad'][200 / PASO]).toBeCloseTo(0.5, 2);
+  expect(curvas[0]['a.opacidad'][200 / PASO]).toBeCloseTo((200 + PASO / 2) / 400, 2);
   expect(comparar(curvas[0], curvas[1])).toEqual([]);
   expect(comparar(curvas[0], curvas[2])).toEqual([]);
   // Y nota la diferencia: con la mitad de velocidad no son la misma.

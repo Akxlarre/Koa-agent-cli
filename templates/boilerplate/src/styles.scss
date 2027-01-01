@@ -14,11 +14,8 @@
 
 /* Motion — View Transitions API (page navigation) */
 @use "./styles/motion/view-transitions";
-/* Animaciones CSS de entrada — .animate-fade-in-up / .animate-fade-in / .animate-stagger.
-   El harness recomienda estas clases a los proyectos SIN GSAP, que es el default:
-   sin este @use existian solo en la documentacion. Lo referencian
-   visual-system.md y pre-write-guard. Global, no de componente: exento de ARCH-07.
-   Una sola vez: Sass rechaza dos @use del mismo módulo con el mismo namespace. */
+/* .animate-fade-in-up, .animate-fade-in, .animate-fade-out y .animate-stagger, para animate.enter y
+   animate.leave. Una sola vez: Sass rechaza dos @use del mismo módulo con el mismo namespace. */
 @use "./styles/animations";
 
 /* Letra de la app — la usan --font-display y --font-body de _variables.scss */

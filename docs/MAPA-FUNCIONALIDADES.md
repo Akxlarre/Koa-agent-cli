@@ -27,7 +27,7 @@
 ┌──────────────────────────────────────────────────────────────────────────┐
 │  CONTEXTO B — EL PAYLOAD  (vive para siempre en el proyecto generado)    │
 │                                                                          │
-│   Proyecto Angular 21 + Tailwind v4 + PrimeNG + Supabase + GSAP          │
+│   Proyecto Angular 21 + Tailwind v4 + PrimeNG + Supabase                 │
 │   + HARNESS AGÉNTICO:                                                    │
 │        memoria (indices/, context/, docs/)                               │
 │        reglas path-scoped (.claude/rules/)                               │
@@ -59,7 +59,6 @@ existe para convertir *guidelines* en *guardrails*.
 |---|---|---|
 | `--no-supabase` | No instala `@supabase/supabase-js` ni la CLI de Supabase. Solo en Inject Only | activo |
 | `--no-primeng` | No instala PrimeNG. Solo en Inject Only | activo |
-| `--with-gsap` | GSAP para transiciones de página (en vez de View Transitions) | off |
 | `--with-ngrx-signals` | `@ngrx/signals` + boilerplate `core/state/` | off |
 | `--with-e2e` | `@playwright/test` + `@axe-core/playwright` + `e2e/` + `playwright.config.ts` + `playwright.calidad.config.ts` (`qa:visual`) | off |
 | `--with-cursor` / `--with-windsurf` | Adapters de reglas para esos editores | off |
@@ -105,8 +104,8 @@ installer nunca copia archivos; ui nunca toca el FS; preflight nunca instala nad
 4. inquirer                acción · nombre de proyecto · AI tools extra
 5. mkdir koa-tmp-<random>  ← directorio PADRE temporal (crypto.randomBytes, no Math.random)
 6. createAngularProject()  ng new <nombre> --standalone --routing --style=scss
-7. installDependencies()   tailwind · postcss · @angular/animations(pineado) · lucide
-                           · primeng(condicional) · gsap(SIEMPRE) · supabase(condicional)
+7. installDependencies()   tailwind · postcss · lucide
+                           · primeng(condicional) · supabase(condicional)
                            · vitest + @analogjs (dev) · playwright/ngrx (condicionales)
 8. copyTemplates()         todo templates/ excepto boilerplate*/ y adapters/
 9. injectBoilerplate()     src/ + scripts/ + 8 parches de configuración
@@ -127,8 +126,7 @@ Si algo falla en los pasos 6-11, el `koa-tmp-*` se borra completo y no queda bas
 | 4 | `src/index.html` | `lang="es"` · meta CSP + preconnect de Google Fonts | Incluye `localhost:54321` porque el proyecto nace apuntando a Supabase local |
 | 5 | `playwright.config.ts` + `playwright.calidad.config.ts` + `e2e/` | Solo si `--with-e2e` | — |
 | 6 | `core/state/` | NgRx Signal Store, solo si `--with-ngrx-signals` | — |
-| 7 | `app.config.ts` | `withViewTransitions()`, solo si **no** hay GSAP | Las dos vías de transición son mutuamente excluyentes |
-| 8 | `package.json` | ~25 scripts (`prebuild`, `test:*`, `typecheck`, `lint:arch*`, `claude:*`, `supabase:*`, `indices:sync`) | Es la superficie que consumen los hooks y los subagentes |
+| 7 | `package.json` | ~25 scripts (`prebuild`, `test:*`, `typecheck`, `lint:arch*`, `claude:*`, `supabase:*`, `indices:sync`) | Es la superficie que consumen los hooks y los subagentes |
 
 ## 1.4 Quién es dueño de qué (re-runs y upgrades)
 
@@ -514,7 +512,7 @@ ARCH-02 (componentes sin Services), ARCH-03 (spec compañero), ARCH-04 (OnPush).
 - **Layout**: `app-shell`, `topbar`, `sidebar`, `layout-drawer`
 - **Shared**: `kpi-card`, `alert-card`, `empty-state`, `error-state`, `skeleton-block`, `badge`, `tabs`, `drawer`, `icon`, `section-hero`
 - **Directivas**: `animate-in`, `card-hover`, `press-feedback`, `bento-grid-layout`, `bento-reveal`, `scroll-reveal`, `modal-overlay`, `click-outside`, `has-role`, `search-shortcut`, `stable-width`, `scroll-container`
-- **Core services**: auth facade, theme, layout, breadcrumb, notifications, toast, confirm-modal, modal-overlay, search-panel, gsap-animations, error-sanitizer
+- **Core services**: auth facade, theme, layout, breadcrumb, notifications, toast, confirm-modal, modal-overlay, search-panel, motion, error-sanitizer
 - **Seguridad**: guards (`auth`, `guest`, `role`), interceptor de auth, `global-error-handler`, migraciones de `profiles` + RLS de protección de roles
 - **Estilos**: tokens, bento-grid, page-shell, view-transitions, overrides de PrimeNG
 

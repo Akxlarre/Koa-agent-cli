@@ -46,9 +46,6 @@ async function main() {
             .join(' ');
         console.log(chalk.yellow(`ℹ Modo parcial activo: ${disabled}\n`));
     }
-    if (stack.gsap) {
-        console.log(chalk.cyan('ℹ GSAP animations incluido (--with-gsap)\n'));
-    }
 
     const answers = await askWhatToBuild(nombre);
     applyAiTools(stack, answers.aiTools);

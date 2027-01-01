@@ -39,4 +39,4 @@ onPageChange(): void {
 - Cambios que no afectan posiciones/tamaños de celdas
 
 ## Nota técnica
-Usa FLIP manual con `getBoundingClientRect()` (no el plugin GSAP Flip) por un conflicto de mayúsculas en el nombre del archivo del plugin en Windows.
+Mide cada celda antes y después del cambio con `getBoundingClientRect()`, y la lleva de un lugar al otro (FLIP).

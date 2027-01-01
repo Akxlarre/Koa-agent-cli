@@ -66,13 +66,13 @@ describe('SOLO BOOLEANOS EN CLAVES CONOCIDAS', () => {
   });
 
   test('lo valido se aplica aunque venga junto a basura', () => {
-    const r = B.normalizarStack({ supabase: false, gsap: 'si', inventada: 1 });
+    const r = B.normalizarStack({ supabase: false, primeng: 'si', inventada: 1 });
     assert.equal(r.stack.supabase, false, 'esto era valido');
-    assert.equal(r.stack.gsap, B.DEFAULTS.gsap, 'esto no');
+    assert.equal(r.stack.primeng, B.DEFAULTS.primeng, 'esto no');
     assert.equal(r.ignoradas.length, 2);
   });
 
-  test('las cinco claves conocidas se aceptan', () => {
+  test('las claves conocidas se aceptan', () => {
     const todas = Object.fromEntries(B.STACK_KEYS.map((k) => [k, false]));
     const r = B.normalizarStack(todas);
     assert.deepEqual(r.ignoradas, []);
@@ -112,10 +112,10 @@ describe('readStack — fail-open sobre el filesystem', () => {
   });
 
   test('con un blueprint valido aplica el stack', () => {
-    conBlueprint({ version: '6.1.0', stack: { supabase: false, gsap: true } });
+    conBlueprint({ version: '6.1.0', stack: { supabase: false, primeng: false } });
     const r = B.readStack(proyecto);
     assert.equal(r.stack.supabase, false);
-    assert.equal(r.stack.gsap, true);
+    assert.equal(r.stack.primeng, false);
   });
 
   test('un blueprint sin campo stack no rompe', () => {
@@ -127,6 +127,18 @@ describe('readStack — fail-open sobre el filesystem', () => {
     const r = B.readStack(proyecto);
     r.stack.supabase = 'mutado';
     assert.equal(B.DEFAULTS.supabase, true, 'DEFAULTS no debe poder mutarse');
+  });
+});
+
+describe('servicioDeAnimaciones', () => {
+  test('un proyecto con GSAP recibe el nombre del que tiene, y al reemplazarlo, el nuevo', () => {
+    const servicios = path.join(proyecto, 'src', 'app', 'core', 'services');
+    fs.mkdirSync(servicios, { recursive: true });
+    assert.equal(B.servicioDeAnimaciones(proyecto), 'MotionService');
+    fs.writeFileSync(path.join(servicios, 'gsap-animations.service.ts'), '');
+    assert.equal(B.servicioDeAnimaciones(proyecto), 'GsapAnimationsService');
+    fs.writeFileSync(path.join(servicios, 'motion.service.ts'), '');
+    assert.equal(B.servicioDeAnimaciones(proyecto), 'MotionService');
   });
 });
 

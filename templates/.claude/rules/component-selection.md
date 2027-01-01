@@ -52,7 +52,7 @@ Ya usan los colores y medidas del proyecto (`_primeng-overrides.scss`).
 | `app-tabs` | Pestañas que se abrevian si no entran, hasta ser un desplegable. `p-tabs` hace scroll. |
 | `app-badge` | Etiqueta de estado con el contraste resuelto. Usalo en vez de `p-tag`, que se ve igual. |
 | `app-async-btn` | Boton que pasa por cargando → listo o error y vuelve solo. |
-| `app-drawer` | Panel lateral animado con GSAP. `p-drawer` no tiene las animaciones premium. |
+| `app-drawer` | Panel lateral animado. `p-drawer` no tiene su animación. |
 | `app-icon` | Wrapper de Lucide. PrimeNG usa PrimeIcons, nosotros Lucide. |
 | `app-skeleton-block` | Atomo basico de loading con variantes (rect/circle/text). |
 

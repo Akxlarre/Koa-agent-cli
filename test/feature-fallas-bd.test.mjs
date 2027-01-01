@@ -55,11 +55,13 @@ const BASE = {
   '@core/services/toast.service': comoModulo('export class ToastService {}'),
 };
 BASE['@core/utils/db-error.utils'] = compilar(boilerplate('core/utils/db-error.utils.ts'), BASE);
+BASE['@core/utils/paged-fetch.utils'] = compilar(boilerplate('core/utils/paged-fetch.utils.ts'), BASE);
 BASE['@core/facades/base.facade'] = compilar(boilerplate('core/facades/base.facade.ts'), BASE);
 
 /**
  * Contesta siempre `bd.respuesta`, sea cual sea la cadena. Como supabase-js, una escritura sin
- * `.select()` no trae filas: `data` llega en null aunque haya funcionado.
+ * `.select()` no trae filas: `data` llega en null aunque haya funcionado. Con `bd.tabla` contesta
+ * como PostgREST: nunca más de 1.000 filas, se pidan las que se pidan.
  */
 function clienteFalso(bd) {
   const query = (sinFilas) => new Proxy({}, {
@@ -67,6 +69,9 @@ function clienteFalso(bd) {
       if (metodo === 'then') {
         const respuesta = sinFilas ? { ...bd.respuesta, data: null } : bd.respuesta;
         return (ok, mal) => Promise.resolve(respuesta).then(ok, mal);
+      }
+      if (metodo === 'range' && bd.tabla) {
+        return (desde, hasta) => Promise.resolve({ data: bd.tabla.slice(desde, Math.min(hasta + 1, desde + 1000)), error: null });
       }
       const escribe = ['insert', 'update', 'delete'].includes(metodo);
       return () => query(escribe || (sinFilas && metodo !== 'select'));
@@ -95,7 +100,8 @@ async function generar(plantillaFacade, vars = { domain: 'facturas', Domain: 'Fa
   const Repository = (await import(modulos[rutaRepo]))[`${vars.Domains}Repository`];
   const repo = new Repository();
   dobles.set(Repository, repo);
-  const Facade = (await import(compilar(aplicar(plantillaFacade), modulos)))[`${vars.Domains}Facade`];
+  const Facade = Object.values(await import(compilar(aplicar(plantillaFacade), modulos)))
+    .find((v) => /Facade$/.test(v.name ?? ''));
   return { bd, repo, facade: new Facade(), toasts };
 }
 
@@ -109,6 +115,12 @@ describe('el repository que escribe `generate feature`', () => {
     bd.respuesta = RECHAZADA;
     await assert.rejects(repo.findById('a'), { name: 'DbError', code: '42501' });
     await assert.rejects(repo.findAll(), { name: 'DbError', code: '42501' });
+  });
+
+  test('la lista trae todas las filas, no las primeras 1.000', async () => {
+    const { bd, repo } = await generar('facade');
+    bd.tabla = Array.from({ length: 2500 }, (_, i) => ({ id: String(i) }));
+    assert.deepEqual(await repo.findAll(), bd.tabla);
   });
 
   test('findById devuelve null solo cuando no hay fila', async () => {

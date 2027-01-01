@@ -7,7 +7,7 @@
  * OPCIÓN A (recomendada para SPA estática — Vercel, Netlify, S3):
  *   Usa scripts/set-env.js para inyectar variables antes del build:
  *   ```
- *   node scripts/set-env.js && ng build --configuration=production
+ *   node scripts/set-env.js && npm run build
  *   ```
  *   set-env.js lee process.env.SUPABASE_URL y escribe este archivo en CI.
  *   Commitea ESTE archivo con valores vacíos — set-env.js lo sobrescribe en CI.

@@ -2,7 +2,7 @@
 
 ## Propósito
 
-Las notificaciones de la persona: la lista, los filtros, cuántas faltan leer y marcarlas como leídas. Trae tres de ejemplo, en memoria: reemplázalas por las tuyas.
+Las notificaciones de la persona: la lista, los filtros, cuántas faltan leer y marcarlas como leídas. Nace vacía: cárgala desde tu Repository con `setNotifications()`.
 
 ## API pública
 
@@ -13,6 +13,7 @@ Las notificaciones de la persona: la lista, los filtros, cuántas faltan leer y 
 | `unreadCount` | `ComputedSignal<number>` | Cantidad de no leídas |
 | `filteredNotifications` | `ComputedSignal<Notification[]>` | Lista filtrada y ordenada |
 | `panelNotifications` | `ComputedSignal<Notification[]>` | Primeras 15 para el panel |
+| `setNotifications(list)` | `void` | Reemplaza la lista |
 | `setFilter(filter)` | `void` | Cambia el filtro |
 | `markAsRead(id)` | `void` | Marca una como leída |
 | `markAllAsRead()` | `void` | Marca todas como leídas |

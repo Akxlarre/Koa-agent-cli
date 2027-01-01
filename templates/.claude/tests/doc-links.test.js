@@ -304,6 +304,7 @@ describe('DOC LINKS — reglas emitidas vs documentadas', () => {
     const EXCEPCIONES = {
       'src/app/core/models/supabase.types.ts':
         'lo genera `npm run supabase:types` desde el esquema real; no viaja en el payload',
+      'src/index.html': 'lo crea `ng new`, y el scaffolder le agrega la CSP',
       'src/app/features/registro/registro.component.ts':
         'es el ejemplo ilustrativo de spec-plan.md («no escribas src/..., escribe esto»)',
     };
@@ -374,6 +375,7 @@ describe('DOC LINKS — reglas emitidas vs documentadas', () => {
     const declarados = new Set(
       [...fs.readFileSync(scaffolder, 'utf-8').matchAll(/'([\w:-]+)':\s*'/g)].map((m) => m[1]),
     );
+    declarados.add('build'); // lo trae `ng new`; el scaffolder le pone adelante `prebuild`
     assert.ok(declarados.size >= 15, `solo ${declarados.size} scripts detectados en el scaffolder`);
 
     const rotos = [];

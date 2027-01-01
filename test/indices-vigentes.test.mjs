@@ -394,7 +394,7 @@ describe('El README no promete un producto distinto del que hay', () => {
     // El README habla de dos superficies: los scripts de ESTE repo y los que el
     // scaffolder escribe en el proyecto generado. Un comando que no está en
     // ninguna es una promesa que el lector no puede cumplir.
-    const propios = Object.keys(pkg.scripts);
+    const propios = [...Object.keys(pkg.scripts), 'build']; // `build` lo trae `ng new`
     const scaffolder = fs.readFileSync(path.join(RAIZ, 'lib', 'scaffolder.js'), 'utf-8');
     const citados = [...new Set([...txt.matchAll(/npm run ([\w:-]+)/g)].map((m) => m[1]))];
     assert.ok(citados.length >= 5, `solo ${citados.length} comandos citados`);

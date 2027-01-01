@@ -20,6 +20,7 @@
  */
 
 require('./lib/raiz.js').entrar();
+const { buscarRaiz } = require('./lib/raiz.js');
 
 const fs = require('fs');
 const path = require('path');
@@ -107,7 +108,12 @@ process.stdin.on('end', () => {
     const filePath = input.tool_input?.file_path || input.tool_input?.path || '';
     const newContent = input.tool_input?.new_string || input.tool_input?.content || '';
     const toolName = input.tool_name || '';
-    const normalizedPath = filePath.replace(/\\/g, '/');
+    // Dentro del proyecto, la ruta se mira desde su raíz: con la absoluta, un proyecto guardado en
+    // `~/shared/mi-app` tenía todos sus archivos «en shared/» y le bloqueaba código correcto.
+    const absoluta = path.resolve(filePath);
+    const desdeRaiz = path.relative(buscarRaiz(path.dirname(absoluta)) ?? process.cwd(), absoluta);
+    const adentro = filePath && !desdeRaiz.startsWith('..') && !path.isAbsolute(desdeRaiz);
+    const normalizedPath = (adentro ? desdeRaiz : filePath).replace(/\\/g, '/');
 
     // Los hooks y settings.json no se frenan acá: `permissions.ask` de settings.json le pregunta a la
     // persona, en todos los modos. El linter y sus excepciones se cambian sin preguntar: lo que dejan de

@@ -203,6 +203,31 @@ Antes de crear un componente presentacional, consulta en este orden:
 - Las tablas, sus columnas y sus políticas de Row Level Security (RLS) se leen en `indices/DATABASE.md`; `npm run indices:sync` lo regenera desde las migraciones.
 - Permisos, funciones y vistas: `SEC-RLS-04` a `SEC-RLS-07`, arriba. Lo que falla sin dar error (Realtime, `upsert`, Storage, edge functions): `.claude/skills/supabase-data-model/references/errores-silenciosos.md`.
 
+<a id="csp"></a>
+
+## Servicios externos: qué deja cargar la página (CSP)
+`src/index.html` lleva una lista de orígenes permitidos. Lo que no está ahí, el navegador no lo carga: compila y pasa los tests, y solo se ve en la consola como «violates the following Content Security Policy directive». Ese mensaje nombra la directiva que falta.
+
+| Vas a usar | Directiva | Qué agregar |
+|---|---|---|
+| Una API propia o de terceros con `fetch`, o Supabase con dominio propio | `connect-src` | `https://api.ejemplo.com` (y `wss://…` si usa Realtime) |
+| Un script de otro sitio (Stripe, Google Maps) | `script-src`, y casi siempre también `connect-src` y `frame-src` | los orígenes que lista la documentación del servicio |
+| Un video o una página embebida (YouTube) | `frame-src` | `https://www.youtube-nocookie.com` |
+| Video o audio de otro sitio | `media-src` | su origen |
+| Un worker creado desde un `blob:` | `worker-src` | `'self' blob:` |
+| WebAssembly | `script-src` | `'wasm-unsafe-eval'` |
+
+- Ya están permitidos: Supabase alojado y local, imágenes `https:`, y `blob:` en imágenes, audio y video (la vista previa de un archivo).
+- Agrega el origen exacto. Nunca `*`, `https:` a secas en `script-src` o `connect-src`, ni `'unsafe-eval'`: la lista deja de proteger la sesión.
+- Una API con clave secreta no se llama desde el navegador: va en una edge function.
+
+<a id="publicar"></a>
+
+## Publicar
+- `node scripts/set-env.js && npm run build`, con `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` en el entorno. Las escribe en `environment.prod.ts`; sin ellas la app compila y no abre.
+- `npm run build` lo comprueba antes: en CI frena, en tu equipo avisa. Para comprobar solo que compila, `npx ng build`.
+- El servidor tiene que devolver `index.html` en las rutas que no son un archivo. Si no, al recargar `/app/...` da 404.
+
 ## 5. Estilos & Motion (Tailwind v4 + SCSS + View Transitions)
 - **Tailwind v4:** Usar de forma predeterminada para el 90% del styling (utilidades como `p-4`, `flex`, `bg-surface`, `text-text-muted`). NUNCA usar colores Tailwind arbitrarios. TODO debe mapear a nuestros tokens de diseño.
 - **Vanilla SCSS:** Usar EXCLUSIVAMENTE para layouts complejos estructurales (ej: los mixins abstractos del `_bento-grid.scss`) o donde las utilidades de Tailwind se vuelvan ilegibles.

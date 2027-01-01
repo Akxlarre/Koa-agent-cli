@@ -169,7 +169,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-050` | S2 | `H-01` (`session-start.js`), `H-13` (`compact-recovery.js`) | Cada índice entraba cortado a la sesión y se leía como si estuviera entero: de veinte componentes el agente veía cinco, y de los Facades del proyecto ninguno | resuelto · lo que no entra va por su nombre |
 | `HUE-051` | S2 | `S-03` (`indices-sync.js`) | El índice sacaba los nombres de buscar en el texto: el ejemplo de un comentario figuraba como un Facade real, y `STYLES.md` mostraba solo el valor oscuro de cada token | resuelto · los nombres salen del AST, y cada token trae sus dos valores |
 | `HUE-052` | **S1** | `L-06` (`app.config.ts`, `_primeng-overrides.scss`) | PrimeNG se veía a medias: sin rellenos ni bordes, claro en modo oscuro, en inglés y con las listas recortadas dentro de un cajón | resuelto · capas en el orden de Tailwind 4, y una vitrina de componentes mirada en los dos temas |
-| `HUE-053` | **S1** | `G-05` (`installer.js`) | `--no-primeng` y `--no-supabase` en un proyecto nuevo no instalan la librería, pero el boilerplate la importa igual: no compila | abierto · decisión de producto |
+| `HUE-053` | **S1** | `G-05` (`installer.js`) | `--no-primeng` y `--no-supabase` en un proyecto nuevo no instalan la librería, pero el boilerplate la importa igual: no compila | resuelto · en un proyecto nuevo se rechaza antes de crear nada |
 | `HUE-054` | **S1** | `L-06` (`confirm-modal`, `kpi-card`), `G-08` | `confirm()` no mostraba nada y nunca respondía, `generate feature` borraba sin preguntar y `app-kpi-card` se quedaba en la primera cifra | resuelto · el diálogo existe, se pregunta antes de borrar y el contador sigue al dato |
 | `HUE-055` | **S1** | `L-06` (paneles, pestañas) | Un panel perdía lo escrito al cambiar de pantalla, el pie de un formulario largo quedaba fuera, `app-drawer` dejaba la página trabada y las pestañas en el celular, en blanco | resuelto · recorrido en un navegador, en escritorio y celular |
 | `HUE-056` | S2 | `L-06` (`safe.pipe.ts`) | `| safe` apagaba la protección de Angular para cualquier HTML, script o dirección | resuelto · solo la dirección de un archivo de Storage, de la app o un `blob:` |
@@ -203,6 +203,14 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-076` | **S1** | `adapters/antigravity/` | En Antigravity, un hook propio con `matcher: "*"` apagaba todos los controles de Koa; uno con `args` no corría, y uno con `if` corría siempre | resuelto · el puente lee cada hook como Claude Code, y llega al actualizar sin repetir la opción |
 | `HUE-077` | **S1** | `L-03` (`.mcp.json`), `K-03` (`verify`), `H-07` (`bash-guard.js`) | `/verify` pedía un servidor MCP que Koa no traía, y con él puesto el agente no veía sus capturas. Ese servidor también pisaba `settings.json`, escribía código y corría comandos sin que lo viera ningún control | resuelto · viene en `.mcp.json`, y se suma al de un proyecto que ya tenía uno; el guard mira dónde guarda, y la herramienta que corre comandos está apagada |
 | `HUE-078` | **S1** | `H-00` (`settings.json`), `.claude/CLAUDE.md` | Con Claude Code abierto en `src/`, o en una carpeta que contiene al proyecto, no corre ningún control de Koa, y el agente cree que sí | resuelto · el agente tiene que decirlo antes de cambiar nada; depende de que el modelo haga caso |
+| `HUE-079` | **S1** | `G-08` (`generate feature`) | La lista generada pedía todo en una consulta, y Supabase corta en 1.000 filas sin avisar: con 2.500 decía «1000 en total» y no encontraba un producto que existía | resuelto · pide de a 1.000 y dibuja de a 100 |
+| `HUE-080` | **S1** | `S-01` (`architect.js`) | `lint:arch` decía «cumple con todas las reglas» sin abrir un archivo, en un workspace con `projects/` o en una app con sus propias carpetas | resuelto · dice cuántos archivos revisó y qué quedó afuera; sigue sin revisarlo |
+| `HUE-081` | **S2** | `G-06` (`scaffolder.js`), `set-env.js` | `npm run build` sin las claves de Supabase terminaba bien, y la app publicada no abría | resuelto · en CI frena, en tu equipo avisa |
+| `HUE-082` | **S2** | `G-01` (`bin/index.js`), `G-08` | El CLI salteaba lo que no entendía: el nombre del proyecto, `--help`, una opción mal escrita, el segundo nombre de `generate`. Y no dejaba tener la lista y la ficha de un mismo dominio | resuelto |
+| `HUE-083` | **S2** | `G-06` (`scaffolder.js`) | La CSP bloqueaba la vista previa de una foto y las imágenes de Storage local, y ningún documento decía cómo sumar un servicio externo. El tope de tamaño era el de una app vacía | resuelto |
+| `HUE-084` | **S2** | `H-04` (`pre-write-guard.js`) | Con el proyecto guardado en una carpeta `shared/` o `features/`, el guard bloqueaba código correcto | resuelto · mira la ruta desde la raíz del proyecto |
+| `HUE-085` | **S2** | `L-06` (`NotificationsService`) | La campana mostraba tres avisos de ejemplo a cualquiera que entrara a la app publicada | resuelto · nace vacía, con `setNotifications()` |
+| `HUE-086` | **S2** | `G-08` (`generate feature`) | Si dos personas editan el mismo registro, la segunda pisa a la primera sin que nadie se entere | abierto · pide una columna de versión en la tabla |
 
 ---
 
@@ -4019,7 +4027,13 @@ proyecto así. En Inject Only no pasa, porque ahí `src/` no se copia y el proye
 las dos librerías. Escribir un boilerplate sin ellas es otro producto: el login, la sesión y la base de
 datos dependen de Supabase.
 
-**Estado:** abierto · decisión de producto
+Después se midió: con cualquiera de las dos, el CLI termina en 0 y el proyecto falla en `build`, `typecheck` y
+`test:ci`.
+
+**Qué se hizo:** en un proyecto nuevo se rechazan, vengan de la opción o de `koa-config.json`, con el motivo y qué
+hacer en su lugar. Para, sin crear nada. En Inject Only siguen valiendo.
+
+**Estado:** resuelto
 
 ---
 
@@ -4785,3 +4799,128 @@ dos casos los hooks sí corren.
 - En la 2.1.295, `/cd` no alcanza: los hooks buscan sus archivos en la carpeta anterior y fallan. Hay que abrirlo en la raíz.
 
 **Estado:** resuelto
+
+---
+
+## HUE-079 · La lista mostraba 1.000 filas y decía que eran todas
+
+- **Tipo / severidad:** `HUE` · S1 · **Unidad:** `G-08` (`generate feature`) · **Contexto:** A
+
+Los hallazgos `HUE-079` a `HUE-086` salen de la misma prueba: crear proyectos, llevarlos a un límite y mirar qué
+hacen, en la base local y en un navegador.
+
+`findAll()` pedía la tabla entera en una consulta. Supabase contesta como mucho 1.000 filas y no lo informa. Con 2.500
+productos la pantalla decía «1000 en total», y al buscar «Producto 2000» contestaba «Sin resultados». El boilerplate ya
+traía `fetchAllPages` para esto; lo generado no la usaba.
+
+**Qué se hizo:** `findAll()` la usa, y ordena también por `id`: con la misma fecha en muchas filas, dos páginas podían
+repetir una y saltear otra. La pantalla dibuja de a 100, con «Mostrar más»; cuenta y busca entre todas. Comprobado en el
+navegador con 2.500 filas de la misma fecha. El spec que acompaña a cada feature lo prueba también en el proyecto.
+
+**Lo que no hace:** todas las filas viajan al navegador. Con decenas de miles conviene filtrar en la base, y el comentario
+del Repository lo dice.
+
+**Estado:** resuelto
+
+## HUE-080 · El linter aprobaba código que no había abierto
+
+- **Tipo / severidad:** `HUE` · S1 · **Unidad:** `S-01` (`architect.js`) · **Contexto:** B
+
+`lint:arch` recorre `core/`, `features/`, `shared/` y `layout/` de `src/app/`. Con la app en `projects/admin/`, o con sus
+pantallas en `src/app/clientes/`, no abría ninguna y contestaba «El proyecto cumple con todas las reglas».
+
+**Qué se hizo:** cuando hay código afuera, dice cuántos archivos revisó y nombra cada carpeta que no, y ya no dice que el
+proyecto cumple. La cuenta vive en `scripts/lib/scan-scope.js`.
+
+**Lo que no hace:** no lo revisa. Las reglas dependen de la capa en que está el archivo, y ahí no hay capas. Tampoco cuenta
+como advertencia, porque quien inyectó Koa en una app que ya existía la vería siempre.
+
+**Estado:** resuelto
+
+## HUE-081 · Un build de producción sin claves salía bien
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`scaffolder.js`) y `set-env.js` · **Contexto:** A y B
+
+`environment.prod.ts` nace con la dirección y la clave de Supabase vacías, y las llena `scripts/set-env.js`. Sin correrlo,
+`npm run build` terminaba en 0 y la app publicada solo mostraba «supabaseUrl is required».
+
+**Qué se hizo:** `prebuild` corre `set-env.js --revisar` antes de cada `npm run build`. Con `CI` en el entorno, que es donde
+se publica, lo frena; en tu equipo avisa. Publicar tiene su sección en `docs/TECH-STACK-RULES.md` y el mensaje final del
+CLI lo nombra.
+
+**Lo que no hace:** `npx ng build` no pasa por `prebuild`. Es también la salida para un CI que solo comprueba que compila.
+
+**Estado:** resuelto
+
+## HUE-082 · El CLI seguía de largo con lo que no entendía
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-01` (`bin/index.js`), `G-08` (`generate feature`) · **Contexto:** A
+
+- `create-koa-agent my-app` volvía a preguntar el nombre; `--help` y `--version` arrancaban la instalación;
+  `--sin-supabase` se ignoraba.
+- `generate feature productos clientes` generaba solo `clientes`, y `--typo detail` creaba una feature llamada `detail`.
+- `"gsap": "false"` en `koa-config.json` valía como sí, y una clave mal escrita no se decía.
+- Ctrl+C a mitad de la instalación dejaba una carpeta `koa-tmp-*`, y sin terminal salía una traza con código 0.
+- `generate feature productos` y después `--type detail` daban conflicto: las dos pantallas escribían los mismos archivos,
+  con formularios distintos.
+
+**Qué se hizo:** cada caso para con un mensaje que nombra lo que no entendió. La ficha tiene su propio Facade
+(`productos-detail.facade.ts`) y su formulario, y usa el Repository que ya está, sin tocarlo. Si a ese Repository le falta
+algo, dice qué y no escribe nada.
+
+**Lo que no hace:** la lista y la ficha no comparten memoria. Al volver de editar la ficha, la lista se refresca sola.
+
+**Estado:** resuelto
+
+## HUE-083 · La página bloqueaba cosas comunes, y nada decía por qué
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`scaffolder.js`) · **Contexto:** A y B
+
+`index.html` lleva una CSP: el navegador carga solo lo que esa lista nombra. Dejaba afuera la vista previa de una foto recién
+elegida, un audio recién grabado, y las imágenes y videos de Storage. Una API externa, Stripe, Google Maps o YouTube
+también se bloquean, y eso está bien, pero ningún documento que lea el agente lo decía: compila, pasan los tests y no anda.
+
+Además, el proyecto nuevo pesa 891 kB y el tope de `ng new` avisa a los 500 kB y falla a 1 MB: cada build avisaba, y con 110 kB
+más dejaba de compilar. Y la página, que está en español, declaraba inglés.
+
+**Qué se hizo:** se permite lo primero. Lo externo sigue cerrado, con una tabla de qué agregar en
+`docs/TECH-STACK-RULES.md`, a la que mandan un comentario en `index.html` y el `CLAUDE.md` del proyecto. El tope avisa a
+1,2 MB y falla a 2 MB. `lang` es `es`.
+
+**Lo que no hace:** no se midió un servicio externo de verdad funcionando con lo que dice la tabla, solo qué directiva
+bloquea a cada uno.
+
+**Estado:** resuelto
+
+## HUE-084 · El guard miraba también las carpetas de afuera del proyecto
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `H-04` (`pre-write-guard.js`) · **Contexto:** B
+
+Las reglas por capa buscaban `shared/` o `features/` en la ruta completa. En `~/shared/mi-app`, todos los archivos estaban
+«en shared/», y el guard le bloqueaba al agente `core/services/supabase.service.ts`, que es correcto.
+
+**Qué se hizo:** la ruta se mira desde la raíz del proyecto.
+
+**Estado:** resuelto
+
+## HUE-085 · Avisos inventados en la app publicada
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `L-06` (`NotificationsService`) · **Contexto:** B
+
+El servicio traía tres notificaciones de ejemplo, y la campana mostraba un «2» a cualquier persona que entrara.
+
+**Qué se hizo:** nace vacío. `setNotifications()` es por donde entran las del proyecto.
+
+**Estado:** resuelto
+
+## HUE-086 · La última escritura gana, sin aviso
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-08` (`generate feature`) · **Contexto:** A
+
+Dos pestañas abren el mismo producto. La primera guarda; la segunda guarda después, con los datos viejos, y los de la
+primera se pierden. Las dos ven «Se guardó correctamente».
+
+**Qué se puede hacer:** una columna `updated_at` que cambie con cada escritura, y que `update()` exija la que leyó el
+formulario: si no coincide, avisar. Pide esa columna en todas las tablas generadas, así que es una decisión de producto.
+
+**Estado:** abierto · decisión de producto

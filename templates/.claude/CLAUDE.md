@@ -39,7 +39,7 @@ Detalle completo: `docs/HOOKS-SYSTEM.md`
 ## Comandos del proyecto
 
 - Dev: `ng serve`
-- Build: `ng build`
+- Build: `ng build`. Para publicar: `docs/TECH-STACK-RULES.md#publicar`
 - Lint: `ng lint`
 - Lint arquitectónico: `npm run lint:arch`
 - Supabase local: `npx supabase start`
@@ -155,7 +155,7 @@ lo nombra.
 
 ## Referencias (leer bajo demanda — no cargadas automáticamente)
 
-- Stack completo: `docs/TECH-STACK-RULES.md`
+- Stack completo: `docs/TECH-STACK-RULES.md`. Antes de conectar un servicio externo (API, pagos, mapas, videos), su sección `#csp`
 - Brand & UI: `docs/BRAND_GUIDELINES.md`
 - Sistema de Hooks: `docs/HOOKS-SYSTEM.md`
 - Contratos del harness (qué escribe cada pieza y quién lo lee): `docs/CONTRATOS.md` — generado desde `.claude/hooks/lib/contracts.js` con `npm run contracts:doc`

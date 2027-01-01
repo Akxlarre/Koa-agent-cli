@@ -16,7 +16,7 @@ Servicios estructurales compartidos que proveen funcionalidades base, autenticac
 | `GsapAnimationsService` | Centraliza TODAS las animaciones GSAP: bento, counters, hover, page enter, reduced-motion | `core/services/gsap-animations.service.ts` | gsap, ScrollTrigger | ✅ Estable |
 | `LayoutService` | Si el menú lateral está abierto (`sidebarOpen`) y cuánto lugar tiene la página (`tier`: `mobile`/`tablet`/`desktop`, medido en `<main>` y no en la ventana) | `core/services/layout.service.ts` | — | ✅ Estable |
 | `MenuConfigService` | Las opciones del menú lateral (`NavItem[]`). Al agregar una pantalla, primero su ruta y después su `NavItem` acá; con `section`, las opciones se agrupan bajo un título | `core/services/menu-config.service.ts` | — | ✅ Estable |
-| `NotificationsService` | Las notificaciones de la campana, con filtros y `unreadCount`. Trae datos de ejemplo | `core/services/notifications.service.ts` | — | ✅ Estable |
+| `NotificationsService` | Las notificaciones de la campana, con filtros y `unreadCount`. Nace vacía: se carga con `setNotifications()` | `core/services/notifications.service.ts` | — | ✅ Estable |
 | `SearchPanelService` | Estado signal del panel de búsqueda global (`isOpen`, open/close/toggle) para `[appSearchShortcut]`. El panel lo hace el proyecto | `core/services/search-panel.service.ts` | — | ✅ Estable |
 | `ErrorSanitizerService` | Lo usa `GlobalErrorHandler` para el error que nadie atrapó. En un `catch` propio va `toSafeDbMessage()` | `core/services/error-sanitizer.service.ts` | — | ✅ Estable |
 | `BreadcrumbService` | Breadcrumb reactivo; soporta menús planos y jerárquicos; deriva el trail desde `MenuConfigService` | `core/services/breadcrumb.service.ts` | Router, MenuConfigService | ✅ Estable |

@@ -103,6 +103,12 @@ volvía cuando la sesión se compactaba (`HUE-088`). Y si usás el SDD, al cerra
 los lugares con tres arreglos o más, que es donde falta un test o una regla (`HUE-089`). **Llega con Inject Only.** El comando
 `specs:zonas` lo agrega a `package.json`; si no aparece, sumalo: `"specs:zonas": "node scripts/zonas-repetidas.mjs"`.
 
+**En un proyecto nuevo, lo aprendido y las decisiones ahora van a git.** Todo `context/` era local, así que un clon nuevo u otra
+persona empezaba sin nada. Ahora viajan `context/learnings.md` y `context/decisions/`; el dominio, las restricciones y el
+objetivo del día siguen en tu máquina. Antes de un commit del agente, una clave en esas notas lo frena y un correo, un teléfono
+o un RUT te lo pregunta (`COMMIT-04`); `lint:arch` revisa lo mismo en lo que commiteás vos. El nombre de una persona o del
+cliente no lo detecta nadie. **Con Inject Only llega el control; qué se comparte no cambia solo**: es el paso 42 (`HUE-090`).
+
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
 los hooks, `settings.json` y los permisos de agentes y skills se te preguntan (`GATE-C1` deja de bloquear);
@@ -777,8 +783,8 @@ trigger: el generador imprime el SQL (`HUE-086`).
 18. Si ya creaste features con `generate feature`: en `*.repository.spec.ts`, el tercer test llama
     a `overrideProvider` después de inyectar y falla; usá el mock del `beforeEach`. En los listados,
     cambiá `<skeleton-block>` por `<app-skeleton-block>` y quitale `ariaHidden="true"` a `<app-icon>`.
-19. Agregá `.env`, `.env.*`, `!.env.example` y `context/` a tu `.gitignore` (dejá `context/` afuera
-    si querés compartirlo con el equipo), y sacale `indices/` y `.mcp.json` si los tiene.
+19. Agregá `.env`, `.env.*`, `!.env.example` y `context/` a tu `.gitignore` (para compartir lo
+    aprendido, mirá el paso 42), y sacale `indices/` y `.mcp.json` si los tiene.
     `.claude/.gitignore` llega con Inject Only. Si git ya los seguía:
     `git rm -r --cached .claude/temp .claude/logs .claude/author.local.json`. Y si alguna vez
     commiteaste un `.env`, rotá esas claves: borrarlo no las saca del historial.
@@ -972,6 +978,11 @@ trigger: el generador imprime el SQL (`HUE-086`).
       `npm run build` solo para ver que compila, cambialo por `npx ng build`.
     - **`index.html` y `angular.json`.** Copiá `img-src` y `media-src` de la CSP de un proyecto nuevo, poné `lang="es"` y,
       si el build avisa por el tamaño, subí el presupuesto `initial` a `1.2MB` y `2MB`.
+42. Solo si querés que lo aprendido llegue a tu equipo. Leé entero `context/learnings.md` y `context/decisions/`, y sacá
+    claves, correos, teléfonos y nombres de personas o del cliente: se escribieron pensando que eran privados. Después
+    borrá la línea `context/` de tu `.gitignore`; `context/.gitignore`, que llega con Inject Only, deja locales los demás.
+    Si el repo es público, o lo va a ser, lo lee cualquiera. Y si ya commiteabas todo `context/`, git sigue los archivos
+    que ya seguía: para dejar uno local, `git rm --cached context/domain.md`. Lo anterior queda en el historial.
 
 ---
 

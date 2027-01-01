@@ -231,7 +231,9 @@ GUARDS, UTILS, PIPES, STYLES, STORES, DATABASE, ROUTES, USAGE-MAP). Dos son manu
 **LAYOUTS.md** (skeletons de arquetipos de página) y **ANTI-PATTERNS.md** (12 anti-patrones:
 AP-001→006 los bloquea el Architect Guard, AP-007→012 solo los ve `code-judge` o una persona).
 
-### `context/` — 5 archivos, la memoria del **negocio** (gitignored)
+### `context/` — 5 archivos, la memoria del **negocio**
+
+`context/.gitignore` deja pasar `learnings.md` y `decisions/`, que revisan `COMMIT-04` y `ARCH-36`. Los otros tres son locales (`HUE-090`).
 
 | Archivo | Contenido | Quién lo consume |
 |---|---|---|
@@ -307,6 +309,7 @@ no corre ninguno, y el agente tiene que avisarlo (`HUE-078`).
   commit-guard.js ········· intercepta `git commit`: ¿cambia aserciones de tests existentes junto
                             con código? (COMMIT-01) ¿más de 400 líneas de producto? (COMMIT-02) → BLOQUEA
                             ¿deja pasar algo que el anterior no dejaba? (COMMIT-03) → PREGUNTA
+                            ¿una nota de context/ trae una clave? (COMMIT-04) → BLOQUEA; ¿un correo? → PREGUNTA
 
 ▼ PostToolUse · Read
   discovery-tracker.js ···· detectó Read("indices/*.md") → escribe el discovery flag

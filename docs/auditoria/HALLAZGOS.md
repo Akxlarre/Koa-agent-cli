@@ -217,6 +217,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-087` | S2 | `H-12` (`failure-tracker.js`) | El aviso de un fallo repetido nunca le llegó al agente: salía en un campo que Claude Code ignora. Y la rotación sacaba primero al que más se repetía | resuelto · avisa a la tercera y cada diez, en el formato que llega; el que se repite pasa al final |
 | `HUE-088` | S2 | `A-01` (`discovery-scout.md`) | Koa pide escribir `context/learnings.md` en cada cierre, y solo lo leía al compactar: la lección no estaba al planificar | resuelto · lo lee `discovery-scout`, que es el primer paso de `/plan`, y devuelve lo que aplica |
 | `HUE-089` | S3 | `D-01` (`/fix-close`, `/hotfix-close`) | Cada fix y hotfix se cerraba por separado: nada decía que era el cuarto en el mismo lugar. `/hotfix` prometía un «sistema de aprendizaje futuro» que no existía | resuelto · `npm run specs:zonas`, que corren los dos cierres |
+| `HUE-090` | S2 | `context/`, `H-10` (`commit-guard.js`) | Lo aprendido y las decisiones no salían de una máquina, y compartirlas sin más habría subido lo que alguien pegara en ellas | resuelto · viajan `learnings.md` y `decisions/`; `COMMIT-04` y `ARCH-36` las revisan. El resto de `context/` sigue local |
 | `INC-033` | S3 | `HALLAZGOS.md`, `CLAUDE.md` | 32 fichas decían «abierto» con la tabla en «resuelto», y el `CLAUDE.md` de este repo anunciaba la v6.1.0 | resuelto · corregidas, y un test compara las dos puntas |
 | `INC-034` | S3 | `R-05` (`swr-pattern.md`) | La regla enseñaba a publicar una tabla en Realtime con una línea que falla si la migración se corre dos veces, y `database.md` pide que no falle | resuelto · remite a la forma con `IF NOT EXISTS` de la skill `supabase-data-model` |
 
@@ -4970,8 +4971,8 @@ uno, por ejemplo dos corridas de tests en rojo. Por eso el aviso dice que siga s
 **Qué se hizo:** `discovery-scout`, el primer paso de `/plan`, lo lee y devuelve en CUIDADO solo lo que aplica. No se inyecta
 al abrir la sesión: pagaría contexto en cada una, también en las que no lo necesitan.
 
-**Lo que no hace:** `context/` está en `.gitignore`, así que esas lecciones no llegan a otra persona ni a otro clon. Es a
-propósito desde el principio, y cambiarlo es una decisión del dueño del proyecto.
+**Lo que no hacía:** esas lecciones no llegaban a otra persona ni a otro clon, porque `context/` estaba en `.gitignore`. Lo
+cierra `HUE-090`.
 
 **Estado:** resuelto
 
@@ -4987,6 +4988,32 @@ causa. Si la comparten propone un control; no lo escribe sin permiso.
 
 **Lo que no hace:** cuenta, no entiende: que sea la misma causa lo decide quien lee. Un track que no dice qué archivo tocó
 no se puede contar, y sale nombrado. `acceptance.md` sigue sin que nadie lo lea.
+
+**Estado:** resuelto
+
+## HUE-090 · Lo aprendido no salía de una máquina
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `context/`, `H-10` (`commit-guard.js`) · **Contexto:** B
+
+Todo `context/` estaba en `.gitignore`. Un clon nuevo, otra persona o una sesión en la nube empezaban sin ninguna lección.
+Pero los cinco archivos no tienen el mismo riesgo, y el historial de git no olvida:
+
+| Archivo | Qué trae | Va a git |
+|---|---|---|
+| `learnings.md`, `decisions/` | Lo aprendido y por qué se decidió algo | Sí, revisado |
+| `domain.md` | Quién es el cliente y cómo trabaja | No |
+| `constraints.md` | La seguridad que falta y los entornos | No |
+| `brief.md` | El objetivo de hoy, de cada persona | No |
+
+**Qué se hizo:** `context/.gitignore` deja pasar solo los dos primeros, y un archivo nuevo en la carpeta nace local. Lo que
+ya había no alcanzaba: `ARCH-36` reconocía claves de Supabase y contraseñas entre comillas, no un token de GitHub, una
+conexión con contraseña ni un correo. `lib/datos-sensibles.js` los reconoce. `COMMIT-04` frena una credencial antes de que
+el commit exista y pregunta por un correo, un teléfono o un RUT; `ARCH-36` mira lo mismo en lo que commitea una persona.
+Ninguno repite el valor.
+
+**Lo que no hace:** el nombre de una persona, el del cliente o una cifra del negocio no tienen forma, y nadie los detecta: lo
+dice arriba de cada archivo. `ARCH-36` avisa cuando corre el linter, que puede ser después del commit. Un proyecto que ya
+existe no cambia solo: su `.gitignore` manda, y abrirlo es una decisión (paso 42 del CHANGELOG).
 
 **Estado:** resuelto
 

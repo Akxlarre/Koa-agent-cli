@@ -50,7 +50,8 @@ Claude recibe un prompt del humano
     │       ├─ ¿Componente nuevo sin registrar en indices/? → BLOQUEADO
     │       ├─ ¿Cambia aserciones de un test existente junto con código? → BLOQUEADO [COMMIT-01]
     │       ├─ ¿Más de 400 líneas de código de producto? → BLOQUEADO [COMMIT-02]
-    │       └─ ¿Deja pasar algo que el anterior no dejaba? → TE PREGUNTA, con la lista [COMMIT-03]
+    │       ├─ ¿Deja pasar algo que el anterior no dejaba? → TE PREGUNTA, con la lista [COMMIT-03]
+    │       └─ ¿Una nota de context/ trae una clave? → BLOQUEADO. ¿Un correo, un teléfono, un RUT? → TE PREGUNTA [COMMIT-04]
     │
     ├─ Intenta Edit(".claude/hooks/bash-guard.js") o Edit(".claude/settings.json")
     │   └─ `permissions.ask` de settings.json → TE PREGUNTA
@@ -404,6 +405,7 @@ protege la base remota es que la terminal del agente no tenga su contraseña ni 
   |---|---|---|
   | `COMMIT-01` | Un commit que cambia código de producto **y además** quita o cambia aserciones de un test que ya estaba en HEAD (`expect`, `assert`, `.toBe…`, `it(`), le agrega `.skip`/`.only`/`.ignore`, o lo borra | Es la trampa para llegar a verde: tocar el test en el mismo commit que el código, donde el diff no lo deja ver |
   | `COMMIT-02` | Un commit con más de 400 líneas de código de producto | Un diff así no se revisa: se acepta. Se entrega por slices, y un slice entra en un `/review` |
+  | `COMMIT-04` | Una credencial en `context/learnings.md`, `context/decisions/` u otra nota de `context/` que se comparta. Por un correo, un teléfono o un RUT no bloquea: te pregunta | Esas notas van a git, y del historial no se sale borrando la línea. Da la línea y el tipo, no el valor. El nombre de una persona o del cliente no lo reconoce: eso lo cuidas tú |
 
   `COMMIT-03` no bloquea, te pregunta: el commit deja pasar algo que el anterior no dejaba. Corre el
   linter del último commit sobre tu código de ahora y compara, así que da lo mismo con qué se escribió el
@@ -411,7 +413,7 @@ protege la base remota es que la terminal del agente no tenga su contraseña ni 
 
   Lo que **no** frena, a propósito: un commit que solo toca tests (cambiar un test a la
   vista es legítimo, y es justo el commit del test en rojo de cada slice); agregar tests
-  nuevos o casos nuevos a un spec existente; el primer commit del repo; y los merges,
+  nuevos o casos nuevos a un spec existente; el primer commit del repo, salvo una clave en `context/`; y los merges,
   rebases y cherry-picks, que traen trabajo ya hecho. Para el tamaño no cuentan tests,
   docs, índices, config ni los tipos que genera `supabase gen types`. Un `generate feature`
   entra entero, salvo el listado (~450 líneas sin sus specs): va en dos commits, los datos y la
@@ -528,7 +530,7 @@ tolerancia cero.
 
 | Regla | Qué detecta | Cómo se controla |
 |---|---|---|
-| ARCH-36 | Una línea que nombra una contraseña y trae un valor con forma de credencial, o que trae una clave de servidor de Supabase (`sb_secret_…`, `service_role`), en cualquier archivo versionado (guías, skills, specs, e2e). El detector de secretos del guard solo ve asignaciones largas en código | Trinquete por archivo. Los `.spec.ts` unitarios y los `*.test.ts` de edge functions quedan fuera: sus cuentas no existen |
+| ARCH-36 | Una línea que nombra una contraseña y trae un valor con forma de credencial, o que trae una clave de servidor de Supabase (`sb_secret_…`, `service_role`), en cualquier archivo versionado (guías, skills, specs, e2e). El detector de secretos del guard solo ve asignaciones largas en código | Trinquete por archivo. Los `.spec.ts` unitarios y los `*.test.ts` de edge functions quedan fuera: sus cuentas no existen. En las notas de context/ que van a git mira además lo de COMMIT-04, sin trinquete: una credencial es error; un correo, un teléfono o un RUT, aviso |
 | ARCH-37 | Tests desactivados (`describe.skip`, `it.skip`, `test.todo`, `xit`), specs excluidos de Vitest, `waitForTimeout` y `test.skip`/`test.fixme` en e2e. Y `.only`/`fit`/`fdescribe`, siempre: apagan el resto del archivo con el runner en verde | Trinquete global; los focalizados no tienen línea base |
 | ARCH-38 | Edge function cuyo `index.ts` no comprueba a quien la llama: ni con `withSupabase({ auth: 'user' }, …)` de `npm:@supabase/server` (`'secret'` para un cron o un servidor propio) ni con un guard de `supabase/functions/_shared/` (un módulo `*auth*`, `*authz*` o `*guard*`). `'none'` y `'publishable'` no cuentan: dejan entrar a cualquiera. Con la clave de servicio se salta la RLS | Excepción con motivo en `edgeFunctions.withoutSharedGuard`; una excepción vencida también falla |
 | ARCH-39 | Migración nueva con `CREATE/ALTER/DROP POLICY` o `SECURITY DEFINER` y ningún test de `supabase/tests/` que nombre su timestamp | Rige después de `permissionMigrations.after` |

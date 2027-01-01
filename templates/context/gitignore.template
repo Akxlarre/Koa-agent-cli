@@ -1,0 +1,9 @@
+# Qué de esta carpeta se comparte por git y qué se queda en tu máquina.
+#
+# Se comparte lo que le sirve a todo el equipo: lo aprendido y las decisiones.
+# El resto es local: brief.md es de cada persona, domain.md nombra al cliente y
+# constraints.md dice qué falta proteger. Para compartir uno, agregá su línea con «!».
+/*
+!/.gitignore
+!/learnings.md
+!/decisions/

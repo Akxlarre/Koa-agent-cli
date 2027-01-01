@@ -147,7 +147,7 @@ my-app/
 │   └── tests/             # Unit tests for the hooks themselves
 │
 ├── context/               # Semantic seed: brief, domain glossary, constraints,
-│                          # decision log
+│                          # decision log. Only learnings and decisions go to git
 ├── indices/               # 15 living indexes — the agent's memory
 │   ├── COMPONENTS.md      # Every component in the project
 │   ├── FACADES.md         # Every facade + its exposed signals

@@ -17,6 +17,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { enKoa } = require('./en-koa.js');
 
 const HOOK = path.resolve(__dirname, '..', 'hooks', 'commit-guard.js');
 const { alcance, LIMITE_LINEAS } = require(HOOK);
@@ -214,6 +215,91 @@ describe('COMMIT-02 — un commit entra en un /review', () => {
     sh('add', '-A');
     assert.equal(correr('git commit -m "chore"').exit, 0);
   });
+});
+
+describe('COMMIT-04 — lo que se comparte de context/ no lleva claves ni datos de personas', () => {
+  const NOTA = 'context/learnings.md';
+  // Por partes: este archivo no tiene que ser, él mismo, un hallazgo.
+  const TOKEN = ['ghp', 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8'].join('_');
+  const CORREO = ['maria.perez', 'clientereal.cl'].join('@');
+  const salida = (comando) => {
+    const r = spawnSync('node', [HOOK], {
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: comando }, cwd: repo }), cwd: repo, encoding: 'utf8',
+    });
+    return { exit: r.status, stderr: r.stderr, pregunta: r.stdout ? JSON.parse(r.stdout).hookSpecificOutput : null };
+  };
+
+  test('una credencial bloquea, dice dónde y no la repite', () => {
+    escribir(NOTA, `# Notas\n\nLa API responde en centavos.\nProbé con ${TOKEN}\n`);
+    const r = salida('git add -A && git commit -m "notas"');
+    assert.equal(r.exit, 2);
+    assert.match(r.stderr, /COMMIT-04[\s\S]*context\/learnings\.md:4 — un token de GitHub/);
+    assert.ok(!r.stderr.includes(TOKEN), 'copiarla en el aviso es otra forma de filtrarla');
+  });
+
+  test('un correo pregunta, sin repetirlo', () => {
+    escribir(NOTA, `# Notas\n\nAvisar a ${CORREO} antes de migrar.\n`);
+    sh('add', '-A');
+    const r = salida('git commit -m "notas"');
+    assert.equal(r.exit, 0);
+    assert.equal(r.pregunta.permissionDecision, 'ask');
+    assert.match(r.pregunta.permissionDecisionReason, /learnings\.md:3: un correo/);
+    assert.ok(!r.pregunta.permissionDecisionReason.includes(CORREO));
+  });
+
+  test('mira solo lo que el commit agrega, con su número de línea', () => {
+    escribir(NOTA, `# Notas\n\nSoporte: ${CORREO}\nuno\ndos\n`);
+    sh('add', '-A'); sh('commit', '-q', '-m', 'ya aceptado');
+    escribir(NOTA, `# Notas\n\nSoporte: ${CORREO}\nuno\ndos\ntres\n`);
+    assert.equal(salida('git commit -am "otra"').pregunta, null, 'lo ya aceptado no se vuelve a preguntar');
+    escribir(NOTA, `# Notas\n\nSoporte: ${CORREO}\nuno\ndos\n${TOKEN}\n`);
+    assert.match(salida('git commit -am "otra"').stderr, /learnings\.md:6/);
+  });
+
+  test('también en el primer commit del repo, que las otras reglas dejan pasar', () => {
+    fs.rmSync(path.join(repo, '.git'), { recursive: true });
+    sh('init', '-q');
+    escribir(FACADE, lineas(LIMITE_LINEAS + 50));
+    assert.deepEqual(salida('git add -A && git commit -m "base"'), { exit: 0, stderr: '', pregunta: null });
+    escribir(NOTA, `Probé con ${TOKEN}\n`);
+    assert.match(salida('git add -A && git commit -m "base"').stderr, /COMMIT-04/);
+    sh('add', '-A');
+    assert.match(salida('git commit -m "base"').stderr, /COMMIT-04/);
+  });
+
+  test('también las decisiones', () => {
+    escribir('context/decisions/ADR-001-pagos.md', `# Pagos\n\nClave: ${TOKEN}\n`);
+    assert.equal(salida('git add -A && git commit -m "adr"').exit, 2);
+  });
+
+  test('las plantillas que entrega Koa pasan', { skip: !enKoa }, () => {
+    const origen = path.resolve(__dirname, '..', '..', 'context');
+    for (const f of ['learnings.md', 'domain.md', 'constraints.md', 'decisions/TEMPLATE.md']) escribir(`context/${f}`, fs.readFileSync(path.join(origen, f), 'utf8'));
+    assert.deepEqual(salida('git add -A && git commit -m "koa"'), { exit: 0, stderr: '', pregunta: null });
+  });
+});
+
+describe('datos-sensibles — lo que se parece y no es', () => {
+  const { hallar } = require('../hooks/lib/datos-sensibles.js');
+  const tipos = (linea) => hallar([linea]).map((h) => h.tipo);
+
+  for (const limpia of [
+    'El correo de prueba es persona@ejemplo.com y el otro, a@b.example.com',
+    'Se clona con git@github.com:equipo/app.git',
+    'Hay 1234567890 filas, y el total da 12.345.678',
+    'Suma +15 días al vencimiento, del 2026-01-01 al 2026-12-31',
+    'La clave va en `SUPABASE_SECRET_KEY`, y empieza con `sb_secret_`',
+    'postgres://usuario:${CLAVE}@host/db y https://api.pagos.com/v1',
+    'Usar `@core/facades` y `@angular/core@21`',
+  ]) test(limpia.slice(0, 50), () => assert.deepEqual(tipos(limpia), []));
+
+  for (const [linea, tipo] of [
+    [['postgres://admin', 'S3creta', 'db.pagos.com/x'].join(':').replace(':db', '@db'), 'una conexión con usuario y contraseña'],
+    [`${'-'.repeat(5)}BEGIN RSA PRIVATE KEY${'-'.repeat(5)}`, 'una clave privada'],
+    [['sk', 'live', 'a1B2c3D4e5F6g7H8i9J0'].join('_'), 'una clave secreta de API'],
+    ['Llamar al +56 9 8765 4321', 'un teléfono'],
+    ['El socio 12.345.678-5 ya existe', 'un RUT'],
+  ]) test(tipo, () => assert.deepEqual(tipos(linea), [tipo]));
 });
 
 describe('LO QUE NO ES ASUNTO DEL GUARD', () => {

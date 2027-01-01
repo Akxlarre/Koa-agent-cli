@@ -50,8 +50,25 @@ policy. Está ordenado por lo que se ve.
 - [ ] `GRANT EXECUTE … TO authenticated` en cada función que use la app o una policy, y `TO service_role` si
       la llama una edge function: nacen cerradas
 - [ ] Índice en las FK y en la columna por la que filtra la policy
+- [ ] `updated_at` con su trigger, si dos personas pueden editar la misma fila
 - [ ] Test con el caso prohibido, en verde
 - [ ] Publicada en Realtime, si una pantalla la escucha
+
+## Que dos personas no se pisen
+
+Sin esto, quien guarda último borra lo que guardó la otra y las dos ven «Se guardó». Los Repositories de
+`generate feature` guardan con `.eq('updated_at', leido)`, y la columna tiene que cambiar sola:
+
+```sql
+ALTER TABLE public.pedidos ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+CREATE EXTENSION IF NOT EXISTS moddatetime WITH SCHEMA extensions;
+DROP TRIGGER IF EXISTS pedidos_updated_at ON public.pedidos;
+CREATE TRIGGER pedidos_updated_at BEFORE UPDATE ON public.pedidos
+  FOR EACH ROW EXECUTE FUNCTION extensions.moddatetime(updated_at);
+```
+
+Sin el trigger nada falla: la columna queda quieta y la comprobación no encuentra nunca un cambio. Cero filas
+con otro `updated_at` es `StaleRecordError`; con el mismo, `NoRowsAffectedError`.
 
 ## Publicar una tabla en Realtime
 

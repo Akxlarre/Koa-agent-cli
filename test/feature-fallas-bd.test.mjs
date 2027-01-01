@@ -55,11 +55,13 @@ const BASE = {
   '@core/services/toast.service': comoModulo('export class ToastService {}'),
 };
 BASE['@core/utils/db-error.utils'] = compilar(boilerplate('core/utils/db-error.utils.ts'), BASE);
+BASE['@core/utils/paged-fetch.utils'] = compilar(boilerplate('core/utils/paged-fetch.utils.ts'), BASE);
 BASE['@core/facades/base.facade'] = compilar(boilerplate('core/facades/base.facade.ts'), BASE);
 
 /**
  * Contesta siempre `bd.respuesta`, sea cual sea la cadena. Como supabase-js, una escritura sin
- * `.select()` no trae filas: `data` llega en null aunque haya funcionado.
+ * `.select()` no trae filas: `data` llega en null aunque haya funcionado. Con `bd.tabla` contesta
+ * como PostgREST: nunca más de 1.000 filas, se pidan las que se pidan.
  */
 function clienteFalso(bd) {
   const query = (sinFilas) => new Proxy({}, {
@@ -67,6 +69,14 @@ function clienteFalso(bd) {
       if (metodo === 'then') {
         const respuesta = sinFilas ? { ...bd.respuesta, data: null } : bd.respuesta;
         return (ok, mal) => Promise.resolve(respuesta).then(ok, mal);
+      }
+      if (metodo === 'range' && bd.tabla) {
+        return (desde, hasta) => Promise.resolve({ data: bd.tabla.slice(desde, Math.min(hasta + 1, desde + 1000)), error: null });
+      }
+      if (metodo === 'maybeSingle') {
+        const { data } = bd.respuesta;
+        const fila = bd.fila ?? (Array.isArray(data) ? data[0] ?? null : data);
+        return () => Promise.resolve({ ...bd.respuesta, data: fila });
       }
       const escribe = ['insert', 'update', 'delete'].includes(metodo);
       return () => query(escribe || (sinFilas && metodo !== 'select'));
@@ -95,11 +105,12 @@ async function generar(plantillaFacade, vars = { domain: 'facturas', Domain: 'Fa
   const Repository = (await import(modulos[rutaRepo]))[`${vars.Domains}Repository`];
   const repo = new Repository();
   dobles.set(Repository, repo);
-  const Facade = (await import(compilar(aplicar(plantillaFacade), modulos)))[`${vars.Domains}Facade`];
+  const Facade = Object.values(await import(compilar(aplicar(plantillaFacade), modulos)))
+    .find((v) => /Facade$/.test(v.name ?? ''));
   return { bd, repo, facade: new Facade(), toasts };
 }
 
-const FILA = { id: 'a', created_at: '2026-01-01T00:00:00Z' };
+const FILA = { id: 'a', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' };
 const RECHAZADA = { data: null, error: { code: '42501', message: 'permission denied for table facturas' } };
 const FILTRADA_POR_RLS = { data: [], error: null };
 
@@ -109,6 +120,12 @@ describe('el repository que escribe `generate feature`', () => {
     bd.respuesta = RECHAZADA;
     await assert.rejects(repo.findById('a'), { name: 'DbError', code: '42501' });
     await assert.rejects(repo.findAll(), { name: 'DbError', code: '42501' });
+  });
+
+  test('la lista trae todas las filas, no las primeras 1.000', async () => {
+    const { bd, repo } = await generar('facade');
+    bd.tabla = Array.from({ length: 2500 }, (_, i) => ({ id: String(i) }));
+    assert.deepEqual(await repo.findAll(), bd.tabla);
   });
 
   test('findById devuelve null solo cuando no hay fila', async () => {
@@ -122,14 +139,23 @@ describe('el repository que escribe `generate feature`', () => {
   test('cero filas afectadas en update y remove es un error', async () => {
     const { bd, repo } = await generar('facade');
     bd.respuesta = FILTRADA_POR_RLS;
-    await assert.rejects(repo.update('a', {}), { name: 'NoRowsAffectedError' });
+    await assert.rejects(repo.update('a', {}, FILA.updated_at), { name: 'NoRowsAffectedError' });
     await assert.rejects(repo.remove('a'), { name: 'NoRowsAffectedError' });
+  });
+
+  test('si otra persona guardó antes, update lo dice: no es lo mismo que no tener permiso', async () => {
+    const { bd, repo } = await generar('facade');
+    bd.respuesta = FILTRADA_POR_RLS; // `.eq('updated_at', …)` no encontró la versión que se leyó
+    bd.fila = { ...FILA, updated_at: '2026-01-02T00:00:00Z' };
+    await assert.rejects(repo.update('a', {}, FILA.updated_at), { name: 'StaleRecordError' });
+    bd.fila = FILA;
+    await assert.rejects(repo.update('a', {}, FILA.updated_at), { name: 'NoRowsAffectedError' });
   });
 
   test('y con la fila afectada, las dos terminan bien', async () => {
     const { bd, repo } = await generar('facade');
     bd.respuesta = { data: [{ id: 'a' }], error: null };
-    await repo.update('a', {});
+    await repo.update('a', {}, FILA.updated_at);
     await repo.remove('a');
   });
 });
@@ -153,7 +179,7 @@ describe('los Facades que escribe `generate feature`', () => {
     await facade.loadById('a');
 
     bd.respuesta = FILTRADA_POR_RLS;
-    assert.equal(await facade.actualizar({ created_at: 'otro' }), false);
+    assert.equal(await facade.actualizar({ created_at: 'otro' }, FILA.updated_at), false);
     assert.deepEqual(facade.data(), FILA);
     assert.deepEqual(toasts.map(([tipo]) => tipo), ['error']);
     assert.match(toasts[0][2], /no tienes permisos/);
@@ -171,7 +197,7 @@ describe('los Facades que escribe `generate feature`', () => {
     // en kebab-case o en PascalCase y sin género, así que ninguna frase que lo use queda bien.
     const mutaciones = {
       facade: (f) => [() => f.crear({}), () => f.eliminar('a')],
-      'facade-detail': (f) => [() => f.actualizar({})],
+      'facade-detail': (f) => [() => f.actualizar({}, FILA.updated_at)],
     };
     const textos = async (vars) => {
       const todos = [];

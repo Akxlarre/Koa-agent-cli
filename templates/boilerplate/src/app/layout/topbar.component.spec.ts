@@ -18,6 +18,7 @@ import {
 } from 'lucide-angular';
 import { vi } from 'vitest';
 import { AuthFacade } from '@core/services/auth.facade';
+import { NotificationsService } from '@core/services/notifications.service';
 import { LayoutDrawerService } from '@core/services/layout-drawer.service';
 import { ThemeService } from '@core/services/theme.service';
 import { AccountDrawerComponent } from './account-drawer.component';
@@ -85,7 +86,14 @@ describe('TopbarComponent', () => {
     expect(drawer.canGoBack()).toBe(false);
   });
 
-  it('la campana dice cuántas hay sin leer', () => {
+  it('la campana dice cuántas hay sin leer', async () => {
+    const aviso = { title: 'Un aviso', message: '', createdAt: new Date() };
+    TestBed.inject(NotificationsService).setNotifications([
+      { ...aviso, id: '1', read: false },
+      { ...aviso, id: '2', read: false },
+      { ...aviso, id: '3', read: true },
+    ]);
+    await fixture.whenStable();
     expect(button('open-notifications-panel').getAttribute('aria-label')).toBe(
       'Notificaciones: 2 sin leer',
     );

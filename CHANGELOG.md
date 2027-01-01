@@ -552,7 +552,34 @@ el oscuro (`HUE-051`).
 agente leía la mitad como si fuera todo: de veinte componentes veía cinco, y de los Facades del proyecto
 ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
 
+**La lista de `generate feature` ya no se queda en 1.000 filas.** Supabase corta ahí sin avisar: con 2.500, la
+pantalla decía «1000 en total» y el buscador no encontraba lo demás. Ahora trae todas y dibuja de a 100, con
+«Mostrar más». **Las listas que ya generaste siguen igual: mirá el paso 41 de la migración** (`HUE-079`).
+
+**`lint:arch` ya no aprueba lo que no miró.** En un workspace con `projects/`, o con pantallas fuera de `core/`,
+`features/`, `shared/` y `layout/`, decía que el proyecto cumplía sin abrirlas. Ahora las nombra (`HUE-080`).
+
+**Dos personas que editan el mismo registro ya no se pisan.** Ganaba la última en guardar y las dos veían «Se guardó».
+Ahora la segunda lee que alguien lo cambió, y el formulario conserva lo que escribió. La tabla necesita `updated_at` con un
+trigger: el generador imprime el SQL (`HUE-086`).
+
+**Un build de producción sin las claves de Supabase frena en CI.** Terminaba bien, y la app publicada no abría
+(`HUE-081`).
+
 ### Correcciones que cambian comportamiento
+
+- **`--no-supabase` y `--no-primeng` se rechazan en un proyecto nuevo**, también desde `koa-config.json`: creaban uno
+  que no compila. En Inject Only siguen valiendo (`HUE-053`).
+- **El CLI para con lo que no entiende**: una opción mal escrita, dos nombres, `--type` sin valor. Antes seguía de
+  largo. Y ahora atiende `create-koa-agent mi-app`, `--help` y `--version` (`HUE-082`).
+- **Una lista y una ficha del mismo dominio conviven.** `--type detail` escribe `<dominio>-detail.facade.ts` y
+  `<dominio>-detail-form.component.ts`, y usa el Repository que ya esté. Antes daba conflicto (`HUE-082`).
+- **La CSP de un proyecto nuevo** permite `blob:` en imágenes, audio y video, y Storage. Lo externo sigue cerrado, y
+  `docs/TECH-STACK-RULES.md` dice qué agregar para cada caso. El tope de tamaño pasa a 1,2 MB de aviso y 2 MB de error
+  (`HUE-083`).
+- **El Architect Guard mira la ruta desde la raíz del proyecto.** Con el proyecto en una carpeta `shared/`, bloqueaba
+  código correcto (`HUE-084`).
+- **La campana nace sin notificaciones.** Traía tres de ejemplo, que veía cualquiera (`HUE-085`).
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
   una línea de placeholder, y el gate solo preguntaba si el archivo existía: justo después de
@@ -925,12 +952,19 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     - Si no querés el linter, borrá `scripts/` y esos comandos y commiteá: la próxima vez no vuelven.
 40. Solo si agregaste a mano el servidor `playwright`, como pedía `/verify`: queda el tuyo. Cambiale `@latest` por la
     versión de `templates/.mcp.json`, porque los controles reconocen sus herramientas por el nombre.
-
-### Sabido y no resuelto
-
-- **`--no-primeng` y `--no-supabase` en un proyecto nuevo.** No instalan la librería, pero el boilerplate
-  la importa igual y el proyecto no compila. En Inject Only no pasa, porque ahí el código no se copia
-  (`HUE-053`).
+41. Lo que no llega con Inject Only, porque es código tuyo:
+    - **Las listas que ya generaste.** En el `findAll()` de cada `*.repository.ts`, envolvé la consulta con
+      `fetchAllPages` de `@core/utils/paged-fetch.utils`, agregale `.order('id').range(desde, hasta)` y sumá `'range'` a
+      los métodos del mock de su spec. Para ver cómo queda, generá una feature de prueba.
+    - **Dos personas en el mismo registro.** Agregá a la tabla la columna y el trigger de la skill `supabase-data-model`
+      («Que dos personas no se pisen»), copiá `db-error.utils.ts` del boilerplate, y pasá `updated_at` del formulario al
+      Facade y de ahí a `update()`, como en una feature recién generada. Hace falta también para sumarle la ficha a una
+      lista que ya tenías: el generador pide que el Repository exporte `<Modelo>Input`.
+    - **La campana.** Si no conectaste `notifications.service.ts`, vaciá su lista: hoy muestra tres avisos de ejemplo.
+    - **El build.** En `package.json`, agregá `"prebuild": "node scripts/set-env.js --revisar"`. Si tu CI corre
+      `npm run build` solo para ver que compila, cambialo por `npx ng build`.
+    - **`index.html` y `angular.json`.** Copiá `img-src` y `media-src` de la CSP de un proyecto nuevo, poné `lang="es"` y,
+      si el build avisa por el tamaño, subí el presupuesto `initial` a `1.2MB` y `2MB`.
 
 ---
 

@@ -55,6 +55,17 @@ export class NoRowsAffectedError extends Error {
   }
 }
 
+/**
+ * La fila cambió entre que se abrió para editar y se guardó. La lanza el Repository que guarda con
+ * `.eq('updated_at', leido)`: sin eso, la última persona en guardar pisa a las demás y nadie lo ve.
+ */
+export class StaleRecordError extends Error {
+  constructor() {
+    super('The record changed since it was read');
+    this.name = 'StaleRecordError';
+  }
+}
+
 /** El `error` de supabase-js como `DbError`, sin perder el SQLSTATE. */
 function toDbError(err: unknown): Error {
   if (err instanceof Error && !isPostgrestLike(err)) return err;
@@ -160,6 +171,9 @@ const BY_TEXT: ReadonlyArray<readonly [RegExp, string]> = [
 const NO_ROWS_MESSAGE =
   'No se aplicó el cambio: el registro ya no existe o no tienes permisos sobre él.';
 
+const STALE_MESSAGE =
+  'Alguien cambió este registro mientras lo editabas. Copia lo que escribiste, cierra y vuelve a abrirlo.';
+
 /**
  * Traduce un error de BD a un mensaje seguro. Nunca incluye el texto original.
  *
@@ -180,6 +194,7 @@ export function toSafeDbMessage(
   tokens: readonly string[] = [],
 ): string {
   if (err instanceof NoRowsAffectedError) return NO_ROWS_MESSAGE;
+  if (err instanceof StaleRecordError) return STALE_MESSAGE;
   if (!isPostgrestLike(err)) return fallback;
 
   const raw = err.message ?? '';

@@ -7,35 +7,8 @@ export type NotificationFilter = 'all' | 'unread' | NotificationType;
   providedIn: 'root',
 })
 export class NotificationsService {
-  // ⚠ MOCK DATA — reemplazar con fuente real antes de producción.
-  // Para forzar un error de build si se olvida, añade esto a scripts/lint-arch-wrapper.js:
-  //   check: grep "MOCK DATA" src/app/core/services/notifications.service.ts && exit 1
-  private _notifications = signal<Notification[]>([
-    {
-      id: '1',
-      title: 'Bienvenido',
-      message: 'El entorno está listo. Reemplaza estas notificaciones con datos reales.',
-      type: 'info',
-      read: false,
-      createdAt: new Date(Date.now() - 300000),
-    },
-    {
-      id: '2',
-      title: 'Operación completada',
-      message: 'La acción se procesó correctamente.',
-      type: 'success',
-      read: false,
-      createdAt: new Date(Date.now() - 3600000),
-    },
-    {
-      id: '3',
-      title: 'Atención requerida',
-      message: 'Revisa la configuración de tu perfil para continuar.',
-      type: 'warning',
-      read: true,
-      createdAt: new Date(Date.now() - 86400000),
-    },
-  ]);
+  // Vacía hasta que la conectes a tus datos: lo que se ponga acá lo ve cualquier persona que entre.
+  private _notifications = signal<Notification[]>([]);
 
   private _filter = signal<NotificationFilter>('all');
 
@@ -62,6 +35,11 @@ export class NotificationsService {
   readonly panelNotifications = computed(() =>
     this.filteredNotifications().slice(0, 15)
   );
+
+  /** Reemplaza la lista: es la entrada para lo que traiga tu Repository. */
+  setNotifications(list: Notification[]): void {
+    this._notifications.set(list);
+  }
 
   setFilter(filter: NotificationFilter): void {
     this._filter.set(filter);

@@ -16,7 +16,7 @@ Servicios estructurales compartidos que proveen funcionalidades base, autenticac
 | `GsapAnimationsService` | Centraliza TODAS las animaciones GSAP: bento, counters, hover, page enter, reduced-motion | `core/services/gsap-animations.service.ts` | gsap, ScrollTrigger | ✅ Estable |
 | `LayoutService` | Si el menú lateral está abierto (`sidebarOpen`) y cuánto lugar tiene la página (`tier`: `mobile`/`tablet`/`desktop`, medido en `<main>` y no en la ventana) | `core/services/layout.service.ts` | — | ✅ Estable |
 | `MenuConfigService` | Las opciones del menú lateral (`NavItem[]`). Al agregar una pantalla, primero su ruta y después su `NavItem` acá; con `section`, las opciones se agrupan bajo un título | `core/services/menu-config.service.ts` | — | ✅ Estable |
-| `NotificationsService` | Las notificaciones de la campana, con filtros y `unreadCount`. Trae datos de ejemplo | `core/services/notifications.service.ts` | — | ✅ Estable |
+| `NotificationsService` | Las notificaciones de la campana, con filtros y `unreadCount`. Nace vacía: se carga con `setNotifications()` | `core/services/notifications.service.ts` | — | ✅ Estable |
 | `SearchPanelService` | Estado signal del panel de búsqueda global (`isOpen`, open/close/toggle) para `[appSearchShortcut]`. El panel lo hace el proyecto | `core/services/search-panel.service.ts` | — | ✅ Estable |
 | `ErrorSanitizerService` | Lo usa `GlobalErrorHandler` para el error que nadie atrapó. En un `catch` propio va `toSafeDbMessage()` | `core/services/error-sanitizer.service.ts` | — | ✅ Estable |
 | `BreadcrumbService` | Breadcrumb reactivo; soporta menús planos y jerárquicos; deriva el trail desde `MenuConfigService` | `core/services/breadcrumb.service.ts` | Router, MenuConfigService | ✅ Estable |
@@ -38,7 +38,7 @@ Funciones puras sin estado ni dependencias Angular. Importar desde `@core/utils`
 | Utility | Funciones | Ubicación | Estado |
 |---------|-----------|-----------|--------|
 | `app-time.utils` | Día de negocio en `APP_TIME_ZONE`: `todayIso()`, `toAppDate()`, `appDayRange()`, `appMonthRange()`, `wallTimeToInstant()`, `formatAppDate()`, `formatAppTime()`, `formatAppPattern()`; aritmética pura `addDaysIso()`, `addMonthsIso()`, `diffDaysIso()`, `mondayOfIso()`; selector `calendarDateToIso()`. **Único lugar** donde un instante se vuelve día (ARCH-32) | `core/utils/app-time.utils.ts` | ✅ Estable |
-| `db-error.utils` | `assertReadOk()`, `assertWriteOk({ requireRows })`, `toSafeDbMessage()`, `DbError`, `NoRowsAffectedError` — supabase-js no lanza: envolver toda query | `core/utils/db-error.utils.ts` | ✅ Estable |
+| `db-error.utils` | `assertReadOk()`, `assertWriteOk({ requireRows })`, `toSafeDbMessage()`, `DbError`, `NoRowsAffectedError`, `StaleRecordError` (otra persona guardó antes) — supabase-js no lanza: envolver toda query | `core/utils/db-error.utils.ts` | ✅ Estable |
 | `paged-fetch.utils` | `fetchAllPages()` — PostgREST trunca en 1.000 filas sin avisar | `core/utils/paged-fetch.utils.ts` | ✅ Estable |
 | `layout-drawer-size.utils` | `isLayoutDrawerMobile()`, `layoutDrawerDesktopWidth(viewport, override?)` — 45 % con piso de 400 px, pantalla completa bajo 768 | `core/utils/layout-drawer-size.utils.ts` | ✅ Estable |
 | `request-guard.utils` | `createRequestGuard()` — descarta la respuesta vieja cuando se pidió otra después. `BaseFacade` ya lo hace solo | `core/utils/request-guard.utils.ts` | ✅ Estable |

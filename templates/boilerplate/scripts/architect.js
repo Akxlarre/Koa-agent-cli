@@ -38,6 +38,7 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { cargarTypescript } from './lib/typescript-guard.mjs';
+import { medirAlcance } from './lib/scan-scope.js';
 
 import { parseThemeTokens, findDeadTokenClasses, findForbiddenThemeAliases } from './lib/theme-tokens.js';
 import { kebabToPascal, collectUsedIcons, parseRegisteredIcons } from './lib/icon-registry.js';
@@ -1526,6 +1527,14 @@ try {
 
 console.log('');
 
+// Un verde sobre código que nadie miró es peor que no correr (HUE-080): se dice qué quedó afuera.
+const alcance = medirAlcance(process.cwd(), ['core', 'features', 'shared', 'layout']);
+if (alcance.hayAfuera) {
+    console.log(yellow, `⚠️  Revisé ${alcance.revisados} archivo(s). Casi ninguna regla mira estos otros, que están fuera de core/, features/, shared/ y layout/ de src/app:`);
+    for (const { carpeta, archivos } of alcance.afuera) console.log(yellow, `     ${carpeta}/ — ${archivos} archivo(s)`);
+    console.log('');
+}
+
 if (errors > 0) {
     console.error(red, `❌ Auditoría falló: ${errors} error(es), ${warnings} advertencia(s).`);
     console.error('');
@@ -1540,5 +1549,6 @@ if (errors > 0) {
     process.exitCode = 1; // con `process.exit` se pierde parte del informe si va por una tubería
 } else {
     console.log(green, `✅ Auditoría completada: ${errors} errores, ${warnings} advertencias.`);
-    console.log(green, '   El proyecto cumple con todas las reglas arquitectónicas.');
+    if (!alcance.hayAfuera) console.log(green, '   El proyecto cumple con todas las reglas arquitectónicas.');
+    else if (alcance.revisados > 0) console.log(green, '   Lo que se revisó cumple con las reglas arquitectónicas.');
 }

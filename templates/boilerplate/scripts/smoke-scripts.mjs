@@ -97,6 +97,8 @@ function correr(script) {
     const salida = execFileSync(NPM, ['run', script], {
       cwd: raiz, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
       timeout: 10 * 60 * 1000,
+      // En CI, `npm run build` frena sin las claves de Supabase. Acá se mira si compila, no si se publica.
+      env: { ...process.env, CI: '' },
     });
     return { exit: 0, salida, ms: Date.now() - inicio };
   } catch (e) {

@@ -7,6 +7,16 @@ describe("NotificationsService", () => {
   beforeEach(() => {
     TestBed.configureTestingModule({});
     service = TestBed.inject(NotificationsService);
+    service.setNotifications([
+      { id: "1", title: "Una", message: "", type: "info", read: false, createdAt: new Date("2026-01-01T10:00:00Z") },
+      { id: "2", title: "Dos", message: "", type: "success", read: false, createdAt: new Date("2026-01-03T10:00:00Z") },
+      { id: "3", title: "Tres", message: "", type: "warning", read: true, createdAt: new Date("2026-01-02T10:00:00Z") },
+    ]);
+  });
+
+  it("nace sin notificaciones: las de ejemplo las veía cualquiera que entrara", () => {
+    TestBed.resetTestingModule();
+    expect(TestBed.inject(NotificationsService).notifications()).toEqual([]);
   });
 
   it("should be created", () => {

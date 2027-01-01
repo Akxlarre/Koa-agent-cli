@@ -3,7 +3,10 @@
  * scripts/set-env.js — Inyecta variables de entorno en environment.prod.ts antes del build.
  *
  * Uso en CI/CD:
- *   node scripts/set-env.js && ng build --configuration=production
+ *   node scripts/set-env.js && npm run build
+ *
+ * Con `--revisar` no escribe: mira que environment.prod.ts tenga con qué conectarse. Corre antes de
+ * cada `npm run build`. En CI lo frena, porque lo que sale de ahí se publica; en tu equipo avisa.
  *
  * Variables requeridas en el entorno:
  *   SUPABASE_URL              — URL del proyecto Supabase (ej: https://xxxx.supabase.co)
@@ -21,6 +24,17 @@ import { isServerKey } from './lib/versioned-credentials.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const envProdPath = path.join(__dirname, '..', 'src', 'environments', 'environment.prod.ts');
+
+if (process.argv.includes('--revisar')) {
+  const actual = fs.existsSync(envProdPath) ? fs.readFileSync(envProdPath, 'utf8') : '';
+  const vacias = ['url', 'anonKey'].filter((c) => new RegExp(`\\b${c}:\\s*(['"\`])\\1`).test(actual));
+  if (vacias.length === 0) process.exit(0);
+  const enCi = Boolean(process.env.CI) && process.env.CI !== 'false';
+  console.error(`${enCi ? '❌' : '⚠️ '} environment.prod.ts está sin configurar (${vacias.join(', ')}): la app que sale de este build no abre.`);
+  console.error('   Con SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY en el entorno: node scripts/set-env.js && npm run build');
+  if (enCi) console.error('   Si este build solo comprueba que compila, usa `npx ng build`.');
+  process.exit(enCi ? 1 : 0);
+}
 
 const url = process.env.SUPABASE_URL;
 const anonKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;

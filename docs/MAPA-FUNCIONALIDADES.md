@@ -49,7 +49,7 @@ existe para convertir *guidelines* en *guardrails*.
 
 | Invocación | Qué hace | Requisitos |
 |---|---|---|
-| `npx create-koa-agent` | Modo interactivo: **Full Scaffold** o **Inject-only** | Node 20+, npm, npx |
+| `npx create-koa-agent [nombre] [opciones]` | Modo interactivo: **Full Scaffold** o **Inject-only** | Node 20+, npm, npx |
 | `npx create-koa-agent generate feature [nombre] [--type list\|detail\|form] [--singular Nombre]` | Genera el andamio de un feature, todas sus capas, dentro de un proyecto ya creado | `blueprint.json` + `src/app/` |
 | `TEST_MODE=inject node bin/index.js` | Prueba el CLI sin scaffolding completo | — |
 
@@ -57,8 +57,8 @@ existe para convertir *guidelines* en *guardrails*.
 
 | Flag | Efecto | Default |
 |---|---|---|
-| `--no-supabase` | No instala `@supabase/supabase-js` ni la CLI de Supabase ⚠️ | activo |
-| `--no-primeng` | No instala PrimeNG ⚠️ | activo |
+| `--no-supabase` | No instala `@supabase/supabase-js` ni la CLI de Supabase. Solo en Inject Only | activo |
+| `--no-primeng` | No instala PrimeNG. Solo en Inject Only | activo |
 | `--with-gsap` | GSAP para transiciones de página (en vez de View Transitions) | off |
 | `--with-ngrx-signals` | `@ngrx/signals` + boilerplate `core/state/` | off |
 | `--with-e2e` | `@playwright/test` + `e2e/` + `playwright.config.ts` | off |
@@ -66,8 +66,8 @@ existe para convertir *guidelines* en *guardrails*.
 | `--preset b2b-app` | App de gestión: toda página de `features/` llena la ventana (ARCH-47). También se pregunta en el prompt; se guarda en `blueprint.json` → `presets` | off |
 | `--with-antigravity` | `.agents/`: los mismos hooks de `.claude/settings.json` vía puente, más espejo de rules/skills (ARCH-35). Lo que el proyecto ya tenía ahí queda (`HUE-075`), y al actualizar llega sin repetirla (`HUE-076`) | off |
 
-> ⚠️ En un proyecto nuevo estos dos dejan una app que no compila: el boilerplate importa las dos
-> librerías igual. Abierto, ver `HUE-053` en `docs/auditoria/HALLAZGOS.md`.
+> En un proyecto nuevo `--no-supabase` y `--no-primeng` se rechazan: el boilerplate importa las dos
+> librerías (`HUE-053`). Una opción que el CLI no conoce lo detiene; `--help` las lista.
 >
 > Los flags se combinan con `koa-config.json` del cwd (`resolveStack()`).
 > Los booleanos de *desactivación* usan AND, los de *activación* usan OR.
@@ -123,12 +123,12 @@ Si algo falla en los pasos 6-11, el `koa-tmp-*` se borra completo y no queda bas
 |---|---|---|---|
 | 1 | `src/app/` | Borra el root de `ng new` (`app.ts/html/scss`) y apunta `main.ts` a `AppComponent` | Angular 21 genera un root propio; sin esto la app arranca con la demo de Angular |
 | 2 | `tsconfig.json` | Path aliases `@core/*`, `@shared/*`, `@features/*`, `@layout/*` | — |
-| 3 | `angular.json` | `src/tailwind.css` en styles · `inlineCritical: false` · target `test` con Vitest · `fileReplacements` de producción | Sin `fileReplacements`, un build prod sale con creds de dev |
-| 4 | `src/index.html` | Meta CSP + preconnect de Google Fonts | Incluye `localhost:54321` porque el proyecto nace apuntando a Supabase local |
+| 3 | `angular.json` | `src/tailwind.css` en styles · `inlineCritical: false` · target `test` con Vitest · `fileReplacements` de producción · tope de tamaño | Sin `fileReplacements`, un build prod sale con creds de dev |
+| 4 | `src/index.html` | `lang="es"` · meta CSP + preconnect de Google Fonts | Incluye `localhost:54321` porque el proyecto nace apuntando a Supabase local |
 | 5 | `playwright.config.ts` + `e2e/` | Solo si `--with-e2e` | — |
 | 6 | `core/state/` | NgRx Signal Store, solo si `--with-ngrx-signals` | — |
 | 7 | `app.config.ts` | `withViewTransitions()`, solo si **no** hay GSAP | Las dos vías de transición son mutuamente excluyentes |
-| 8 | `package.json` | ~25 scripts (`test:*`, `typecheck`, `lint:arch*`, `claude:*`, `supabase:*`, `indices:sync`) | Es la superficie que consumen los hooks y los subagentes |
+| 8 | `package.json` | ~25 scripts (`prebuild`, `test:*`, `typecheck`, `lint:arch*`, `claude:*`, `supabase:*`, `indices:sync`) | Es la superficie que consumen los hooks y los subagentes |
 
 ## 1.4 Quién es dueño de qué (re-runs y upgrades)
 
@@ -179,6 +179,9 @@ la siguiente (skill `sdd`).
 | `list` (default) | 6 | repository + facade + página con buscador + formulario + 2 specs |
 | `detail` | 6 | repository + facade de un registro + ficha con su ruta + formulario + 2 specs |
 | `form` | 5 | repository + facade + formulario, para abrirlo desde otra pantalla + 2 specs |
+
+La lista y la ficha de un dominio conviven: la ficha lleva su propio Facade y formulario
+(`<dominio>-detail`), y la segunda que se genera usa el Repository que ya está, sin tocarlo.
 
 Las dos páginas siguen `screen-contract.md`: `app-section-hero` y un panel que llena la ventana,
 con carga, error y vacío resueltos. El formulario se abre en el panel lateral, que pregunta antes

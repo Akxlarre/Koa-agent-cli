@@ -38,7 +38,7 @@ function comoNgNew(root) {
     fs.mkdirSync(path.join(root, 'src', 'app'), { recursive: true });
     fs.writeFileSync(path.join(root, 'src', 'main.ts'),
         "import { App } from './app/app';\nbootstrapApplication(App, {});\n");
-    fs.writeFileSync(path.join(root, 'src', 'index.html'), '<html><head></head><body></body></html>');
+    fs.writeFileSync(path.join(root, 'src', 'index.html'), '<html lang="en"><head></head><body></body></html>');
     fs.writeFileSync(path.join(root, 'tsconfig.json'), JSON.stringify({
         $schema: 'https://json.schemastore.org/tsconfig',
         compilerOptions: { strict: true },
@@ -49,7 +49,14 @@ function comoNgNew(root) {
                 architect: {
                     build: {
                         options: { styles: ['src/styles.scss'] },
-                        configurations: { production: {} },
+                        configurations: {
+                            production: {
+                                budgets: [
+                                    { type: 'initial', maximumWarning: '500kB', maximumError: '1MB' },
+                                    { type: 'anyComponentStyle', maximumWarning: '4kB', maximumError: '8kB' },
+                                ],
+                            },
+                        },
                     },
                 },
             },
@@ -128,6 +135,26 @@ describe('EL CAMINO FELIZ — el contrato que el scaffolder promete', () => {
             }
         }
         assert.deepEqual(directivas['script-src'], ["'self'"]);
+
+        // La foto recién elegida se muestra antes de subirla, y las de Storage local van por http.
+        for (const directiva of ['img-src', 'media-src']) {
+            for (const origen of ['blob:', 'http://localhost:54321']) {
+                assert.ok(directivas[directiva]?.includes(origen), `falta ${origen} en ${directiva}`);
+            }
+        }
+        const ancla = html.match(/docs\/TECH-STACK-RULES\.md#(\S+)/)[1];
+        const guia = fs.readFileSync(path.join(TEMPLATES, 'docs', 'TECH-STACK-RULES.md'), 'utf8');
+        assert.ok(guia.includes(`<a id="${ancla}"></a>`), 'el comentario manda a una sección que no está');
+    });
+
+    test('la página declara su idioma, y el tope de tamaño deja lugar para la app', () => {
+        silenciarConsola();
+        injectBoilerplate(TEMPLATES, proyecto, STACK);
+        assert.match(fs.readFileSync(path.join(proyecto, 'src', 'index.html'), 'utf8'), /<html lang="es"/);
+        assert.deepEqual(leerJson('angular.json').projects.demo.architect.build.configurations.production.budgets, [
+            { type: 'initial', maximumWarning: '1.2MB', maximumError: '2MB' },
+            { type: 'anyComponentStyle', maximumWarning: '4kB', maximumError: '8kB' },
+        ]);
     });
 
     test('agrega los scripts a package.json', () => {
@@ -135,7 +162,7 @@ describe('EL CAMINO FELIZ — el contrato que el scaffolder promete', () => {
         injectBoilerplate(TEMPLATES, proyecto, STACK);
 
         const scripts = leerJson('package.json').scripts;
-        for (const s of ['test:ci', 'typecheck', 'lint:arch', 'lint:arch:provocar', 'claude:review']) {
+        for (const s of ['prebuild', 'test:ci', 'typecheck', 'lint:arch', 'lint:arch:provocar', 'claude:review']) {
             assert.ok(scripts[s], `falta el script ${s}`);
         }
     });

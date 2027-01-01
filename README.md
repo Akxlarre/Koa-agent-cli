@@ -431,7 +431,7 @@ Pick the page type and it writes every layer following the architecture — page
 facade with optimistic updates, and colocated Vitest specs:
 
 - **list**: a page with search, loading, empty and error states, plus the form to add and edit
-- **detail**: one record on its own route, plus its edit form
+- **detail**: one record on its own route, plus its edit form. It works alongside the list of the same feature
 - **form**: just the form, to open from another page
 
 Forms open in the side panel, which asks before dropping unsaved changes. The generator never
@@ -455,15 +455,27 @@ story at a time, each one usable and reviewed before the next — see the `sdd` 
 --with-gsap           # GSAP animations
 --with-ngrx-signals   # NgRx Signal Store
 --with-e2e            # Playwright E2E
---no-supabase         # Skip Supabase
---no-primeng          # Skip PrimeNG
+--no-supabase         # Skip Supabase (Inject Only)
+--no-primeng          # Skip PrimeNG (Inject Only)
 ```
+
+The starter app is built on Supabase and PrimeNG, so a new project needs both. Without them, run
+the CLI inside your own Angular app and pick Inject Only. `--help` lists every option.
 
 Or use a `koa-config.json` in your working directory for persistent defaults:
 
 ```json
 { "stack": { "gsap": true, "e2e": false, "supabase": true } }
 ```
+
+## Going to production
+
+```bash
+SUPABASE_URL=… SUPABASE_PUBLISHABLE_KEY=… node scripts/set-env.js && npm run build
+```
+
+Without those keys the app compiles but can't start, so `npm run build` fails in CI and warns on
+your machine.
 
 ## Agent workflow
 
@@ -530,6 +542,13 @@ A file that reads as if it enforced something it can't is worse than no file.
 
 ## Honest limits
 
+- **External services need an entry in the CSP.** Payments, maps, embedded video or your own API are
+  blocked by the browser until you add them; `docs/TECH-STACK-RULES.md` says where.
+- **The linter covers `core/`, `features/`, `shared/` and `layout/`** in `src/app/`. In a workspace with
+  `projects/` it tells you what it didn't review.
+- **Generated lists load every row.** Fine for thousands; beyond that, filter in the database.
+- **Concurrent edits are caught, not merged.** The second person to save is told the record changed. It
+  relies on an `updated_at` trigger, whose SQL the generator prints.
 - **Angular only**, by design — the harness enforces Angular-specific patterns (signals,
   `@if`/`@for`, standalone components).
 - **Claude Code and Antigravity get enforcement.** Cursor, Windsurf and Copilot share the rules

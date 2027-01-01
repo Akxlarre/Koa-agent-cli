@@ -222,6 +222,31 @@ describe('ARCHITECT GUARD — Angular', () => {
   });
 });
 
+describe('la ruta se mira desde la raíz del proyecto', () => {
+  const SERVICIO = `import { createClient } from '@supabase/supabase-js';\nexport class SupabaseService { db = createClient('', ''); }\n`;
+  const enProyecto = (rel, { suelta = false } = {}) => {
+    const padre = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-pwg-raiz-'));
+    proyectosTemp.push(padre);
+    const proyecto = path.join(padre, 'shared', 'features', 'miapp');
+    fs.mkdirSync(proyecto, { recursive: true });
+    const destino = suelta ? rel : path.join(proyecto, rel);
+    const payload = { ...makeInput(destino, SERVICIO), session_id: `raiz-${Date.now()}-${sessionCounter++}`, cwd: proyecto };
+    sembrarDescubrimiento(payload);
+    return spawnSync('node', [HOOK], { input: JSON.stringify(payload), encoding: 'utf8', cwd: proyecto });
+  };
+
+  test('un proyecto guardado en una carpeta `shared/` no tiene todo en shared/', () => {
+    const r = enProyecto('src/app/core/services/supabase.service.ts');
+    assert.equal(r.status, 0, r.stderr);
+  });
+
+  test('y ahí adentro las reglas siguen frenando, con ruta absoluta o relativa', () => {
+    for (const suelta of [false, true]) {
+      assert.equal(enProyecto('src/app/shared/components/x/x.ts', { suelta }).status, 2);
+    }
+  });
+});
+
 describe('ARCHITECT GUARD — ARCH-12', () => {
   const facade = '/project/src/app/core/facades/ventas.facade.ts';
   const consultas = {

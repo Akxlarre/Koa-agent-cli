@@ -7,13 +7,13 @@
 
 | Archivo | Responsabilidad | Tamaño actual |
 |---------|----------------|---------------|
-| `bin/index.js` | Entry point: resuelve stack, ejecuta preflight, muestra inquirer prompts, orquesta el flujo de scaffolding. Sin lógica de negocio propia. | 125 líneas (techo declarado: ~150, con test) |
+| `bin/index.js` | Entry point: resuelve stack, ejecuta preflight, muestra inquirer prompts, orquesta el flujo de scaffolding. Sin lógica de negocio propia. | 148 líneas (techo declarado: ~150, con test) |
 
 ## lib/ — Módulos especializados
 
 | Módulo | Responsabilidad | Exports principales | Dependencias externas |
 |--------|----------------|---------------------|-----------------------|
-| `lib/config.js` | Resolución de stack desde CLI flags y koa-config.json. Validación de nombres de proyecto y del schema de `blueprint.json` (contrato compartido con Wikiflow: `tier`/`team`/`product` opcionales, `scaffoldMode` con alias legacy `mode`). Constantes globales. | `BLUEPRINT_VERSION`, `MIN_NODE_MAJOR`, `ANGULAR_MAJOR`, `VITEST_RANGE`, `SUPABASE_CLI_RANGE`, `resolveStack()`, `validateProjectName()`, `validateBlueprintJson()`, `parseMajor()`, `parseJsonc()` | fs, path, chalk |
+| `lib/config.js` | Resolución de stack desde CLI flags y koa-config.json. Validación de nombres de proyecto y del schema de `blueprint.json` (contrato compartido con Wikiflow: `tier`/`team`/`product` opcionales, `scaffoldMode` con alias legacy `mode`). Constantes globales. | `BLUEPRINT_VERSION`, `AYUDA`, `leerArgumentos(args)`, `stackSinBoilerplate(stack)`, `MIN_NODE_MAJOR`, `ANGULAR_MAJOR`, `VITEST_RANGE`, `SUPABASE_CLI_RANGE`, `resolveStack()`, `validateProjectName()`, `validateBlueprintJson()`, `parseMajor()`, `parseJsonc()` | fs, path, chalk |
 | `lib/runner.js` | Wrapper `spawn` asíncrono para comandos externos. Plataforma-aware (Windows .cmd). | `run(cmd, args, opts)`, `NPM`, `NPX` | child_process |
 | `lib/preflight.js` | Verificación de requisitos del sistema. Termina con exit(1) si falta npm/npx. Warnings para git/docker. | `preflight()`, `checkCommand(cmd, args, opts)` | child_process, chalk, lib/config.js |
 | `lib/installer.js` | Instalación de dependencias npm condicionales por stack. Creación del proyecto Angular base con `ng new <projectName>` dentro de un directorio padre temporal. Pinea Angular a `ANGULAR_MAJOR`, Vitest a `VITEST_RANGE` y la CLI de Supabase a `SUPABASE_CLI_RANGE` (queda como dependencia del proyecto: los scripts `supabase:*` la necesitan), y alinea los satélites (`@angular/animations`, PrimeNG, NgRx) al major de Angular. No corre `supabase init`: la carpeta llega de `templates/`, y el init dejaba una configuración que le ganaba (`HUE-060`). Al final da formato al código y puebla los índices (esto último, también en Inject Only cuando llega `scripts/`); si algo de eso falla, avisa y sigue. | `createAngularProject(projectName, tempParentDir)`, `installDependencies(targetDir, stack)`, `formatProject(targetDir, files?)`, `syncIndices(targetDir)` | lib/runner.js, lib/config.js, fs, path, chalk, ora |
@@ -21,24 +21,28 @@
 | `lib/entregado.js` | Qué hacer al actualizar con un archivo que el proyecto quizás cambió. Lo que está en el historial de este repo lo escribió Koa y se reemplaza; lo demás se une con `git merge-file` a partir de la versión más parecida entre las que el proyecto pudo tener: las anteriores a `fecha` (`HUE-072`). Un JSON se une por su estructura, y `settings.json` hook por hook: lo que el proyecto sacó lo dicen sus versiones `anteriores`, y lo que nunca `tuvo` llega (`HUE-071`). Con `primera`, lo que hay no partió de Koa: un JSON se suma desde `{}`, y un merge que no trajo nada no cuenta como unión. Sin historial, `historial` devuelve `null`; si un clon recortado empieza después que el proyecto, `resolver` devuelve `no-se-sabe`. | `historial(raizKoa)`, `recortado(raizKoa)`, `borrados(proyecto, rutas)`, `anteriores(proyecto, rel)`, `comandosBorrados(proyecto)`, `conSusVariables(version, actual)`, `resolver(actual, nuevo, versiones, { json, fecha, primera, anteriores, tuvo })`, `unirJson(base, mio, nuevo)` | git, fs, os |
 | `lib/generator.js` | Generador de artefactos para proyectos KoA existentes. Subcomando `generate feature [nombre] [--type list\|detail\|form] [--singular Nombre]`. Valida blueprint.json, resuelve variables de nomenclatura, escribe 5 o 6 archivos sin sobreescribir, les da el formato del proyecto, avisa si usan piezas del boilerplate que el proyecto no tiene y dice qué queda por hacer a mano. | `runGenerate(args)`, `featureVars(domain, Domain)`, `applyTemplate(template, vars)`, `buildFileList(srcDir, domain, type)`, `proximosPasos(type, vars)`, `piezasQueFaltan(srcDir, generados)` | fs, path, chalk, inquirer, lib/feature-templates.js |
 | `lib/feature-templates.js` | Plantillas de código para el generador de features. Sin lógica, solo strings con las variables de `featureVars()`. | `FEATURE_TEMPLATES` (10 entradas: repository, facade, smart-page, drawer-form, repository-spec, facade-spec, facade-detail, smart-page-detail, drawer-form-detail, facade-detail-spec) | — |
-| `lib/prompts.js` | De dónde salen las respuestas: prompts de inquirer y los dos modos de `TEST_MODE`. Sin FS ni spawn — qué se hace con las respuestas es de `bin/index.js`. | `askWhatToBuild()`, `esFullScaffold(action)`, `applyAiTools(stack, aiTools)`, `applyPresets(stack, answers)` | inquirer, path, lib/config.js |
+| `lib/prompts.js` | De dónde salen las respuestas: prompts de inquirer y los dos modos de `TEST_MODE`. Sin FS ni spawn — qué se hace con las respuestas es de `bin/index.js`. | `askWhatToBuild(nombre)`, `esFullScaffold(action)`, `applyAiTools(stack, aiTools)`, `applyPresets(stack, answers)` | inquirer, path, lib/config.js |
 | `lib/ui.js` | Salida visual: banner ASCII y mensaje de éxito con próximos pasos. Sin FS ni spawn. | `printBanner()`, `printSuccess(projectName, isFull, linterNuevo)` | chalk, lib/config.js |
 
 ## Subcomandos
 
 | Subcomando | Uso | Descripción |
 |------------|-----|-------------|
-| `generate feature [nombre] [--type list\|detail\|form]` | Dentro de un proyecto KoA existente | Genera archivos pre-conectados según el tipo: **list** (6 archivos: repository + facade + página + formulario + 2 specs), **detail** (6: lo mismo para un solo registro, con su ruta), **form** (5: sin página, para abrirlo desde otra). El formulario va en el panel lateral. Default: `list`. Si se omite `[nombre]`, muestra prompt interactivo con selector de tipo. `--singular` corrige el nombre del modelo cuando la heurística del plural falla (`categories` → `Categorie`); en modo interactivo el prompt ya lo ofrecía. |
+| `generate feature [nombre] [--type list\|detail\|form]` | Dentro de un proyecto KoA existente | Genera archivos pre-conectados según el tipo: **list** (6 archivos: repository + facade + página + formulario + 2 specs), **detail** (6: lo mismo para un solo registro, con su ruta), **form** (5: sin página, para abrirlo desde otra). El formulario va en el panel lateral. La lista y la ficha de un dominio conviven y comparten el Repository. Default: `list`. Si se omite `[nombre]`, muestra prompt interactivo con selector de tipo. `--singular` corrige el nombre del modelo cuando la heurística del plural falla (`categories` → `Categorie`); en modo interactivo el prompt ya lo ofrecía. |
 
 ## Flags CLI (scaffolding inicial)
 
 | Flag | Default | Efecto |
 |------|---------|--------|
-| `--no-supabase` | supabase=true | Excluye Supabase del stack |
-| `--no-primeng` | primeng=true | Excluye PrimeNG del stack |
+| `--no-supabase` | supabase=true | Excluye Supabase del stack. En un proyecto nuevo se rechaza (`HUE-053`) |
+| `--no-primeng` | primeng=true | Excluye PrimeNG del stack. En un proyecto nuevo se rechaza |
 | `--with-gsap` | gsap=false | Incluye GSAP en el stack |
 | `--with-ngrx-signals` | ngrxSignals=false | Incluye NgRx Signal Store |
 | `--with-e2e` | e2e=false | Incluye Playwright E2E |
+| `[nombre]` | — | Nombre del proyecto nuevo, sin preguntarlo |
+| `-h`, `--help` / `-v`, `--version` | — | Contesta y termina |
+
+Lo que no está en esta tabla ni en `OPCIONES` de `lib/config.js` detiene el CLI.
 
 ## Variables de entorno
 
@@ -68,7 +72,8 @@ payload, que corren en el layout de un proyecto generado (ver `TEMPLATES-REGISTR
 | `test/patch-contract.test.mjs` | Los parches sobre la salida de `ng new`. Los tres requeridos paran el CLI si el archivo no está (`HUE-022`) |
 | `test/jsonc.test.mjs` | `parseJsonc` respeta strings: un `tsconfig.json` con `$schema` no pierde los path aliases (`HUE-020`) |
 | `test/templates-sql.test.mjs` | Las migraciones que viajan al proyecto cumplen las reglas de permisos y RLS del linter y del guard, y sin sesión no se lee ningún perfil (`HUE-059`) |
-| `test/set-env.test.mjs` | `scripts/set-env.js` escribe la clave pública de Supabase, rechaza la del servidor y no la muestra en el log |
+| `test/argumentos.test.mjs` | Lo que se escribe después del comando: una opción desconocida, dos nombres o un valor que falta lo detienen sin escribir nada; un proyecto nuevo sin Supabase o sin PrimeNG no se crea; la lista y la ficha de un dominio conviven (`HUE-053`, `HUE-082`) |
+| `test/set-env.test.mjs` | `scripts/set-env.js` escribe la clave pública de Supabase, rechaza la del servidor y no la muestra en el log. Con `--revisar`, frena en CI un build sin claves (`HUE-081`) |
 | `test/feature-fallas-bd.test.mjs` | Lo que escribe `generate feature` no esconde fallas de la base: corre el Repository y los Facades generados contra una base que rechaza la consulta o filtra la fila, y mira qué lanza y qué dice el toast |
 | `test/generador-callado.test.mjs` | El generador de features no escribe sobre archivos existentes |
 | `test/smoke-comprobaciones.test.mjs` | **Cruza la dualidad**: `COMPROBACIONES` (payload) contra los scripts que emite `lib/scaffolder.js` (generador). Único lugar donde los dos contextos se miran (`ACO-010`) |

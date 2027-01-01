@@ -66,7 +66,7 @@ export class ProductosFacade extends BaseFacade<Producto[]> {
 
   // ── Mutaciones (ver swr-pattern.md para el template completo) ─────────────
   async crear(payload: Omit<Producto, 'id'>): Promise<boolean> { /* ... */ return true; }
-  async actualizar(id: string, patch: Partial<Producto>): Promise<boolean> { /* ... */ return true; }
+  async actualizar(id: string, patch: Partial<Producto>, leido: string): Promise<boolean> { /* ... */ return true; }
   async eliminar(id: string): Promise<boolean> { /* ... */ return true; }
 }
 ```

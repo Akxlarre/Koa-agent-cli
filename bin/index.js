@@ -7,7 +7,7 @@ import path from 'path';
 import { randomBytes } from 'crypto';
 import { fileURLToPath } from 'url';
 
-import { resolveStack, validateProjectName, BLUEPRINT_VERSION } from '../lib/config.js';
+import { AYUDA, leerArgumentos, resolveStack, stackSinBoilerplate, validateProjectName, BLUEPRINT_VERSION } from '../lib/config.js';
 import { askWhatToBuild, esFullScaffold, applyAiTools, applyPresets } from '../lib/prompts.js';
 import { preflight } from '../lib/preflight.js';
 import { printBanner, printSuccess } from '../lib/ui.js';
@@ -15,9 +15,7 @@ import { copyTemplates, injectBoilerplate, writeBlueprintJson } from '../lib/sca
 import { createAngularProject, formatProject, installDependencies, syncIndices } from '../lib/installer.js';
 import { runGenerate } from '../lib/generator.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const TEMPLATES_DIR = path.resolve(__dirname, '../templates');
+const TEMPLATES_DIR = fileURLToPath(new URL('../templates', import.meta.url));
 
 async function main() {
     // ── Subcomando `generate` — se ejecuta dentro de un proyecto KoA existente.
@@ -25,6 +23,16 @@ async function main() {
     if (process.argv[2] === 'generate') {
         await runGenerate(process.argv.slice(3));
         return;
+    }
+
+    const { pide, nombre, error } = leerArgumentos(process.argv.slice(2));
+    if (pide) {
+        console.log(pide === 'ayuda' ? AYUDA : BLUEPRINT_VERSION);
+        return;
+    }
+    if (error) {
+        console.error(chalk.red(`\n✗ ${error}\n`) + `\n${AYUDA}`);
+        process.exit(1);
     }
 
     const stack = resolveStack();
@@ -36,15 +44,13 @@ async function main() {
             .filter(([, v]) => !v)
             .map(([k]) => `--no-${k}`)
             .join(' ');
-        console.log(chalk.yellow(`ℹ Modo parcial activo: ${disabled}`));
-        console.log('');
+        console.log(chalk.yellow(`ℹ Modo parcial activo: ${disabled}\n`));
     }
     if (stack.gsap) {
-        console.log(chalk.cyan('ℹ GSAP animations incluido (--with-gsap)'));
-        console.log('');
+        console.log(chalk.cyan('ℹ GSAP animations incluido (--with-gsap)\n'));
     }
 
-    const answers = await askWhatToBuild();
+    const answers = await askWhatToBuild(nombre);
     applyAiTools(stack, answers.aiTools);
     applyPresets(stack, answers);
 
@@ -62,6 +68,12 @@ async function main() {
         }
         answers.projectName = validation.name;
 
+        const sinBoilerplate = stackSinBoilerplate(stack);
+        if (sinBoilerplate) {
+            console.error(chalk.red(`\n✗ ${sinBoilerplate}\n`));
+            process.exit(1);
+        }
+
         finalDir = path.join(process.cwd(), answers.projectName);
         if (fs.existsSync(finalDir)) {
             console.error(chalk.red(`El directorio ya existe: ${finalDir}`));
@@ -77,6 +89,13 @@ async function main() {
         // scaffold sigue siendo atómico (se renombra recién al final).
         tempParentDir = path.join(process.cwd(), `koa-tmp-${randomBytes(8).toString('hex')}`);
         fs.mkdirSync(tempParentDir, { recursive: true });
+        // Con Ctrl+C tampoco queda un proyecto a medias.
+        for (const [senal, codigo] of [['SIGINT', 130], ['SIGTERM', 143]]) {
+            process.once(senal, () => {
+                try { fs.rmSync(tempParentDir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* ignore */ }
+                process.exit(codigo);
+            });
+        }
         tempDir = path.join(tempParentDir, answers.projectName);
         targetDir = tempDir;
 
@@ -122,4 +141,8 @@ async function main() {
     }
 }
 
-main();
+main().catch((err) => {
+    // Cerrar el prompt con Ctrl+C, o correr sin terminal donde contestar, no es una falla del CLI.
+    console.error(err?.name === 'ExitPromptError' ? chalk.yellow('\nCancelado: no se creó nada.') : err);
+    process.exit(err?.name === 'ExitPromptError' ? 130 : 1);
+});

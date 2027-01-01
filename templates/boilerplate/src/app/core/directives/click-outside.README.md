@@ -38,11 +38,11 @@ Evitar repetir `HostListener('document:click')` en cada componente que necesite 
 | `clickOutside` | `output<void>` | — | Emite cuando se hace clic fuera del host |
 
 ## Cuándo usarlo
-- Panels de notificaciones, menús de usuario, popovers custom
 - Cualquier elemento que deba cerrarse al hacer clic fuera y no sea un componente PrimeNG
 
 ## Cuándo NO usarlo
-- Overlays de PrimeNG (p-select, p-menu, p-dialog) — ya lo manejan internamente. Dentro del panel sí se pueden usar: elegir una opción no lo cierra, aunque la lista se dibuje en el `<body>`
+- Un menú o un panel que se abre desde un botón: `app-menu` y `app-popover` ya se cierran solos
+- Overlays de PrimeNG (p-select, p-dialog) — ya lo manejan internamente. Dentro del panel sí se pueden usar: elegir una opción no lo cierra, aunque la lista se dibuje en el `<body>`
 - Elementos que deben permanecer abiertos aunque se haga clic fuera
 
 ## Nota técnica

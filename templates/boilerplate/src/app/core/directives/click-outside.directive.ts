@@ -7,9 +7,9 @@ import {
   input,
 } from '@angular/core';
 
-/** Los paneles de PrimeNG se dibujan en el `<body>`: elegir una opción de ahí no es salir. */
-const PRIMENG_PANELS =
-  '.p-overlay, .p-datepicker-panel, .p-popover, .p-menu-overlay, .p-tieredmenu-overlay';
+/** Un menú o una lista que se abrió por encima, aunque esté fuera del host: elegir ahí no es salir. */
+const FLOATING_PANELS =
+  '.floating-panel, .p-overlay, .p-datepicker-panel, .p-popover, .p-menu-overlay, .p-tieredmenu-overlay';
 
 /**
  * Emite `clickOutside` cuando el usuario hace clic fuera del elemento host.
@@ -52,7 +52,7 @@ export class ClickOutsideDirective {
     if (!this.clickOutsideEnabled()) return;
     const target = event.target as Element;
     if (this.el.nativeElement.contains(target)) return;
-    const inside = [PRIMENG_PANELS, this.clickOutsideExclude()].filter(Boolean).join(', ');
+    const inside = [FLOATING_PANELS, this.clickOutsideExclude()].filter(Boolean).join(', ');
     if (!target.closest(inside)) this.clickOutside.emit();
   };
 

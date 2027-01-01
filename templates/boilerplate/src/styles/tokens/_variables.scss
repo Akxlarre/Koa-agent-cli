@@ -118,10 +118,6 @@
   --stagger-reveal: 60ms;
   /* Desfase entre celdas del grid */
   --duration-theme: 220ms;
-  --duration-toast-life: 3s;
-  /* Sincronizado con ToastService duración por defecto */
-  --duration-toast-enter: 250ms;
-  --duration-toast-leave: 180ms;
 
   /* Escala de easing */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);

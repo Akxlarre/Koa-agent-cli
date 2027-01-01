@@ -1,3 +1,5 @@
+import type { MenuOption } from './menu.model';
+
 /** Modelos de `app-section-hero`, la cabecera de una pantalla. */
 
 /** Etiqueta de contexto en la cabecera (ej. "12 pendientes", "2 alertas"). */
@@ -5,21 +7,6 @@ export interface SectionHeroChip {
   label: string;
   icon?: string;
   style?: 'default' | 'warning' | 'error' | 'success';
-}
-
-/**
- * Ítem de un menú desplegable colgado de una acción del hero.
- * Cada selección emite `actionClick` con su propio `id`.
- */
-export interface SectionHeroMenuItem {
-  id: string;
-  label: string;
-  icon?: string;
-  disabled?: boolean;
-  /** Encabezado de grupo no seleccionable (separa secciones dentro del menú). */
-  header?: boolean;
-  /** Texto auxiliar bajo el label (ej: motivo por el que está deshabilitado). */
-  hint?: string;
 }
 
 /** KPI de la banda del hero (`density="slim"`). */
@@ -61,7 +48,7 @@ export interface SectionHeroAction {
    * Si se define, el botón actúa como disparador de un menú desplegable en vez
    * de emitir `actionClick` directamente. Cada ítem emite su propio id al click.
    */
-  menu?: SectionHeroMenuItem[];
+  menu?: MenuOption[];
   /** No se ve cuando la cabecera es angosta (el celular, o el panel lateral abierto). */
   hiddenOnMobile?: boolean;
 }

@@ -47,7 +47,9 @@ Un nombre que no existe no da error, simplemente no hace nada: `npx vitest run p
 | Necesidad | Usar |
 |---|---|
 | Preguntar antes de borrar o descartar | `ConfirmModalService`, no `p-confirmDialog` |
-| Avisar que algo se guardó o falló | `ToastService`, no `MessageService` |
+| Avisar que algo se guardó o falló | `ToastService`, no `p-toast` ni `MessageService` |
+| Un menú de acciones, un panel desde un botón | `app-menu`, `app-popover` |
+| La foto o las iniciales de una persona | `app-avatar` |
 | Íconos | `<app-icon>` adentro del componente. `icon="pi pi-check"` no dibuja nada: PrimeIcons no está instalado |
 
 ## Nombres accesibles

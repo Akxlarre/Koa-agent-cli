@@ -66,8 +66,7 @@ describe('TopbarComponent', () => {
   async function chooseFromUserMenu(action: string): Promise<void> {
     button('open-user-profile-menu').click();
     await fixture.whenStable();
-    // PrimeNG lo dibuja en <body>, fuera del componente.
-    document.querySelector<HTMLElement>(`.p-menu [data-llm-action="${action}"]`)!.click();
+    host.querySelector<HTMLElement>(`[role="menu"] [data-llm-action="${action}"]`)!.click();
     await fixture.whenStable();
   }
 

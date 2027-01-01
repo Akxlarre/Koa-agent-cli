@@ -39,6 +39,14 @@ const ABIERTAS: Record<string, { ruta: string; abrir: (page: Page) => Promise<vo
     ruta: '/galeria/piezas',
     abrir: (p) => p.locator('[data-pieza="sort-control"]').getByRole('combobox').last().click(),
   },
+  'menu-de-fila': {
+    ruta: '/galeria/piezas',
+    abrir: (p) => p.locator('[data-pieza="menu"]').getByRole('button').click(),
+  },
+  ayuda: {
+    ruta: '/galeria/piezas',
+    abrir: (p) => p.locator('[data-pieza="popover"]').getByRole('button').click(),
+  },
   'menu-de-acciones': {
     ruta: '/galeria/piezas',
     abrir: (p) => p.locator('[data-pieza="section-hero-slim"]').getByRole('button', { name: 'Más' }).click(),

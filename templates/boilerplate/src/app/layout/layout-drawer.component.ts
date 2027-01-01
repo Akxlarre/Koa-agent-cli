@@ -43,7 +43,7 @@ const withoutQuery = (url: string) => url.split(/[?#]/)[0];
     // Mobile: la animación lo pasa a fixed con estilos inline.
     class: 'shrink-0 overflow-visible relative z-30',
     style: 'width: 0px; display: none; box-sizing: border-box;',
-    '[class.is-open]': 'isOpen()', // corre los avisos: ver _primeng-overrides.scss
+    '[class.is-open]': 'isOpen()', // corre los avisos: ver _overlays.scss
     '(window:resize)': 'place()',
     '(document:keydown.escape)': 'onEscape($event)',
   },

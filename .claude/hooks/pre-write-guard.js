@@ -24,7 +24,7 @@ const path = require('path');
 const os = require('os');
 
 // ─── Read stack from blueprint.json (fail-open) ──────────────────────────────
-let STACK = { angular: true, tailwind: true, primeng: true, gsap: false, supabase: true };
+let STACK = { angular: true, tailwind: true, primeng: true, supabase: true };
 try {
   const bpPath = path.join(process.cwd(), 'blueprint.json');
   if (fs.existsSync(bpPath)) {
@@ -131,7 +131,7 @@ process.stdin.on('end', () => {
 
       // @angular/animations prohibido siempre
       if (newContent.includes('@angular/animations'))
-        violations.push('No usar @angular/animations. Usa GsapAnimationsService (con GSAP) o CSS transitions/View Transitions API (sin GSAP).');
+        violations.push('No usar @angular/animations. Usa las directivas de animación, animate.enter/animate.leave o MotionService.');
 
       // OnPush check — solo para Write (archivo completo) en .component.ts
       if (
@@ -178,12 +178,12 @@ process.stdin.on('end', () => {
 
     // --- SCSS / CSS checks (solo en src/) ---
     if (normalizedPath.includes('src/') && (normalizedPath.endsWith('.scss') || normalizedPath.endsWith('.css'))) {
-      // @keyframes: BLOQUEADO en componentes solo si el proyecto usa GSAP
+      // @keyframes: van en src/styles/, no en el estilo de un componente (ARCH-07 del payload)
       const isComponentStyle = normalizedPath.includes('src/app/');
-      if (STACK.gsap && isComponentStyle && /@keyframes\s/.test(newContent))
+      if (isComponentStyle && /@keyframes\s/.test(newContent))
         violations.push(
-          'No usar @keyframes en estilos de componente (proyecto usa GSAP).\n' +
-          '     Para animaciones de entrada: GsapAnimationsService.\n' +
+          'No usar @keyframes en estilos de componente: van en src/styles/_animations.scss.\n' +
+          '     Para una entrada: appBentoReveal, animate.enter="animate-fade-in-up" o MotionService.\n' +
           '     Para loops de estado: usar .indicator-live o .badge-pulse del design system.'
         );
 
@@ -261,9 +261,7 @@ process.stdin.on('end', () => {
           '  <app-drawer [isOpen] title /> | <app-icon name="kebab-case" [size]="20" /> | <skeleton-block variant />',
           'Clases de boton: btn-primary | btn-secondary | btn-ghost (definidas en tailwind.css).',
           'Toast: inject(ToastService) → toast.success() / toast.error(). NUNCA inject(MessageService).',
-          ...(STACK.gsap
-            ? ['Animaciones: inject(GsapAnimationsService) en ngAfterViewInit.']
-            : ['Animaciones: CSS transitions (.animate-fade-in-up) o View Transitions API.']),
+          'Animaciones: appBentoReveal, animate.enter="animate-fade-in-up" o MotionService.',
           'Indices: COMPONENTS.md (que existe) | ANTI-PATTERNS.md (que evitar).',
           'Skills bajo demanda: /angular-component | /angular-signals | /design-system.'
         );
@@ -322,9 +320,7 @@ process.stdin.on('end', () => {
         'Control flow: @if / @for / @switch. Bindings: [class.x] / [style.x].',
         'Semántica IA: data-llm-action en botones de mutación | data-llm-description en inputs críticos.',
         'Iconos: <app-icon name="..." /> SIEMPRE. Botones: btn-primary | btn-secondary | btn-ghost.',
-        ...(STACK.gsap
-          ? ['Bento: .bento-grid + [appBentoGridLayout]. Animaciones: GsapAnimationsService.']
-          : ['Bento: .bento-grid + [appBentoGridLayout]. Animaciones: .animate-fade-in-up.']),
+        'Bento: .bento-grid + [appBentoGridLayout]. Animaciones: appBentoReveal, animate.enter.',
         'PrimeNG: imports standalone (Button, Select, Table — no modules).'
       );
     }
@@ -335,9 +331,7 @@ process.stdin.on('end', () => {
         'Estilos — reglas completas en: visual-system.md (auto-cargada).',
         'Tokens: var(--*) de _variables.scss. NO hex hardcodeados.',
         'Layouts: .page-centered / .page-narrow / .page-wide. Grids: .bento-grid.',
-        ...(STACK.gsap
-          ? ['Motion en src/app/: NO @keyframes. GSAP para entradas, View Transitions para rutas.']
-          : ['Motion: @keyframes permitido. Clases: .animate-fade-in-up / .animate-fade-in / .animate-stagger.']),
+        'Motion: @keyframes solo en src/styles/. Clases: .animate-fade-in-up / .animate-fade-in / .animate-fade-out / .animate-stagger.',
         'Consulta indices/STYLES.md para lista completa de tokens y helpers.'
       );
     }

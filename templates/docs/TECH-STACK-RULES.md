@@ -77,10 +77,10 @@
 - Lo emite `pre-write-guard` (regex sobre el contenido nuevo).
 
 <a id="arch-28"></a>
-### ARCH-28: `MessageService` de PrimeNG inyectado directo
+### ARCH-28: `MessageService` de PrimeNG en vez de `ToastService`
 - Prohibido `inject(MessageService)` en un `*.component.ts` de `features/`, `shared/` o `layout/`.
 - Solución: `ToastService` (`core/services/toast.service.ts`).
-- Por qué: los toasts efímeros son una decisión de producto (duración, severidad, copy) y con `MessageService` directo cada componente la toma por su cuenta. Ver `.claude/rules/notifications.md`.
+- Por qué: los toasts efímeros son una decisión de producto (duración, severidad, copy) y con `MessageService` cada componente la toma por su cuenta. Además no se vería nada: los avisos los dibuja `app-toasts`, no `p-toast`. Ver `.claude/rules/notifications.md`.
 - Lo emite `pre-write-guard`.
 
 <a id="sql-01"></a>

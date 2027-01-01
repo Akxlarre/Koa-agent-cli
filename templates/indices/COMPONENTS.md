@@ -14,6 +14,7 @@
 | `app-skeleton-block` | `variant:('rect'\|'circle'\|'text')` `width?:string` `height?:string` | Bloque placeholder para estados de carga | `shared/components/skeleton-block/skeleton-block.component.ts` | ✅ Estable |
 | `app-icon` | `name:string` (req, kebab-case) `size?:number` (def 16) `color?:string` `ariaHidden?:boolean` | Wrapper Lucide — SIEMPRE con `[attr.aria-label]` si es icono de acción | `shared/components/icon/icon.component.ts` | ✅ Estable |
 | `app-badge` | `variant?:('success'\|'warning'\|'error'\|'info'\|'neutral'\|'brand')`; el texto va adentro | Etiqueta de estado, con el contraste ya resuelto. Una armada a mano la frena ARCH-15 | `shared/components/badge/badge.component.ts` | ✅ Estable |
+| `app-avatar` | `initials?:string` `image?:string` `size?:('md'\|'lg'\|'xl')` | La foto de una persona, o sus iniciales si no tiene. Es decorativo: el nombre va al lado o en el `aria-label` del botón | `shared/components/avatar/avatar.component.ts` | ✅ Estable |
 
 ## Moléculas (Molecules)
 *Agrupación de átomos que forman una unidad funcional simple.*
@@ -41,6 +42,8 @@
 | `app-sort-header` | `label:string` (req) `field:string` (req) `sort?:TableSort` `llmSubject?` → `sortClick` | Título de columna ordenable; el `aria-sort` del `<th>` lo pone la lista con `ariaSortOf()` | `shared/components/sort-header/sort-header.component.ts` | ✅ Estable |
 | `app-sort-control` | `options:{label,value}[]` (req) `sort?:TableSort` `llmSubject?` → `fieldChange:string\|null` `directionToggle` | "Ordenar por" + sentido, para vistas de tarjetas sin cabecera | `shared/components/sort-control/sort-control.component.ts` | ✅ Estable |
 | `app-clear-filters-button` | `active:boolean` (req) `llmSubject?` → `clear` | "Limpiar filtros": solo aparece con algún filtro activo; `display: contents` para no dejar hueco | `shared/components/clear-filters-button/clear-filters-button.component.ts` | ✅ Estable |
+| `app-menu` | `options:MenuOption[]` (req) `ariaLabel:string` (req) → `selected:string` (el `id`). El botón llama a `menu.toggle($event)` y lee `menu.isOpen()` | Lista de acciones que se abre desde un botón, con títulos, separadores, deshabilitadas con motivo y teclado completo. Lo que se le ponga adentro queda arriba | `shared/components/menu/menu.component.ts` | ✅ Estable |
+| `app-popover` | `ariaLabel:string` (req) → `opened`. Mismos `toggle($event)` e `isOpen()`, más `close()` | Panel chico que se abre desde un botón, con cualquier contenido | `shared/components/popover/popover.component.ts` | ✅ Estable |
 
 ## Moléculas — Campos de formulario
 
@@ -76,6 +79,7 @@
 | `SidebarComponent` | Smart | Menú lateral. Sus opciones salen de `MenuConfigService` | `layout/sidebar.component.ts` | ✅ Estable |
 | `TopbarComponent` | Smart | Barra superior: dónde estás, el tema, las notificaciones y tu cuenta | `layout/topbar.component.ts` | ✅ Estable |
 | `NotificationsPanelComponent` | Dumb | Lo que se ve al tocar la campana. Los datos se los pasa la barra | `layout/notifications-panel.component.ts` | ✅ Estable |
+| `ToastsComponent` | Smart | Los avisos de `ToastService`, abajo a la derecha. Ya está en `app.component.ts`: para mostrar uno, `ToastService` | `layout/toasts.component.ts` | ✅ Estable |
 | `AccountDrawerComponent` | Smart | «Mi cuenta», en el panel lateral: perfil, contraseña y ajustes de la persona. Un ajuste nuevo es una fila más | `layout/account-drawer.component.ts` | ✅ Estable |
 | `LayoutDrawerComponent` | Smart | El panel lateral del shell. Se maneja con `LayoutDrawerFacadeService`; no hace falta tocarlo | `layout/layout-drawer.component.ts` | ✅ Estable |
 | `ConfirmModalComponent` | Smart | El diálogo de `ConfirmModalService`. Ya está en `app.component.ts`: no lo agregues a una página | `layout/confirm-modal.component.ts` | ✅ Estable |

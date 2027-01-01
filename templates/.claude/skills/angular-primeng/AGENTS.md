@@ -59,5 +59,5 @@ export class ProductosComponent {
 
 ```html
 <label class="field-label" for="estado">Estado</label>
-<p-select inputId="estado" class="w-full" [options]="estados" optionLabel="nombre" optionValue="id" formControlName="estado" />
+<app-select id="estado" [options]="estados()" formControlName="estado" />
 ```

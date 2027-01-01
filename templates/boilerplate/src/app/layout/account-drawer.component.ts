@@ -7,8 +7,8 @@ import {
   signal,
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { SelectButton } from "primeng/selectbutton";
 
+import type { SelectOption } from "@core/models/select.model";
 import type { ColorMode } from "@core/utils/color-mode.utils";
 import { evaluatePassword } from "@core/utils/password-policy.utils";
 import { AuthFacade } from "@core/services/auth.facade";
@@ -19,6 +19,7 @@ import { AvatarComponent } from "@shared/components/avatar/avatar.component";
 import { BadgeComponent } from "@shared/components/badge/badge.component";
 import { IconComponent } from "@shared/components/icon/icon.component";
 import { PasswordRequirementsComponent } from "@shared/components/password-requirements/password-requirements.component";
+import { SegmentedComponent } from "@shared/components/segmented/segmented.component";
 import { TabsComponent, type TabOption } from "@shared/components/tabs/tabs.component";
 
 export type AccountTab = "profile" | "settings";
@@ -36,10 +37,10 @@ export type AccountTab = "profile" | "settings";
   imports: [
     FormsModule,
     AvatarComponent,
-    SelectButton,
     BadgeComponent,
     IconComponent,
     PasswordRequirementsComponent,
+    SegmentedComponent,
     TabsComponent,
   ],
   host: { class: "flex flex-col gap-4" },
@@ -184,14 +185,11 @@ export type AccountTab = "profile" | "settings";
           <p id="account-theme" class="item-title m-0">Tema</p>
           <p class="m-0 text-sm text-text-muted">«Sistema» usa el que tenga tu equipo.</p>
         </div>
-        <p-selectbutton
+        <app-segmented
           ariaLabelledBy="account-theme"
           [options]="themes"
-          optionLabel="label"
-          optionValue="value"
-          [allowEmpty]="false"
-          [ngModel]="theme.mode()"
-          (ngModelChange)="theme.setColorMode($event)"
+          [value]="theme.mode()"
+          (valueChange)="theme.setColorMode($event!)"
           data-llm-description="light, dark or system color theme"
         />
       </div>
@@ -210,7 +208,7 @@ export class AccountDrawerComponent {
     { id: "settings", label: "Ajustes", icon: "settings" },
   ];
 
-  protected readonly themes: { label: string; value: ColorMode }[] = [
+  protected readonly themes: SelectOption<ColorMode>[] = [
     { label: "Claro", value: "light" },
     { label: "Oscuro", value: "dark" },
     { label: "Sistema", value: "system" },

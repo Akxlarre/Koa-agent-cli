@@ -193,7 +193,7 @@
 ## 3. Jerarquía Visual (Design System -> PrimeNG -> Custom)
 Antes de crear un componente presentacional, consulta en este orden:
 1. `indices/COMPONENTS.md`: ¿El Boilerplate (Design System local) tiene algo aplicable? Si la respuesta es sí, úsalo.
-2. `PrimeNG`: En inputs de data, dropdowns complejos, calendarios, usa `p-select`, `p-datepicker`, etc. (ver `.claude/rules/component-selection.md`).
+2. `PrimeNG`: En tablas y calendarios, usa `p-table`, `p-datepicker`, etc. (ver `.claude/rules/component-selection.md`).
 3. Componente Custom: Solo escríbelo si los pasos 1 y 2 no cubrieron la necesidad.
 
 <a id="database"></a>

@@ -300,6 +300,18 @@ export class MotionService {
     this.whenDone(exit, onComplete);
   }
 
+  /** `app-modal`: el fondo aparece y el cuadro crece un poco. */
+  animateModalEnter(backdrop: HTMLElement, panel: HTMLElement): void {
+    this.play(backdrop, [{ opacity: 0 }, {}], { duration: 300, easing: EASE.out });
+    this.play(panel, [{ opacity: 0, transform: 'scale(0.93)' }, {}], { duration: 300, easing: EASE.expoOut });
+  }
+
+  animateModalLeave(backdrop: HTMLElement, panel: HTMLElement, onComplete: () => void): void {
+    this.leave(backdrop, { opacity: 0 }, { duration: 200, easing: EASE.in });
+    const exit = this.leave(panel, { opacity: 0, transform: 'scale(0.93)' }, { duration: 200, easing: EASE.in });
+    this.whenDone(exit, onComplete);
+  }
+
   /**
    * El panel lateral de la app, en su lugar y sin animar: también al cambiar el tamaño de la ventana.
    * En un celular tapa la pantalla; en escritorio le quita ancho al contenido.

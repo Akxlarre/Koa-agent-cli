@@ -24,6 +24,7 @@ const ABIERTAS: Record<string, { ruta: string; abrir: (page: Page) => Promise<vo
   pregunta: { ruta: '/app/galeria', abrir: (p) => p.getByRole('button', { name: 'Preguntar' }).click() },
   'pedir-motivo': { ruta: '/app/galeria', abrir: (p) => p.getByRole('button', { name: 'Pedir motivo' }).click() },
   drawer: { ruta: '/app/galeria', abrir: (p) => p.getByRole('button', { name: 'Abrir drawer' }).click() },
+  modal: { ruta: '/app/galeria', abrir: (p) => p.getByRole('button', { name: 'Ver comprobante' }).click() },
   'mi-cuenta': {
     ruta: '/app/galeria',
     abrir: async (p) => {
@@ -38,6 +39,10 @@ const ABIERTAS: Record<string, { ruta: string; abrir: (page: Page) => Promise<vo
   'lista-para-ordenar': {
     ruta: '/galeria/piezas',
     abrir: (p) => p.locator('[data-pieza="sort-control"]').getByRole('combobox').last().click(),
+  },
+  'lista-con-buscador': {
+    ruta: '/galeria/piezas',
+    abrir: (p) => p.getByRole('combobox', { name: 'Cliente' }).click(),
   },
   'menu-de-fila': {
     ruta: '/galeria/piezas',

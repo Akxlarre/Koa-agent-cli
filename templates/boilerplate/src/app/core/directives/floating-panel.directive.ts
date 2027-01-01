@@ -13,8 +13,8 @@ import { DOCUMENT } from '@angular/common';
 const GAP = 4;
 
 /**
- * Un panel que se abre pegado a un botón, por encima de toda la página. Lo usan `app-menu` y
- * `app-popover`: antes de ponerlo a mano, mira si alcanza con uno de los dos.
+ * Un panel que se abre pegado a un botón, por encima de toda la página. Lo usan `app-menu`,
+ * `app-popover` y `app-select`: antes de ponerlo a mano, mira si alcanza con uno de ellos.
  *
  * Va en un elemento dentro de un `@if`: nace abierto. Queda debajo del botón, o arriba si abajo no
  * entra, y avisa por `dismissed` con Escape, un clic afuera o si el botón se mueve con el scroll.
@@ -71,10 +71,12 @@ export class FloatingPanelDirective {
 
     const below = clientHeight - button.bottom;
     const above = height + GAP > below && button.top > below;
-    const top = above ? Math.max(0, button.top - GAP - height) : button.bottom + GAP;
     const fits = button.left + width <= clientWidth;
 
-    style.top = `${top}px`;
+    // Arriba se ancla por abajo: si el panel se achica (una búsqueda), sigue pegado al botón.
+    const roomAbove = above && height + GAP <= button.top;
+    style.top = roomAbove ? 'auto' : above ? '0px' : `${button.bottom + GAP}px`;
+    style.bottom = roomAbove ? `${clientHeight - button.top + GAP}px` : 'auto';
     style.left = `${fits ? button.left : Math.max(0, button.right - width)}px`;
     style.transformOrigin = above ? 'bottom' : 'top';
   }
@@ -98,7 +100,11 @@ export class FloatingPanelDirective {
 
     view?.addEventListener('scroll', () => {
       const moved = this.appFloatingPanel().getBoundingClientRect().top - openedAt;
-      if (Math.abs(moved) > 1) this.dismissed.emit();
+      if (Math.abs(moved) <= 1) return;
+      // Al escribir adentro, el teclado del celular puede correr la página: no es irse.
+      const writing = this.panel.contains(this.doc.activeElement) && this.doc.activeElement?.matches('input, textarea');
+      if (writing) this.place();
+      else this.dismissed.emit();
     }, capture);
 
     view?.addEventListener('resize', () => this.place(), { signal });

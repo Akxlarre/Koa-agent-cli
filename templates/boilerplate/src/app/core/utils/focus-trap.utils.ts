@@ -18,8 +18,18 @@ export function focusableWithin(root: HTMLElement): HTMLElement[] {
     (el) =>
       !el.hasAttribute('disabled') &&
       el.getAttribute('tabindex') !== '-1' &&
+      !isSkippedRadio(root, el) &&
       el.closest('[hidden]') === null,
   );
+}
+
+/** Tab entra una sola vez a un grupo de opciones: a la elegida o, si no hay, a la primera. */
+function isSkippedRadio(root: HTMLElement, el: HTMLElement): boolean {
+  if (!(el instanceof HTMLInputElement) || el.type !== 'radio' || !el.name) return false;
+  const group = Array.from(root.querySelectorAll<HTMLInputElement>('input[type="radio"]')).filter(
+    (radio) => radio.name === el.name && radio.form === el.form && !radio.disabled,
+  );
+  return el !== (group.find((radio) => radio.checked) ?? group[0]);
 }
 
 /**

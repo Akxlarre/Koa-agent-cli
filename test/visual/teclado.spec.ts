@@ -96,6 +96,70 @@ test('lista para ordenar: se abre, se elige y se cierra sin mouse', async ({ pag
   await enFoco(lista);
 });
 
+test('lista de un formulario: saltea la deshabilitada, y escribir lleva a la que empieza así', async ({ page }) => {
+  await abrir(page, '/galeria/piezas');
+  const lista = page.getByRole('combobox', { name: 'Estado' });
+  await lista.focus();
+  await tecla(page, 'Enter', 'ArrowDown', 'ArrowDown', 'Enter');
+  await expect(lista).toHaveText('Vencida');
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await tecla(page, 'p', 'Enter');
+  await expect(lista).toHaveText('Pagada');
+  await enFoco(lista);
+});
+
+test('lista con buscador: encuentra sin acentos o por el dato de al lado, y se puede vaciar', async ({ page }) => {
+  await abrir(page, '/galeria/piezas');
+  const pieza = page.locator('[data-pieza="select"]');
+  const lista = pieza.getByRole('combobox', { name: 'Cliente' });
+  await lista.focus();
+  await tecla(page, 'Enter');
+  const buscador = page.getByRole('combobox', { name: 'Buscar' });
+  await enFoco(buscador);
+  await buscador.pressSequentially('nunez');
+  await expect(page.getByRole('option')).toHaveCount(1);
+  await tecla(page, 'Enter');
+  await expect(lista).toHaveText('José Núñez');
+  await enFoco(lista);
+  await tecla(page, 'Tab', 'Enter');
+  await expect(lista).toHaveText('Elige un cliente');
+  await enFoco(lista);
+  await tecla(page, '1', '2', '.');
+  await expect(page.getByRole('option')).toHaveText(/Ana Pérez/);
+  await tecla(page, 'Tab');
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await expect(lista).toHaveText('Elige un cliente');
+});
+
+test('selector de opciones: las flechas eligen y saltean la deshabilitada', async ({ page }) => {
+  await abrir(page, '/galeria/piezas');
+  const grupo = page.getByRole('radiogroup', { name: 'Período' });
+  await grupo.getByRole('radio', { name: 'Mes' }).focus();
+  await tecla(page, 'ArrowRight');
+  await expect(grupo.getByRole('radio', { name: 'Semana' })).toBeChecked();
+});
+
+test('modal: el foco entra, no se escapa, y vuelve al cerrar', async ({ page }) => {
+  await abrir(page, '/app/galeria');
+  const boton = page.getByRole('button', { name: 'Ver comprobante' });
+  await boton.focus();
+  await tecla(page, 'Enter');
+  const cuadro = page.getByRole('dialog', { name: 'Comprobante 1042' });
+  await enFoco(cuadro.getByRole('button', { name: 'Cerrar' }));
+  for (const t of ['Tab', 'Tab', 'Tab', 'Shift+Tab']) {
+    await tecla(page, t);
+    await expect(cuadro.locator(':focus'), `salió del cuadro con ${t}`).toHaveCount(1);
+  }
+  await tecla(page, 'Escape');
+  await expect(cuadro).toHaveCount(0);
+  await enFoco(boton);
+  await boton.click();
+  await avanzar(page);
+  await page.mouse.click(20, 20);
+  await avanzar(page);
+  await expect(cuadro).toHaveCount(0);
+});
+
 test('pestañas: las flechas saltean la deshabilitada y dan la vuelta', async ({ page }) => {
   await abrir(page, '/galeria/piezas');
   const fila = page.getByRole('tablist', { name: 'Pestañas segmented' });

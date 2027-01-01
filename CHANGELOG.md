@@ -18,6 +18,11 @@ tests para ponerlos en verde, y que agregue cosas que nadie pidió.
 
 ### Lo que más importa si ya tenés un proyecto generado
 
+**Las listas desplegables y los selectores tampoco usan PrimeNG, y hay un cuadro de diálogo propio.** `app-select` tiene buscador y
+muestra un segundo dato por opción (un RUT); `app-segmented` es el de «Tema»; `app-modal` reemplaza a `p-dialog`. Los dos primeros
+sirven en un formulario con `formControlName`. Cambia a propósito: el texto de «Ordenar por» quedaba 4 px caído y ahora va centrado, y la
+lista se separa de su campo lo mismo que los demás paneles. El código no llega con Inject Only. Para cambiarlos, el paso 48.
+
 **Avisos, menús, paneles y avatares ya no usan PrimeNG.** Es la primera de las piezas que salen: ahora son de Koa (`app-toasts`,
 `app-menu`, `app-popover`, `app-avatar`), con las mismas medidas y animaciones, y la app baja 74 kB menos de JavaScript al entrar.
 `ToastService` se usa igual. Cambia a propósito: los íconos de los avisos son los del resto de la app, un menú se separa de su botón lo
@@ -1048,6 +1053,13 @@ trigger: el generador imprime el SQL (`HUE-086`).
     - `section-hero.menu.ts` y su spec se borran, y `SectionHeroMenuItem` es `MenuOption`.
     - El `_primeng-overrides.scss` nuevo ya no trae los estilos de `p-toast`, `p-menu`, `p-popover` ni `p-avatar`. Si usás alguno en
       tus pantallas, pasalo a la pieza de Koa o conservá esas reglas.
+48. Para sacar PrimeNG de las listas desplegables, después del paso 47:
+    - Copiá con sus specs `shared/components/{select,segmented,modal,tabs,sort-control}/`, `core/models/select.model.ts`,
+      `core/directives/{field-control,floating-panel}.directive.ts`, `core/services/motion.service.ts`,
+      `core/utils/focus-trap.utils.ts` y `layout/account-drawer.component.ts`.
+    - En tus pantallas, `<p-select inputId="x" optionLabel="nombre" optionValue="id">` pasa a `<app-select id="x">`, con las opciones
+      como `{ label, value }`. `[filter]` es `[searchable]`, y `[showClear]` es `[clearable]`.
+    - El `_primeng-overrides.scss` nuevo ya no trae los estilos de `p-selectbutton` ni `p-togglebutton`. Si usás alguno, conservalos.
 
 ---
 

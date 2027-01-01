@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import type { MenuOption } from '@core/models/menu.model';
 import type { SectionHeroAction, SectionHeroKpi } from '@core/models/section-hero.model';
+import type { SelectOption } from '@core/models/select.model';
 import type { PasswordRequirement } from '@core/utils/password-policy.utils';
 import { AlertCardComponent } from '@shared/components/alert-card/alert-card.component';
 import { AsyncBtnComponent } from '@shared/components/async-btn/async-btn.component';
@@ -19,6 +20,8 @@ import { PasswordRequirementsComponent } from '@shared/components/password-requi
 import { PhoneInputComponent } from '@shared/components/phone-input/phone-input.component';
 import { PopoverComponent } from '@shared/components/popover/popover.component';
 import { SectionHeroComponent } from '@shared/components/section-hero/section-hero.component';
+import { SegmentedComponent } from '@shared/components/segmented/segmented.component';
+import { SelectComponent } from '@shared/components/select/select.component';
 import { SkeletonBlockComponent } from '@shared/components/skeleton-block/skeleton-block.component';
 import { SortControlComponent } from '@shared/components/sort-control/sort-control.component';
 import { SortHeaderComponent } from '@shared/components/sort-header/sort-header.component';
@@ -49,6 +52,8 @@ import { TabsComponent, type TabOption } from '@shared/components/tabs/tabs.comp
     PhoneInputComponent,
     PopoverComponent,
     SectionHeroComponent,
+    SegmentedComponent,
+    SelectComponent,
     SkeletonBlockComponent,
     SortControlComponent,
     SortHeaderComponent,
@@ -290,6 +295,27 @@ import { TabsComponent, type TabOption } from '@shared/components/tabs/tabs.comp
           </app-popover>
         </div>
       </section>
+
+      <section data-pieza="select">
+        <div class="flex max-w-xs flex-col gap-2">
+          <label class="field-label" for="lista-estado">Estado</label>
+          <app-select id="lista-estado" [options]="estados" value="pagada" />
+          <label class="field-label" for="lista-cliente">Cliente</label>
+          <app-select id="lista-cliente" [options]="clientes" [searchable]="true" [clearable]="true" placeholder="Elige un cliente" [(value)]="cliente" />
+          <label class="field-label" for="lista-error">Con error</label>
+          <app-select id="lista-error" [options]="estados" [invalid]="true" placeholder="Elige un estado" />
+          <label class="field-label" for="lista-apagada">Deshabilitada</label>
+          <app-select id="lista-apagada" [options]="estados" [disabled]="true" value="pagada" />
+          <label class="field-label" for="lista-comparar">Un campo común, para comparar</label>
+          <input id="lista-comparar" class="field-input" value="Pagada" />
+        </div>
+      </section>
+
+      <section data-pieza="segmented">
+        <div class="fila">
+          <app-segmented ariaLabel="Período" [options]="periodos" value="mes" />
+        </div>
+      </section>
     </main>
   `,
 })
@@ -318,6 +344,23 @@ export class GaleriaPiezasComponent {
     { id: 'length', label: 'Al menos 8 caracteres', met: true },
     { id: 'number', label: 'Un número', met: false },
   ] as PasswordRequirement[];
+  protected readonly cliente = signal<string | null>(null);
+  protected readonly estados: SelectOption[] = [
+    { value: 'pagada', label: 'Pagada' },
+    { value: 'pendiente', label: 'Pendiente' },
+    { value: 'anulada', label: 'Anulada', disabled: true },
+    { value: 'vencida', label: 'Vencida' },
+  ];
+  protected readonly clientes: SelectOption[] = [
+    { value: '1', label: 'Ana Pérez', hint: '12.345.678-5' },
+    { value: '2', label: 'José Núñez', hint: '9.876.543-2' },
+    ...Array.from({ length: 200 }, (_, i) => ({ value: `c${i}`, label: `Cliente ${i + 1}` })),
+  ];
+  protected readonly periodos: SelectOption[] = [
+    { value: 'semana', label: 'Semana' },
+    { value: 'mes', label: 'Mes' },
+    { value: 'anio', label: 'Año', disabled: true },
+  ];
   protected readonly foto =
     'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"%3E%3Cpath fill="%230d9488" d="M0 0h1v1H0z"/%3E%3Cpath fill="%23f59e0b" d="M1 0h1v1H1z"/%3E%3C/svg%3E';
   protected readonly opciones: MenuOption[] = [

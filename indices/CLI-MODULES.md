@@ -13,7 +13,7 @@
 
 | Módulo | Responsabilidad | Exports principales | Dependencias externas |
 |--------|----------------|---------------------|-----------------------|
-| `lib/config.js` | Resolución de stack desde CLI flags y koa-config.json. Validación de nombres de proyecto y del schema de `blueprint.json` (contrato compartido con Wikiflow: `tier`/`team`/`product` opcionales, `scaffoldMode` con alias legacy `mode`). Constantes globales. | `BLUEPRINT_VERSION`, `AYUDA`, `leerArgumentos(args)`, `stackSinBoilerplate(stack)`, `MIN_NODE_MAJOR`, `ANGULAR_MAJOR`, `VITEST_RANGE`, `SUPABASE_CLI_RANGE`, `resolveStack()`, `validateProjectName()`, `validateBlueprintJson()`, `parseMajor()`, `parseJsonc()` | fs, path, chalk |
+| `lib/config.js` | Resolución de stack desde CLI flags y koa-config.json. Validación de nombres de proyecto y del schema de `blueprint.json` (contrato compartido con Wikiflow: `tier`/`team`/`product` opcionales, `scaffoldMode` con alias legacy `mode`). Constantes globales. | `BLUEPRINT_VERSION`, `AYUDA`, `leerArgumentos(args)`, `stackSinBoilerplate(stack)`, `MIN_NODE_MAJOR`, `ANGULAR_MAJOR`, `VITEST_RANGE`, `SUPABASE_CLI_RANGE`, `resolveStack()`, `validateProjectName()`, `validateBlueprintJson()`, `parseMajor()`, `parseJsonc()`, `zonaDelEquipo()` | fs, path, chalk |
 | `lib/runner.js` | Wrapper `spawn` asíncrono para comandos externos. Plataforma-aware (Windows .cmd). | `run(cmd, args, opts)`, `NPM`, `NPX` | child_process |
 | `lib/preflight.js` | Verificación de requisitos del sistema. Termina con exit(1) si falta npm/npx. Warnings para git/docker. | `preflight()`, `checkCommand(cmd, args, opts)` | child_process, chalk, lib/config.js |
 | `lib/installer.js` | Instalación de dependencias npm condicionales por stack. Creación del proyecto Angular base con `ng new <projectName>` dentro de un directorio padre temporal. Pinea Angular a `ANGULAR_MAJOR`, Vitest a `VITEST_RANGE` y la CLI de Supabase a `SUPABASE_CLI_RANGE` (queda como dependencia del proyecto: los scripts `supabase:*` la necesitan), y alinea los satélites (`@angular/animations`, PrimeNG, NgRx) al major de Angular. No corre `supabase init`: la carpeta llega de `templates/`, y el init dejaba una configuración que le ganaba (`HUE-060`). Al final da formato al código y puebla los índices (esto último, también en Inject Only cuando llega `scripts/`); si algo de eso falla, avisa y sigue. | `createAngularProject(projectName, tempParentDir)`, `installDependencies(targetDir, stack)`, `formatProject(targetDir, files?)`, `syncIndices(targetDir)` | lib/runner.js, lib/config.js, fs, path, chalk, ora |
@@ -80,6 +80,7 @@ payload, que corren en el layout de un proyecto generado (ver `TEMPLATES-REGISTR
 | `test/eval-capas.test.mjs` | Sin llamar al modelo: cada brazo de `evals/capas/` quita de verdad su capa en el payload de hoy, y las piezas que busca siguen en el boilerplate |
 | `test/galeria-visual.test.mjs` | Cada pieza y cada directiva que anima están en la galería de `test/visual/`, que no usa PrimeNG ni GSAP por su cuenta, y ninguna referencia quedó suelta |
 | `test/visual/` | `npm run test:visual` — cómo se ve cada pieza, su accesibilidad, el teclado y la curva de sus animaciones, contra `referencias/`. Cómo aprobar un cambio, en su README |
+| `test/sql/migraciones.test.mjs` | `npm run test:sql` — las migraciones de `templates/supabase/` y sus tests pgTAP contra un Postgres de verdad, y que cada una se pueda correr dos veces. Falla si no hay Postgres (`HUE-094`) |
 | `test/integracion/proyecto-nuevo.test.mjs` | `npm run test:integracion` — crea un proyecto con dependencias y comprueba que se puede reinstalar, que la CLI de Supabase acepta su configuración y es la de Koa (`HUE-060`), que los índices nacen poblados y que sus scripts pasan, y fallan con un defecto adentro (`HUE-040`). ~2 min |
 | `test/integracion/ejemplos-docs.mjs` | Lo usa el anterior: compila cada ejemplo de las skills, reglas, índices y README que recibe el agente |
 | `test/integracion/ng-new.test.mjs` | `npm run test:integracion` — corre `ng new` de verdad y le pasa `architect.js` encima (`HUE-021`, `HUE-022`) |
@@ -93,6 +94,8 @@ Mide qué aporta cada capa del harness: la misma tarea, en el proyecto completo 
 |---|---|
 | `evals/capas/correr.mjs` | Copia un proyecto generado, le quita la capa, lanza `claude -p` con un entorno mínimo y chequea el resultado. `--en-seco` hace todo menos llamar al modelo; `--repasar` vuelve a pasar las pruebas ocultas sobre lo ya guardado |
 | `evals/capas/brazos.mjs` | Qué quita cada brazo: `completo`, `sin-indices`, `sin-reglas`, `sin-koa`. Falla si el texto a quitar ya no está |
-| `evals/capas/tareas.mjs` | Los pedidos, y qué piezas del boilerplate los resuelven |
+| `evals/capas/tareas.mjs` | Los pedidos, qué piezas del boilerplate los resuelven y, en `callado`, lo que nadie pidió y el negocio espera |
+| `evals/capas/base-datos.mjs`, `base-datos.sql` | Postgres y PostgREST de verdad, sin Docker, para las tareas con `base: true`: `supabase-js` contra las migraciones que dejó el agente |
+| `evals/capas/semillas/` | Lo que el proyecto ya tenía antes del pedido |
 | `evals/capas/medir.mjs` | De la transcripción y el diff a números |
 | `evals/capas/ocultos/` | Pruebas que el agente no ve: abren la app y miran texto, roles y clics |

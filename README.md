@@ -587,6 +587,7 @@ npm run test:hooks        # the harness hooks
 npm run test:guardrails   # the linter's own logic
 npm run test:provocacion  # do the 56 rules fire against their violations?
 npm run test:integracion  # creates real projects and runs their own checks
+npm run test:sql          # the shipped migrations and their permissions, on a real Postgres
 npm run test:visual       # how every component looks, moves and responds to the keyboard
 ```
 

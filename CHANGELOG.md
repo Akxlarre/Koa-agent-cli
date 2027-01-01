@@ -114,6 +114,15 @@ objetivo del día siguen en tu máquina. Antes de un commit del agente, una clav
 o un RUT te lo pregunta (`COMMIT-04`); `lint:arch` revisa lo mismo en lo que commiteás vos. El nombre de una persona o del
 cliente no lo detecta nadie. **Con Inject Only llega el control; qué se comparte no cambia solo**: es el paso 43 (`HUE-093`).
 
+**Queda guardado quién hizo cada cosa.** Medí dos pedidos de un sistema de gestión, pagos con folio y caja por sucursal, y a
+los cuatro resultados les faltó lo mismo: quién registró, y qué se borró. Un proyecto nuevo trae la tabla `historial`: cada
+tabla del negocio la activa con un trigger, y la regla de migraciones lo pide aunque nadie lo nombre. La lee un admin y no
+la puede escribir nadie. **No llega con Inject Only: es el paso 44** (`HUE-094`).
+
+**La zona horaria del negocio ya no nace en UTC.** En Chile, el «hoy» de la app cambiaba a las 20:00 o 21:00. Ahora queda la
+del equipo donde generás el proyecto, y el CLI te la nombra al terminar. **En un proyecto que ya tenés, mirá el paso 45**
+(`HUE-095`).
+
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
 los hooks, `settings.json` y los permisos de agentes y skills se te preguntan (`GATE-C1` deja de bloquear);
@@ -1002,6 +1011,12 @@ trigger: el generador imprime el SQL (`HUE-086`).
     borrá la línea `context/` de tu `.gitignore`; `context/.gitignore`, que llega con Inject Only, deja locales los demás.
     Si el repo es público, o lo va a ser, lo lee cualquiera. Y si ya commiteabas todo `context/`, git sigue los archivos
     que ya seguía: para dejar uno local, `git rm --cached context/domain.md`. Lo anterior queda en el historial.
+44. Para saber quién hizo cada cosa, copiá `20240101000002_historial_create_historial.sql` de `templates/supabase/migrations/`
+    con la fecha de hoy en el nombre, y `historial.test.sql`. Necesita `private.current_user_role()`, del paso 32. Después
+    agregá el trigger a cada tabla del negocio en otra migración: el modelo está en `.claude/rules/database.md`. Empieza a
+    anotar ahí: lo de antes no se recupera. Si ya tenés tu propia tabla de auditoría, seguí con la tuya y sacá esa línea.
+45. Mirá `APP_TIME_ZONE` en `src/app/core/utils/app-time.utils.ts`. Si dice `'UTC'`, poné la de tu negocio, como
+    `'America/Santiago'`. Cambia el «hoy» y las horas que muestra toda la app: probalo antes de publicar.
 
 ---
 

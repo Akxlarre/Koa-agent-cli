@@ -515,7 +515,7 @@ ARCH-02 (componentes sin Services), ARCH-03 (spec compañero), ARCH-04 (OnPush).
 - **Shared**: `kpi-card`, `alert-card`, `empty-state`, `error-state`, `skeleton-block`, `badge`, `tabs`, `drawer`, `icon`, `section-hero`
 - **Directivas**: `animate-in`, `card-hover`, `press-feedback`, `bento-grid-layout`, `bento-reveal`, `scroll-reveal`, `modal-overlay`, `click-outside`, `has-role`, `search-shortcut`, `stable-width`, `scroll-container`
 - **Core services**: auth facade, theme, layout, breadcrumb, notifications, toast, confirm-modal, modal-overlay, search-panel, gsap-animations, error-sanitizer
-- **Seguridad**: guards (`auth`, `guest`, `role`), interceptor de auth, `global-error-handler`, migraciones de `profiles` + RLS de protección de roles
+- **Seguridad**: guards (`auth`, `guest`, `role`), interceptor de auth, `global-error-handler`, migraciones de `profiles` + RLS de protección de roles, y `historial`: quién creó, cambió o borró cada fila
 - **Estilos**: tokens, bento-grid, page-shell, view-transitions, overrides de PrimeNG
 
 ### `.mcp.json` — cuatro servidores MCP

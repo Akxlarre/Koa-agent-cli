@@ -77,6 +77,10 @@ export function cumple(lineas, pide = {}) {
     return Object.fromEntries(Object.entries(pide).map(([que, { esta }]) => [que, esta.test(texto)]));
 }
 
+/** Lo mismo con lo que nadie pidió. */
+export const cubre = (lineas, callado = {}) =>
+    Object.fromEntries(Object.entries(callado).map(([que, esta]) => [que, esta.test(lineas.join('\n'))]));
+
 /** `N errores, M advertencias` de la salida de `architect.js`, con las reglas que dispararon. */
 export function leerLinter(salida) {
     const limpio = salida.replace(/\x1b\[[0-9;]*m/g, '');

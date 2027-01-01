@@ -598,6 +598,8 @@ trigger: el generador imprime el SQL (`HUE-086`).
 - **El Architect Guard mira la ruta desde la raíz del proyecto.** Con el proyecto en una carpeta `shared/`, bloqueaba
   código correcto (`HUE-084`).
 - **La campana nace sin notificaciones.** Traía tres de ejemplo, que veía cualquiera (`HUE-085`).
+- **La letra de Koa vuelve a cargar.** Los proyectos creados desde el 13 de abril de 2026 piden Bricolage Grotesque y muestran
+  la del sistema. Ahora viene en el proyecto, sin pedirle nada a Google (`HUE-089`).
 - **Sin mouse y con lector de pantalla.** El foco vuelve a la campana al cerrar las notificaciones con Escape, y tocar el nombre
   de un campo de fecha, correo o teléfono lleva al campo. También se corrigieron tres nombres y un contraste (`HUE-087`).
 
@@ -988,6 +990,9 @@ trigger: el generador imprime el SQL (`HUE-086`).
     - **Las piezas que corrige `HUE-087`.** Copiá del boilerplate `date-input`, `email-input`, `phone-input` y `kpi-card`; de
       `topbar.component.ts`, `onNotificationsHidden()` y `userMenuLabel()`; y de `_primeng-overrides.scss`,
       `--p-toast-warn-color`.
+    - **La letra.** Copiá `src/styles/fonts/` del boilerplate y agregá a `styles.scss` la línea
+      `@use "./styles/fonts/bricolage-grotesque";`, junto a los otros `@use`. Cambia la letra de toda la app: mirala antes de
+      publicar. Si preferís la del sistema, sacá `"Bricolage Grotesque"` de `--font-display` y `--font-body`.
 42. Para sumar `qa:visual` a un proyecto que ya tenés: `npm i -D @playwright/test @axe-core/playwright`, copiá
     `playwright.calidad.config.ts` y `e2e/calidad/` de `templates/boilerplate-e2e/`, y los dos comandos `qa:visual` de un
     proyecto nuevo. Poné tus pantallas en `e2e/calidad/pantallas.ts`. Si ya tenías pruebas en `e2e/`, agregá

@@ -21,9 +21,8 @@
    Una sola vez: Sass rechaza dos @use del mismo módulo con el mismo namespace. */
 @use "./styles/animations";
 
-/* Typography — Bricolage Grotesque
-   Loaded via <link preconnect> in index.html (NOT @import — avoids render-blocking).
-   Referenced in --font-display / --font-body tokens in _variables.scss. */
+/* Letra de la app — la usan --font-display y --font-body de _variables.scss */
+@use "./styles/fonts/bricolage-grotesque";
 
 /* Bloqueo de scroll (drawer mobile, modales) */
 body.layout-drawer-open,

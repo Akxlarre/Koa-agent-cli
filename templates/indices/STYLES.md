@@ -36,6 +36,7 @@
 | Archivo | Responsabilidad | Ubicación | README | Estado |
 |---------|----------------|-----------|--------|--------|
 | `_view-transitions.scss` | View Transitions API: la salida y la entrada de cada pantalla. Requiere `view-transition-name: main-content` en la hoja que scrollea, dentro de `AppShellComponent`. | `styles/motion/_view-transitions.scss` | `_view-transitions.README.md` | ✅ Estable |
+| `_bricolage-grotesque.scss` | La letra de la app, con sus archivos al lado. Para cambiarla: este archivo y `--font-display` / `--font-body`. | `styles/fonts/_bricolage-grotesque.scss` | — | ✅ Estable |
 | `_animations.scss` | Fallback CSS puro sin JS: `.animate-fade-in-up`, `.animate-fade-in`, `.animate-stagger`. Es global (no estilo de componente), así que sus `@keyframes` están exentos de ARCH-07. | `styles/_animations.scss` | — | ✅ Estable |
 
 ## Vendors

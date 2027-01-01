@@ -4,7 +4,7 @@
     "sinFixture": ["S3", "S5", "S7", "S8"]
   },
   "code-judge": {
-    "_nota": "Sin corpus todavia. Los diez criterios C1-C10 estan sin fixture; el juez lleva versiones en produccion sin una sola prueba de que detecte algo.",
-    "sinFixture": ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10"]
+    "_nota": "C2 es el primero con caso: sale de un error real de Koa (HUE-047). Los demas salen igual, de algo que el juez dejo pasar, no de imaginarlo.",
+    "sinFixture": ["C1", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10"]
   }
 }

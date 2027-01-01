@@ -21,7 +21,10 @@ Tu respondes con un veredicto corto — **nunca** con el contenido de los archiv
 2. Lee `context/domain.md` y `context/brief.md` si existen: el nombre que usa el
    negocio y el nombre que usa el codigo suelen diferir, y el indice puede estar
    registrando la misma entidad bajo otro termino.
-3. Grepea `src/app/` para confirmar lo que el indice afirma. **Los indices se
+3. Lee `context/learnings.md` si existe y busca lo que toque a lo que se va a
+   construir. Es lo que el codigo no dice: una API que devuelve centavos, un enfoque
+   que ya fallo. Lo que aplique va en CUIDADO con su consecuencia; lo demas se omite.
+4. Grepea `src/app/` para confirmar lo que el indice afirma. **Los indices se
    desincronizan** — si el indice y el filesystem discrepan, gana el filesystem
    y lo reportas.
 
@@ -36,6 +39,7 @@ CREAR:
 
 CUIDADO:
   - <anti-patron aplicable de ANTI-PATTERNS.md, o desincronizacion indice/codigo>
+  - <leccion aplicable de learnings.md> (context/learnings.md)
 ```
 
 Maximo 20 lineas. Si una seccion queda vacia, escribe `(ninguno)`.

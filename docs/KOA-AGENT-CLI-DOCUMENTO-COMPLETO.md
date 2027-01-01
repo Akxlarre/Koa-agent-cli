@@ -1,9 +1,12 @@
 # Koa Agent CLI — Documento Técnico Completo
 
+> **Documento histórico.** Describe Koa v6.0.0, de marzo de 2026: las cantidades, los hooks y las skills que nombra
+> ya no son los de hoy. Para saber qué hay ahora, `docs/MAPA-FUNCIONALIDADES.md` e `indices/`.
+>
 > **Versión del documento:** 1.0
 > **Fecha:** 2026-03-23
 > **Autor del sistema:** Benjamín Rebolledo
-> **Versión actual del producto:** Blueprint v6.0.0 (v7.0 en planificación)
+> **Versión del producto que describe:** Blueprint v6.0.0 (v7.0 en planificación)
 
 ---
 

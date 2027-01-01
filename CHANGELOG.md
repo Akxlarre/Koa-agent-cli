@@ -96,6 +96,13 @@ nada lo decía: el agente seguía creyendo que los hooks lo miraban. Ahora `.cla
 carpetas, le pide que te lo diga antes de cambiar nada. Se arregla abriéndolo en la raíz, o con `/cd` y esa ruta.
 **Llega con Inject Only** (`HUE-078`).
 
+**El agente se entera cuando repite un error, y lo aprendido vuelve al planificar.** Koa contaba los fallos repetidos, pero el
+aviso salía en un campo que Claude Code ignora. Ahora al tercero le dice que busque la causa, y si es del harness, que te
+proponga `/harness-feedback` (`HUE-087`). `discovery-scout` lee `context/learnings.md` antes de un plan: hasta ahora solo
+volvía cuando la sesión se compactaba (`HUE-088`). Y si usás el SDD, al cerrar un fix o un hotfix, `npm run specs:zonas` nombra
+los lugares con tres arreglos o más, que es donde falta un test o una regla (`HUE-089`). **Llega con Inject Only.** El comando
+`specs:zonas` lo agrega a `package.json`; si no aparece, sumalo: `"specs:zonas": "node scripts/zonas-repetidas.mjs"`.
+
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
 los hooks, `settings.json` y los permisos de agentes y skills se te preguntan (`GATE-C1` deja de bloquear);

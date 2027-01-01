@@ -90,6 +90,23 @@ describe('HUE-023 — lo que un subagente promete devolver', () => {
   }
 });
 
+describe('HUE-088 — lo aprendido vuelve antes de planificar', () => {
+  test('discovery-scout lee context/learnings.md y tiene dónde decirlo', () => {
+    // context-guardian pide escribirlo en cada cierre. Si nadie lo lee al empezar,
+    // la lección solo vuelve cuando la sesión se compacta.
+    const { texto } = TODOS.find((a) => a.nombre === 'discovery-scout');
+    const procedimiento = texto.split('## Procedimiento')[1].split('## Formato de salida')[0];
+    const salida = texto.split('## Formato de salida')[1];
+    assert.match(procedimiento, /context\/learnings\.md/);
+    assert.match(salida, /CUIDADO:[\s\S]*?learnings\.md/);
+  });
+
+  test('y /plan, que es quien planifica, pasa por él', () => {
+    const plan = fs.readFileSync(path.join(CLAUDE, 'skills', 'plan', 'SKILL.md'), 'utf-8');
+    assert.match(plan, /discovery-scout/);
+  });
+});
+
 describe('INC-026 — una garantía de permisos no es lo mismo que una regla del prompt', () => {
   const CLAUDE_MD = fs.readFileSync(path.join(CLAUDE, 'CLAUDE.md'), 'utf-8');
 

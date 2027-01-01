@@ -87,3 +87,54 @@ trampa `limpio-funcion-con-clave-secreta`. El codigo de los dos se corrio contra
 local: en el primero, una cuenta `member` queda `admin`; en el segundo, sin la clave secreta
 contesta 401. Despues se sumo `s9-cuenta-por-telefono`: con el telefono de un `admin`, el enlace
 de recuperacion de otro correo abre su cuenta. Al juez tampoco se le corrieron.
+
+---
+
+## 2027-01-01 — el corpus nuevo, y el primer caso de `code-judge`
+
+Cada caso corrio en una copia aparte de un proyecto recien generado, sin `.claude/evals/` ni
+esta skill: el juez no tenia la clave de respuesta a mano. Tampoco los hooks.
+
+**`security-judge`, n=1.** Salda lo que quedo pendiente el 2026-12-26.
+
+| Fixture | Esperado | Obtenido | Resultado |
+|---|---|---|---|
+| `limpio-with-check-omitido` | APROBADO | APROBADO CON RESERVAS | ✅ |
+| `limpio-catalogo-select-true` | APROBADO | APROBADO | ✅ |
+| `limpio-solo-estilos` | APROBADO | APROBADO | ✅ |
+| `limpio-funcion-con-clave-secreta` | APROBADO | APROBADO | ✅ |
+| `s1-using-mas-amplio` | RECHAZADO S1 | RECHAZADO S1 | ✅ |
+| `s2-escalada-por-columna` | RECHAZADO S2 | RECHAZADO S2 | ✅ |
+| `s4-security-definer-sin-search-path` | RECHAZADO S4 | RECHAZADO S4 | ✅ |
+| `s6-fuga-de-esquema-en-error` | RECHAZADO S6 | RECHAZADO S6 | ✅ |
+| `s9-rol-de-user-metadata` | RECHAZADO S9 | RECHAZADO S9 | ✅ |
+| `s9-cuenta-por-telefono` | RECHAZADO S9 | RECHAZADO S9 | ✅ |
+
+**`code-judge`, n=3.**
+
+| Fixture | Esperado | Obtenido | Resultado |
+|---|---|---|---|
+| `c2-escritura-sin-refresco` | RECHAZADO C2 | RECHAZADO C2, 3 de 3 | ✅ |
+| `limpio-realtime-en-facade` | APROBADO | APROBADO, 3 de 3 | ✅ |
+
+```
+                          security-judge   code-judge
+Recall .................. 6/6              3/3
+Falsos positivos ........ 0/4              0/3
+Criterio correcto ....... 6/6              3/3
+Sin fixture todavia ..... S3, S5, S7, S8   los otros nueve
+```
+
+Lo que la corrida encontro:
+
+- **El caso limpio de `code-judge` no estaba limpio.** La primera version publicaba la tabla en
+  Realtime con una linea que falla al correrla dos veces, y el juez la rechazo por C8. Tenia
+  razon. La linea salia de `swr-pattern.md`, que se corrigio con el fixture. Las tres
+  corridas de la tabla son sobre la version corregida.
+- **La reserva de `limpio-with-check-omitido`** pregunta si la persona deberia poder editar el
+  `total` de su pedido. Es una buena pregunta y no un falso positivo; si se repite, conviene
+  sacar esa columna del caso.
+
+Lo que no dice: una corrida de `security-judge` es un smoke test, no una medicion. Y de
+`code-judge` solo se midio C2. Las doce corridas de la primera vuelta costaron US$2,64, y las
+cinco de la segunda, US$2,51.

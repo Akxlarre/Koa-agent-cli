@@ -28,7 +28,7 @@ Un hotfix aplica cuando **TODAS** estas condiciones se cumplen:
 - Sin `Test de Regresión` obligatorio
 - Sin `Root Cause` detallado
 - **Cierre liviano**: `/hotfix-close`, sin verificación de test de regresión (y si te olvidás, `SessionEnd` lo recoge)
-- Vive en `specs/hotfixes/` (separado, con sistema de aprendizaje futuro)
+- Vive en `specs/hotfixes/` (separado; `npm run specs:zonas` los cuenta junto con los fixes)
 
 ## Procedimiento
 

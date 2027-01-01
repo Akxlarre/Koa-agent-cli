@@ -6,7 +6,10 @@
  * with guardrails: max 20 entries, deduplication, automatic rotation.
  *
  * Input (stdin): JSON with tool_name, tool_input, error details
- * Output (stdout): JSON message acknowledging the failure was recorded
+ * Output (stdout): nada, salvo cuando el mismo fallo se repite (`hayQueAvisar`). Ahí
+ *   va `hookSpecificOutput.additionalContext`, el único campo que Claude lee. Antes
+ *   salía `{ message }`, que Claude Code ignora: el contador subía y nadie lo veía
+ *   (HUE-087, probado en vivo con los dos formatos).
  *
  * El FORMATO del archivo vive en lib/lessons.js, no acá. Dos motivos, los dos
  * medidos:
@@ -31,6 +34,12 @@ const lessons = require('./lib/lessons.js');
 const { hoy } = require('./lib/fecha.js');
 
 const MAX_ENTRIES = 20;
+
+/**
+ * A la tercera vez, y después cada diez. El primer fallo Claude ya lo vio: repetírselo
+ * solo gasta contexto. Lo que no puede saber es que le pasó en otra sesión.
+ */
+const hayQueAvisar = (veces) => veces === 3 || (veces > 0 && veces % 10 === 0);
 const LESSONS_FILE = path.join(process.cwd(), '.claude', 'temp', 'LESSONS_LEARNED.md');
 const TEMP_DIR = path.join(process.cwd(), '.claude', 'temp');
 
@@ -71,20 +80,15 @@ process.stdin.on('end', () => {
     // mano— vuelve tal cual al reescribir (DUP-002).
     const resto = lessons.fueraDeLaRegion(existingContent);
 
-    // Dedup: skip if same signature already exists
-    const isDuplicate = entries.some((e) => e.signature === signature);
-    if (isDuplicate) {
-      // Update occurrence count on existing entry
-      entries = entries.map((e) => {
-        if (e.signature === signature) {
-          e.occurrences = (e.occurrences || 1) + 1;
-          e.lastSeen = hoy();
-        }
-        return e;
-      });
+    // Dedup: el que se repite suma y pasa al final. La rotación descarta desde arriba,
+    // así que dejarlo en su lugar desalojaba justo al que más se repite (HUE-087).
+    let entrada = entries.find((e) => e.signature === signature);
+    if (entrada) {
+      entrada.occurrences = (entrada.occurrences || 1) + 1;
+      entrada.lastSeen = hoy();
+      entries = entries.filter((e) => e !== entrada);
     } else {
-      // Add new entry
-      const newEntry = {
+      entrada = {
         date: hoy(),
         lastSeen: hoy(),
         tool: toolName,
@@ -95,8 +99,8 @@ process.stdin.on('end', () => {
           ? (toolInput.file_path || toolInput.command || '').slice(0, 100)
           : '',
       };
-      entries.push(newEntry);
     }
+    entries.push(entrada);
 
     // Rotation: keep only the most recent MAX_ENTRIES
     if (entries.length > MAX_ENTRIES) {
@@ -106,12 +110,18 @@ process.stdin.on('end', () => {
     // Write back
     fs.writeFileSync(LESSONS_FILE, lessons.render(entries, resto), 'utf-8');
 
-    // Emit feedback to Claude context
-    const msg = isDuplicate
-      ? `Failure recorded (duplicate #${entries.find((e) => e.signature === signature)?.occurrences}): ${toolName} — ${errorSnippet}`
-      : `New failure recorded: ${toolName} — ${errorSnippet}`;
-
-    process.stdout.write(JSON.stringify({ message: msg }));
+    if (hayQueAvisar(entrada.occurrences)) {
+      process.stdout.write(JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: 'PostToolUseFailure',
+          additionalContext:
+            `[FALLO REPETIDO] ${entrada.occurrences} veces, contando otras sesiones: ${toolName} — ${errorSnippet}\n`
+            + 'Si es un test que todavía tiene que estar en rojo, seguí. Si no, no reintentes lo mismo: buscá la causa. '
+            + 'Y si la causa es una regla, un hook o un dato que falta en el proyecto, decíselo a la persona al terminar '
+            + 'y proponele correr /harness-feedback.',
+        },
+      }));
+    }
   } catch {
     // Silent fail — don't block Claude on tracker errors
     process.exit(0);

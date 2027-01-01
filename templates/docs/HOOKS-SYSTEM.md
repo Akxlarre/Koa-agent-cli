@@ -275,9 +275,12 @@ protege la base remota es que la terminal del agente no tenga su contraseña ni 
 - **Matcher**: ninguno (captura todos los fallos de tools)
 - **Función**: Registra errores de ejecución de tools en `.claude/temp/LESSONS_LEARNED.md`
   con guardrails automáticos:
-  - **Max 20 entradas** — las más antiguas rotan automáticamente
+  - **Max 20 entradas** — sale la que hace más que no aparece
   - **Deduplicación** — errores repetidos incrementan un contador en vez de duplicarse
   - **Contexto** — registra el tool, error y archivo/comando involucrado
+  - **Aviso** — al tercer fallo igual, y después cada diez, se lo dice a Claude: que busque
+    la causa y, si es del harness, que proponga `/harness-feedback`. Los demás no los
+    comenta (`HUE-087`)
 
 ### 6. Sync Check (`sync-check.js`)
 - **Evento**: Stop

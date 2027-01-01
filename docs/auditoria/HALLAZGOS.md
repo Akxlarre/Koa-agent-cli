@@ -45,6 +45,9 @@ hallazgo; recién después agregá un tipo (y documentalo acá).
 
 `abierto` · `en análisis` · `aceptado` (se decide convivir, con motivo) · `resuelto` · `descartado`
 
+El que vale es el de la tabla. Al cerrar un hallazgo se cambia también el de su ficha: si no
+coinciden, `test/hallazgos.test.mjs` falla (`INC-033`).
+
 ---
 
 # Registro
@@ -211,6 +214,11 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-084` | **S2** | `H-04` (`pre-write-guard.js`) | Con el proyecto guardado en una carpeta `shared/` o `features/`, el guard bloqueaba código correcto | resuelto · mira la ruta desde la raíz del proyecto |
 | `HUE-085` | **S2** | `L-06` (`NotificationsService`) | La campana mostraba tres avisos de ejemplo a cualquiera que entrara a la app publicada | resuelto · nace vacía, con `setNotifications()` |
 | `HUE-086` | **S2** | `G-08` (`generate feature`) | Si dos personas editan el mismo registro, la segunda pisa a la primera sin que nadie se entere | resuelto · guarda solo si la fila sigue como se abrió; la tabla necesita `updated_at` con su trigger |
+| `HUE-087` | S2 | `H-12` (`failure-tracker.js`) | El aviso de un fallo repetido nunca le llegó al agente: salía en un campo que Claude Code ignora. Y la rotación sacaba primero al que más se repetía | resuelto · avisa a la tercera y cada diez, en el formato que llega; el que se repite pasa al final |
+| `HUE-088` | S2 | `A-01` (`discovery-scout.md`) | Koa pide escribir `context/learnings.md` en cada cierre, y solo lo leía al compactar: la lección no estaba al planificar | resuelto · lo lee `discovery-scout`, que es el primer paso de `/plan`, y devuelve lo que aplica |
+| `HUE-089` | S3 | `D-01` (`/fix-close`, `/hotfix-close`) | Cada fix y hotfix se cerraba por separado: nada decía que era el cuarto en el mismo lugar. `/hotfix` prometía un «sistema de aprendizaje futuro» que no existía | resuelto · `npm run specs:zonas`, que corren los dos cierres |
+| `INC-033` | S3 | `HALLAZGOS.md`, `CLAUDE.md` | 32 fichas decían «abierto» con la tabla en «resuelto», y el `CLAUDE.md` de este repo anunciaba la v6.1.0 | resuelto · corregidas, y un test compara las dos puntas |
+| `INC-034` | S3 | `R-05` (`swr-pattern.md`) | La regla enseñaba a publicar una tabla en Realtime con una línea que falla si la migración se corre dos veces, y `database.md` pide que no falle | resuelto · remite a la forma con `IF NOT EXISTS` de la skill `supabase-data-model` |
 
 ---
 
@@ -272,7 +280,7 @@ Un registro único de códigos —un `.md` o un `.json` que enumere código, sup
 emite y regla— y un test que lo compare contra los tres archivos. Resolver `ARCH-14`:
 implementarla o sacarla de `verify/SKILL.md`.
 
-**Estado:** abierto
+**Estado:** resuelto en su mitad verificable · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -343,7 +351,7 @@ Leer el payload de stdin como el resto de los hooks, y escribir el test que falt
 `ACO-001` de esta misma unidad hay que resolverlo a la vez: aunque se arregle la entrada,
 el tracker ya está borrado en los turnos posteriores al primero.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -406,7 +414,7 @@ Tomar `session_id` del payload de stdin, con la env var como respaldo y un terce
 derivado de `process.cwd()` (un hash de la ruta del proyecto) antes de caer en `'default'`.
 Es una corrección única que toca cinco archivos: candidata a helper compartido.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -468,7 +476,7 @@ descarte de claves desconocidas, con un aviso cuando el blueprint traiga algo qu
 entiende. Como principio general para la Lente 1: *un schema tiene que vivir donde se lee,
 no donde se escribe.*
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -510,7 +518,7 @@ test -f .claude/temp/session-writes.json || echo "borrado"
 No borrar en `Stop`. Si hace falta acotar el crecimiento, rotar por antigüedad o limpiar
 en `SessionStart`, que sí ocurre una vez por sesión.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -565,7 +573,7 @@ Decidir la intención y alinear las tres puntas. Si el Gate exige índices, leer
 contenido del flag y buscar al menos una línea `indices/`. Si `context/` cuenta, corregir
 el mensaje y la documentación.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -671,7 +679,7 @@ Distinguir los dos casos en vez de callarlos juntos. Con `done === 0` y casillas
 el mensaje correcto no es la lista de pendientes sino una pregunta: *«creaste un task-spec
 y no marcaste nada — ¿lo estás siguiendo?»*.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -775,7 +783,7 @@ Separar los dos mensajes: "no existe ningún spec" y "el spec existe pero es vie
 la misma situación y no piden la misma acción. Revisar si 60 minutos es el umbral correcto
 para una sesión de trabajo real.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -808,7 +816,7 @@ grep -n "blueprint.json" templates/.claude/hooks/pre-write-guard.js  # → sí, 
 Agregar `blueprint.json` a la tabla de contratos de `templates-contract.md`, nombrando a
 `pre-write-guard.js` como consumidor y advirtiendo qué se rompe al editarlo.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -838,7 +846,7 @@ otro. Ninguna de las dos elecciones está justificada. La versión que avisa y s
 Elegir una y aplicarla en ambos. Dado que un índice congelado es peor que un fallo
 ruidoso, el `throw` parece la opción correcta.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -863,7 +871,7 @@ estado persistente sin dueño declarado.
 
 Declararlo junto al resto de los artefactos derivados que salgan de la Lente 1.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -887,7 +895,7 @@ Si la caché queda desfasada o corrupta, el índice se regenera incompleto sin n
 
 Declararlo, y verificar en la ficha `S-03` qué pasa exactamente con una caché corrupta.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -914,7 +922,7 @@ opuesta —convertir guidelines en guardrails— y este caso quedó del lado de 
 Extender `harness-gate.js` o `pre-write-guard.js` para bloquear escrituras cuyo contenido
 caiga dentro de los marcadores de un índice auto-generado.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -934,7 +942,7 @@ La partición es hoy exacta y coincide con `TEMPLATES-REGISTRY.md`, pero nada la
 Test de tres líneas: todo índice sin `AUTO-GENERATED:BEGIN` tiene que estar en la lista de
 manuales. Convierte una coincidencia afortunada en un invariante.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ## CAR-001 · `plan-injector` inyecta ~6.155 tokens en cada Edit, sin ningún control de costo
 
@@ -988,7 +996,7 @@ Aplicar el patrón que ya usa `pre-write-guard` capa 4: un flag de dedup por tra
 inyectando completo la primera vez y solo el delta de `tasks.md` después. Y un techo
 agregado, no solo por sección.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -1115,7 +1123,7 @@ tests, que es donde más ediciones hay en un flujo TDD.
 Extraer la clasificación a un módulo compartido en `sdd/`. Es copia-pega divergente, no un
 desacuerdo de diseño: nadie decidió que un `.spec.ts` mereciera el contrato completo.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -1152,7 +1160,7 @@ done
 Aplicar el mismo cap. Es el ejemplo de por qué un chequeo de seguridad necesita un test que
 lo verifique en **todos** los archivos, no una pasada manual.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -1185,7 +1193,7 @@ ls templates/.claude/tests/ | grep -E "spec-gate|plan-injector|hotfix"
 
 Es la segunda entrada más rentable del backlog de tests, después de `HUE-006`.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -1217,7 +1225,7 @@ Extender `provocar-reglas.mjs` con fixtures que se pasen al hook por stdin, o cr
 equivalente. Es el hallazgo con más apalancamiento de esta ronda: convierte ~20 reglas de
 «asumimos que funcionan» a «comprobado».
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -1247,7 +1255,7 @@ por prolijidad rompe `C-02` sin ninguna señal.
 Declarar el orden como contrato en `templates-contract.md`, con las tres dependencias
 nombradas, y un comentario en el propio `settings.json`.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -1276,7 +1284,7 @@ TOTAL = 17     (17 comandos, 0 colgantes)
 Corregir el número y decir «16 en `hooks/` + `post-edit.js` en `.claude/scripts/`», que es
 la distinción que hace falta entender.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -1301,7 +1309,7 @@ guardrail desaparece del proyecto del usuario sin ningún error visible.
 Test de cinco líneas, del mismo tipo que `HUE-008`. Barato y cierra una clase entera de
 fallo silencioso.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -1755,7 +1763,7 @@ Ninguno figura en `templates-contract.md`.
 Un índice generado sin el marcador se inyecta entero, no su Quick Reference: el
 presupuesto de `session-start` (2.500 chars) lo trunca a la mitad de una tabla.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -1772,7 +1780,7 @@ en `$TMPDIR/koa-prompt-ctx-{sessionId}.json`. No está declarado, y hereda el `s
 global de `HUE-002`: con el fallback `'default'`, un bloque inyectado en un proyecto puede
 quedar silenciado en otro durante 8 prompts.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -1793,7 +1801,7 @@ Ninguno declarado, todos con el `sessionId` de `HUE-002`. Con el fallback, el co
 breaker y los flags de dedup se comparten entre proyectos: el contexto de `features/` puede
 no inyectarse nunca en un proyecto porque otro ya lo consumió.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ## DEC-004 · El auditor de reglas cubre 4 de 28
 
@@ -1889,7 +1897,7 @@ agregue la regla 29 sin fixture. El ratchet funcionó; nadie le hizo caso al agr
 Escribir los tres fixtures (son reglas de seguridad: merecen fixture antes que baseline), o
 como mínimo correr `--actualizar-baseline` y dejar registro de por qué.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -1928,7 +1936,7 @@ Cuando llegue, el usuario ve un stack trace, no un mensaje.
 Comprobar `ts.ScriptTarget` tras el require y fallar con un mensaje que nombre la versión
 esperada.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -2081,7 +2089,7 @@ activo.
 
 Adoptar el criterio de `verificar-specs`: sin `specs/ASSIGNMENTS.md`, mensaje y `exit 0`.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -2111,7 +2119,7 @@ auditor comete el error que audita.
 
 `exit 1` cuando no hay nada que comprobar, con el mensaje explicando por qué.
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ---
 
@@ -2229,7 +2237,7 @@ y no `decorativo`.
      Arreglar mientras auditás rompe el ritmo y contamina la comparabilidad de las fichas. -->
 
 
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 ═══ fin de plantilla ═══ -->
 
@@ -2238,7 +2246,7 @@ y no `decorativo`.
 ## INC-020 · `SessionStart` no corre una vez por sesión
 
 **Tipo:** `INC` · **Severidad:** `S1` (contexto B) · **Unidad:** encontrado en fase de diseño ·
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 **Qué dice la documentación de Claude Code.** `SessionStart` acepta un matcher sobre *cómo
 arrancó la sesión*, con cinco valores:
@@ -2317,7 +2325,7 @@ cierran.
 ## HUE-032 · El estado de sesión es un pozo compartido con los subagentes
 
 **Tipo:** `HUE` · **Severidad:** `S1` (contexto B) · **Unidad:** encontrado en fase de diseño ·
-**Estado:** abierto
+**Estado:** resuelto · cómo, en la tabla; esta ficha describe el problema como estaba
 
 **Qué dice la documentación de Claude Code.**
 
@@ -4930,5 +4938,77 @@ que escribió. La columna la mueve un trigger con `moddatetime`, que trae Supaba
 - No muestra las dos versiones ni las une: hay que copiar lo escrito y volver a abrir.
 - Si la tabla tiene la columna y no el trigger, todo parece andar y vuelve a ganar la última. Nada lo detecta.
 - Eliminar no lo comprueba: pregunta antes, y borra aunque otra persona haya cambiado el registro.
+
+**Estado:** resuelto
+
+## HUE-087 · El contador de fallos subía y nadie lo veía
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `H-12` (`failure-tracker.js`) · **Contexto:** B
+
+El hook escribía el fallo en `LESSONS_LEARNED.md` e imprimía `{ "message": "…duplicate #5…" }`. Claude Code no le pasa ese
+campo al modelo. Probado en vivo con dos hooks iguales salvo por el formato, pidiéndole al agente que citara lo que le
+hubiera llegado: con `message`, nada; con `hookSpecificOutput.additionalContext`, el texto exacto.
+
+Además, un fallo repetido actualizaba su fecha y se quedaba en su lugar de la lista. La rotación corta desde arriba, así que
+el más viejo en aparecer salía aunque fuera el que más volvía.
+
+**Qué se hizo:** avisa a la tercera vez y después cada diez, en el formato que llega. Los demás fallos no se comentan: el
+agente ya los vio. El que se repite pasa al final de la lista.
+
+**Lo que no hace:** la firma son los primeros 80 caracteres del error. Dos fallos distintos que empiezan igual cuentan como
+uno, por ejemplo dos corridas de tests en rojo. Por eso el aviso dice que siga si el rojo es a propósito.
+
+**Estado:** resuelto
+
+## HUE-088 · Lo aprendido no estaba al planificar
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `A-01` (`discovery-scout.md`) · **Contexto:** B
+
+`context-guardian` pide anotar en `context/learnings.md` lo que el código no dice. El único hook que lo devolvía era
+`compact-recovery`, así que en una sesión que no se compactaba la lección no aparecía nunca.
+
+**Qué se hizo:** `discovery-scout`, el primer paso de `/plan`, lo lee y devuelve en CUIDADO solo lo que aplica. No se inyecta
+al abrir la sesión: pagaría contexto en cada una, también en las que no lo necesitan.
+
+**Lo que no hace:** `context/` está en `.gitignore`, así que esas lecciones no llegan a otra persona ni a otro clon. Es a
+propósito desde el principio, y cambiarlo es una decisión del dueño del proyecto.
+
+**Estado:** resuelto
+
+## HUE-089 · El cuarto arreglo en el mismo lugar no se distinguía del primero
+
+- **Tipo / severidad:** `HUE` · S3 · **Unidad:** `D-01` (`/fix-close`, `/hotfix-close`) · **Contexto:** B
+
+Un `fix.md` dice qué se rompió una vez. Nada los miraba juntos.
+
+**Qué se hizo:** `npm run specs:zonas` cuenta los tracks cerrados por zona —la feature, o el archivo si está afuera de
+`features/`— y nombra las que llegan a tres. Lo corren los dos cierres, y el agente lee esos tracks para ver si comparten
+causa. Si la comparten propone un control; no lo escribe sin permiso.
+
+**Lo que no hace:** cuenta, no entiende: que sea la misma causa lo decide quien lee. Un track que no dice qué archivo tocó
+no se puede contar, y sale nombrado. `acceptance.md` sigue sin que nadie lo lea.
+
+**Estado:** resuelto
+
+## INC-033 · El mismo dato en dos lugares, diciendo dos cosas
+
+- **Tipo / severidad:** `INC` · S3 · **Unidad:** `HALLAZGOS.md`, `CLAUDE.md` · **Contexto:** A
+
+Un agente que abría una de esas fichas salía a arreglar algo arreglado. Y `KOA-AGENT-CLI-DOCUMENTO-COMPLETO.md` describe
+la v6.0.0 sin avisar que es de marzo.
+
+**Qué se hizo:** las 32 fichas y la versión, corregidas. `test/hallazgos.test.mjs` falla si vuelven a separarse. El documento
+completo dice arriba que es histórico.
+
+**Estado:** resuelto
+
+## INC-034 · Dos reglas pedían cosas opuestas para publicar en Realtime
+
+- **Tipo / severidad:** `INC` · S3 · **Unidad:** `R-05` (`swr-pattern.md`) · **Contexto:** B
+
+`database.md` pide que una migración se pueda correr dos veces. `swr-pattern.md` daba el `ALTER PUBLICATION … ADD TABLE`
+suelto, que falla si la tabla ya estaba publicada. La skill `supabase-data-model` sí tenía la forma correcta.
+
+**Cómo apareció:** `code-judge` rechazó un caso que tenía que aprobar, escrito copiando la regla. Tenía razón él.
 
 **Estado:** resuelto

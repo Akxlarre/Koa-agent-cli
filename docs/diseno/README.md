@@ -45,6 +45,7 @@ Los hallazgos, agrupados por *«qué arreglo los cierra»*.
 | [`ADR-004`](./ADR-004-capa-de-asignaciones.md) | Integrar la capa de asignaciones tras un interruptor único, `specs/AUTHORS.md` | propuesto |
 | [`ADR-005`](./ADR-005-presupuesto-de-las-reglas-inyectadas.md) | El contexto se paga por lo que ninguna máquina puede atrapar; las fixtures van antes que el recorte | propuesto |
 | [`ADR-006`](./ADR-006-el-generador-falla-en-silencio.md) | El generador también falla en silencio: 19 parches condicionales sin `else` (**Contexto A**) | propuesto |
+| [`ADR-007`](./ADR-007-publicar-en-varios-clientes.md) | Cómo publicar una versión en varias bases, una por cliente: el orden, qué pasa si una falla y el plan por partes. No sale de la auditoría | anotado, sin construir |
 | [`COBERTURA`](./COBERTURA.md) | El pase que asigna los 80 hallazgos uno por uno | ejecutado |
 
 ---

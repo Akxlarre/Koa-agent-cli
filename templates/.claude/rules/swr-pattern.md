@@ -136,7 +136,7 @@ Crear y actualizar cambian solo dos líneas:
 | | Cambio optimista | Dentro del `try` |
 |---|---|---|
 | Crear | `items => items && [temporal, ...items]`, con `id: crypto.randomUUID()` | Reemplazar `temporal` por la fila que devuelve `repo.create()`: trae el `id` real |
-| Actualizar | `items => items?.map(i => i.id === id ? { ...i, ...patch } : i) ?? null` | `await this.repo.update(id, patch)` |
+| Actualizar | `items => items?.map(i => i.id === id ? { ...i, ...patch } : i) ?? null` | `await this.repo.update(id, patch, leido)` (`leido`: el `updated_at` al abrir el formulario) |
 
 | Regla | Razón |
 |---|---|

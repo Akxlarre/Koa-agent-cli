@@ -547,7 +547,8 @@ A file that reads as if it enforced something it can't is worse than no file.
 - **The linter covers `core/`, `features/`, `shared/` and `layout/`** in `src/app/`. In a workspace with
   `projects/` it tells you what it didn't review.
 - **Generated lists load every row.** Fine for thousands; beyond that, filter in the database.
-- **Last write wins** when two people edit the same record.
+- **Concurrent edits are caught, not merged.** The second person to save is told the record changed. It
+  relies on an `updated_at` trigger, whose SQL the generator prints.
 - **Angular only**, by design — the harness enforces Angular-specific patterns (signals,
   `@if`/`@for`, standalone components).
 - **Claude Code and Antigravity get enforcement.** Cursor, Windsurf and Copilot share the rules

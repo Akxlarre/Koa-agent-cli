@@ -38,7 +38,7 @@ Funciones puras sin estado ni dependencias Angular. Importar desde `@core/utils`
 | Utility | Funciones | Ubicación | Estado |
 |---------|-----------|-----------|--------|
 | `app-time.utils` | Día de negocio en `APP_TIME_ZONE`: `todayIso()`, `toAppDate()`, `appDayRange()`, `appMonthRange()`, `wallTimeToInstant()`, `formatAppDate()`, `formatAppTime()`, `formatAppPattern()`; aritmética pura `addDaysIso()`, `addMonthsIso()`, `diffDaysIso()`, `mondayOfIso()`; selector `calendarDateToIso()`. **Único lugar** donde un instante se vuelve día (ARCH-32) | `core/utils/app-time.utils.ts` | ✅ Estable |
-| `db-error.utils` | `assertReadOk()`, `assertWriteOk({ requireRows })`, `toSafeDbMessage()`, `DbError`, `NoRowsAffectedError` — supabase-js no lanza: envolver toda query | `core/utils/db-error.utils.ts` | ✅ Estable |
+| `db-error.utils` | `assertReadOk()`, `assertWriteOk({ requireRows })`, `toSafeDbMessage()`, `DbError`, `NoRowsAffectedError`, `StaleRecordError` (otra persona guardó antes) — supabase-js no lanza: envolver toda query | `core/utils/db-error.utils.ts` | ✅ Estable |
 | `paged-fetch.utils` | `fetchAllPages()` — PostgREST trunca en 1.000 filas sin avisar | `core/utils/paged-fetch.utils.ts` | ✅ Estable |
 | `layout-drawer-size.utils` | `isLayoutDrawerMobile()`, `layoutDrawerDesktopWidth(viewport, override?)` — 45 % con piso de 400 px, pantalla completa bajo 768 | `core/utils/layout-drawer-size.utils.ts` | ✅ Estable |
 | `request-guard.utils` | `createRequestGuard()` — descarta la respuesta vieja cuando se pidió otra después. `BaseFacade` ya lo hace solo | `core/utils/request-guard.utils.ts` | ✅ Estable |

@@ -559,6 +559,10 @@ pantalla decía «1000 en total» y el buscador no encontraba lo demás. Ahora t
 **`lint:arch` ya no aprueba lo que no miró.** En un workspace con `projects/`, o con pantallas fuera de `core/`,
 `features/`, `shared/` y `layout/`, decía que el proyecto cumplía sin abrirlas. Ahora las nombra (`HUE-080`).
 
+**Dos personas que editan el mismo registro ya no se pisan.** Ganaba la última en guardar y las dos veían «Se guardó».
+Ahora la segunda lee que alguien lo cambió, y el formulario conserva lo que escribió. La tabla necesita `updated_at` con un
+trigger: el generador imprime el SQL (`HUE-086`).
+
 **Un build de producción sin las claves de Supabase frena en CI.** Terminaba bien, y la app publicada no abría
 (`HUE-081`).
 
@@ -952,15 +956,15 @@ pantalla decía «1000 en total» y el buscador no encontraba lo demás. Ahora t
     - **Las listas que ya generaste.** En el `findAll()` de cada `*.repository.ts`, envolvé la consulta con
       `fetchAllPages` de `@core/utils/paged-fetch.utils`, agregale `.order('id').range(desde, hasta)` y sumá `'range'` a
       los métodos del mock de su spec. Para ver cómo queda, generá una feature de prueba.
+    - **Dos personas en el mismo registro.** Agregá a la tabla la columna y el trigger de la skill `supabase-data-model`
+      («Que dos personas no se pisen»), copiá `db-error.utils.ts` del boilerplate, y pasá `updated_at` del formulario al
+      Facade y de ahí a `update()`, como en una feature recién generada. Hace falta también para sumarle la ficha a una
+      lista que ya tenías: el generador pide que el Repository exporte `<Modelo>Input`.
     - **La campana.** Si no conectaste `notifications.service.ts`, vaciá su lista: hoy muestra tres avisos de ejemplo.
     - **El build.** En `package.json`, agregá `"prebuild": "node scripts/set-env.js --revisar"`. Si tu CI corre
       `npm run build` solo para ver que compila, cambialo por `npx ng build`.
     - **`index.html` y `angular.json`.** Copiá `img-src` y `media-src` de la CSP de un proyecto nuevo, poné `lang="es"` y,
       si el build avisa por el tamaño, subí el presupuesto `initial` a `1.2MB` y `2MB`.
-
-### Sabido y no resuelto
-
-- **Si dos personas editan el mismo registro, gana la última en guardar**, sin aviso para ninguna (`HUE-086`).
 
 ---
 

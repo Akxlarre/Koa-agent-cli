@@ -150,7 +150,7 @@ describe('generate feature', () => {
 
   test('con un Repository propio que no alcanza dice qué le falta, y no escribe', () => {
     assert.deepEqual(faltaEnRepositorio('export class ProductosRepository { traer() {} }', 'detail', { Domain: 'Producto', Domains: 'Productos' }),
-      ['ProductoRow', 'findById()', 'update()']);
+      ['ProductoRow', 'ProductoInput', 'findById()', 'update()']);
     const dir = koa();
     fs.mkdirSync(path.join(dir, 'src/app/core/repositories'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'src/app/core/repositories/productos.repository.ts'), 'export class ProductosRepository {}');

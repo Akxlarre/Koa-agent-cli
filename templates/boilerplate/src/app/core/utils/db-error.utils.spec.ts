@@ -3,6 +3,7 @@ import {
   assertWriteOk,
   DbError,
   NoRowsAffectedError,
+  StaleRecordError,
   toSafeDbMessage,
 } from './db-error.utils';
 
@@ -28,6 +29,12 @@ describe('toSafeDbMessage', () => {
     expect(salida).not.toContain('pedidos');
     expect(salida).not.toContain('constraint');
     expect(salida).toBe('No tienes permisos para realizar esta acción.');
+  });
+
+  it('si otra persona guardó antes, lo dice y avisa que se copie lo escrito', () => {
+    const salida = toSafeDbMessage(new StaleRecordError(), FALLBACK);
+    expect(salida).toContain('Alguien cambió este registro');
+    expect(salida).toContain('Copia lo que escribiste');
   });
 
   it('deja pasar los mensajes de nuestros propios triggers', () => {

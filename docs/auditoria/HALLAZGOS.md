@@ -210,7 +210,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-083` | **S2** | `G-06` (`scaffolder.js`) | La CSP bloqueaba la vista previa de una foto y las imágenes de Storage local, y ningún documento decía cómo sumar un servicio externo. El tope de tamaño era el de una app vacía | resuelto |
 | `HUE-084` | **S2** | `H-04` (`pre-write-guard.js`) | Con el proyecto guardado en una carpeta `shared/` o `features/`, el guard bloqueaba código correcto | resuelto · mira la ruta desde la raíz del proyecto |
 | `HUE-085` | **S2** | `L-06` (`NotificationsService`) | La campana mostraba tres avisos de ejemplo a cualquiera que entrara a la app publicada | resuelto · nace vacía, con `setNotifications()` |
-| `HUE-086` | **S2** | `G-08` (`generate feature`) | Si dos personas editan el mismo registro, la segunda pisa a la primera sin que nadie se entere | abierto · pide una columna de versión en la tabla |
+| `HUE-086` | **S2** | `G-08` (`generate feature`) | Si dos personas editan el mismo registro, la segunda pisa a la primera sin que nadie se entere | resuelto · guarda solo si la fila sigue como se abrió; la tabla necesita `updated_at` con su trigger |
 
 ---
 
@@ -4920,7 +4920,15 @@ El servicio traía tres notificaciones de ejemplo, y la campana mostraba un «2�
 Dos pestañas abren el mismo producto. La primera guarda; la segunda guarda después, con los datos viejos, y los de la
 primera se pierden. Las dos ven «Se guardó correctamente».
 
-**Qué se puede hacer:** una columna `updated_at` que cambie con cada escritura, y que `update()` exija la que leyó el
-formulario: si no coincide, avisar. Pide esa columna en todas las tablas generadas, así que es una decisión de producto.
+**Qué se hizo:** el formulario guarda con el `updated_at` que tenía la fila al abrirlo, y `update()` la escribe solo si sigue
+igual. Si cambió, lanza `StaleRecordError`: la segunda persona lee que alguien cambió el registro, y el formulario conserva lo
+que escribió. La columna la mueve un trigger con `moddatetime`, que trae Supabase; el generador imprime ese SQL y la skill
+`supabase-data-model` lo enseña. Comprobado con dos pestañas contra la base local.
 
-**Estado:** abierto · decisión de producto
+**Lo que no hace:**
+
+- No muestra las dos versiones ni las une: hay que copiar lo escrito y volver a abrir.
+- Si la tabla tiene la columna y no el trigger, todo parece andar y vuelve a ganar la última. Nada lo detecta.
+- Eliminar no lo comprueba: pregunta antes, y borra aunque otra persona haya cambiado el registro.
+
+**Estado:** resuelto

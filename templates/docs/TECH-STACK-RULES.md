@@ -214,6 +214,7 @@ Antes de crear un componente presentacional, consulta en este orden:
 | Un script de otro sitio (Stripe, Google Maps) | `script-src`, y casi siempre también `connect-src` y `frame-src` | los orígenes que lista la documentación del servicio |
 | Un video o una página embebida (YouTube) | `frame-src` | `https://www.youtube-nocookie.com` |
 | Video o audio de otro sitio | `media-src` | su origen |
+| Una letra de Google Fonts | `style-src` y `font-src` | `https://fonts.googleapis.com` y `https://fonts.gstatic.com`. Mejor los archivos en `src/styles/fonts/`, como la que ya trae: no hay que agregar nada |
 | Un worker creado desde un `blob:` | `worker-src` | `'self' blob:` |
 | WebAssembly | `script-src` | `'wasm-unsafe-eval'` |
 

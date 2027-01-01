@@ -135,6 +135,9 @@ describe('EL CAMINO FELIZ — el contrato que el scaffolder promete', () => {
             }
         }
         assert.deepEqual(directivas['script-src'], ["'self'"]);
+        // La letra viene en el proyecto: la página no le pide nada a Google (HUE-089).
+        assert.deepEqual(directivas['font-src'], ["'self'"]);
+        assert.doesNotMatch(html, /fonts\.g/);
 
         // La foto recién elegida se muestra antes de subirla, y las de Storage local van por http.
         for (const directiva of ['img-src', 'media-src']) {

@@ -407,7 +407,7 @@ scripts/
 - `app.config.ts`: PrimeNG provider con Aura theme, CSS layers, dark mode selector
 - `package.json`: Scripts `claude:review`, `claude:sync`, `claude:fix`, `claude:tdd`, `lint:arch`, `indices:sync`
 - `postcss.config.json`: Configuración Tailwind v4 (DEBE ser .json, Angular ignora .js/.mjs)
-- `index.html`: Google Fonts preconnect (Bricolage Grotesque)
+- `index.html`: idioma y Content-Security-Policy
 - `blueprint.json`: Metadata de trazabilidad (versión, modo, stack, paths gestionados)
 
 ### 2.3 Especificaciones Técnicas
@@ -429,7 +429,7 @@ STACK DEL PROYECTO GENERADO:
 - Lucide Angular: latest (lucide-angular)
 - PostCSS: latest + @tailwindcss/postcss
 - Angular Animations: @angular/animations (async provider)
-- Fuente: Bricolage Grotesque (Google Fonts)
+- Fuente: Bricolage Grotesque (en `src/styles/fonts/`)
 
 ARCHIVOS CLAVE DEL CLI:
 - bin/index.js: Punto de entrada del CLI (606 líneas, ESM)
@@ -818,7 +818,7 @@ El perfil de Benjamín (Angular + Supabase + MCP + agentes IA) tiene un encaje e
 - @supabase/supabase-js
 - lucide-angular
 - @angular/animations (async)
-- Google Fonts (Bricolage Grotesque)
+- Bricolage Grotesque (incluida en `src/styles/fonts/`)
 
 **Herramientas de desarrollo:**
 - TypeScript Compiler API (auto-indexing, AST linting)

@@ -28,6 +28,10 @@ al abrir la sesión y después de compactar, en un proyecto grande (`HUE-097`).
 
 **`A11Y-02` también mira los `.ts`**, que es donde Koa escribe el markup. Puede frenarte una tabla sin nombre que antes pasaba (`HUE-099`).
 
+**Queda registrado qué frenó cada hook.** `npm run frenos` lo cuenta por regla, y dice cuándo el agente insistió con lo mismo en el mismo
+archivo. Es de tu máquina, no va a git, y no guarda el código ni el comando. Con Inject Only llega solo; si falta el comando, sumalo:
+`"frenos": "node .claude/scripts/frenos.js"` (`HUE-100`).
+
 **Koa ya no usa PrimeNG.** Un proyecto nuevo no lo instala, y las reglas, las guías y los ejemplos mandan a piezas propias. Se suman
 las tres que faltaban: `app-stepper`, `.checkbox` y `.switch`. `--no-primeng` ya no existe. En un proyecto que lo tiene sigue andando:
 al actualizar cambian las reglas, no tu código. `A11Y-02` ya no mira `<p-table>`, solo `.data-table`. Para sacarlo, el paso 51.

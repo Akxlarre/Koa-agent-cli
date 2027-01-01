@@ -14,7 +14,7 @@ respeta. Los dos campos que más cuesta adivinar leyendo el código:
   principal y cada subagente por separado), `proyecto` (vive en el repo).
 
 <!-- AUTO-GENERATED:BEGIN -->
-**22 artefactos declarados.**
+**23 artefactos declarados.**
 
 | Artefacto | Ruta | Lo escribe | Lo lee | lifetime | scope |
 |---|---|---|---|---|---|
@@ -35,6 +35,7 @@ respeta. Los dos campos que más cuesta adivinar leyendo el código:
 | `last_updated:` | `context/brief.md` | *el humano* | `.claude/hooks/session-start.js`<br>`.claude/hooks/discovery-tracker.js` | permanente | proyecto |
 | `provocacion.baseline.json` | `scripts/provocacion.baseline.json` | `scripts/provocar-reglas.mjs` | `scripts/provocar-reglas.mjs` | permanente | proyecto |
 | `AUTO-GENERATED:BEGIN` | `indices/*.md, specs/ASSIGNMENTS.md, .claude/temp/LESSONS_LEARNED.md` | `scripts/indices-sync.js`<br>`scripts/assignments-sync.js`<br>`.claude/hooks/lib/lessons.js` | `scripts/indices-sync.js`<br>`scripts/assignments-sync.js`<br>`.claude/hooks/lib/lessons.js`<br>`.claude/agents/index-syncer.md`<br>`.claude/hooks/harness-gate.js` | permanente | proyecto |
+| `frenos.jsonl` | `.claude/logs/frenos.jsonl` | `.claude/hooks/lib/frenos.js` | `.claude/scripts/frenos.js` | permanente | proyecto |
 | `author.local.json` | `.claude/author.local.json` | *el humano, copiando author.local.json.example* | `.claude/commands/assign-new.md`<br>`.claude/commands/assign-list.md`<br>`.claude/commands/assign-claim.md` | permanente | proyecto |
 | `arch-last-failure.json` | `.claude/temp/arch-last-failure.json` | `scripts/lint-arch-wrapper.js` | `.claude/agents/arch-auditor.md` | sesion | proyecto |
 | `class-discipline.baseline.json` | `scripts/class-discipline.baseline.json` | `scripts/architect.js` | `scripts/architect.js`<br>`scripts/lib/class-discipline.js` | permanente | proyecto |
@@ -132,6 +133,12 @@ ACO-009: la provocacion depende de que architect.js nombre el codigo de la regla
 **Formato:** par de marcadores HTML; adentro se reescribe entero, afuera no se toca nunca
 
 ACO-013: es el patron mas reusado del blueprint —tres productores— y no estaba declarado en ningun lado. INC-022: assignments-sync se niega a escribir sin marcadores, y la plantilla canonica no los traia. HUE-007, cerrado: nada impedia editar ADENTRO, y el trabajo no fallaba —desaparecia en la proxima corrida del generador, sin rastro—. Lo frena GATE-D1 en harness-gate, que detecta la superficie por los marcadores EN DISCO y no por una lista de rutas, que es lo que se desactualiza (HUE-003).
+
+### `frenos.jsonl`
+
+**Formato:** una linea JSON por freno, pregunta o aviso: { fecha, tipo, hook, reglas: string[], herramienta, archivo, sesion, agente, modo }
+
+HUE-100. Gitignored: es de esta maquina. No guarda lo que se iba a escribir ni el comando, donde puede venir una clave. Pasado 1 MB queda la mitad mas nueva. Dentro de un test no se anota.
 
 ### `author.local.json`
 

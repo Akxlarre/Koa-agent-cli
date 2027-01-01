@@ -736,6 +736,16 @@ Para reglas que requieren AST, agrégalas en `scripts/architect.js`.
 Agrégalos en `permissions.ask` de `.claude/settings.json`: `"Edit(/ruta/**)"` pregunta por
 Edit y Write, también con `bypassPermissions`.
 
+## Qué frenó cada hook
+
+`npm run frenos` cuenta, por regla, cuántas veces un hook frenó, te preguntó o le devolvió un aviso al agente. «Insistió»
+es que volvió a frenar por lo mismo en el mismo archivo: ahí el mensaje no explica cómo corregirlo. Con eso se decide qué
+regla sobra, en vez de hacerlo de memoria.
+
+Sale de `.claude/logs/frenos.jsonl`, que es de tu máquina y no va a git. Lo escribe todo hook que empiece con
+`raiz.entrar()`, también los tuyos. No guarda el código ni el comando. Tampoco qué respondiste a una pregunta: eso no le
+llega al hook.
+
 ## Troubleshooting
 
 ### "Discovery Gate me bloquea pero ya leí los índices"

@@ -263,6 +263,18 @@ const CONTRACTS = {
         + 'desactualiza (HUE-003).',
   },
 
+  'frenos.jsonl': {
+    path: '.claude/logs/frenos.jsonl',
+    format: 'una linea JSON por freno, pregunta o aviso: { fecha, tipo, hook, reglas: string[], '
+        + 'herramienta, archivo, sesion, agente, modo }',
+    producers: ['.claude/hooks/lib/frenos.js'],
+    consumers: ['.claude/scripts/frenos.js'],
+    lifetime: 'permanente',
+    scope: 'proyecto',
+    nota: 'HUE-100. Gitignored: es de esta maquina. No guarda lo que se iba a escribir ni el comando, '
+        + 'donde puede venir una clave. Pasado 1 MB queda la mitad mas nueva. Dentro de un test no se anota.',
+  },
+
   'author.local.json': {
     path: '.claude/author.local.json',
     format: '{ "code": "X" } — una letra; gitignored, es identidad local, no del repo',

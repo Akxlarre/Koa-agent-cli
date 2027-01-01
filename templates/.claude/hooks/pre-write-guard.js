@@ -106,6 +106,7 @@ process.stdin.on('data', chunk => {
 process.stdin.on('end', () => {
   try {
     const input = JSON.parse(data);
+    require('./lib/frenos.js').entrada(input);
     const filePath = input.tool_input?.file_path || input.tool_input?.path || '';
     const newContent = input.tool_input?.new_string || input.tool_input?.content || '';
     const toolName = input.tool_name || '';

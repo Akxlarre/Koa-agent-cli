@@ -15,6 +15,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const frenos = require('./frenos.js');
 
 const ESTE_ARCHIVO = path.join('.claude', 'hooks', 'lib', 'raiz.js');
 
@@ -31,9 +32,16 @@ function raizDelProyecto(desde = process.cwd()) {
   return buscarRaiz(desde) ?? process.env.CLAUDE_PROJECT_DIR ?? path.resolve(desde);
 }
 
-/** Para el hook en la raíz: desde acá, toda ruta relativa y todo `process.cwd()` es del proyecto. */
+/**
+ * Para el hook en la raíz: desde acá, toda ruta relativa y todo `process.cwd()` es del proyecto. Y deja anotado
+ * lo que frene (`frenos.js`).
+ */
 function entrar() {
-  try { process.chdir(raizDelProyecto()); } catch { /* fail-open: queda donde estaba */ }
+  const raiz = raizDelProyecto();
+  try { process.chdir(raiz); } catch { /* fail-open: queda donde estaba */ }
+  // En el checkout de la sesión y no en el worktree, que se borra con lo que tenga adentro.
+  const sesion = process.env.CLAUDE_PROJECT_DIR;
+  frenos.vigilar(sesion && fs.existsSync(path.join(sesion, ESTE_ARCHIVO)) ? sesion : buscarRaiz(raiz));
 }
 
 module.exports = { buscarRaiz, raizDelProyecto, entrar };

@@ -19,6 +19,7 @@
  */
 
 const { raizDelProyecto } = require('./raiz.js');
+const frenos = require('./frenos.js');
 
 /** SEC-04: tope de stdin para que un payload fabricado no agote la memoria. */
 const MAX_STDIN_BYTES = 10 * 1024 * 1024;
@@ -47,6 +48,7 @@ function read({ maxBytes = MAX_STDIN_BYTES, stream = process.stdin } = {}) {
     const cerrar = (raw, ok) => {
       if (terminado) return;
       terminado = true;
+      frenos.entrada(raw);
       resolve(normalizar(raw, ok));
     };
 

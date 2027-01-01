@@ -537,7 +537,7 @@ describe('Inject Only en un proyecto que ya existía', { concurrency: true }, ()
         test('los índices ya nombran el código que había', () => assert.match(lee(dir, 'indices/COMPONENTS.md'), /app-precio/));
 
         test('los demás comandos salen bien, y sin recomendar algo que rompa sus scripts', async () => {
-            for (const c of ['indices:sync', 'check:bento', 'lint:specs', 'specs:zonas', 'assignments:audit', 'assignments:sync', 'agents:sync']) {
+            for (const c of ['indices:sync', 'check:bento', 'lint:specs', 'specs:zonas', 'frenos', 'assignments:audit', 'assignments:sync', 'agents:sync']) {
                 const { exit, salida } = await node(dir, ...comandos(dir)[c].split(' ').slice(1));
                 assert.equal(exit, 0, `${c}: ${salida}`);
                 assert.doesNotMatch(salida, /"type": "module"/, c); // lo que recomienda Node en una carpeta sin `type`

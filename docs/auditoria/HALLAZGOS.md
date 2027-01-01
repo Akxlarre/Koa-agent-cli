@@ -227,6 +227,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-097` | **S2** | `H-06` (`plan-injector.js`), `H-01`, `H-13` | Claude Code corta en 10.000 caracteres lo que dice un hook. Con una spec activa, el agente veía el comienzo de la spec y nunca el plan ni las tareas | resuelto · un techo compartido en `lib/budget.js`; lo recortado dice qué archivo leer |
 | `HUE-098` | **S2** | `H-03` (`spec-gate.js`), `H-05` (`harness-gate.js`) | El gate no miraba si la spec estaba aprobada, y el agente podía aprobarla o escribir `--bypass` solo | resuelto · sin aprobar no hay código, y aprobar se le pregunta a la persona |
 | `HUE-099` | S3 | `H-04` (`pre-write-guard.js`) | `A11Y-02` miraba solo `.html`, y los 43 componentes de Koa llevan el template en el `.ts` | resuelto · mira los dos |
+| `HUE-100` | S3 | `H-*`, `/harness-feedback` | Qué frenó cada hook quedaba solo en la conversación: decidir qué regla sobra, o cuál explica mal, era de memoria | resuelto · `.claude/logs/frenos.jsonl`, que cuenta `npm run frenos` |
 | `INC-033` | S3 | `HALLAZGOS.md`, `CLAUDE.md` | 32 fichas decían «abierto» con la tabla en «resuelto», y el `CLAUDE.md` de este repo anunciaba la v6.1.0 | resuelto · corregidas, y un test compara las dos puntas |
 | `INC-034` | S3 | `R-05` (`swr-pattern.md`) | La regla enseñaba a publicar una tabla en Realtime con una línea que falla si la migración se corre dos veces, y `database.md` pide que no falle | resuelto · remite a la forma con `IF NOT EXISTS` de la skill `supabase-data-model` |
 
@@ -5198,5 +5199,19 @@ La misma tabla sin nombre se bloqueaba en un `.html` y pasaba en el template de 
 
 **Qué se hizo:** `A11Y-02` mira los dos, sin los comentarios. `A11Y-01` sigue solo en `.html`, a propósito: `app-icon` nace
 decorativo, y pedirlo en cada ícono marcaría código correcto, también el de Koa.
+
+**Estado:** resuelto
+
+## HUE-100 · Nadie sabía qué regla frenaba y cuál no
+
+- **Tipo / severidad:** `HUE` · S3 · **Unidad:** `H-*`, `/harness-feedback` · **Contexto:** B
+
+Los bloqueos no se guardaban. `/harness-feedback` le pedía al agente que los recordara, y solo los de esa sesión.
+
+**Qué se hizo:** `lib/frenos.js` anota cada freno, pregunta o aviso, y lo enciende `raiz.entrar()`, con lo que empieza todo
+hook. `npm run frenos` los cuenta por regla. No guarda el código ni el comando, y los tests no anotan.
+
+**Lo que no dice:** qué marcó `lint:arch`, qué respondió la persona, ni si un freno fue correcto. Una regla callada puede ser la que
+el agente ya cumple.
 
 **Estado:** resuelto

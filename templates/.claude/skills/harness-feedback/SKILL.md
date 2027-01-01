@@ -41,13 +41,13 @@ Ahora sí, corre las verificaciones reales de la sesión:
 ```bash
 npm run lint:arch 2>&1 | tail -40
 npm run test:ci 2>&1 | tail -40   # si el proyecto tiene tests
+npm run frenos                    # qué frenó cada hook, por regla, en esta y en las sesiones anteriores
 ```
 
 Y revisa si quedó algo en `.claude/temp/LESSONS_LEARNED.md` (fallos de tools registrados
-automáticamente por `failure-tracker.js` esta sesión). Si el proyecto tiene el motor SDD
-activo (carpeta `specs/`), suma también lo que hayan bloqueado el Spec Gate
-(`.claude/hooks/sdd/spec-gate.js`) o el verificador de criterios de done — es evidencia
-directa de fricción, no hace falta reconstruirla de memoria.
+automáticamente por `failure-tracker.js` esta sesión). `npm run frenos` es evidencia directa de
+fricción, no hace falta reconstruirla de memoria. Una regla con «Insistió» alto explica mal cómo
+corregirla. Que una no haya frenado nunca no alcanza para sacarla: puede ser la que ya cumplís.
 
 Con el resultado real a la vista, para cada ítem del Paso 1 asigná una **atribución**:
 

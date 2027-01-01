@@ -14,11 +14,11 @@ import { MotionService } from '@core/services/motion.service';
  *
  * Modos:
  * - `'full'` (default): hover (scale 1.02, y: -1) + press (scale 0.98)
- * - `'press'`: solo press, sin hover — ideal para botones PrimeNG que ya tienen hover CSS
+ * - `'press'`: solo press, sin hover — para un botón que ya tiene hover por CSS
  *
  * @example
  * <div appPressFeedback>Elemento con hover + press</div>
- * <p-button appPressFeedback="press">Solo press</p-button>
+ * <button type="button" class="btn-primary" appPressFeedback="press">Solo press</button>
  */
 @Directive({
   selector: '[appPressFeedback]',

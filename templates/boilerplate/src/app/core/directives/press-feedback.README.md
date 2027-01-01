@@ -11,8 +11,8 @@ Añadir hover (scale 1.02, y: -1) y press (scale 0.98) a elementos interactivos.
 <!-- Modo completo (default): hover + press -->
 <button appPressFeedback (click)="toggle()">Abrir</button>
 
-<!-- Modo solo press: útil para botones PrimeNG que ya tienen hover -->
-<button pButton appPressFeedback="press" label="Ingresar"></button>
+<!-- Modo solo press: útil para un botón que ya tiene hover -->
+<button type="button" class="btn-primary" appPressFeedback="press">Ingresar</button>
 ```
 
 ## Inputs
@@ -25,7 +25,7 @@ Añadir hover (scale 1.02, y: -1) y press (scale 0.98) a elementos interactivos.
 - Botones del topbar (search, user-menu, notifications)
 - Triggers de dropdowns
 - Cualquier botón que necesite feedback visual al hover/click
-- **Usar `appPressFeedback="press"`** para botones PrimeNG que ya tienen estilos hover propios
+- **Usar `appPressFeedback="press"`** para un botón que ya tiene su propio hover, como los `.btn-*`
 
 ## Cuándo NO usarlo
 - Cards → usar `[appCardHover]` en su lugar

@@ -32,10 +32,6 @@ test('cada directiva que anima está en la galería', () => {
     assert.deepEqual(animan.filter((d) => !galeria.includes(d)), []);
 });
 
-test('la galería no usa la librería por su cuenta: tiene que sobrevivir a cambiarla', () => {
-    assert.doesNotMatch(galeria, /from 'primeng|<p-/);
-});
-
 test('cada captura y cada curva guardada la usa alguna prueba', () => {
     const specs = fs.readdirSync(VISUAL).filter((f) => f.endsWith('.spec.ts')).map((f) => leer(VISUAL, f)).join('\n');
     const capturas = fs.readdirSync(path.join(VISUAL, 'referencias')).filter((f) => f.endsWith('.png'));

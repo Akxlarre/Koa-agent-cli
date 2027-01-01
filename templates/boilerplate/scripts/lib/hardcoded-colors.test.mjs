@@ -33,12 +33,12 @@ describe('ARCH-08: color de la paleta de Tailwind', () => {
       ['bg-green-100', 'bg-red-100']);
   });
 
-  test('un token, un espaciado y una variable de PrimeNG no son colores de la paleta', () => {
+  test('un token, un espaciado y una variable de otra librería no son colores de la paleta', () => {
     for (const s of ['text-text-muted', 'bg-surface', 'border-border-subtle', 'text-brand', 'max-w-500', 'font-black',
       'duration-200', 'grid-cols-12']) {
       assert.deepEqual(findPaletteColors(clase(s)), [], s);
     }
-    assert.deepEqual(findPaletteColors('color: var(--p-zinc-500);'), []);
+    assert.deepEqual(findPaletteColors('color: var(--x-zinc-500);'), []);
   });
 });
 

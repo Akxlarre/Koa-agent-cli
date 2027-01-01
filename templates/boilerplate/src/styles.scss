@@ -11,9 +11,6 @@
 /* Paneles que se abren desde un botón y avisos */
 @use "./styles/components/overlays";
 
-/* PrimeNG overrides (design system tokens) */
-@use "./styles/vendors/primeng-overrides";
-
 /* Layouts */
 @use "./styles/layout/bento-grid";
 @use "./styles/layout/page-shell";
@@ -34,8 +31,8 @@ body.modal-open {
 }
 
 /* Capa de un modal abierto (`[appModalOverlay]` la crea en el <body>).
-   z-index: sobre la barra (10), el menú (50) y el drawer del layout (60); bajo los paneles de
-   PrimeNG, que empiezan en 1000, para que un select de adentro se vea. */
+   z-index: sobre la barra (10), el menú (50) y el drawer del layout (60); bajo los avisos
+   (1100). Un panel que se abre adentro va en la capa superior del navegador y se ve igual. */
 .modal-overlay__wrapper,
 .modal-overlay__wrapper > * {
   position: fixed;

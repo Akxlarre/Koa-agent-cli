@@ -110,7 +110,7 @@ const GUARD_RULES = {
   },
 
   'ARCH-28': {
-    que: 'MessageService de PrimeNG en un componente, en vez de ToastService',
+    que: 'MessageService en un componente, en vez de ToastService',
     doc: 'docs/TECH-STACK-RULES.md#arch-28',
     fixture: {
       ruta: 'src/app/features/x/x.component.ts',

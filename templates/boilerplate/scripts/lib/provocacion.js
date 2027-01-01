@@ -342,7 +342,7 @@ export class FixtureComponent {
     // La ruta importa y no es intercambiable: el linter recorre
     // `src/app/{features,shared,core,layout}`, y `src/styles/` —la capa de
     // motion del design system— queda FUERA a propósito. Ahí viven
-    // `_animations.scss`, las view transitions y los overrides de PrimeNG, que
+    // `_animations.scss`, las view transitions y los estilos de sus componentes, que
     // esta regla no debe tocar. Lo que prohíbe es la animación ad-hoc en un
     // componente.
     //

@@ -24,7 +24,7 @@ const path = require('path');
 const os = require('os');
 
 // ─── Read stack from blueprint.json (fail-open) ──────────────────────────────
-let STACK = { angular: true, tailwind: true, primeng: true, supabase: true };
+let STACK = { angular: true, tailwind: true, supabase: true };
 try {
   const bpPath = path.join(process.cwd(), 'blueprint.json');
   if (fs.existsSync(bpPath)) {
@@ -170,7 +170,7 @@ process.stdin.on('end', () => {
         /inject\s*\(\s*MessageService\s*\)/.test(newContent)
       )
         violations.push(
-          'No inyectar MessageService de PrimeNG directamente en componentes.\n' +
+          'No inyectar MessageService directamente en componentes.\n' +
           '     Usa ToastService (core/services/toast.service.ts) para toasts efimeros.\n' +
           '     Ver: .claude/rules/notifications.md'
         );
@@ -280,7 +280,7 @@ process.stdin.on('end', () => {
       if (normalizedPath.includes('layout/')) {
         contextParts.push(
           'LAYOUT component — puede inyectar services de core/ directamente.',
-          'Dark mode: ThemeService con [data-mode="dark"]. PrimeNG: darkModeSelector ".fake-dark-mode".'
+          'Dark mode: ThemeService con [data-mode="dark"].'
         );
       }
     }
@@ -320,8 +320,7 @@ process.stdin.on('end', () => {
         'Control flow: @if / @for / @switch. Bindings: [class.x] / [style.x].',
         'Semántica IA: data-llm-action en botones de mutación | data-llm-description en inputs críticos.',
         'Iconos: <app-icon name="..." /> SIEMPRE. Botones: btn-primary | btn-secondary | btn-ghost.',
-        'Bento: .bento-grid + [appBentoGridLayout]. Animaciones: appBentoReveal, animate.enter.',
-        'PrimeNG: imports standalone (Button, Select, Table — no modules).'
+        'Bento: .bento-grid + [appBentoGridLayout]. Animaciones: appBentoReveal, animate.enter.'
       );
     }
 

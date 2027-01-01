@@ -98,7 +98,7 @@ Usuario ejecuta: create-koa-agent
     │
     ├─ 1. preflight() — Valida Node.js ≥20, npm, npx, git (warn), docker (warn)
     │
-    ├─ 2. parseCliFlags() — Lee --no-supabase, --no-primeng
+    ├─ 2. parseCliFlags() — Lee --no-supabase
     │
     ├─ 3. readKoaConfig() — Merge con koa-config.json (si existe)
     │
@@ -110,7 +110,7 @@ Usuario ejecuta: create-koa-agent
     │   ├─ validateProjectName() — regex, 214 chars, Windows reserved
     │   ├─ Crear directorio temporal (.koa-tmp-*)
     │   ├─ npx @angular/cli@latest new ... (standalone, routing, scss)
-    │   ├─ npm install (tailwindcss, primeng, supabase-js, lucide)
+    │   ├─ npm install (tailwindcss, supabase-js, lucide)
     │   ├─ CLI de Supabase en el proyecto (si supabase habilitado; la carpeta supabase/ llega de templates/)
     │   ├─ Copiar templates/ (excepto boilerplate/) → proyecto
     │   ├─ Copiar boilerplate/src/ → src/
@@ -119,7 +119,7 @@ Usuario ejecuta: create-koa-agent
     │   ├─ Parchear tsconfig.json (path aliases @core/*, @shared/*, etc.)
     │   ├─ Parchear angular.json (tailwind.css + inlineCritical: false)
     │   ├─ Parchear index.html (Google Fonts preconnect)
-    │   ├─ Parchear app.config.ts (PrimeNG provider + Aura theme)
+    │   ├─ Parchear app.config.ts
     │   ├─ Inyectar scripts npm (claude:*, lint:arch, indices:sync)
     │   ├─ Renombrar directorio temporal → nombre final
     │   └─ Escribir blueprint.json (trazabilidad)
@@ -217,7 +217,7 @@ Claude Code tiene un sistema de hooks que ejecuta scripts JavaScript en eventos 
 | `shared/*.component.ts` | architecture.md (Dumb), visual-system.md | angular-component, design-system |
 | `core/facades/*.facade.ts` | architecture.md (Facade pattern) | angular-signals |
 | `supabase/migrations/*.sql` | database.md | supabase-data-model |
-| `*.html` (templates) | architecture.md, visual-system.md, ai-readability.md | angular-primeng |
+| `*.html` (templates) | architecture.md, visual-system.md, ai-readability.md | design-system |
 | `*.scss` / `*.css` | visual-system.md | design-system |
 
 ##### Hook 2: Discovery Tracker (`discovery-tracker.js`)
@@ -321,7 +321,6 @@ Los índices son la "memoria viva" del proyecto — la fuente de verdad que el a
 ├── skills/                 # 7 skills para tareas comunes
 │   ├── angular-component   # Crear/refactorizar componentes
 │   ├── angular-forms       # Formularios reactivos/signal
-│   ├── angular-primeng     # PrimeNG correctamente
 │   ├── angular-signals     # Estado reactivo con Signals
 │   ├── design-system       # Tokens, cards, bento, animaciones
 │   ├── supabase-data-model # Tablas, migraciones, RLS
@@ -349,7 +348,6 @@ El sistema inyecta contexto **progresivamente** según lo que el agente está ha
 |------------|---------|-----------|
 | Angular | 20+ (latest) | Framework frontend |
 | Tailwind CSS | v4 | Utilidades CSS (layout, spacing) |
-| PrimeNG | latest | Componentes complejos (tablas, calendarios) |
 | Supabase | latest | Base de datos, auth, realtime, storage |
 | Lucide Angular | 0.577+ | Sistema de iconos (~58 iconos curados) |
 | PostCSS | latest | Procesamiento CSS (requerido por Tailwind v4) |
@@ -376,8 +374,6 @@ src/
 ├── styles/
 │   ├── tokens/            # SCSS variables semánticas
 │   │   └── _variables.scss # .kpi-value, .surface-hero, .indicator-live
-│   └── vendors/           # PrimeNG overrides
-│       └── _primeng-overrides.scss
 ├── tailwind.css           # @source + @utility btn-primary/secondary/ghost
 └── index.html             # Google Fonts preconnect
 supabase/
@@ -406,7 +402,6 @@ scripts/
 **Configuraciones inyectadas automáticamente:**
 - `tsconfig.json`: Path aliases (`@core/*`, `@shared/*`, `@features/*`, `@layout/*`)
 - `angular.json`: tailwind.css en styles, `inlineCritical: false`
-- `app.config.ts`: PrimeNG provider con Aura theme, CSS layers, dark mode selector
 - `package.json`: Scripts `claude:review`, `claude:sync`, `claude:fix`, `claude:tdd`, `lint:arch`, `indices:sync`
 - `postcss.config.json`: Configuración Tailwind v4 (DEBE ser .json, Angular ignora .js/.mjs)
 - `index.html`: idioma y Content-Security-Policy
@@ -425,7 +420,6 @@ STACK DEL CLI:
 STACK DEL PROYECTO GENERADO:
 - Angular: 20+ (latest via @angular/cli@latest)
 - Tailwind CSS: v4
-- PrimeNG: latest + @primeng/themes (Aura)
 - Supabase: @supabase/supabase-js latest
 - Lucide Angular: latest (lucide-angular)
 - PostCSS: latest + @tailwindcss/postcss
@@ -443,7 +437,7 @@ ARCHIVOS CLAVE DEL CLI:
 
 COMANDOS:
 - create-koa-agent: Ejecuta el CLI interactivo
-- Flags: --no-supabase, --no-primeng
+- Flags: --no-supabase
 - Config file: koa-config.json (alternativa a flags)
 - Modos: "Full Scaffold" | "Solo inyectar Memoria"
 
@@ -468,9 +462,9 @@ SCRIPTS NPM INYECTADOS EN PROYECTO GENERADO:
 - Validación de nombre de proyecto (regex, 214 chars, Windows reserved names)
 - Scaffold en directorio temporal con rollback automático
 - Inyección de Blueprint completo (hooks, rules, skills, docs, indices)
-- Boilerplate Angular con PrimeNG, Supabase, Tailwind v4, Lucide
+- Boilerplate Angular con Supabase, Tailwind v4, Lucide
 - Parcheo de configuración (tsconfig, angular.json, app.config.ts, index.html, package.json)
-- Flags condicionales (`--no-supabase`, `--no-primeng`)
+- Flags condicionales (`--no-supabase`)
 - `koa-config.json` para configuración via archivo
 - `blueprint.json` para trazabilidad de versión
 - Sistema de hooks completo (6 hooks activos)
@@ -520,7 +514,6 @@ SCRIPTS NPM INYECTADOS EN PROYECTO GENERADO:
 | Tailwind CSS v4 | Sí | — | Utilidades CSS |
 | PostCSS | Sí | — | Procesamiento CSS |
 | Lucide Angular | Sí | — | Sistema de iconos |
-| **PrimeNG** | — | `--no-primeng` | Componentes complejos |
 | **Supabase** | — | `--no-supabase` | Base de datos, auth, realtime |
 | Node.js ≥20 | Sí | — | Runtime del CLI |
 | npm | Sí | — | Gestión de paquetes |
@@ -544,7 +537,7 @@ Sí, en el sentido de que el CLI genera todo lo necesario. Pero requiere:
 | **Tipo** | CLI + Blueprint (producto) | Skills system (contenido educativo) | Servicios de implementación (consultoría) |
 | **Enfoque** | Guardrails automáticos para agentes IA | Educación y prompts para Claude | Implementación manual por humanos |
 | **Enforcement** | Hooks + Linter AST (bloqueo automático) | Skills que el agente puede ignorar | Depende del consultor |
-| **Stack** | Angular + Supabase + PrimeNG | Multi-framework | Varía por proyecto |
+| **Stack** | Angular + Supabase | Multi-framework | Varía por proyecto |
 | **Automatización** | Sí (hooks, context injection, auto-index) | No (manual) | No (manual) |
 | **Replicabilidad** | Alta (un CLI, N proyectos) | Media (copiar skills) | Baja (cada proyecto es custom) |
 | **Precio** | Open source (MIT) | Curso/comunidad de pago | Servicios profesionales |
@@ -559,7 +552,7 @@ Sí, en el sentido de que el CLI genera todo lo necesario. Pero requiere:
 4. **Defensa en profundidad:** Dos niveles (hooks en tiempo real + linter AST completo) que se complementan
 5. **Scaffold completo end-to-end:** Desde `create-koa-agent` hasta `ng serve` en un solo comando
 6. **Trazabilidad:** `blueprint.json` permite saber exactamente qué versión del Blueprint generó cada proyecto
-7. **Flags condicionales:** Stack modular (`--no-supabase`, `--no-primeng`)
+7. **Flags condicionales:** Stack modular (`--no-supabase`)
 
 **Ventajas técnicas únicas:**
 - Único sistema que convierte reglas arquitectónicas en `process.exit(2)` (bloqueo real)
@@ -768,7 +761,7 @@ El perfil de Benjamín (Angular + Supabase + MCP + agentes IA) tiene un encaje e
 ### 10.1 Perfil de Benjamín Rebolledo
 
 - **Background técnico:** Desarrollador full-stack con expertise profundo en Angular
-- **Stack principal:** Angular 20+ / PrimeNG / Supabase / Tailwind v4
+- **Stack principal:** Angular 20+ / Supabase / Tailwind v4
 - **Experiencia relevante:**
   - Proyecto Autoescuela: Aplicación de gestión completa que originó los patrones del Blueprint
   - App Familiar v2: Migración de MVP a Blueprint v5.1 (50+ tablas Supabase)
@@ -811,7 +804,6 @@ El perfil de Benjamín (Angular + Supabase + MCP + agentes IA) tiene un encaje e
 **Proyecto generado:**
 - Angular 20+ (latest)
 - Tailwind CSS v4 + @tailwindcss/postcss
-- PrimeNG + @primeng/themes (Aura)
 - @supabase/supabase-js
 - lucide-angular
 - Bricolage Grotesque (incluida en `src/styles/fonts/`)
@@ -891,7 +883,6 @@ templates/
 │   ├── skills/
 │   │   ├── angular-component.md
 │   │   ├── angular-forms.md
-│   │   ├── angular-primeng.md
 │   │   ├── angular-signals.md
 │   │   ├── design-system.md
 │   │   ├── supabase-data-model.md
@@ -907,7 +898,6 @@ templates/
 │   │   │   └── layout/ (shell, sidebar, topbar)
 │   │   ├── styles/
 │   │   │   ├── tokens/_variables.scss
-│   │   │   └── vendors/_primeng-overrides.scss
 │   │   └── tailwind.css
 │   ├── scripts/
 │   │   ├── architect.js

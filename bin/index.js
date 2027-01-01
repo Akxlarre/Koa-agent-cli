@@ -39,13 +39,7 @@ async function main() {
     await preflight();
     printBanner();
 
-    if (!stack.supabase || !stack.primeng) {
-        const disabled = Object.entries({ supabase: stack.supabase, primeng: stack.primeng })
-            .filter(([, v]) => !v)
-            .map(([k]) => `--no-${k}`)
-            .join(' ');
-        console.log(chalk.yellow(`ℹ Modo parcial activo: ${disabled}\n`));
-    }
+    if (!stack.supabase) console.log(chalk.yellow('ℹ Modo parcial activo: --no-supabase\n'));
 
     const answers = await askWhatToBuild(nombre);
     applyAiTools(stack, answers.aiTools);

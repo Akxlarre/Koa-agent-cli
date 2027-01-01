@@ -51,9 +51,9 @@ describe('coloresDePaleta', () => {
     assert.deepEqual(colores.coloresDePaleta('@apply border-t-zinc-200 bg-slate-50;'), ['border-t-zinc-200', 'bg-slate-50']);
   });
 
-  test('un token del proyecto o una variable de PrimeNG, no', () => {
+  test('un token del proyecto o una variable de otra librería, no', () => {
     assert.deepEqual(colores.coloresDePaleta('<p class="text-text-muted bg-surface">'), []);
-    assert.deepEqual(colores.coloresDePaleta('--p-surface-500: var(--p-zinc-500);'), []);
+    assert.deepEqual(colores.coloresDePaleta('--x-surface-500: var(--x-zinc-500);'), []);
     assert.deepEqual(colores.coloresDePaleta(undefined), []);
   });
 });

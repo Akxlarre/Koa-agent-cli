@@ -66,9 +66,9 @@ describe('SOLO BOOLEANOS EN CLAVES CONOCIDAS', () => {
   });
 
   test('lo valido se aplica aunque venga junto a basura', () => {
-    const r = B.normalizarStack({ supabase: false, primeng: 'si', inventada: 1 });
+    const r = B.normalizarStack({ supabase: false, tailwind: 'si', inventada: 1 });
     assert.equal(r.stack.supabase, false, 'esto era valido');
-    assert.equal(r.stack.primeng, B.DEFAULTS.primeng, 'esto no');
+    assert.equal(r.stack.tailwind, B.DEFAULTS.tailwind, 'esto no');
     assert.equal(r.ignoradas.length, 2);
   });
 
@@ -112,10 +112,10 @@ describe('readStack — fail-open sobre el filesystem', () => {
   });
 
   test('con un blueprint valido aplica el stack', () => {
-    conBlueprint({ version: '6.1.0', stack: { supabase: false, primeng: false } });
+    conBlueprint({ version: '6.1.0', stack: { supabase: false, tailwind: false } });
     const r = B.readStack(proyecto);
     assert.equal(r.stack.supabase, false);
-    assert.equal(r.stack.primeng, false);
+    assert.equal(r.stack.tailwind, false);
   });
 
   test('un blueprint sin campo stack no rompe', () => {

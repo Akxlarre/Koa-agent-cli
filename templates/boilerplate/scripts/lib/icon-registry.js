@@ -53,7 +53,7 @@ export function collectUsedIcons(content) {
   const configRe = /\bicon\s*:\s*'([a-z][a-z0-9-]*)'/g;
   let cfg;
   while ((cfg = configRe.exec(content)) !== null) {
-    // Excluir clases PrimeNG ('pi pi-x' no matchea por el espacio; 'pi-x' sí podría)
+    // Excluir clases de otra librería de íconos ('pi pi-x' no matchea por el espacio; 'pi-x' sí podría)
     if (!cfg[1].startsWith('pi-')) statics.push(cfg[1]);
   }
 

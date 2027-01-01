@@ -26,7 +26,7 @@ src/
 │   └── layout/            # Sidebar, Topbar, Shell
 ├── styles/
 │   ├── tokens/            # SCSS variables — NUNCA hardcodear en componentes
-│   └── vendors/           # PrimeNG overrides
+│   └── components/        # Campos, tablas y paneles
 supabase/
 └── migrations/            # SQL idempotentes — NUNCA alterar BD manualmente
 ```

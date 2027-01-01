@@ -11,8 +11,6 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const CARPETA = path.join('tmp', 'ejemplos-docs');
-/** Piden una librería que el proyecto no instala. */
-const SIN_DEPENDENCIA = /^primeng-(chart|editor)\.d\.ts$/;
 
 const archivos = (dir) => !fs.existsSync(dir) ? [] : fs.readdirSync(dir, { withFileTypes: true })
     .flatMap((e) => e.isDirectory() ? archivos(path.join(dir, e.name)) : [path.join(dir, e.name)]);
@@ -43,21 +41,12 @@ function deJsdoc(texto) {
     });
 }
 
-/** Todo lo que un ejemplo puede usar: las piezas del proyecto y PrimeNG. `[clase, archivo]` */
+/** Todo lo que un ejemplo puede usar: las piezas del proyecto. `[clase, archivo]` */
 function importables(proyecto) {
-    const propias = archivos(path.join(proyecto, 'src', 'app'))
+    return archivos(path.join(proyecto, 'src', 'app'))
         .filter((f) => /[\\/](core|shared)[\\/].*\.(component|directive|pipe)\.ts$/.test(f))
         .flatMap((f) => [...fs.readFileSync(f, 'utf8').matchAll(/@(?:Component|Directive|Pipe)\([\s\S]*?export class (\w+)/g)]
             .map((m) => [m[1], path.relative(path.join(proyecto, CARPETA), f).split(path.sep).join('/').replace(/\.ts$/, '')]));
-
-    const tipos = path.join(proyecto, 'node_modules', 'primeng', 'types');
-    const primeng = fs.readdirSync(tipos)
-        .filter((f) => f.endsWith('.d.ts') && !SIN_DEPENDENCIA.test(f))
-        .flatMap((f) => {
-            const modulo = fs.readFileSync(path.join(tipos, f), 'utf8').match(/declare class (\w+Module)\b/);
-            return modulo ? [[modulo[1], `primeng/${f.replace(/^primeng-|\.d\.ts$/g, '')}`]] : [];
-        });
-    return { propias, primeng };
 }
 
 /** @returns {{ revisados: number, errores: string[] }} Los errores, como `archivo:línea mensaje`. */
@@ -68,17 +57,16 @@ export function revisarEjemplos(proyecto) {
     const ejemplos = docs.flatMap((archivo) => {
         const leer = archivo.endsWith('.md') ? deMarkdown : /(?<!\.spec)\.ts$/.test(archivo) ? deJsdoc : null;
         return (leer?.(fs.readFileSync(archivo, 'utf8')) ?? []).map((e) => ({ ...e, archivo }));
-    }).filter(({ html }) => /<(p|app)-|\sp[A-Z]\w+|\[?app[A-Z]/.test(html));
+    }).filter(({ html }) => /<app-|\[?app[A-Z]/.test(html));
 
-    const { propias, primeng } = importables(proyecto);
-    const clases = [...primeng, ...propias];
+    const propias = importables(proyecto);
     const cabecera = [
         `import { ChangeDetectionStrategy, Component } from '@angular/core';`,
         `import { CommonModule } from '@angular/common';`,
         `import { FormsModule, ReactiveFormsModule } from '@angular/forms';`,
         `import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';`,
-        ...clases.map(([clase, desde]) => `import { ${clase} } from '${desde}';`),
-        `const imports = [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, RouterLinkActive, RouterOutlet, ${clases.map(([c]) => c).join(', ')}] as const;`,
+        ...propias.map(([clase, desde]) => `import { ${clase} } from '${desde}';`),
+        `const imports = [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, RouterLinkActive, RouterOutlet, ${propias.map(([c]) => c).join(', ')}] as const;`,
     ].join('\n');
 
     const destino = path.join(proyecto, CARPETA);

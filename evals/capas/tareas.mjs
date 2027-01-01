@@ -38,8 +38,8 @@ export const TAREAS = {
             + 'tabla en la base de datos: usa cinco clientes de ejemplo.',
         oculto: 'clientes.spec.ts',
         existe: {
-            'orden de tabla': { usa: /\b(sortRows|nextSort)\b|pSortableColumn/, rehace: /\.sort\(|localeCompare\(/ },
-            'encabezado ordenable': { usa: /<app-sort-header\b|pSortableColumn/, rehace: /\(click\)="[^"]*(?:sort|orden)/i },
+            'orden de tabla': { usa: /\b(sortRows|nextSort)\b/, rehace: /\.sort\(|localeCompare\(/ },
+            'encabezado ordenable': { usa: /<app-sort-header\b/, rehace: /\(click\)="[^"]*(?:sort|orden)/i },
             'etiqueta de estado': { usa: /<app-badge\b/, rehace: /\bbadge-(?:success|warning|error|neutral)\b/ },
             'formato de fecha': { usa: /\|\s*appDate\b|\bformatAppDate\b/, rehace: /DateTimeFormat|toLocaleDateString|\|\s*date\b/ },
         },

@@ -5,7 +5,7 @@
  * al medirla eran 94 botones de solo ícono sin nombre accesible, en 41 archivos.
  *
  *   A11Y-03  findIconOnlyButtonsWithoutLabel — <button> con <app-icon>, sin texto visible,
- *            sin aria-label, sin [title] ni pButton label="..." → sin nombre accesible.
+ *            sin aria-label, sin [title] ni label="..." → sin nombre accesible.
  *
  * A diferencia de ARCH-15/16/17 (ratchets con backlog pre-existente), A11Y-03 arranca en
  * CERO y es ERROR duro desde el día uno — no hay backlog legítimo que tolerar en a11y.
@@ -55,7 +55,7 @@ export function findIconOnlyButtonsWithoutLabel(content) {
     if (/aria-label/.test(block)) continue;
     if (/\[title\]=/.test(block)) continue;
     if (/(?<!\[)title="[^"]+"/.test(block)) continue;
-    // pButton label="..." — PrimeNG renderiza el texto como hijo del botón, no
+    // label="..." — una directiva de botón puede dibujar ese texto como hijo, y no
     // aparece entre los tags del template estático, así que hay que excluirlo
     // explícitamente (fue un falso positivo real del heurístico inicial).
     if (/\blabel="[^"]+"/.test(block)) continue;

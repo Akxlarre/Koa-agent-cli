@@ -175,7 +175,7 @@ Shift (CLS).
 ```html
 <span class="indicator-live text-sm text-text-secondary">Sistema activo</span>
 <span class="badge-pulse">
-  <p-badge value="3" severity="danger" />
+  <span class="badge-count">3</span>
 </span>
 ```
 

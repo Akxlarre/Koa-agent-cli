@@ -99,8 +99,8 @@ console.log('');
 // La lista de claves es la misma que declara .claude/hooks/lib/blueprint.js —
 // este archivo vive en otro árbol y no puede importarla, así que un test
 // verifica que las dos no diverjan.
-const STACK_KEYS = ['angular', 'tailwind', 'primeng', 'supabase'];
-const STACK = { angular: true, tailwind: true, primeng: true, supabase: true };
+const STACK_KEYS = ['angular', 'tailwind', 'supabase'];
+const STACK = { angular: true, tailwind: true, supabase: true };
 try {
     const blueprintPath = path.join(process.cwd(), 'blueprint.json');
     if (fs.existsSync(blueprintPath)) {
@@ -876,7 +876,7 @@ function analyzeStyles(filePath) {
     // El alcance es `src/app/**`, porque es donde el scanner entra: `src/styles/`
     // queda fuera A PROPÓSITO. Ahí vive la capa de motion curada del design
     // system —`_animations.scss`, las view transitions
-    // y los overrides de PrimeNG—: siete `@keyframes` que el blueprint reparte
+    // y los estilos de sus componentes—: siete `@keyframes` que el blueprint reparte
     // y que esta regla no debe tocar.
     //
     // El nombre decía «app styles» y el mensaje «archivo de estilos», que se leen

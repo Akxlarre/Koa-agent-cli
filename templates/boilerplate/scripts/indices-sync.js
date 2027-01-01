@@ -664,7 +664,6 @@ function collectStyles() {
   let tokenValues = new Map();       // token → { claro, oscuro }
   const semanticClasses = [];        // [{name, file}]
   const bentoClasses    = [];
-  const primengGroups   = new Map(); // base-component → Set<selector>
 
   const varsPath = path.join(STYLES_DIR, 'tokens', '_variables.scss');
   if (fs.existsSync(varsPath)) {
@@ -692,19 +691,6 @@ function collectStyles() {
     const re = /\.(bento-[\w-]+)/g;
     let m;
     while ((m = re.exec(src)) !== null) bentoClasses.push(m[1]);
-  }
-
-  const primePath = path.join(STYLES_DIR, 'vendors', '_primeng-overrides.scss');
-  if (fs.existsSync(primePath)) {
-    const src = fs.readFileSync(primePath, 'utf-8');
-    const re = /\.(p-[\w][\w-]*)/g;
-    let m;
-    while ((m = re.exec(src)) !== null) {
-      const sel  = m[1];
-      const base = sel.replace(/^p-/, '').split('-')[0];
-      if (!primengGroups.has(base)) primengGroups.set(base, new Set());
-      primengGroups.get(base).add('.' + sel);
-    }
   }
 
   // ── 2. Cross-reference: count token/class usage in all templates ──────────
@@ -768,7 +754,6 @@ function collectStyles() {
     semanticClasses,
     classUsage,
     bentoClasses: [...new Set(bentoClasses)].sort(),
-    primengGroups,
     typoSize,
     typoWeight,
     typoClusters,
@@ -1100,23 +1085,6 @@ function generateStylesContent(data) {
         ? `⚠️ Legacy — usar \`.${legacyOf[cls]}\``
         : (descriptions[cls] ?? '—');
       lines.push(`| \`.${cls}\` | ${desc} |`);
-    }
-    lines.push('');
-  }
-
-  // ── PrimeNG override coverage ─────────────────────────────────────────────
-  const primeEntries = [...data.primengGroups.entries()]
-    .filter(([base]) => base.length > 1)
-    .sort((a, b) => a[0].localeCompare(b[0]));
-
-  if (primeEntries.length > 0) {
-    lines.push('## PrimeNG — Componentes con override en _primeng-overrides.scss\n');
-    lines.push('| Componente | Selectores |');
-    lines.push('|-----------|-----------|');
-    for (const [base, selectors] of primeEntries) {
-      const selList = [...selectors].sort().slice(0, 5).map(s => `\`${s}\``).join(' · ');
-      const extra   = selectors.size > 5 ? ` +${selectors.size - 5}` : '';
-      lines.push(`| **${base}** | ${selList}${extra} |`);
     }
     lines.push('');
   }

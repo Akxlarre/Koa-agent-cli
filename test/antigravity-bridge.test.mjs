@@ -438,7 +438,7 @@ describe('scaffold con Antigravity (AC6)', () => {
     const { copyTemplates } = await import('../lib/scaffolder.js');
     destino = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-antigravity-scaffold-'));
     copyTemplates(path.join(RAIZ, 'templates'), destino, 'demo', {
-      primeng: true, supabase: true, ngrxSignals: false, e2e: false,
+      supabase: true, ngrxSignals: false, e2e: false,
       cursor: false, windsurf: false, antigravity: true,
     });
   });

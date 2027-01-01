@@ -299,12 +299,6 @@ describe('ARCHITECT GUARD — A11Y', () => {
     assert.equal(r.exitCode, 2);
   });
 
-  test('bloquea <p-table> sin aria-label ni caption', () => {
-    const r = runHook(makeInput(htmlPath, '<p-table [value]="data()"></p-table>'));
-    assert.equal(r.exitCode, 2);
-    assert.ok(r.stderr.includes('A11Y-02'));
-  });
-
   test('bloquea una .data-table sin nombre, y deja pasar la que lo tiene', () => {
     const tabla = (atributos, dentro = '') => runHook(makeInput(htmlPath, `<table${atributos}>${dentro}</table>`));
     for (const sin of [' class="data-table"', '\n  id="t"\n  class="card data-table data-table--compact"']) {

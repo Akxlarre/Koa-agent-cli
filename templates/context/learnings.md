@@ -14,7 +14,7 @@
 
 ## Quirks de integraciones
 
-<!-- Comportamientos no documentados o sorpresivos de APIs externas, PrimeNG, Supabase, etc.
+<!-- Comportamientos no documentados o sorpresivos de APIs externas, Supabase, etc.
      Ejemplo: "La API de pagos devuelve montos en centavos, no en la unidad base de la moneda" -->
 
 ## Decisiones de arquitectura y sus motivos

@@ -26,7 +26,6 @@ Centraliza el comportamiento hover de las cards (sombra elevada + y: -2px) sin q
 
 ## Cuándo NO usarlo
 - Elementos no interactivos o puramente decorativos
-- Cards ya gestionadas por PrimeNG (p-card tiene su propio hover)
 - Si el componente necesita personalizar el hover manualmente
 
 ## Dependencias

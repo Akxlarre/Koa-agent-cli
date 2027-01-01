@@ -71,7 +71,6 @@ lo que cambiaste se une con la versión nueva.
 |---|---|---|
 | `skills/angular-component` | blueprint | |
 | `skills/angular-forms` | blueprint | |
-| `skills/angular-primeng` | blueprint | |
 | `skills/angular-signals` | blueprint | |
 | `skills/design-system` | blueprint | |
 | `skills/eval-jueces` | blueprint | |

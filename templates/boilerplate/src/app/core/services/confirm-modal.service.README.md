@@ -52,8 +52,8 @@ if (ok) await this.facade.eliminar(id);
 
 ## Cuándo no usarlo
 
-- Para un modal con contenido propio → `p-dialog`
-- Para alertas informativas → `app-alert-card` o PrimeNG Message
+- Para un modal con contenido propio → `app-modal`
+- Para alertas informativas → `app-alert-card`
 
 ## Dependencias
 

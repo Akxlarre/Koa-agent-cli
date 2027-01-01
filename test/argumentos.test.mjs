@@ -39,13 +39,14 @@ function correr(cwd, args, env = {}) {
 describe('leerArgumentos', () => {
   test('sin nada, con opciones conocidas y con el nombre', () => {
     assert.deepEqual(leerArgumentos([]), { pide: null, nombre: null, error: null });
-    assert.deepEqual(leerArgumentos(['mi-app', '--with-e2e', '--no-primeng', '--preset', 'b2b-app', '--preset=b2b-app']),
+    assert.deepEqual(leerArgumentos(['mi-app', '--with-e2e', '--no-supabase', '--preset', 'b2b-app', '--preset=b2b-app']),
       { pide: null, nombre: 'mi-app', error: null });
   });
 
   test('lo que no entiende es un error que lo nombra', () => {
     assert.match(leerArgumentos(['--sin-supabase']).error, /--sin-supabase/);
     assert.match(leerArgumentos(['--with-gsap']).error, /ya no usa GSAP.*--with-gsap/);
+    assert.match(leerArgumentos(['--no-primeng']).error, /ya no usa PrimeNG.*--no-primeng/);
     assert.match(leerArgumentos(['uno', 'dos']).error, /"uno" y "dos"/);
     assert.match(leerArgumentos(['Mi App']).error, /Mi App/);
     assert.match(leerArgumentos(['--preset']).error, /--preset/);
@@ -79,15 +80,15 @@ describe('el comando', () => {
   });
 });
 
-describe('un proyecto nuevo sin Supabase o sin PrimeNG no compila: no se crea (HUE-053)', () => {
+describe('un proyecto nuevo sin Supabase no compila: no se crea (HUE-053)', () => {
   test('dice qué falta y qué quitar', () => {
-    assert.equal(stackSinBoilerplate({ supabase: true, primeng: true }), null);
-    assert.match(stackSinBoilerplate({ supabase: false, primeng: false }), /Supabase y PrimeNG[\s\S]+--no-supabase y --no-primeng/);
+    assert.equal(stackSinBoilerplate({ supabase: true }), null);
+    assert.match(stackSinBoilerplate({ supabase: false }), /Supabase[\s\S]+--no-supabase/);
   });
 
   for (const [caso, args, archivos] of [
     ['por la opción', ['--no-supabase'], {}],
-    ['por koa-config.json', [], { 'koa-config.json': '{"stack":{"primeng":false}}' }],
+    ['por koa-config.json', [], { 'koa-config.json': '{"stack":{"supabase":false}}' }],
   ]) {
     test(`${caso}, para antes de crear nada`, () => {
       const dir = carpeta(archivos);
@@ -98,9 +99,9 @@ describe('un proyecto nuevo sin Supabase o sin PrimeNG no compila: no se crea (H
     });
   }
 
-  test('en un proyecto que ya existe siguen valiendo', () => {
+  test('en un proyecto que ya existe sigue valiendo', () => {
     const dir = carpeta({ 'package.json': '{"name":"x"}' });
-    const r = correr(dir, ['--no-supabase', '--no-primeng'], { TEST_MODE: 'inject' });
+    const r = correr(dir, ['--no-supabase'], { TEST_MODE: 'inject' });
     assert.equal(r.status, 0, r.texto);
     assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'blueprint.json'), 'utf8')).stack.supabase, false);
   });

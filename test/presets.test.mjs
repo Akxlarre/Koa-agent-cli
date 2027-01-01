@@ -35,24 +35,24 @@ test('la respuesta del prompt se suma a los flags', () => {
 
 test('full scaffold escribe el preset; sin preset no escribe la clave', () => {
   const con = tmp();
-  writeBlueprintJson(con, true, { primeng: true, supabase: true, presets: ['b2b-app'] });
+  writeBlueprintJson(con, true, { supabase: true, presets: ['b2b-app'] });
   assert.deepEqual(leerBp(con).presets, ['b2b-app']);
   assert.equal(validateBlueprintJson(leerBp(con)).ok, true);
 
   const sin = tmp();
-  writeBlueprintJson(sin, true, { primeng: true, supabase: true, presets: [] });
+  writeBlueprintJson(sin, true, { supabase: true, presets: [] });
   assert.equal('presets' in leerBp(sin), false);
 });
 
 test('Inject Only puede activar el preset, pero no lo apaga en silencio', () => {
   const dir = tmp();
-  writeBlueprintJson(dir, true, { primeng: true, supabase: true, presets: ['b2b-app'] });
-  writeBlueprintJson(dir, false, { primeng: true, supabase: true, presets: [] });
+  writeBlueprintJson(dir, true, { supabase: true, presets: ['b2b-app'] });
+  writeBlueprintJson(dir, false, { supabase: true, presets: [] });
   assert.deepEqual(leerBp(dir).presets, ['b2b-app']);
 
   const otro = tmp();
-  writeBlueprintJson(otro, true, { primeng: true, supabase: true, presets: [] });
-  writeBlueprintJson(otro, false, { primeng: true, supabase: true, presets: ['b2b-app'] });
+  writeBlueprintJson(otro, true, { supabase: true, presets: [] });
+  writeBlueprintJson(otro, false, { supabase: true, presets: ['b2b-app'] });
   assert.deepEqual(leerBp(otro).presets, ['b2b-app']);
 });
 

@@ -18,7 +18,7 @@ import { copyTemplates, injectBoilerplate } from '../lib/scaffolder.js';
 
 const TEMPLATES = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), 'templates');
 const STACK = {
-    primeng: true, supabase: true,
+    supabase: true,
     ngrxSignals: false, e2e: false, cursor: false, windsurf: false,
 };
 

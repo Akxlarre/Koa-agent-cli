@@ -9,7 +9,7 @@
 |---|---|---|
 | Design Tokens | SCSS (`_variables.scss`) | Colores, espaciado, tipografía, motion, dark mode |
 | Layouts | SCSS (`_bento-grid.scss`, `_page-shell.scss`) | Grid components y page patterns |
-| Vendors | SCSS (`_primeng-overrides.scss`) | Mapeo de PrimeNG a design system |
+| Componentes | SCSS (`styles/components/`) | Campos, tablas y paneles |
 | Utilidades | Tailwind CSS v4 (`tailwind.css`) | Clases utilitarias mapeadas a tokens |
 | Animaciones | Del navegador: directivas, `animate.enter` y `MotionService` | Sin librería que bajar |
 
@@ -35,7 +35,7 @@
 | Spacing: `p-4`, `mt-2`, `gap-3` | Layouts complejos: bento grid, page shell |
 | Colores semánticos: `text-text-muted`, `bg-surface` | Mixins y loops de SCSS |
 | Flexbox/grid simple: `flex items-center` | `@keyframes` |
-| Bordes y radios: `rounded-lg`, `border-border-default` | Overrides de PrimeNG |
+| Bordes y radios: `rounded-lg`, `border-border-default` | Estados de un componente (`:checked`, `::before`) |
 | Responsive rápido: `md:flex-row` | — |
 
 ## Regla #3 — Jerarquía de Superficies

@@ -150,7 +150,7 @@ my-app/
 │   │   └── validators/    # Generic, flag-driven structure validators
 │   ├── agents/            # 6 subagents with their own context windows
 │   ├── rules/             # 17 path-scoped rules — 12 mechanized, 5 social
-│   ├── skills/            # 16 agent skills (/plan, /review, …)
+│   ├── skills/            # 15 agent skills (/plan, /review, …)
 │   ├── evals/             # Fixtures with ground truth, to measure the judges
 │   └── tests/             # Unit tests for the hooks themselves
 │
@@ -413,7 +413,7 @@ writes a `blueprint.json` recording the blueprint **version**, the chosen **stac
 {
   "version": "7.2.0",
   "scaffoldMode": "inject-only",
-  "stack": { "supabase": true, "primeng": true },
+  "stack": { "supabase": true, "e2e": false },
   "managedPaths": [".claude/**", "docs/**", "scripts/**", "!docs/PATTERNS.md", "!scripts/set-env.js"]
 }
 ```
@@ -454,7 +454,6 @@ story at a time, each one usable and reviewed before the next — see the `sdd` 
 |---|---|
 | Angular (latest stable, standalone) | Framework |
 | Tailwind CSS v4 | Utilities on top of semantic design tokens |
-| PrimeNG | UI component library |
 | Supabase | Backend (auth, DB, storage) + local dev via CLI |
 | Vitest | Unit testing (replaces Karma) |
 | Lucide Angular | Icons |
@@ -463,10 +462,9 @@ story at a time, each one usable and reviewed before the next — see the `sdd` 
 --with-ngrx-signals   # NgRx Signal Store
 --with-e2e            # Playwright E2E + visual and accessibility checks (qa:visual)
 --no-supabase         # Skip Supabase (Inject Only)
---no-primeng          # Skip PrimeNG (Inject Only)
 ```
 
-The starter app is built on Supabase and PrimeNG, so a new project needs both. Without them, run
+The starter app is built on Supabase, so a new project needs it. Without it, run
 the CLI inside your own Angular app and pick Inject Only. `--help` lists every option.
 
 Or use a `koa-config.json` in your working directory for persistent defaults:

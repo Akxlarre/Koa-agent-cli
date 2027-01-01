@@ -30,13 +30,12 @@ const path = require('path');
  * Las banderas que el harness entiende. Es la lista canonica: `architect.js`
  * declara la misma y un test verifica que no diverjan.
  */
-const STACK_KEYS = ['angular', 'tailwind', 'primeng', 'supabase'];
+const STACK_KEYS = ['angular', 'tailwind', 'supabase'];
 
 /** Lo que corre si no hay blueprint.json, o si el que hay no dice nada util. */
 const DEFAULTS = Object.freeze({
   angular: true,
   tailwind: true,
-  primeng: true,
   supabase: true,
 });
 

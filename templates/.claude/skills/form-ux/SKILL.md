@@ -97,15 +97,15 @@ Si un campo necesita algo distinto, compón utilidades en el template
 ></textarea>
 ```
 
-### Select (PrimeNG)
+### Lista desplegable
 ```html
-<!-- El <label for> apunta a inputId, no a id -->
-<p-select
-  inputId="tipo"
+<!-- Opciones: { value, label, hint?, disabled? }[]. Más de 10: [searchable]="true" -->
+<app-select
+  id="tipo"
   formControlName="tipo"
   [options]="tipoOptions"
   placeholder="Seleccionar tipo"
-  class="w-full"
+  [invalid]="isInvalid('tipo')"
   data-llm-description="Selector de tipo"
 />
 ```

@@ -38,9 +38,8 @@ Mientras está en `true`, la página de atrás no hace scroll. Si se sale de la 
 
 ## Cuándo NO usarla
 
-- `app-drawer` ya la trae
+- `app-drawer` y `app-modal` ya la traen
 - Para confirmar una acción → `ConfirmModalService`
-- Con `p-dialog`, `p-drawer` y demás de PrimeNG: ya van al `<body>` (`core/config/primeng.config.ts`)
 
 ## Dependencias
 

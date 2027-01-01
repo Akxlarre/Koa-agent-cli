@@ -11,9 +11,8 @@ import {
   viewChildren,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { SelectModule } from 'primeng/select';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { SelectComponent } from '@shared/components/select/select.component';
 import { fitsEqualColumns, pickSubnavTier, type SubnavTier } from '@core/utils/subnav-tier.utils';
 
 export interface TabOption {
@@ -62,7 +61,7 @@ const LOOK: Record<TabVariant, { row: string; tab: string; active: string; idle:
 @Component({
   selector: 'app-tabs',
   standalone: true,
-  imports: [NgTemplateOutlet, FormsModule, SelectModule, IconComponent],
+  imports: [NgTemplateOutlet, IconComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // `line` reparte todo el ancho; las otras ocupan el suyo, y así entran al lado de un título.
   host: { class: 'block min-w-0 max-w-full', '[class.w-full]': 'variant() === "line"' },
@@ -106,15 +105,11 @@ const LOOK: Record<TabVariant, { row: string; tab: string; active: string; idle:
     }
 
     @if (tier() === 'select') {
-      <p-select
-        [options]="tabs()"
-        optionLabel="label"
-        optionValue="id"
-        optionDisabled="disabled"
-        [ngModel]="activeId()"
-        (ngModelChange)="activeIdChange.emit($event)"
+      <app-select
+        [options]="asOptions()"
+        [value]="activeId()"
+        (valueChange)="activeIdChange.emit($event!)"
         [ariaLabel]="ariaLabel() ?? 'Sección'"
-        styleClass="w-full"
         data-llm-description="dropdown para elegir la tab activa"
       />
     } @else {
@@ -191,6 +186,10 @@ export class TabsComponent {
   /** Lo que entra en el ancho real. Solo cambia con `variant="line"`. */
   private readonly lineTier = signal<SubnavTier>('full');
   protected readonly tier = computed(() => (this.variant() === 'line' ? this.lineTier() : 'full'));
+
+  protected readonly asOptions = computed(() =>
+    this.tabs().map(({ id, label, disabled }) => ({ value: id, label, disabled })),
+  );
 
   /** A la que llega Tab: la activa, o la primera que se pueda usar. Las demás, con las flechas. */
   protected readonly tabStop = computed(() => {

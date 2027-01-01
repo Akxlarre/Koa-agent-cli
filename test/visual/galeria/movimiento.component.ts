@@ -7,6 +7,7 @@ import { PressFeedbackDirective } from '@core/directives/press-feedback.directiv
 import { ScrollRevealDirective } from '@core/directives/scroll-reveal.directive';
 import { AsyncBtnComponent } from '@shared/components/async-btn/async-btn.component';
 import { DrawerComponent } from '@shared/components/drawer/drawer.component';
+import { ModalComponent } from '@shared/components/modal/modal.component';
 import { KpiCardComponent } from '@shared/components/kpi-card/kpi-card.component';
 import { SectionHeroComponent } from '@shared/components/section-hero/section-hero.component';
 
@@ -21,6 +22,7 @@ import { SectionHeroComponent } from '@shared/components/section-hero/section-he
     BentoRevealDirective,
     CardHoverDirective,
     DrawerComponent,
+    ModalComponent,
     KpiCardComponent,
     PressFeedbackDirective,
     ScrollRevealDirective,
@@ -73,10 +75,11 @@ import { SectionHeroComponent } from '@shared/components/section-hero/section-he
       }
     </div>
     <app-drawer [isOpen]="caso() === 'drawer'" title="Detalle" (closed)="caso.set('')">Hola</app-drawer>
+    <app-modal [isOpen]="caso() === 'modal'" title="Comprobante" (closed)="caso.set('')">Hola</app-modal>
   `,
 })
 export class GaleriaMovimientoComponent {
-  protected readonly casos = ['grilla-entra', 'aparece', 'aparece-al-bajar', 'cabecera', 'contador', 'drawer'];
+  protected readonly casos = ['grilla-entra', 'aparece', 'aparece-al-bajar', 'cabecera', 'contador', 'drawer', 'modal'];
   protected readonly caso = signal('');
   protected readonly ancha = signal(false);
   protected readonly exito = signal(false);

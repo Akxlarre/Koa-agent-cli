@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { SelectModule } from 'primeng/select';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { SelectComponent } from '@shared/components/select/select.component';
 import type { TableSort } from '@core/utils/table-sort.utils';
 
 /**
@@ -15,17 +14,16 @@ import type { TableSort } from '@core/utils/table-sort.utils';
   selector: 'app-sort-control',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, SelectModule, IconComponent],
+  imports: [IconComponent, SelectComponent],
   template: `
     <div class="flex flex-wrap items-center gap-3">
-      <p-select
-        [options]="selectOptions()"
-        [ngModel]="sort()?.field ?? null"
-        (ngModelChange)="fieldChange.emit($event)"
-        optionLabel="label"
-        optionValue="value"
+      <app-select
+        [options]="options()"
+        [value]="sort()?.field ?? null"
+        (valueChange)="fieldChange.emit($event)"
+        ariaLabel="Ordenar por"
         placeholder="Ordenar por"
-        [showClear]="true"
+        [clearable]="true"
         class="h-9"
         [attr.data-llm-description]="'Sort the ' + llmSubject() + ' list by a column'"
       />
@@ -60,7 +58,4 @@ export class SortControlComponent {
   /** Columna elegida; null cuando se limpia el control (vuelve al orden por defecto). */
   readonly fieldChange = output<string | null>();
   readonly directionToggle = output<void>();
-
-  /** p-select pide un arreglo mutable; las listas de columnas son constantes de solo lectura. */
-  protected readonly selectOptions = computed(() => [...this.options()]);
 }

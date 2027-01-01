@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { LucideAngularModule, User } from 'lucide-angular';
+import { ChevronDown, LucideAngularModule, User } from 'lucide-angular';
 import { afterEach, vi } from 'vitest';
 import { TabsComponent, type TabOption } from './tabs.component';
 
@@ -15,7 +15,7 @@ describe('TabsComponent', () => {
 
   const create = (inputs: Record<string, unknown> = {}) => {
     TestBed.configureTestingModule({
-      imports: [TabsComponent, LucideAngularModule.pick({ User })],
+      imports: [TabsComponent, LucideAngularModule.pick({ ChevronDown, User })],
     });
     fixture = TestBed.createComponent(TabsComponent);
     document.body.appendChild(fixture.nativeElement);
@@ -101,7 +101,7 @@ describe('TabsComponent', () => {
       create();
       fixture.detectChanges();
       expect(buttons()).toEqual([]);
-      expect(document.querySelector('p-select')).not.toBeNull();
+      expect(document.querySelector('app-select')).not.toBeNull();
     });
 
     it('con ícono en todas quedan los íconos, con su nombre', () => {

@@ -68,7 +68,7 @@
   --p-border-radius-xl: var(--radius-xl);
 
   /* ── Campos ──
-     Los mismos valores que .field-input: un p-select y un input quedan de la misma altura. */
+     Los mismos valores que .field-input: un calendario y un input quedan de la misma altura. */
   --p-form-field-background: var(--input-bg);
   --p-form-field-color: var(--input-text);
   --p-form-field-placeholder-color: var(--input-placeholder);
@@ -191,25 +191,6 @@
   --p-breadcrumb-background: transparent;
   --p-breadcrumb-padding: 0;
 
-  /* ── Opciones en una fila ── (como <app-tabs variant="segmented">) */
-  --p-selectbutton-border-radius: var(--radius-lg);
-  --p-togglebutton-border-radius: var(--radius-lg);
-  --p-togglebutton-background: var(--bg-subtle);
-  --p-togglebutton-hover-background: var(--bg-subtle);
-  --p-togglebutton-checked-background: var(--bg-subtle);
-  --p-togglebutton-border-color: var(--bg-subtle);
-  --p-togglebutton-checked-border-color: var(--bg-subtle);
-  --p-togglebutton-color: var(--text-muted);
-  --p-togglebutton-hover-color: var(--text-primary);
-  --p-togglebutton-checked-color: var(--text-primary);
-  --p-togglebutton-icon-color: var(--text-muted);
-  --p-togglebutton-icon-hover-color: var(--text-primary);
-  --p-togglebutton-icon-checked-color: var(--text-primary);
-  --p-togglebutton-content-padding: 0.3125rem var(--space-4);
-  --p-togglebutton-content-border-radius: var(--radius-md);
-  --p-togglebutton-content-checked-background: var(--bg-surface);
-  --p-togglebutton-content-checked-shadow: var(--shadow-sm);
-
   /* ── Interruptor ──
      El riel apagado de Aura da 1.5:1 contra el fondo: parece deshabilitado (WCAG 1.4.11 pide 3:1). */
   --p-toggleswitch-background: var(--p-surface-500);
@@ -244,8 +225,7 @@
 }
 
 .p-datatable,
-.p-stepper,
-.p-togglebutton:not(.p-togglebutton-sm, .p-togglebutton-lg) {
+.p-stepper {
   font-size: var(--text-sm);
 }
 

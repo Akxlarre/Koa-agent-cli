@@ -54,6 +54,8 @@
 | `app-date-input` | `value:string` (req, `YYYY-MM-DD`) `label?` `id?` `required?` `disabled?` `inline?` `readonlyInput?` `min?` `max?` `placeholder?` → `valueChange:string` | `p-datepicker` con máscara dd/mm/aaaa; entra y sale como fecha de calendario ISO vía `app-time.utils` | `shared/components/date-input/date-input.component.ts` | ✅ Estable |
 | `app-email-input` | `value:string` (req) `id?` `label?` `required?` `placeholder?` `forceDirty?` → `valueChange:string` | Correo con validación de formato; al salir emite el valor normalizado | `shared/components/email-input/email-input.component.ts` | ✅ Estable |
 | `app-phone-input` | `value?:string` (E.164) `id?` `label?` `required?` `defaultDialCode?` `forceDirty?` → `valueChange:string` | Teléfono con selector de prefijo (`DIAL_CODES`); emite E.164 o vacío | `shared/components/phone-input/phone-input.component.ts` | ✅ Estable |
+| `app-select` | `options:SelectOption[]` (req) `value?` `id?` `placeholder?` `ariaLabel?` `searchable?` `clearable?` `required?` `disabled?` `invalid?` `describedBy?` → `valueChange`. También con `formControlName`; el `<label for>` apunta a `id` | Lista desplegable. Con `searchable`, buscador sin acentos que también mira el `hint`, y dibuja las primeras 100 | `shared/components/select/select.component.ts` | ✅ Estable |
+| `app-segmented` | `options:SelectOption[]` (req) `value?` `ariaLabel?` `ariaLabelledBy?` `disabled?` → `valueChange`. También con `formControlName` | Elegir una de pocas opciones cortas, todas a la vista | `shared/components/segmented/segmented.component.ts` | ✅ Estable |
 | `app-password-requirements` | `requirements:PasswordRequirement[]` (req) `strength:PasswordStrength` (req) | Checklist y barra de fortaleza a partir de `evaluatePassword()`; el estado se dice en texto, no solo en color | `shared/components/password-requirements/password-requirements.component.ts` | ✅ Estable |
 
 ## Moléculas — Contenedores
@@ -61,6 +63,7 @@
 | Componente | API (inputs / outputs) | Descripción | Ubicación | Estado |
 |------------|------------------------|-------------|-----------|--------|
 | `app-drawer` | `isOpen:boolean` (req) `title:string` (req) `icon?:string` `hasFooter?:boolean` → `closed:OutputEmitterRef<void>`. Body via `ng-content`, footer via `[drawer-footer]` | Panel lateral que declara la propia página, por encima de la barra superior. Para editar o ver un registro desde cualquier parte está el del layout (`LayoutDrawerFacadeService`) | `shared/components/drawer/drawer.component.ts` | ✅ Estable |
+| `app-modal` | `isOpen:boolean` (req) `title:string` (req) `size?:('sm'\|'md'\|'lg')` `hasFooter?:boolean` → `closed`. Body via `ng-content`, footer via `[modal-footer]` | Cuadro en el centro de la pantalla, para mostrar algo. Un formulario va en `app-drawer-form`, y un «¿seguro?» en `ConfirmModalService` | `shared/components/modal/modal.component.ts` | ✅ Estable |
 | `app-drawer-form` | `hasFooter?:boolean` `maxWidthRem?:number` | El cuerpo de todo formulario: va en el panel lateral, con superficie, scroll propio y footer fijo vía `ngProjectAs="[drawer-form-footer]"`. Uno completo lo crea `npx create-koa-agent generate feature <dominio> --type form` | `shared/components/drawer-form/drawer-form.component.ts` | ✅ Estable |
 
 ## Organismos (Organisms)

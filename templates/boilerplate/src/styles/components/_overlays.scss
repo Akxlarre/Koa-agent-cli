@@ -1,5 +1,5 @@
 // _overlays.scss — Lo que aparece por encima de la página: paneles que se abren desde un botón
-// (app-menu, app-popover) y avisos (app-toasts).
+// (app-menu, app-popover, app-select) y avisos (app-toasts).
 //
 // Es global y no de cada componente por los @keyframes (ARCH-07) y porque los avisos miran si hay un
 // panel lateral abierto, que está en otra parte de la página.

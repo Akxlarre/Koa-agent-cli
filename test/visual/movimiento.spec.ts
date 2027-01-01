@@ -16,6 +16,7 @@ const CON_BOTON: Record<string, { hasta?: number; selector?: string }> = {
   exito: { selector: 'app-async-btn button' },
   error: { selector: 'app-async-btn button' },
   drawer: { selector: '[aria-hidden]:has(+ [data-drawer-panel]), [data-drawer-panel]' },
+  modal: { selector: '.modal-overlay__wrapper [aria-hidden].fixed, [role="dialog"]' },
 };
 
 for (const [caso, opciones] of Object.entries(CON_BOTON)) {
@@ -36,6 +37,18 @@ test('drawer-sale', async ({ page }, info) => {
     selector: CON_BOTON['drawer'].selector,
   });
   expect(contraReferencia(info, 'drawer-sale', curvas)).toEqual([]);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('modal-sale', async ({ page }, info) => {
+  await abrir(page, '/galeria/movimiento', { movimiento: true });
+  await disparar(page, 'modal')();
+  await terminar(page);
+  const curvas = await medir(page, () => page.keyboard.press('Escape'), {
+    hasta: 400,
+    selector: CON_BOTON['modal'].selector,
+  });
+  expect(contraReferencia(info, 'modal-sale', curvas)).toEqual([]);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 

@@ -134,12 +134,7 @@ completo. El período se elige al lado del título.
     [loadingKpiCount]="4"
   >
     <label for="ventas-periodo" class="sr-only">Período</label>
-    <p-select
-      inputId="ventas-periodo"
-      [options]="periodos"
-      [ngModel]="periodo()"
-      (ngModelChange)="periodo.set($event)"
-    />
+    <app-select id="ventas-periodo" [options]="periodos" [value]="periodo()" (valueChange)="periodo.set($event!)" />
   </app-section-hero>
 
   <div class="bento-banner bento-fill card flex flex-col overflow-hidden p-0">

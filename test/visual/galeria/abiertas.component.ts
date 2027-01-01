@@ -3,12 +3,13 @@ import { ConfirmModalService } from '@core/services/confirm-modal.service';
 import { NotificationsService } from '@core/services/notifications.service';
 import { ToastService } from '@core/services/toast.service';
 import { DrawerComponent } from '@shared/components/drawer/drawer.component';
+import { ModalComponent } from '@shared/components/modal/modal.component';
 
 /** Lo que se abre por encima de la página. Va dentro del layout, con la barra y el menú. */
 @Component({
   selector: 'app-galeria-abiertas',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DrawerComponent],
+  imports: [DrawerComponent, ModalComponent],
   template: `
     <div class="flex flex-wrap gap-3 p-4">
       <h1 class="w-full text-text-primary">Galería</h1>
@@ -16,6 +17,7 @@ import { DrawerComponent } from '@shared/components/drawer/drawer.component';
       <button type="button" class="btn-secondary" (click)="avisar()">Mostrar avisos</button>
       <button type="button" class="btn-secondary" (click)="preguntar()">Preguntar</button>
       <button type="button" class="btn-secondary" (click)="pedirMotivo()">Pedir motivo</button>
+      <button type="button" class="btn-secondary" (click)="modal.set(true)">Ver comprobante</button>
       <output>{{ respuesta() }}</output>
     </div>
     <app-drawer [isOpen]="drawer()" title="Detalle" icon="user" [hasFooter]="true" (closed)="drawer.set(false)">
@@ -25,12 +27,19 @@ import { DrawerComponent } from '@shared/components/drawer/drawer.component';
         <button type="button" class="btn-primary">Guardar</button>
       </ng-container>
     </app-drawer>
+    <app-modal [isOpen]="modal()" title="Comprobante 1042" [hasFooter]="true" (closed)="modal.set(false)">
+      <p class="m-0 text-sm text-text-secondary">Pagado el 2 de marzo con transferencia.</p>
+      <ng-container ngProjectAs="[modal-footer]">
+        <button type="button" class="btn-primary">Descargar</button>
+      </ng-container>
+    </app-modal>
   `,
 })
 export class GaleriaAbiertasComponent {
   private readonly toast = inject(ToastService);
-  private readonly modal = inject(ConfirmModalService);
+  private readonly preguntas = inject(ConfirmModalService);
   protected readonly drawer = signal(false);
+  protected readonly modal = signal(false);
   protected readonly respuesta = signal('');
 
   constructor() {
@@ -48,7 +57,7 @@ export class GaleriaAbiertasComponent {
   }
 
   protected async preguntar(): Promise<void> {
-    const si = await this.modal.confirm({
+    const si = await this.preguntas.confirm({
       title: '¿Eliminar a Ana?',
       message: 'Se borran también sus pagos.\nNo se puede deshacer.',
       severity: 'danger',
@@ -59,7 +68,7 @@ export class GaleriaAbiertasComponent {
   }
 
   protected async pedirMotivo(): Promise<void> {
-    const motivo = await this.modal.confirmWithReason({
+    const motivo = await this.preguntas.confirmWithReason({
       title: '¿Anular la factura?',
       message: 'Queda registrado quién la anuló.',
       severity: 'warn',

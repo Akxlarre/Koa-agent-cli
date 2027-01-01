@@ -31,6 +31,17 @@ describe('focusableWithin()', () => {
     `);
     expect(ids(focusableWithin(root))).toEqual(['e']);
   });
+
+  it('de un grupo de opciones cuenta solo la elegida o, si no hay, la primera', () => {
+    const group = (checked: string) =>
+      build(`
+        <input type="radio" name="tema${checked}" id="a" disabled />
+        <input type="radio" name="tema${checked}" id="b" />
+        <input type="radio" name="tema${checked}" id="c" ${checked} />
+      `);
+    expect(ids(focusableWithin(group('')))).toEqual(['b']);
+    expect(ids(focusableWithin(group('checked')))).toEqual(['c']);
+  });
 });
 
 describe('initialFocusTarget()', () => {

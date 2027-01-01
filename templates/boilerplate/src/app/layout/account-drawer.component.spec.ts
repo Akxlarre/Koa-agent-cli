@@ -111,7 +111,7 @@ describe('AccountDrawerComponent', () => {
   });
 
   it('el tema se elige entre claro, oscuro y el del equipo', async () => {
-    const dark = [...panel('settings').querySelectorAll<HTMLElement>('p-togglebutton')].find((el) =>
+    const dark = [...panel('settings').querySelectorAll<HTMLElement>('label')].find((el) =>
       el.textContent?.includes('Oscuro'),
     )!;
     dark.click();

@@ -22,5 +22,6 @@ Un panel que se abre pegado a un botón, por encima de toda la página.
 ## Cuándo NO usarlo
 
 - Una lista de acciones → `app-menu`
+- Elegir una opción → `app-select`
 - Cualquier otro contenido → `app-popover`
 - Algo que hay que responder antes de seguir → un modal, con `appModalOverlay` y `appModalFocus`

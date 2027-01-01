@@ -3,6 +3,7 @@
 > Restricciones específicas de ESTE proyecto.
 > Diferente de las reglas universales en .claude/rules/ — estas son del entorno
 > y del negocio particular de este proyecto.
+> **Local: `context/.gitignore` lo deja fuera de git.** Dice qué falta proteger.
 
 ## Integraciones externas
 

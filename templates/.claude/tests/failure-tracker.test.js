@@ -40,7 +40,7 @@ function fallar(tool, error, toolInput = {}, entorno = {}) {
     encoding: 'utf8', cwd: proyecto, env: { ...process.env, ...entorno },
   });
   let msg = '';
-  try { msg = JSON.parse(r.stdout || '{}').message || ''; } catch { /* */ }
+  try { msg = JSON.parse(r.stdout || '{}').hookSpecificOutput?.additionalContext || ''; } catch { /* */ }
   return { exit: r.status, msg };
 }
 
@@ -57,8 +57,7 @@ afterEach(() => { fs.rmSync(proyecto, { recursive: true, force: true }); });
 
 describe('REGISTRA LAS FALLAS', () => {
   test('crea el archivo y la tabla en la primera falla', () => {
-    const r = fallar('Bash', 'command not found: ng');
-    assert.match(r.msg, /New failure recorded/);
+    fallar('Bash', 'command not found: ng');
     assert.match(leer(), /# Lessons Learned/);
     assert.match(leer(), /\| Date \| Tool \| Error \| Count \| Signature \| Context \|/);
     assert.equal(filas().length, 1);
@@ -102,8 +101,7 @@ describe('REGISTRA LAS FALLAS', () => {
 describe('DEDUP Y ROTACION', () => {
   test('la misma falla incrementa el contador, no agrega fila', () => {
     fallar('Bash', 'command not found: ng');
-    const r = fallar('Bash', 'command not found: ng');
-    assert.match(r.msg, /duplicate #2/);
+    fallar('Bash', 'command not found: ng');
     assert.equal(filas().length, 1);
     assert.match(leer(), /\| 2 \|/);
   });
@@ -125,6 +123,42 @@ describe('DEDUP Y ROTACION', () => {
     assert.equal(filas().length, 20);
     assert.ok(!leer().includes('fallo numero 1 '), 'las primeras cinco salieron');
     assert.match(leer(), /fallo numero 25/);
+  });
+});
+
+describe('HUE-090 — el contador le llega a Claude cuando sirve', () => {
+  const avisos = (n) => Array.from({ length: n }, () => fallar('Bash', 'command not found: ng').msg);
+
+  test('avisa a la tercera y cada diez, y en las demás calla', () => {
+    const cuales = avisos(21).flatMap((m, i) => (m ? [i + 1] : []));
+    assert.deepEqual(cuales, [3, 10, 20]);
+  });
+
+  test('usa el único formato que Claude Code le pasa al modelo', () => {
+    avisos(2);
+    const r = spawnSync('node', [HOOK], {
+      input: JSON.stringify({ tool_name: 'Bash', error: 'command not found: ng' }),
+      encoding: 'utf8', cwd: proyecto,
+    });
+    const salida = JSON.parse(r.stdout);
+    assert.deepEqual(Object.keys(salida), ['hookSpecificOutput'], '`message` no llega al modelo');
+    assert.equal(salida.hookSpecificOutput.hookEventName, 'PostToolUseFailure');
+  });
+
+  test('dice qué falló, cuántas veces y adónde llevarlo', () => {
+    const msg = avisos(3)[2];
+    assert.match(msg, /3 veces.*command not found: ng/);
+    assert.match(msg, /\/harness-feedback/);
+    assert.match(msg, /test que todavía tiene que estar en rojo/, 'un rojo de TDD se repite a propósito');
+  });
+
+  test('el que se repite no lo desaloja la rotación', () => {
+    fallar('Bash', 'el que siempre vuelve');
+    for (let i = 1; i <= 19; i++) fallar('Edit', `relleno ${i}`);
+    fallar('Bash', 'el que siempre vuelve');
+    fallar('Edit', 'uno más');
+    assert.match(leer(), /el que siempre vuelve \| 2 \|/);
+    assert.ok(!leer().includes('relleno 1 '), 'sale el que hace más que no aparece');
   });
 });
 

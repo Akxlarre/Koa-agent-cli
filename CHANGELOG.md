@@ -25,7 +25,7 @@ ahora empieza al instante, y el rebote de «Guardado» y el temblor de «No se p
 
 `--with-gsap`, `--no-gsap` y `stack.gsap` ya no existen. `ARCH-05` y `ARCH-07` dependían de ese dato, así que venían apagadas en el
 linter de un proyecto normal; ahora corren siempre, y **pueden marcar un `@keyframes` que tenías en un componente**. El código no
-llega con Inject Only: si seguís con GSAP, los hooks te nombran tu servicio y nada se rompe. Para cambiarlo, el paso 43.
+llega con Inject Only: si seguís con GSAP, los hooks te nombran tu servicio y nada se rompe. Para cambiarlo, el paso 44.
 
 **Cualquiera que se registrara podía leer el correo de todas las demás personas.** La migración de
 fábrica abría la tabla `profiles` entera a quien tuviera sesión, y crear una cuenta es libre si no lo
@@ -109,6 +109,19 @@ carpeta donde está abierto. Desde `src/`, o desde una carpeta que contiene al p
 nada lo decía: el agente seguía creyendo que los hooks lo miraban. Ahora `.claude/CLAUDE.md`, que sí llega a esas
 carpetas, le pide que te lo diga antes de cambiar nada. Se arregla abriéndolo en la raíz, o con `/cd` y esa ruta.
 **Llega con Inject Only** (`HUE-078`).
+
+**El agente se entera cuando repite un error, y lo aprendido vuelve al planificar.** Koa contaba los fallos repetidos, pero el
+aviso salía en un campo que Claude Code ignora. Ahora al tercero le dice que busque la causa, y si es del harness, que te
+proponga `/harness-feedback` (`HUE-090`). `discovery-scout` lee `context/learnings.md` antes de un plan: hasta ahora solo
+volvía cuando la sesión se compactaba (`HUE-091`). Y si usás el SDD, al cerrar un fix o un hotfix, `npm run specs:zonas` nombra
+los lugares con tres arreglos o más, que es donde falta un test o una regla (`HUE-092`). **Llega con Inject Only.** El comando
+`specs:zonas` lo agrega a `package.json`; si no aparece, sumalo: `"specs:zonas": "node scripts/zonas-repetidas.mjs"`.
+
+**En un proyecto nuevo, lo aprendido y las decisiones ahora van a git.** Todo `context/` era local, así que un clon nuevo u otra
+persona empezaba sin nada. Ahora viajan `context/learnings.md` y `context/decisions/`; el dominio, las restricciones y el
+objetivo del día siguen en tu máquina. Antes de un commit del agente, una clave en esas notas lo frena y un correo, un teléfono
+o un RUT te lo pregunta (`COMMIT-04`); `lint:arch` revisa lo mismo en lo que commiteás vos. El nombre de una persona o del
+cliente no lo detecta nadie. **Con Inject Only llega el control; qué se comparte no cambia solo**: es el paso 43 (`HUE-093`).
 
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
@@ -757,7 +770,7 @@ trigger: el generador imprime el SQL (`HUE-086`).
     `layout-drawer.component.ts` hacé que `close()` llame a `requestClose()` y pase
     `drawer.width()` a `animateLayoutDrawerEnter()`. Si tu modal de confirmación es propio,
     sumale el campo de motivo (`config().reason`, `setReason()`, `reasonValid()`).
-11. Para `appScrollReveal`, seguí el paso 43. Agregá `--card-shadow-hover-glow` a `:root` y `[data-mode="dark"]` con el tono de tu marca.
+11. Para `appScrollReveal`, seguí el paso 44. Agregá `--card-shadow-hover-glow` a `:root` y `[data-mode="dark"]` con el tono de tu marca.
 12. Los primitivos son archivos nuevos: copiá las carpetas de `shared/components/`
     (`async-btn`, `sort-header`, `sort-control`, `clear-filters-button`, `drawer-form`),
     `core/utils/{table-sort,focus-trap}.utils.ts`, `core/directives/modal-focus.directive.ts`
@@ -787,8 +800,8 @@ trigger: el generador imprime el SQL (`HUE-086`).
 18. Si ya creaste features con `generate feature`: en `*.repository.spec.ts`, el tercer test llama
     a `overrideProvider` después de inyectar y falla; usá el mock del `beforeEach`. En los listados,
     cambiá `<skeleton-block>` por `<app-skeleton-block>` y quitale `ariaHidden="true"` a `<app-icon>`.
-19. Agregá `.env`, `.env.*`, `!.env.example` y `context/` a tu `.gitignore` (dejá `context/` afuera
-    si querés compartirlo con el equipo), y sacale `indices/` y `.mcp.json` si los tiene.
+19. Agregá `.env`, `.env.*`, `!.env.example` y `context/` a tu `.gitignore` (para compartir lo
+    aprendido, mirá el paso 43), y sacale `indices/` y `.mcp.json` si los tiene.
     `.claude/.gitignore` llega con Inject Only. Si git ya los seguía:
     `git rm -r --cached .claude/temp .claude/logs .claude/author.local.json`. Y si alguna vez
     commiteaste un `.env`, rotá esas claves: borrarlo no las saca del historial.
@@ -838,7 +851,7 @@ trigger: el generador imprime el SQL (`HUE-086`).
 28. Para los componentes, copiá con sus specs: de `shared/components/`, `kpi-card`, `drawer`,
     `drawer-form`, `tabs`, `section-hero`, `empty-state` y `alert-card`; de `layout/`,
     `confirm-modal.component.ts` y `layout-drawer.component.ts`; de `core/services/`, `confirm-modal`,
-    `modal-overlay`, `layout-drawer`, `layout-drawer.facade`, `theme` y `motion` (paso 43); de
+    `modal-overlay`, `layout-drawer`, `layout-drawer.facade`, `theme` y `motion` (paso 44); de
     `core/directives/`, `click-outside`, `modal-overlay` y `search-shortcut`; y
     `core/models/section-hero.model.ts`, `core/guards/drawer-changes.guard.ts`, `core/pipes/safe.pipe.ts`
     y `core/utils/{color-mode,number-format,subnav-tier}.utils.ts`, con sus dos líneas nuevas en
@@ -992,7 +1005,12 @@ trigger: el generador imprime el SQL (`HUE-086`).
     `playwright.calidad.config.ts` y `e2e/calidad/` de `templates/boilerplate-e2e/`, y los dos comandos `qa:visual` de un
     proyecto nuevo. Poné tus pantallas en `e2e/calidad/pantallas.ts`. Si ya tenías pruebas en `e2e/`, agregá
     `testIgnore: '**/calidad/**'` a su configuración.
-43. Para dejar GSAP. Hacelo junto con los pasos 28 y 29, que copian las piezas que lo usaban:
+43. Solo si querés que lo aprendido llegue a tu equipo. Leé entero `context/learnings.md` y `context/decisions/`, y sacá
+    claves, correos, teléfonos y nombres de personas o del cliente: se escribieron pensando que eran privados. Después
+    borrá la línea `context/` de tu `.gitignore`; `context/.gitignore`, que llega con Inject Only, deja locales los demás.
+    Si el repo es público, o lo va a ser, lo lee cualquiera. Y si ya commiteabas todo `context/`, git sigue los archivos
+    que ya seguía: para dejar uno local, `git rm --cached context/domain.md`. Lo anterior queda en el historial.
+44. Para dejar GSAP. Hacelo junto con los pasos 28 y 29, que copian las piezas que lo usaban:
     - Copiá `core/services/motion.service.ts` con su spec y su README, `core/directives/` y `src/styles/_animations.scss`.
     - En tu código, cambiá `GsapAnimationsService` por `MotionService`. `killTweensOf(el)` es `stop(el)`, y `animateCounter()`
       devuelve una función que lo corta, en vez de un tween con `kill()`.

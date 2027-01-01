@@ -147,7 +147,7 @@ my-app/
 │   └── tests/             # Unit tests for the hooks themselves
 │
 ├── context/               # Semantic seed: brief, domain glossary, constraints,
-│                          # decision log
+│                          # decision log. Only learnings and decisions go to git
 ├── indices/               # 15 living indexes — the agent's memory
 │   ├── COMPONENTS.md      # Every component in the project
 │   ├── FACADES.md         # Every facade + its exposed signals
@@ -355,8 +355,8 @@ Neither judge has `Write`, `Edit` or `Bash` — they receive the diff as a file.
 they could write using `>`, and "the judge fixes nothing" would be a promise instead of a
 fact. A judge that can edit the code it judges is not a judge.
 
-**And the judges are measured.** `.claude/evals/` ships 10 fixtures with ground truth in their
-frontmatter — 6 vulnerable, 4 clean controls — and `/eval-jueces` reports recall, false
+**And the judges are measured.** `.claude/evals/` ships 12 fixtures with ground truth in their
+frontmatter — 7 with a planted flaw, 5 clean; only 2 are for `code-judge` — and `/eval-jueces` reports recall, false
 positives and per-criterion precision. Run it after editing a judge's prompt, before trusting
 its verdict. You can't verify the quality of a summary; you *can* verify whether the judge
 detects what its rubric promises.

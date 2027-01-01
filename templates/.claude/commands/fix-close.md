@@ -50,7 +50,14 @@ allowed-tools: Read, Write, Bash, Glob
    "cuando una cuenta tiene movimientos en dos monedas, el saldo se calcula sobre la
    moneda base — la conversión va después (visto en fix-042)" sí.
 
-6. Imprimir confirmación:
+6. Correr `npm run specs:zonas`. Cuenta los fixes y hotfixes cerrados por zona del código.
+   - Si no nombra ninguna zona, seguir sin comentarlo.
+   - Si nombra la zona que se acaba de tocar, leer el problema de cada track que lista. Si
+     comparten causa, proponerle al usuario **un** control que la corte: un test, una regla
+     en `.claude/rules/` o un cambio de diseño con `/spec-new`. Si no la comparten, decirlo
+     y no proponer nada. No escribir el control sin su sí.
+
+7. Imprimir confirmación:
    ```
    ✅ Fix <id> cerrado.
    

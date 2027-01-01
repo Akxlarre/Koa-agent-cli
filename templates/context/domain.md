@@ -1,6 +1,6 @@
 # Domain Context — {{PROJECT_NAME}}
 
-> **Privado — gitignored.**
+> **Local: `context/.gitignore` lo deja fuera de git.** Nombra al cliente y a su negocio.
 > Este archivo es la fuente de verdad del dominio de negocio para el agente.
 > Léelo en el paso DESCUBRIR. No hay formato obligatorio — escribe lo que sea útil.
 > Actualízalo cuando el negocio cambie, no cuando cambie el código.

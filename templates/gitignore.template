@@ -31,8 +31,7 @@ bazel-out/
 # un clon no pasa el linter ni el Discovery Gate; y .mcp.json no lleva el token adentro.
 .gemini/
 
-# Contexto privado del agente (dominio, sesión, decisiones)
-context/
+# `context/` trae su propio .gitignore: se comparte lo aprendido y las decisiones, el resto es local.
 
 # Playwright E2E
 /test-results/

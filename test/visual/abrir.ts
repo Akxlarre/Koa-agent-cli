@@ -1,31 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
 import {
   asentar,
   preparar,
   type Tema,
 } from '../../templates/boilerplate-e2e/e2e/calidad/soporte/navegador';
-
-/**
- * La app usa hoy la letra de cada sistema, y las capturas cambiarían con la máquina. Acá es siempre
- * Inter, desde el paquete fijo en package.json, puesta con el nombre que piden los estilos.
- */
-const LETRA = readFileSync(
-  createRequire(import.meta.url).resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
-);
-const DESDE = 'https://fonts.gstatic.com/koa.woff2';
-
-async function fijarLetra(page: Page): Promise<void> {
-  await page.route(DESDE, (route) =>
-    route.fulfill({ contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' }, body: LETRA }),
-  );
-  await page.addInitScript((url) => {
-    const letra = new FontFace('Bricolage Grotesque', `url(${url})`, { weight: '100 900' });
-    document.fonts.add(letra);
-    void letra.load();
-  }, DESDE);
-}
 
 const PERSONA = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -47,7 +25,6 @@ export async function abrir(
     conSesion: ruta.startsWith('/app'),
     tema,
   });
-  await fijarLetra(page);
   // Antes de abrir: la app lo lee al empezar.
   if (movimiento) await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(ruta);

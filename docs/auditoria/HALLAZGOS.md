@@ -213,7 +213,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-086` | **S2** | `G-08` (`generate feature`) | Si dos personas editan el mismo registro, la segunda pisa a la primera sin que nadie se entere | resuelto · guarda solo si la fila sigue como se abrió; la tabla necesita `updated_at` con su trigger |
 | `HUE-087` | **S2** | `L-06` (`topbar`, campos de `shared/`), `_primeng-overrides.scss` | Al cerrar las notificaciones con Escape se perdía el foco; el nombre de los campos de fecha, correo y teléfono no estaba unido al campo; y otros tres problemas de lectura y contraste | resuelto · lo encontró `test:visual`, que ahora lo cuida |
 | `HUE-088` | **S3** | `L-06` (`GsapAnimationsService`), `.btn-*` | El rebote de «Guardado» y el temblor de «No se pudo guardar» no se ven: la transición de CSS del botón los aplasta | abierto · se arregla al reemplazar GSAP |
-| `HUE-089` | **S2** | `G-06` (`scaffolder.js`) | La fuente de Koa no carga en ningún proyecto: cada equipo ve la letra de su sistema | abierto · corregirlo cambia la letra de toda la app, falta decidirlo |
+| `HUE-089` | **S2** | `G-06` (`scaffolder.js`) | La fuente de Koa no carga en los proyectos creados desde el 13 de abril de 2026: cada equipo ve la letra de su sistema | resuelto · va dentro del proyecto |
 
 ---
 
@@ -4973,8 +4973,14 @@ ir hacia cada una.
 
 - **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`scaffolder.js`) · **Contexto:** A
 
-Los estilos piden Bricolage Grotesque y `injectBoilerplate` tiene el código que la enlaza, pero no corre nunca. Lo agrega solo si
-`index.html` no nombra `fonts.googleapis.com`, y un paso antes la CSP ya lo nombró. Cada equipo ve la letra de su sistema.
+Los estilos piden Bricolage Grotesque y `injectBoilerplate` tenía el código que la enlaza desde Google, pero no corría. Lo
+agregaba solo si `index.html` no nombraba `fonts.googleapis.com`, y desde el 13 de abril de 2026 (`48bd817`) la CSP, escrita un
+paso antes, ya lo nombraba. Cada equipo veía la letra de su sistema.
 
-**Estado:** abierto. Arreglarlo es una línea, pero cambia la letra de toda la app. Hay que elegir entre cargarla o sacarla de los
-estilos.
+**Qué se hizo:** los archivos van en `src/styles/fonts/`, con su licencia, y la CSP ya no nombra a Google. `test:visual` falla si la
+letra no carga, y sus capturas la usan de verdad.
+
+**Por qué esta letra:** está desde la 5.0 (27 de febrero de 2026), sin motivo escrito. El 1 de enero de 2027 se comparó con la del
+sistema en las mismas pantallas y se volvió a elegir: se ve igual en todos los equipos.
+
+**Estado:** resuelto

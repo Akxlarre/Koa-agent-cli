@@ -19,6 +19,7 @@
 | Tabla / Colección | Core / Dominio | Columnas Clave | Relaciones (FKs) | Restricciones RLS (Policies) | Estado |
 |-------------------|----------------|----------------|------------------|------------------------------|--------|
 | `profiles` | Auth | `id`, `email`, `display_name`, `role` | `id` → `auth.users` | Cada quien lee el suyo; `admin`, todos. Se cambian solo `display_name` y `avatar_url` del propio | ✅ Estable |
+| `historial` | Core | `tabla`, `fila`, `accion`, `antes`, `despues`, `persona`, `cuando` | — | Lo lee `admin`; no lo escribe nadie: lo llena el trigger `private.guardar_historial()` de cada tabla del negocio | ✅ Estable |
 
 ## Auto-Index — Detectado por AST (generado automáticamente)
 

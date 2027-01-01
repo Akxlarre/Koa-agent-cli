@@ -221,6 +221,8 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-091` | S2 | `A-01` (`discovery-scout.md`) | Koa pide escribir `context/learnings.md` en cada cierre, y solo lo leía al compactar: la lección no estaba al planificar | resuelto · lo lee `discovery-scout`, que es el primer paso de `/plan`, y devuelve lo que aplica |
 | `HUE-092` | S3 | `D-01` (`/fix-close`, `/hotfix-close`) | Cada fix y hotfix se cerraba por separado: nada decía que era el cuarto en el mismo lugar. `/hotfix` prometía un «sistema de aprendizaje futuro» que no existía | resuelto · `npm run specs:zonas`, que corren los dos cierres |
 | `HUE-093` | S2 | `context/`, `H-10` (`commit-guard.js`) | Lo aprendido y las decisiones no salían de una máquina, y compartirlas sin más habría subido lo que alguien pegara en ellas | resuelto · viajan `learnings.md` y `decisions/`; `COMMIT-04` y `ARCH-36` las revisan. El resto de `context/` sigue local |
+| `HUE-094` | **S2** | `supabase/migrations/`, `R-06` (`database.md`) | Lo que construye el agente no guarda quién registró cada cosa, y lo borrado no deja rastro. Lo avisa al final, cuando ya está hecho | resuelto · `historial` viene en el proyecto y la regla pide su trigger en toda tabla del negocio |
+| `HUE-095` | S3 | `G-06` (`scaffolder.js`), `app-time.utils.ts` | Todo proyecto nacía con la zona horaria en UTC y nada lo decía: en Chile, el «hoy» de la app cambia a las 20:00 o 21:00 | resuelto · nace con la zona del equipo que lo genera, y el CLI la nombra al terminar |
 | `INC-033` | S3 | `HALLAZGOS.md`, `CLAUDE.md` | 32 fichas decían «abierto» con la tabla en «resuelto», y el `CLAUDE.md` de este repo anunciaba la v6.1.0 | resuelto · corregidas, y un test compara las dos puntas |
 | `INC-034` | S3 | `R-05` (`swr-pattern.md`) | La regla enseñaba a publicar una tabla en Realtime con una línea que falla si la migración se corre dos veces, y `database.md` pide que no falle | resuelto · remite a la forma con `IF NOT EXISTS` de la skill `supabase-data-model` |
 
@@ -5070,6 +5072,47 @@ Ninguno repite el valor.
 **Lo que no hace:** el nombre de una persona, el del cliente o una cifra del negocio no tienen forma, y nadie los detecta: lo
 dice arriba de cada archivo. `ARCH-36` avisa cuando corre el linter, que puede ser después del commit. Un proyecto que ya
 existe no cambia solo: su `.gitignore` manda, y abrirlo es una decisión (paso 43 del CHANGELOG).
+
+**Estado:** resuelto
+
+## HUE-094 · Nadie sabía quién lo había hecho
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `supabase/migrations/`, `R-06` (`database.md`) · **Contexto:** B
+
+Salió de medir dos pedidos de un sistema de gestión contra una base de verdad: pagos con folio y caja por sucursal
+([medición](MEDICION-ERP-2027-01.md)). Los cuatro resultados funcionaban, también con dos personas a la vez. Y a los cuatro les
+faltaba lo mismo: ninguno guardó quién registró cada cosa. En la caja, además, borrar no dejaba rastro. Los cuatro
+lo avisaron al final, con las tablas ya escritas. Es un dato que no se puede agregar después: lo anterior queda sin él.
+
+**Qué se hizo:** la migración `historial_create_historial` trae la tabla y `private.guardar_historial()`. Cada tabla lo activa con
+su trigger, y el modelo de `database.md` ya lo incluye. Lo lee un admin y no lo escribe nadie, tampoco la clave de servicio.
+
+Tres decisiones, que vienen de errores de un sistema en producción:
+
+- **Manda la sesión.** La cabecera `x-persona` solo vale con la clave de servicio: si valiera siempre, cualquiera dejaría sus
+  cambios a nombre de otro.
+- **Un error al anotar cancela el cambio.** Atraparlo deja el registro vacío durante meses sin que nadie lo note.
+- **Guarda datos, no frases.** Las etiquetas para mostrar son de la pantalla: en la función, cada tabla nueva obliga a cambiarla.
+
+**La primera versión estaba mal.** Sin columnas excluidas, que es lo normal, guardaba filas vacías y no anotaba los cambios:
+Postgres entrega `TG_ARGV` como `NULL` cuando el trigger no lleva argumentos. Su test solo probaba con uno. Lo encontraron los
+tests que escribieron los agentes al usarla. Y nadie corría acá los tests de las migraciones: ahora `npm run test:sql`, con un
+job propio en el CI.
+
+**Lo que no hace:** no hay pantalla para leerlo. Y copia lo que había en la fila, así que los datos de una persona siguen ahí
+después de borrarla: lo que no deba quedar se excluye en el trigger.
+
+**Estado:** resuelto
+
+## HUE-095 · El «hoy» de la app era el de UTC
+
+- **Tipo / severidad:** `HUE` · S3 · **Unidad:** `G-06` (`scaffolder.js`), `app-time.utils.ts` · **Contexto:** A y B
+
+`APP_TIME_ZONE` nacía en `'UTC'` con un comentario que pedía cambiarlo. Ni el CLI ni el linter lo decían. Los agentes lo
+corrigieron en la medición porque el pedido nombraba a Chile; sin eso, la app cambia de día a media tarde.
+
+**Qué se hizo:** `injectBoilerplate` pone la zona del equipo y el mensaje final la nombra, con el archivo donde se cambia. En un
+servidor en UTC sigue quedando UTC. Un proyecto que ya existe no cambia solo (paso 46 del CHANGELOG).
 
 **Estado:** resuelto
 

@@ -48,12 +48,19 @@ CREATE POLICY pedidos_select_own ON public.pedidos
 DROP POLICY IF EXISTS pedidos_insert_own ON public.pedidos;
 CREATE POLICY pedidos_insert_own ON public.pedidos
   FOR INSERT TO authenticated WITH CHECK ((SELECT auth.uid()) = user_id);
+
+-- Quién la creó, cambió o borró, en `historial`
+DROP TRIGGER IF EXISTS pedidos_historial ON public.pedidos;
+CREATE TRIGGER pedidos_historial AFTER INSERT OR UPDATE OR DELETE ON public.pedidos
+  FOR EACH ROW EXECUTE FUNCTION private.guardar_historial();
 ```
 
 - El bloque `spec` va en toda migración.
 - `(SELECT auth.uid())`: una llamada por consulta, no una por fila.
 - Por rol: `(SELECT private.current_user_role()) = 'admin'`. Tus funciones `SECURITY DEFINER` van en `private`, con `SET search_path = ''`. La que use la app o una policy lleva `GRANT EXECUTE`.
 - La policy elige filas, no columnas. Para que nadie se cambie el `role`, el `UPDATE` se da por columnas y sin ella: `GRANT UPDATE (nombre, telefono) ON …`.
+- El historial va en toda tabla del negocio (dinero, stock, documentos), aunque nadie lo pida: lo que no se anotó no
+  se recupera. Lo que no deba copiarse se excluye: `guardar_historial('token')`. Si esa función no existe, dilo.
 - Un cambio de permisos lleva test en `supabase/tests/database/`, con el caso prohibido.
 - Edge functions: skill `supabase-data-model`.
 

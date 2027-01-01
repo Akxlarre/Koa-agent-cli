@@ -376,3 +376,21 @@ test('--with-e2e: llega la revisión visual con sus comandos, y las pruebas de s
         assert.ok(exists(nuevo, `e2e/calidad/${f}`), f);
     }
 });
+
+// ─── La zona horaria ─────────────────────────────────────────────────────────
+
+test('HUE-095: el proyecto nace con la zona de este equipo, no en UTC', () => {
+    const plantillas = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'templates');
+    const destino = mkdtemp();
+    write(destino, 'tsconfig.json', '{}');
+    write(destino, 'package.json', '{}');
+    write(destino, 'angular.json', JSON.stringify({ projects: { p: { architect: { build: { options: { styles: [] }, configurations: {} } } } } }));
+    const antes = process.env.TZ;
+    process.env.TZ = 'America/Santiago';
+    try {
+        injectBoilerplate(plantillas, destino, FULL_STACK);
+    } finally {
+        if (antes === undefined) delete process.env.TZ; else process.env.TZ = antes;
+    }
+    assert.match(read(destino, 'src/app/core/utils/app-time.utils.ts'), /^export const APP_TIME_ZONE = 'America\/Santiago';$/m);
+});

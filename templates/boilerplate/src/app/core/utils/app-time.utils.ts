@@ -16,10 +16,10 @@
 
 // ─── Configuración del proyecto ──────────────────────────────────────────────
 //
-// CONFIGURAR al crear el proyecto: la zona IANA del negocio ('Europe/Madrid',
-// 'America/Mexico_City', …) y el locale de los textos. 'UTC' es un marcador neutro,
-// no una recomendación: con él, el "hoy" de un negocio en América cambia a las
-// 19:00–21:00 hora local.
+// REVISAR al crear el proyecto: la zona IANA del negocio ('Europe/Madrid',
+// 'America/Mexico_City', …) y el locale de los textos. Koa pone la zona del equipo donde
+// se generó. 'UTC' casi nunca es la de un negocio: con él, el "hoy" en América cambia a
+// las 19:00–21:00 hora local.
 
 /** Zona horaria IANA del negocio. */
 export const APP_TIME_ZONE = 'UTC';

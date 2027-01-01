@@ -28,6 +28,8 @@ import { nextDateMaskInput } from './date-mask';
   standalone: true,
   imports: [FormsModule, DatePickerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Sin esto, id="…" queda también en este elemento, y la etiqueta apunta acá en vez de al campo.
+  host: { '[attr.id]': 'null' },
   template: `
     @if (label()) {
       <label class="field-label mb-1" [attr.for]="id()">

@@ -24,6 +24,8 @@ const DIAL_CODES_BY_LENGTH = DIAL_CODES.filter((d) => d.dialCode).sort(
   standalone: true,
   imports: [IconComponent, ClickOutsideDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Sin esto, id="…" queda también en este elemento, y la etiqueta apunta acá en vez de al campo.
+  host: { '[attr.id]': 'null' },
   template: `
     <div class="flex flex-col gap-1.5">
       <label class="field-label" [for]="id()">
@@ -45,7 +47,7 @@ const DIAL_CODES_BY_LENGTH = DIAL_CODES.filter((d) => d.dialCode).sort(
             type="button"
             class="field-input flex w-auto cursor-pointer items-center gap-1.5 whitespace-nowrap"
             (click)="toggleDropdown()"
-            [attr.aria-label]="'Prefijo de país: ' + selectedDialCode().label"
+            [attr.aria-label]="countryTag(selectedDialCode()) + ' ' + selectedDialCode().dialCode + ', prefijo de ' + selectedDialCode().label"
             [attr.aria-expanded]="dropdownOpen()"
             aria-haspopup="listbox"
             data-llm-action="toggle-dial-code-dropdown"

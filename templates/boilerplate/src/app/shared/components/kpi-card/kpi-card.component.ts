@@ -62,6 +62,7 @@ import { SkeletonBlockComponent } from '../skeleton-block/skeleton-block.compone
       class="card card-tinted @container flex flex-col gap-2 h-full"
       [class.card-accent]="accent()"
       [attr.aria-busy]="loading() ? 'true' : null"
+      [attr.role]="loading() ? 'group' : null"
       [attr.aria-label]="loading() ? 'Cargando métrica' : null"
     >
       @if (loading()) {
@@ -96,6 +97,7 @@ import { SkeletonBlockComponent } from '../skeleton-block/skeleton-block.compone
         <div
           class="flex items-center gap-1 mt-auto"
           [style.color]="trendColor()"
+          role="img"
           [attr.aria-label]="trendAriaLabel()"
         >
           <app-icon [name]="trendIcon()" [size]="14" />

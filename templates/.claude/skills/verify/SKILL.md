@@ -164,6 +164,11 @@ Mirar la captura y responder **en prosa**, no con checkboxes:
 
 Solo lo que **únicamente un navegador puede probar**. Ver "Qué NO verificar aquí" más abajo.
 
+**Si existe `playwright.calidad.config.ts`**, corre `npm run qa:visual` antes que los probes: cubre consola, ancho y
+accesibilidad en celular y escritorio, claro y oscuro, y dice qué pantalla cambió. Simula Supabase, así que **no** prueba datos
+reales ni RLS: para eso siguen los probes 2 y 3. Si falla por una captura, abre la diferencia en `test-results/` y muéstrasela
+al usuario. `npm run qa:visual:aprobar` solo después de su visto bueno: si apruebas tú, la prueba deja de probar.
+
 ### Fase C — Veredicto
 
 Emitir el reporte del final, incluyendo el bloque **Mirada humana** en prosa.

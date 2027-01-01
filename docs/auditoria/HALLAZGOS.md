@@ -215,7 +215,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-085` | **S2** | `L-06` (`NotificationsService`) | La campana mostraba tres avisos de ejemplo a cualquiera que entrara a la app publicada | resuelto · nace vacía, con `setNotifications()` |
 | `HUE-086` | **S2** | `G-08` (`generate feature`) | Si dos personas editan el mismo registro, la segunda pisa a la primera sin que nadie se entere | resuelto · guarda solo si la fila sigue como se abrió; la tabla necesita `updated_at` con su trigger |
 | `HUE-087` | **S2** | `L-06` (`topbar`, campos de `shared/`), `_primeng-overrides.scss` | Al cerrar las notificaciones con Escape se perdía el foco; el nombre de los campos de fecha, correo y teléfono no estaba unido al campo; y otros tres problemas de lectura y contraste | resuelto · lo encontró `test:visual`, que ahora lo cuida |
-| `HUE-088` | **S3** | `L-06` (`GsapAnimationsService`), `.btn-*` | El rebote de «Guardado» y el temblor de «No se pudo guardar» no se ven: la transición de CSS del botón los aplasta | abierto · se arregla al reemplazar GSAP |
+| `HUE-088` | **S3** | `L-06` (`GsapAnimationsService`), `.btn-*` | El rebote de «Guardado» y el temblor de «No se pudo guardar» no se ven: la transición de CSS del botón los aplastaba | resuelto · `MotionService` |
 | `HUE-089` | **S2** | `G-06` (`scaffolder.js`) | La fuente de Koa no carga en los proyectos creados desde el 13 de abril de 2026: cada equipo ve la letra de su sistema | resuelto · va dentro del proyecto |
 | `HUE-090` | S2 | `H-12` (`failure-tracker.js`) | El aviso de un fallo repetido nunca le llegó al agente: salía en un campo que Claude Code ignora. Y la rotación sacaba primero al que más se repetía | resuelto · avisa a la tercera y cada diez, en el formato que llega; el que se repite pasa al final |
 | `HUE-091` | S2 | `A-01` (`discovery-scout.md`) | Koa pide escribir `context/learnings.md` en cada cierre, y solo lo leía al compactar: la lección no estaba al planificar | resuelto · lo lee `discovery-scout`, que es el primer paso de `/plan`, y devuelve lo que aplica |
@@ -4977,8 +4977,12 @@ días no se pueden elegir.
 mueve 0,3. Los `.btn-*` tienen `transition: transform 0.2s`: GSAP escribe una posición por cuadro, y el navegador tarda 0,2 s en
 ir hacia cada una.
 
-**Estado:** abierto. `element.animate()` no pasa por esa transición, así que se arregla al reemplazar GSAP. La referencia de
-`test/visual/` guarda lo que se ve hoy, y ahí cambia.
+Lo mismo frenaba el hover y el apretar de botones y cards: empezaban cuando GSAP dejaba de escribir.
+
+**Qué se hizo:** `MotionService` usa `element.animate()`, que no pasa por esa transición. Las referencias de `test/visual/` guardan
+el movimiento que ahora se ve.
+
+**Estado:** resuelto
 
 ## HUE-089 · La fuente de Koa no carga
 
@@ -5108,7 +5112,7 @@ después de borrarla: lo que no deba quedar se excluye en el trigger.
 corrigieron en la medición porque el pedido nombraba a Chile; sin eso, la app cambia de día a media tarde.
 
 **Qué se hizo:** `injectBoilerplate` pone la zona del equipo y el mensaje final la nombra, con el archivo donde se cambia. En un
-servidor en UTC sigue quedando UTC. Un proyecto que ya existe no cambia solo (paso 45 del CHANGELOG).
+servidor en UTC sigue quedando UTC. Un proyecto que ya existe no cambia solo (paso 46 del CHANGELOG).
 
 **Estado:** resuelto
 

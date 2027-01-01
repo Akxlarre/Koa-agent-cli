@@ -405,7 +405,7 @@ writes a `blueprint.json` recording the blueprint **version**, the chosen **stac
 {
   "version": "7.2.0",
   "scaffoldMode": "inject-only",
-  "stack": { "supabase": true, "primeng": true, "gsap": false },
+  "stack": { "supabase": true, "primeng": true },
   "managedPaths": [".claude/**", "docs/**", "scripts/**", "!docs/PATTERNS.md", "!scripts/set-env.js"]
 }
 ```
@@ -452,7 +452,6 @@ story at a time, each one usable and reviewed before the next — see the `sdd` 
 | Lucide Angular | Icons |
 
 ```bash
---with-gsap           # GSAP animations
 --with-ngrx-signals   # NgRx Signal Store
 --with-e2e            # Playwright E2E + visual and accessibility checks (qa:visual)
 --no-supabase         # Skip Supabase (Inject Only)
@@ -465,7 +464,7 @@ the CLI inside your own Angular app and pick Inject Only. `--help` lists every o
 Or use a `koa-config.json` in your working directory for persistent defaults:
 
 ```json
-{ "stack": { "gsap": true, "e2e": false, "supabase": true } }
+{ "stack": { "e2e": true, "supabase": true } }
 ```
 
 ## Going to production

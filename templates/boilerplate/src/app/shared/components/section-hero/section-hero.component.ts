@@ -21,7 +21,7 @@ import type {
   SectionHeroChip,
   SectionHeroKpi,
 } from '@core/models/section-hero.model';
-import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { MotionService } from '@core/services/motion.service';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { SkeletonBlockComponent } from '@shared/components/skeleton-block/skeleton-block.component';
@@ -429,7 +429,7 @@ import {
   `,
 })
 export class SectionHeroComponent implements AfterViewInit, OnDestroy {
-  private readonly gsap = inject(GsapAnimationsService);
+  private readonly motion = inject(MotionService);
   private readonly locale = inject(LOCALE_ID);
 
   readonly title = input.required<string>();
@@ -482,12 +482,12 @@ export class SectionHeroComponent implements AfterViewInit, OnDestroy {
   private readonly cover = viewChild<ElementRef<HTMLElement>>('cover');
 
   ngAfterViewInit(): void {
-    if (this.animateOnInit()) this.gsap.animateHero(this.cover()?.nativeElement);
+    if (this.animateOnInit()) this.motion.animateHero(this.cover()?.nativeElement);
   }
 
   ngOnDestroy(): void {
     // La entrada dura 0.7s: sin esto, al navegar antes sigue corriendo sobre un nodo que ya no está.
-    this.gsap.killTweensOf(this.cover()?.nativeElement);
+    this.motion.stop(this.cover()?.nativeElement);
   }
 
   protected actionClass(action: SectionHeroAction): string {

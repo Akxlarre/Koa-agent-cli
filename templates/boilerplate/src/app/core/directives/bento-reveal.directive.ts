@@ -6,7 +6,7 @@ import {
   input,
   afterNextRender,
 } from '@angular/core';
-import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { MotionService } from '@core/services/motion.service';
 
 /**
  * BentoRevealDirective — Reveal de entrada sin flash para `.bento-grid`.
@@ -23,9 +23,9 @@ import { GsapAnimationsService } from '@core/services/gsap-animations.service';
  *
  * Como el hide y el reveal son del mismo dueño, es imposible dejar celdas
  * huérfanas en `opacity: 0`. El cleanup (`ctx.revert()`) se registra en
- * `DestroyRef`, así navegar fuera no deja tweens vivos sobre nodos destruidos.
+ * `DestroyRef`, así navegar fuera no deja animaciones sobre nodos destruidos.
  *
- * Respeta `prefers-reduced-motion` vía `GsapAnimationsService`. Además hay un
+ * Respeta `prefers-reduced-motion` vía `MotionService`. Además hay un
  * safety net en `_bento-grid.scss` que fuerza `opacity: 1` bajo reduced-motion
  * aunque el JS tarde o falle.
  *
@@ -41,7 +41,7 @@ import { GsapAnimationsService } from '@core/services/gsap-animations.service';
 })
 export class BentoRevealDirective {
   private readonly el = inject(ElementRef<HTMLElement>);
-  private readonly gsap = inject(GsapAnimationsService);
+  private readonly motion = inject(MotionService);
   private readonly destroyRef = inject(DestroyRef);
 
   /**
@@ -55,7 +55,7 @@ export class BentoRevealDirective {
     this.el.nativeElement.classList.add('is-reveal-pending');
 
     afterNextRender(() => {
-      const cleanup = this.gsap.animateBentoGrid(this.el.nativeElement, {
+      const cleanup = this.motion.animateBentoGrid(this.el.nativeElement, {
         skipOpacity: this.skipOpacity(),
       });
       this.destroyRef.onDestroy(cleanup);

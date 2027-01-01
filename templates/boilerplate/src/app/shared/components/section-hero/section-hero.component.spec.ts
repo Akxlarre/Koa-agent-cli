@@ -13,7 +13,7 @@ import {
 } from 'lucide-angular';
 import { vi } from 'vitest';
 import type { SectionHeroAction, SectionHeroKpi } from '@core/models/section-hero.model';
-import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { MotionService } from '@core/services/motion.service';
 import { SectionHeroComponent } from './section-hero.component';
 
 @Component({
@@ -36,8 +36,8 @@ describe('SectionHeroComponent', () => {
       providers: [
         provideRouter([]),
         {
-          provide: GsapAnimationsService,
-          useValue: { animateHero: vi.fn(), killTweensOf: vi.fn() },
+          provide: MotionService,
+          useValue: { animateHero: vi.fn(), stop: vi.fn() },
         },
       ],
     });

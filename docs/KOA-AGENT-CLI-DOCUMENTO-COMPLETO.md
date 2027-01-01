@@ -98,7 +98,7 @@ Usuario ejecuta: create-koa-agent
     │
     ├─ 1. preflight() — Valida Node.js ≥20, npm, npx, git (warn), docker (warn)
     │
-    ├─ 2. parseCliFlags() — Lee --no-supabase, --no-gsap, --no-primeng
+    ├─ 2. parseCliFlags() — Lee --no-supabase, --no-primeng
     │
     ├─ 3. readKoaConfig() — Merge con koa-config.json (si existe)
     │
@@ -110,7 +110,7 @@ Usuario ejecuta: create-koa-agent
     │   ├─ validateProjectName() — regex, 214 chars, Windows reserved
     │   ├─ Crear directorio temporal (.koa-tmp-*)
     │   ├─ npx @angular/cli@latest new ... (standalone, routing, scss)
-    │   ├─ npm install (tailwindcss, primeng, gsap, supabase-js, lucide)
+    │   ├─ npm install (tailwindcss, primeng, supabase-js, lucide)
     │   ├─ CLI de Supabase en el proyecto (si supabase habilitado; la carpeta supabase/ llega de templates/)
     │   ├─ Copiar templates/ (excepto boilerplate/) → proyecto
     │   ├─ Copiar boilerplate/src/ → src/
@@ -160,11 +160,11 @@ npm link
 create-koa-agent
 
 # Con flags opcionales
-create-koa-agent --no-supabase --no-gsap
+create-koa-agent --no-supabase
 
 # Archivo de configuración alternativo
 # Crear koa-config.json en el directorio actual:
-# { "stack": { "supabase": false, "gsap": false } }
+# { "stack": { "supabase": false } }
 ```
 
 **Dos modos de operación:**
@@ -201,10 +201,10 @@ Claude Code tiene un sistema de hooks que ejecuta scripts JavaScript en eventos 
 | No `[ngClass]` / `[ngStyle]` | .ts, .html | Bindings deprecados |
 | No `@Input()` / `@Output()` | .ts | Decoradores legacy (usar signal API) |
 | No `@supabase/supabase-js` en UI | .ts (features/shared) | Import directo en capa de presentación |
-| No `@angular/animations` | .ts | Usar GSAP en vez de animations |
+| No `@angular/animations` | .ts | Usar `animate.enter` o `MotionService` |
 | OnPush obligatorio | .component.ts | Solo en Write (archivo completo) |
 | No colores hardcodeados | .ts, .html, .scss | `text-red-500`, `bg-blue-200`, etc. |
-| No `@keyframes` en componentes | .scss, .css (src/app/) | Usar GSAP (permitido en src/styles/) |
+| No `@keyframes` en componentes | .scss, .css (src/app/) | Van en src/styles/ |
 | No Facade en Dumb comp. | shared/*.component.ts | Dumb components no inyectan Facades |
 | Naming de migraciones | supabase/migrations/ | Formato: YYYYMMDDHHMMSS_dominio_tipo_desc.sql |
 | RLS obligatorio | .sql con CREATE TABLE | Toda tabla nueva debe tener RLS activado |
@@ -323,7 +323,7 @@ Los índices son la "memoria viva" del proyecto — la fuente de verdad que el a
 │   ├── angular-forms       # Formularios reactivos/signal
 │   ├── angular-primeng     # PrimeNG correctamente
 │   ├── angular-signals     # Estado reactivo con Signals
-│   ├── design-system       # Tokens, cards, bento, GSAP
+│   ├── design-system       # Tokens, cards, bento, animaciones
 │   ├── supabase-data-model # Tablas, migraciones, RLS
 │   └── sync-indices        # Actualizar índices del proyecto
 └── settings.json           # Configuración de hooks (eventos, matchers)
@@ -350,7 +350,6 @@ El sistema inyecta contexto **progresivamente** según lo que el agente está ha
 | Angular | 20+ (latest) | Framework frontend |
 | Tailwind CSS | v4 | Utilidades CSS (layout, spacing) |
 | PrimeNG | latest | Componentes complejos (tablas, calendarios) |
-| GSAP | latest | Animaciones y microinteracciones |
 | Supabase | latest | Base de datos, auth, realtime, storage |
 | Lucide Angular | 0.577+ | Sistema de iconos (~58 iconos curados) |
 | PostCSS | latest | Procesamiento CSS (requerido por Tailwind v4) |
@@ -427,11 +426,9 @@ STACK DEL PROYECTO GENERADO:
 - Angular: 20+ (latest via @angular/cli@latest)
 - Tailwind CSS: v4
 - PrimeNG: latest + @primeng/themes (Aura)
-- GSAP: latest
 - Supabase: @supabase/supabase-js latest
 - Lucide Angular: latest (lucide-angular)
 - PostCSS: latest + @tailwindcss/postcss
-- Angular Animations: @angular/animations (async provider)
 - Fuente: Bricolage Grotesque (en `src/styles/fonts/`)
 
 ARCHIVOS CLAVE DEL CLI:
@@ -446,7 +443,7 @@ ARCHIVOS CLAVE DEL CLI:
 
 COMANDOS:
 - create-koa-agent: Ejecuta el CLI interactivo
-- Flags: --no-supabase, --no-gsap, --no-primeng
+- Flags: --no-supabase, --no-primeng
 - Config file: koa-config.json (alternativa a flags)
 - Modos: "Full Scaffold" | "Solo inyectar Memoria"
 
@@ -471,9 +468,9 @@ SCRIPTS NPM INYECTADOS EN PROYECTO GENERADO:
 - Validación de nombre de proyecto (regex, 214 chars, Windows reserved names)
 - Scaffold en directorio temporal con rollback automático
 - Inyección de Blueprint completo (hooks, rules, skills, docs, indices)
-- Boilerplate Angular con PrimeNG, GSAP, Supabase, Tailwind v4, Lucide
+- Boilerplate Angular con PrimeNG, Supabase, Tailwind v4, Lucide
 - Parcheo de configuración (tsconfig, angular.json, app.config.ts, index.html, package.json)
-- Flags condicionales (`--no-supabase`, `--no-gsap`, `--no-primeng`)
+- Flags condicionales (`--no-supabase`, `--no-primeng`)
 - `koa-config.json` para configuración via archivo
 - `blueprint.json` para trazabilidad de versión
 - Sistema de hooks completo (6 hooks activos)
@@ -524,7 +521,6 @@ SCRIPTS NPM INYECTADOS EN PROYECTO GENERADO:
 | PostCSS | Sí | — | Procesamiento CSS |
 | Lucide Angular | Sí | — | Sistema de iconos |
 | **PrimeNG** | — | `--no-primeng` | Componentes complejos |
-| **GSAP** | — | `--no-gsap` | Animaciones |
 | **Supabase** | — | `--no-supabase` | Base de datos, auth, realtime |
 | Node.js ≥20 | Sí | — | Runtime del CLI |
 | npm | Sí | — | Gestión de paquetes |
@@ -548,7 +544,7 @@ Sí, en el sentido de que el CLI genera todo lo necesario. Pero requiere:
 | **Tipo** | CLI + Blueprint (producto) | Skills system (contenido educativo) | Servicios de implementación (consultoría) |
 | **Enfoque** | Guardrails automáticos para agentes IA | Educación y prompts para Claude | Implementación manual por humanos |
 | **Enforcement** | Hooks + Linter AST (bloqueo automático) | Skills que el agente puede ignorar | Depende del consultor |
-| **Stack** | Angular + Supabase + PrimeNG + GSAP | Multi-framework | Varía por proyecto |
+| **Stack** | Angular + Supabase + PrimeNG | Multi-framework | Varía por proyecto |
 | **Automatización** | Sí (hooks, context injection, auto-index) | No (manual) | No (manual) |
 | **Replicabilidad** | Alta (un CLI, N proyectos) | Media (copiar skills) | Baja (cada proyecto es custom) |
 | **Precio** | Open source (MIT) | Curso/comunidad de pago | Servicios profesionales |
@@ -563,7 +559,7 @@ Sí, en el sentido de que el CLI genera todo lo necesario. Pero requiere:
 4. **Defensa en profundidad:** Dos niveles (hooks en tiempo real + linter AST completo) que se complementan
 5. **Scaffold completo end-to-end:** Desde `create-koa-agent` hasta `ng serve` en un solo comando
 6. **Trazabilidad:** `blueprint.json` permite saber exactamente qué versión del Blueprint generó cada proyecto
-7. **Flags condicionales:** Stack modular (`--no-supabase`, `--no-gsap`, `--no-primeng`)
+7. **Flags condicionales:** Stack modular (`--no-supabase`, `--no-primeng`)
 
 **Ventajas técnicas únicas:**
 - Único sistema que convierte reglas arquitectónicas en `process.exit(2)` (bloqueo real)
@@ -686,7 +682,6 @@ La estrategia más viable como solo-founder es **Services + Product**:
 | Tarea | Criterio de éxito |
 |-------|-------------------|
 | Generar proyecto con `--no-supabase` | Compila, lint:arch pasa, hooks no lanzan errores |
-| Generar proyecto con `--no-gsap` | Compila, animaciones no referenciadas |
 | Generar proyecto full (default) | Compila, `ng serve` funciona, dashboard renderiza |
 | Ejecutar `npm run indices:sync` | Los 4 índices se regeneran correctamente |
 | Ejecutar `npm run lint:arch` | 0 errores, warnings esperados |
@@ -773,7 +768,7 @@ El perfil de Benjamín (Angular + Supabase + MCP + agentes IA) tiene un encaje e
 ### 10.1 Perfil de Benjamín Rebolledo
 
 - **Background técnico:** Desarrollador full-stack con expertise profundo en Angular
-- **Stack principal:** Angular 20+ / PrimeNG / Supabase / GSAP / Tailwind v4
+- **Stack principal:** Angular 20+ / PrimeNG / Supabase / Tailwind v4
 - **Experiencia relevante:**
   - Proyecto Autoescuela: Aplicación de gestión completa que originó los patrones del Blueprint
   - App Familiar v2: Migración de MVP a Blueprint v5.1 (50+ tablas Supabase)
@@ -817,10 +812,8 @@ El perfil de Benjamín (Angular + Supabase + MCP + agentes IA) tiene un encaje e
 - Angular 20+ (latest)
 - Tailwind CSS v4 + @tailwindcss/postcss
 - PrimeNG + @primeng/themes (Aura)
-- GSAP
 - @supabase/supabase-js
 - lucide-angular
-- @angular/animations (async)
 - Bricolage Grotesque (incluida en `src/styles/fonts/`)
 
 **Herramientas de desarrollo:**

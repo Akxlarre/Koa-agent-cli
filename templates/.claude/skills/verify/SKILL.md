@@ -145,7 +145,7 @@ Si usas `browser_navigate`, **comprobar siempre la URL resultante** — un rebot
 
 ```
 browser_resize({ width: 1280, height: 800 })
-browser_wait_for({ time: 1.5 })     // dejar terminar el reveal GSAP
+browser_wait_for({ time: 1.5 })     // dejar terminar la entrada
 browser_take_screenshot({ scale: "css" })
 ```
 

@@ -135,4 +135,8 @@ export async function asentar(page: Page): Promise<void> {
     await Promise.all([...document.images].map((i) => i.decode().catch(() => undefined)));
   });
   await page.clock.runFor(1_000);
+  // La transición de página va con el reloj de verdad, y mientras dura no recibe clics.
+  while (await page.evaluate(() => document.documentElement.matches(':active-view-transition'))) {
+    await new Promise((listo) => setTimeout(listo, 20));
+  }
 }

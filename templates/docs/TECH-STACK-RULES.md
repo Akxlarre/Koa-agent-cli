@@ -1,4 +1,4 @@
-# Reglas del Tech Stack (Angular v20+, Supabase, Tailwind v4, GSAP)
+# Reglas del Tech Stack (Angular v20+, Supabase, Tailwind v4)
 
 > **Importante para Agentes:** NUNCA rompas estas reglas de arquitectura.
 
@@ -11,7 +11,7 @@
 
 <a id="arch-02"></a>
 ### ARCH-02: Facade-only injection (en componentes vista)
-- Prohibido inyectar `*Service` directo en `*.component.ts` de `features/` y `shared/`, salvo los que solo actúan sobre la pantalla: `GsapAnimationsService` (animar), `ToastService` (avisar) y `ConfirmModalService` (preguntar).
+- Prohibido inyectar `*Service` directo en `*.component.ts` de `features/` y `shared/`, salvo los que solo actúan sobre la pantalla: `MotionService` (animar), `ToastService` (avisar) y `ConfirmModalService` (preguntar).
 - Solución: inyecta un `*FacadeService` y deja los services internos en `core/`.
 
 <a id="arch-03"></a>
@@ -25,7 +25,7 @@
 <a id="arch-05"></a>
 ### ARCH-05: No `@angular/animations`
 - Prohibido importar `@angular/animations*`.
-- Solución: usar **GSAP** vía `GsapAnimationsService`.
+- Solución: en un `@if`, `animate.enter` y `animate.leave` con una clase de `_animations.scss`. Para lo demás, las directivas o `MotionService`.
 
 <a id="arch-06"></a>
 ### ARCH-06: No legacy template directives
@@ -35,9 +35,9 @@
 <a id="arch-07"></a>
 ### ARCH-07: No `@keyframes` en estilos de componente
 - Prohibido `@keyframes` en estilos dentro de `src/app/**`.
-- **`src/styles/` está fuera de alcance, y es a propósito.** Ahí vive la capa de motion curada del design system: `_animations.scss`, `motion/_view-transitions.scss` (las view transitions no se pueden hacer con GSAP) y los overrides de PrimeNG. El blueprint reparte siete `@keyframes` en esa capa y ninguno es una violación.
-- Lo que la regla prohíbe es la animación **ad-hoc en un componente**, que es lo que `GsapAnimationsService` existe para reemplazar.
-- Solución: usar GSAP, o una de las clases de motion del DS (`.animate-fade-in-up`, `.indicator-live`, `.badge-pulse`).
+- **`src/styles/` está fuera de alcance, y es a propósito.** Ahí vive la capa de motion curada del design system: `_animations.scss`, `motion/_view-transitions.scss` y los overrides de PrimeNG. Los `@keyframes` de esa capa no son una violación.
+- Lo que la regla prohíbe es la animación **ad-hoc en un componente**, que nadie más puede reusar.
+- Solución: una clase de motion del DS (`.animate-fade-in-up`, `.indicator-live`, `.badge-pulse`), una directiva, o `MotionService`.
 
 <a id="arch-08"></a>
 ### ARCH-08: No hardcoded Tailwind colors
@@ -234,5 +234,5 @@ Antes de crear un componente presentacional, consulta en este orden:
 - **Vanilla SCSS:** Usar EXCLUSIVAMENTE para layouts complejos estructurales (ej: los mixins abstractos del `_bento-grid.scss`) o donde las utilidades de Tailwind se vuelvan ilegibles.
 - **Motion:**
   - Navegación de rutas → **CSS View Transitions API** nativa (`src/styles/motion/_view-transitions.scss`).
-  - Animación de componentes montados → **GSAP** (`GsapAnimationsService`). NO uses `@keyframes` para micro-interacciones complejas.
+  - Animación de componentes montados → las directivas, `animate.enter` o `MotionService` (`element.animate()`). Ninguna librería.
   - Cambio de Tema (Light/Dark) → **CSS Transitions** puros (manejados globalmente en el `body`).

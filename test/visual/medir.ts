@@ -21,7 +21,7 @@ const PARTE = 0.03;
 function leer(page: Page, selector: string): Promise<Record<string, Medida>> {
   return page.evaluate((sel) => {
     const salida: Record<string, Medida> = {};
-    const suma = (texto: string) => (texto.match(/-?[\d.]+px/g) ?? []).reduce((s, n) => s + parseFloat(n), 0);
+    const suma = (texto: string) => (texto.match(/-?[\d.]+(?:e-?\d+)?px/g) ?? []).reduce((s, n) => s + parseFloat(n), 0);
     [...document.querySelectorAll<HTMLElement>(sel)].forEach((el, i) => {
       const caja = el.getBoundingClientRect();
       if (!caja.width && !caja.height) return;
@@ -45,24 +45,33 @@ function leer(page: Page, selector: string): Promise<Record<string, Medida>> {
 
 /**
  * Adelanta las animaciones del navegador (CSS, `element.animate()`), que no siguen al reloj de
- * Playwright: las pausa apenas nacen y las mueve a mano, al mismo paso que las de JavaScript.
+ * Playwright: las pausa apenas nacen y las mueve a mano, al mismo paso que las de JavaScript. Nacieron
+ * en algún momento del último paso: se cuenta la mitad.
  */
 function adelantarNavegador(page: Page, ms: number): Promise<void> {
-  return page.evaluate((dt) => {
+  return page.evaluate(([dt, NACIO_HACE]) => {
     const w = window as unknown as { __medidas?: WeakSet<Animation> };
     const conocidas = (w.__medidas ??= new WeakSet());
     for (const a of document.getAnimations()) {
       if (!conocidas.has(a)) {
         conocidas.add(a);
         a.pause();
-        a.currentTime = 0;
+        a.currentTime = NACIO_HACE;
         continue;
       }
       const t = Number(a.currentTime) + dt;
       if (t >= Number(a.effect?.getComputedTiming().endTime)) a.finish();
       else a.currentTime = t;
     }
-  }, ms);
+  }, [ms, PASO / 2]);
+}
+
+/** Deja terminar lo que está en marcha: las de JavaScript siguen al reloj, las del navegador no. */
+export async function terminar(page: Page, ms = 1_000): Promise<void> {
+  await page.clock.runFor(ms);
+  await adelantarNavegador(page, 0);
+  await adelantarNavegador(page, ms);
+  await page.clock.runFor(PASO);
 }
 
 /** Detiene el reloj, arranca la animación y la mira paso a paso. */
@@ -83,8 +92,10 @@ export async function medir(
 
   const pasos: Record<string, Medida>[] = [await leer(page, selector)];
   for (let t = PASO; t <= hasta; t += PASO) {
-    await page.clock.runFor(PASO);
+    // Primero las del navegador: lo que pasa al terminar una (quitar un panel) corre con el reloj.
     await adelantarNavegador(page, PASO);
+    await page.clock.runFor(PASO);
+    await adelantarNavegador(page, 0);
     pasos.push(await leer(page, selector));
   }
 
@@ -120,6 +131,10 @@ export function comparar(referencia: Curvas, actual: Curvas): string[] {
     for (let i = 0; i < ref.length; i++) {
       const cerca = ref.slice(Math.max(0, i - 1), i + 2);
       const valor = act[i];
+      // Antes de la primera mirada no hay con qué comparar: vale venir un poco más atrás. Más adelante
+      // no, que sería un parpadeo.
+      const [primero, segundo] = ref;
+      if (i === 0 && valor !== null && primero !== null && segundo != null && (valor - primero) * (segundo - primero) < 0) continue;
       const valores = numeros(cerca);
       const exceso =
         valor === null || valores.length === 0

@@ -9,7 +9,7 @@
 - Tailwind CSS v4 — semantic tokens only (never arbitrary colors)
 - PrimeNG — complex UI components (tables, dropdowns, calendars)
 - Supabase — PostgreSQL + Auth + Realtime (optional via `--with-supabase`)
-- GSAP — animations via `GsapAnimationsService` (optional via `--with-gsap`)
+- Animations — the browser's own, via directives, `animate.enter` and `MotionService`; no library
 
 ---
 
@@ -185,11 +185,10 @@ export class ExampleFacade {
 
 ### Animations
 
-- A screen's entry is `appBentoReveal` on its `.bento-grid`, with or without GSAP
-- Without GSAP: CSS `.animate-fade-in-up`, `.animate-stagger` + `withViewTransitions()` in router
-- With GSAP: `GsapAnimationsService` in `ngAfterViewInit` — methods: `animateHero()`, `animateCounter()`, `addCardHover()`
-- **NEVER** use `@angular/animations` or `@keyframes` for view entry animations
-- Always `clearProps: 'transform'` after movement animations
+- A screen's entry is `appBentoReveal` on its `.bento-grid`; routes already use `withViewTransitions()`
+- Inside an `@if`: `animate.enter="animate-fade-in-up"` and `animate.leave="animate-fade-out"`
+- Mouse feedback: `appCardHover`, `appPressFeedback`. Anything else: a method in `MotionService`
+- **NEVER** use `@angular/animations`, an animation library, or `@keyframes` in `src/app/` (they go in `src/styles/`)
 - Always respect `prefers-reduced-motion`
 
 ---
@@ -246,7 +245,7 @@ purpose. Do not widen it to work around this rule.
 | AP-002 | `@Input() value` / `@Output() change` | `input()` / `output()` |
 | AP-003 | `inject(SupabaseService)` in `features/` or `shared/` | Use a `*FacadeService` |
 | AP-004 | `text-red-500`, `bg-blue-200`, `#hex` in templates | Semantic tokens only |
-| AP-005 | `import { animations } from '@angular/animations'` | `GsapAnimationsService` |
+| AP-005 | `import { animations } from '@angular/animations'` | `animate.enter` or `MotionService` |
 
 ---
 

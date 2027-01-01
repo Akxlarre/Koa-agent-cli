@@ -342,23 +342,14 @@ export class FixtureComponent {
     // La ruta importa y no es intercambiable: el linter recorre
     // `src/app/{features,shared,core,layout}`, y `src/styles/` —la capa de
     // motion del design system— queda FUERA a propósito. Ahí viven
-    // `_animations.scss`, las view transitions (que no se pueden hacer con
-    // GSAP) y los overrides de PrimeNG: siete `@keyframes` curados que esta
-    // regla no debe tocar. Lo que prohíbe es la animación ad-hoc en un
-    // componente, que es lo que GsapAnimationsService existe para reemplazar.
+    // `_animations.scss`, las view transitions y los overrides de PrimeNG, que
+    // esta regla no debe tocar. Lo que prohíbe es la animación ad-hoc en un
+    // componente.
     //
     // Un fixture en `src/styles/` no dispara. No lo muevas ahí «para que sea
     // más representativo»: estarías provocando un hueco que es una decisión.
-    //
-    // `stack.gsap` viene en true por defecto; el blueprint.json va igual para
-    // que el fixture no dependa de ese default.
-    archivos: [
-      { ruta: 'blueprint.json', contenido: `{ "stack": { "gsap": true } }\n` },
-      {
-        ruta: 'src/app/features/fixture.component.scss',
-        contenido: `@keyframes aparecer {\n  from { opacity: 0; }\n  to { opacity: 1; }\n}\n`,
-      },
-    ],
+    ruta: 'src/app/features/fixture.component.scss',
+    contenido: `@keyframes aparecer {\n  from { opacity: 0; }\n  to { opacity: 1; }\n}\n`,
   },
 
   'ARCH-08': {

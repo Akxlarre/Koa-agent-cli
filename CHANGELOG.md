@@ -18,6 +18,15 @@ tests para ponerlos en verde, y que agregue cosas que nadie pidió.
 
 ### Lo que más importa si ya tenés un proyecto generado
 
+**GSAP y `@angular/animations` salieron: las animaciones son las mismas, y las hace el navegador.** `GsapAnimationsService` es
+ahora `MotionService`, sobre `element.animate()`. Son 190 kB menos de JavaScript (sin comprimir) que la app bajaba al entrar. Cada animación se
+comparó con la de GSAP cada 20 ms. Cambia a propósito la respuesta de botones y cards: la transición de CSS frenaba a GSAP, así que
+ahora empieza al instante, y el rebote de «Guardado» y el temblor de «No se pudo guardar», que no se veían, se ven (`HUE-088`).
+
+`--with-gsap`, `--no-gsap` y `stack.gsap` ya no existen. `ARCH-05` y `ARCH-07` dependían de ese dato, así que venían apagadas en el
+linter de un proyecto normal; ahora corren siempre, y **pueden marcar un `@keyframes` que tenías en un componente**. El código no
+llega con Inject Only: si seguís con GSAP, los hooks te nombran tu servicio y nada se rompe. Para cambiarlo, el paso 44.
+
 **Cualquiera que se registrara podía leer el correo de todas las demás personas.** La migración de
 fábrica abría la tabla `profiles` entera a quien tuviera sesión, y crear una cuenta es libre si no lo
 cerraste. Ahora cada quien lee solo su perfil. **No llega con Inject Only: es el paso 32, y conviene
@@ -117,10 +126,10 @@ cliente no lo detecta nadie. **Con Inject Only llega el control; qué se compart
 **Queda guardado quién hizo cada cosa.** Medí dos pedidos de un sistema de gestión, pagos con folio y caja por sucursal, y a
 los cuatro resultados les faltó lo mismo: quién registró, y qué se borró. Un proyecto nuevo trae la tabla `historial`: cada
 tabla del negocio la activa con un trigger, y la regla de migraciones lo pide aunque nadie lo nombre. La lee un admin y no
-la puede escribir nadie. **No llega con Inject Only: es el paso 44** (`HUE-094`).
+la puede escribir nadie. **No llega con Inject Only: es el paso 45** (`HUE-094`).
 
 **La zona horaria del negocio ya no nace en UTC.** En Chile, el «hoy» de la app cambiaba a las 20:00 o 21:00. Ahora queda la
-del equipo donde generás el proyecto, y el CLI te la nombra al terminar. **En un proyecto que ya tenés, mirá el paso 45**
+del equipo donde generás el proyecto, y el CLI te la nombra al terminar. **En un proyecto que ya tenés, mirá el paso 46**
 (`HUE-095`).
 
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
@@ -770,8 +779,7 @@ trigger: el generador imprime el SQL (`HUE-086`).
     `layout-drawer.component.ts` hacé que `close()` llame a `requestClose()` y pase
     `drawer.width()` a `animateLayoutDrawerEnter()`. Si tu modal de confirmación es propio,
     sumale el campo de motivo (`config().reason`, `setReason()`, `reasonValid()`).
-11. Copiá `animateScrollReveal` de `gsap-animations.service.ts` y agregá
-    `--card-shadow-hover-glow` a `:root` y `[data-mode="dark"]` con el tono de tu marca.
+11. Para `appScrollReveal`, seguí el paso 44. Agregá `--card-shadow-hover-glow` a `:root` y `[data-mode="dark"]` con el tono de tu marca.
 12. Los primitivos son archivos nuevos: copiá las carpetas de `shared/components/`
     (`async-btn`, `sort-header`, `sort-control`, `clear-filters-button`, `drawer-form`),
     `core/utils/{table-sort,focus-trap}.utils.ts`, `core/directives/modal-focus.directive.ts`
@@ -852,7 +860,7 @@ trigger: el generador imprime el SQL (`HUE-086`).
 28. Para los componentes, copiá con sus specs: de `shared/components/`, `kpi-card`, `drawer`,
     `drawer-form`, `tabs`, `section-hero`, `empty-state` y `alert-card`; de `layout/`,
     `confirm-modal.component.ts` y `layout-drawer.component.ts`; de `core/services/`, `confirm-modal`,
-    `modal-overlay`, `layout-drawer`, `layout-drawer.facade`, `theme` y `gsap-animations`; de
+    `modal-overlay`, `layout-drawer`, `layout-drawer.facade`, `theme` y `motion` (paso 44); de
     `core/directives/`, `click-outside`, `modal-overlay` y `search-shortcut`; y
     `core/models/section-hero.model.ts`, `core/guards/drawer-changes.guard.ts`, `core/pipes/safe.pipe.ts`
     y `core/utils/{color-mode,number-format,subnav-tier}.utils.ts`, con sus dos líneas nuevas en
@@ -1011,11 +1019,19 @@ trigger: el generador imprime el SQL (`HUE-086`).
     borrá la línea `context/` de tu `.gitignore`; `context/.gitignore`, que llega con Inject Only, deja locales los demás.
     Si el repo es público, o lo va a ser, lo lee cualquiera. Y si ya commiteabas todo `context/`, git sigue los archivos
     que ya seguía: para dejar uno local, `git rm --cached context/domain.md`. Lo anterior queda en el historial.
-44. Para saber quién hizo cada cosa, copiá `20240101000002_historial_create_historial.sql` de `templates/supabase/migrations/`
+44. Para dejar GSAP. Hacelo junto con los pasos 28 y 29, que copian las piezas que lo usaban:
+    - Copiá `core/services/motion.service.ts` con su spec y su README, `core/directives/` y `src/styles/_animations.scss`.
+    - En tu código, cambiá `GsapAnimationsService` por `MotionService`. `killTweensOf(el)` es `stop(el)`, y `animateCounter()`
+      devuelve una función que lo corta, en vez de un tween con `kill()`.
+    - Se fueron los métodos que ninguna pieza usaba (`animatePageEnter`, `animatePanelIn`, `animateToastIn`, `createShimmer` y
+      otros). Si usabas alguno, pasalo a `MotionService` como explica su README, o reemplazalo por `animate.enter`.
+    - Sacá `provideAnimationsAsync()` de `app.config.ts`. Si no quedó ningún `import` de ellos,
+      `npm uninstall gsap @angular/animations`. Con `provideRouter(routes)` a secas, sumale `withViewTransitions()`.
+45. Para saber quién hizo cada cosa, copiá `20240101000002_historial_create_historial.sql` de `templates/supabase/migrations/`
     con la fecha de hoy en el nombre, y `historial.test.sql`. Necesita `private.current_user_role()`, del paso 32. Después
     agregá el trigger a cada tabla del negocio en otra migración: el modelo está en `.claude/rules/database.md`. Empieza a
     anotar ahí: lo de antes no se recupera. Si ya tenés tu propia tabla de auditoría, seguí con la tuya y sacá esa línea.
-45. Mirá `APP_TIME_ZONE` en `src/app/core/utils/app-time.utils.ts`. Si dice `'UTC'`, poné la de tu negocio, como
+46. Mirá `APP_TIME_ZONE` en `src/app/core/utils/app-time.utils.ts`. Si dice `'UTC'`, poné la de tu negocio, como
     `'America/Santiago'`. Cambia el «hoy» y las horas que muestra toda la app: probalo antes de publicar.
 
 ---

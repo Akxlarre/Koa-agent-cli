@@ -117,7 +117,7 @@ This repo has its own `.claude/` directory for Claude Code users. If you're cont
 
 Areas where contributions are most useful:
 
-- **New opt-in stack flags** — additional libraries that follow the same pattern as `--with-gsap` / `--with-e2e`
+- **New opt-in stack flags** — additional libraries that follow the same pattern as `--with-ngrx-signals` / `--with-e2e`
 - **Template improvements** — better boilerplate components, updated hooks, new rules
 - **Windows compatibility** — the CLI is tested on Windows but edge cases exist
 - **Bug fixes** — especially around the patching logic in `lib/scaffolder.js`

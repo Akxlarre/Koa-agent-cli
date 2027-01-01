@@ -3,7 +3,7 @@
 Animación de entrada automática para elementos que aparecen condicionalmente.
 
 ## Propósito
-Animar la aparición de elementos que se crean dinámicamente (ej. mensajes de error, contenido condicional). Usa `GsapAnimationsService.animateSkeletonToContent()` para un fade + slide suave. Respeta `prefers-reduced-motion`.
+Animar la aparición de elementos que se crean dinámicamente (ej. mensajes de error, contenido condicional). Usa `MotionService.animateSkeletonToContent()` para un fade + slide suave. Respeta `prefers-reduced-motion`.
 
 ## Uso
 
@@ -27,5 +27,5 @@ Animar la aparición de elementos que se crean dinámicamente (ej. mensajes de e
 - Elementos que ya tienen animación propia
 
 ## Dependencias
-- `GsapAnimationsService` — inyectado en la directiva
+- `MotionService` — inyectado en la directiva
 - `afterNextRender` — para asegurar que el elemento está renderizado antes de animar

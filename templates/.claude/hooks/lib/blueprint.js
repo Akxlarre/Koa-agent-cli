@@ -30,14 +30,13 @@ const path = require('path');
  * Las banderas que el harness entiende. Es la lista canonica: `architect.js`
  * declara la misma y un test verifica que no diverjan.
  */
-const STACK_KEYS = ['angular', 'tailwind', 'primeng', 'gsap', 'supabase'];
+const STACK_KEYS = ['angular', 'tailwind', 'primeng', 'supabase'];
 
 /** Lo que corre si no hay blueprint.json, o si el que hay no dice nada util. */
 const DEFAULTS = Object.freeze({
   angular: true,
   tailwind: true,
   primeng: true,
-  gsap: false,
   supabase: true,
 });
 
@@ -82,4 +81,13 @@ function readStack(cwd = process.cwd(), defaults = DEFAULTS) {
   }
 }
 
-module.exports = { readStack, normalizarStack, STACK_KEYS, DEFAULTS };
+/**
+ * El servicio que anima en este proyecto. Los creados hasta la 7.2 traen `GsapAnimationsService`, y el
+ * codigo es suyo: se les nombra el que tienen y no uno que no existe.
+ */
+function servicioDeAnimaciones(cwd = process.cwd()) {
+  const hay = (archivo) => fs.existsSync(path.join(cwd, 'src', 'app', 'core', 'services', archivo));
+  return hay('gsap-animations.service.ts') && !hay('motion.service.ts') ? 'GsapAnimationsService' : 'MotionService';
+}
+
+module.exports = { readStack, servicioDeAnimaciones, normalizarStack, STACK_KEYS, DEFAULTS };

@@ -17,7 +17,6 @@ import {
   withComponentInputBinding,
   withViewTransitions,
 } from "@angular/router";
-import { provideAnimationsAsync } from "@angular/platform-browser/animations/async";
 import { providePrimeNG } from "primeng/config";
 import { MessageService, ConfirmationService } from "primeng/api";
 import {
@@ -109,7 +108,6 @@ import { ThemeService } from "@core/services/theme.service";
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withComponentInputBinding(), withViewTransitions()),
-    provideAnimationsAsync(),
     providePrimeNG(PRIMENG_CONFIG),
     // Desde el arranque: el login también respeta el modo oscuro.
     provideAppInitializer(() => {

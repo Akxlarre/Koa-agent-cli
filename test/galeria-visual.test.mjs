@@ -26,14 +26,14 @@ test('cada pieza de shared/components está en la galería', () => {
 test('cada directiva que anima está en la galería', () => {
     const dir = path.join(APP, 'core', 'directives');
     const animan = fs.readdirSync(dir)
-        .filter((f) => f.endsWith('.directive.ts') && leer(dir, f).includes('GsapAnimationsService'))
+        .filter((f) => f.endsWith('.directive.ts') && leer(dir, f).includes('MotionService'))
         .map((f) => leer(dir, f).match(/selector:\s*'\[(\w+)\]'/)[1]);
     assert.ok(animan.length > 4, 'no encontró las directivas');
     assert.deepEqual(animan.filter((d) => !galeria.includes(d)), []);
 });
 
 test('la galería no usa la librería por su cuenta: tiene que sobrevivir a cambiarla', () => {
-    assert.doesNotMatch(galeria, /from '(primeng|gsap)|<p-/);
+    assert.doesNotMatch(galeria, /from 'primeng|<p-/);
 });
 
 test('cada captura y cada curva guardada la usa alguna prueba', () => {

@@ -1,5 +1,5 @@
 import { Directive, ElementRef, inject, InjectionToken } from '@angular/core';
-import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { MotionService } from '@core/services/motion.service';
 
 /**
  * Contexto para que hijos de un bento-grid disparen animaciones de reflow.
@@ -39,9 +39,9 @@ export const BENTO_GRID_LAYOUT_CONTEXT = new InjectionToken<BentoGridLayoutConte
 })
 export class BentoGridLayoutDirective {
     private el = inject(ElementRef<HTMLElement>);
-    private gsap = inject(GsapAnimationsService);
+    private motion = inject(MotionService);
 
     runLayoutChange(onChange: () => void, onComplete?: () => void): void {
-        this.gsap.animateBentoLayoutChange(this.el.nativeElement, onChange, onComplete);
+        this.motion.animateBentoLayoutChange(this.el.nativeElement, onChange, onComplete);
     }
 }

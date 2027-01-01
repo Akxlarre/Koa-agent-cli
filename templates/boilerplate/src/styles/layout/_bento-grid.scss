@@ -168,7 +168,7 @@ $bp-lg: 1024px;
 
 /* ── ENTRADA SIN PARPADEO ──────────────────────────────────────────
    `[appBentoReveal]` pone la clase antes del primer pintado y la quita cuando
-   GSAP toma las celdas. Sin esto se ven un instante, se apagan y entran.
+   MotionService toma las celdas. Sin esto se ven un instante, se apagan y entran.
    ──────────────────────────────────────────────────────────────── */
 .bento-grid.is-reveal-pending > * {
   opacity: 0;

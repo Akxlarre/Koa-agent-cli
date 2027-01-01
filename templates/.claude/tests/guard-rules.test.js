@@ -68,7 +68,7 @@ beforeEach(() => {
   fs.writeFileSync(path.join(proyecto, 'blueprint.json'), JSON.stringify({
     name: 'koa-agent-blueprint', version: '7.0.0', generatedAt: '2026-01-01',
     scaffoldMode: 'full-scaffold',
-    stack: { angular: true, tailwind: true, primeng: true, gsap: true, supabase: true },
+    stack: { angular: true, tailwind: true, primeng: true, supabase: true },
   }));
 });
 afterEach(() => { fs.rmSync(proyecto, { recursive: true, force: true }); });

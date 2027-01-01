@@ -326,7 +326,7 @@
 |---|---|---|---|
 | ✓ | `L-01` | Los 15 índices de `templates/indices/` | ¿Los 13 auto-generados tienen sus marcadores bien puestos? ¿ANTI-PATTERNS y LAYOUTS están al día? ¿Algún índice quedó sin consumidor? |
 | ! | `L-02` | Los 5 archivos de `templates/context/` | ¿Los consume alguien? ¿El formato que `session-start` y `prompt-context` parsean está garantizado por la plantilla? |
-| ! | `L-03` | `templates/.mcp.json` | Tres servidores. ¿Los flags de mínimo privilegio siguen siendo los correctos? ¿`@latest` sin pinear es riesgo? |
+| ! | `L-03` | `templates/.mcp.json` | Cuatro servidores. ¿Los flags de mínimo privilegio siguen siendo los correctos? ¿`@latest` sin pinear es riesgo? |
 | ! | `L-04` | Adapters + `AGENTS.md` | Copilot, Cursor, Windsurf. ¿Dicen lo mismo que `.claude/CLAUDE.md` o ya divergieron? |
 | ! | `L-05` | `templates/docs/` (6 documentos) | **La mayor fuente de `INC`.** Cada número, ruta y comando contra el código real |
 | ✓ | `L-06` | `templates/boilerplate/src/` | Superficie grande. Barrido: ¿cada pieza está en su índice? ¿pasa su propio `lint:arch`? |

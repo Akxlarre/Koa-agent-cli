@@ -21,10 +21,12 @@ automaticamente. Ya no necesitas recordarle las reglas en cada prompt.
 
 ### Que NO resuelven los hooks
 
-- **Ceguera UI**: Claude sigue sin poder ver la UI renderizada. Tu debes revisar visualmente.
+- **La pantalla**: ningun hook la mira. Pide `/verify`: Claude abre la app en Chrome, la mira y te dice donde quedaron las capturas. El visto bueno es tuyo.
 - **Juicio de diseno**: Si Claude decide crear un componente nuevo en vez de reutilizar uno existente, los hooks no pueden evaluarlo. El Discovery Gate obliga a leer los indices, lo que reduce drasticamente este problema, pero no lo elimina.
 
 ### Como ver los hooks activos
+
+Abre Claude Code en la raiz del proyecto: desde `src/` u otra carpeta no corre ninguno.
 
 En Claude Code, ejecuta `/hooks` para ver la lista completa y desactivar hooks individuales.
 
@@ -55,8 +57,9 @@ El linter arquitectonico (v2.0) valida **56 reglas**: arquitectura (Facade patte
 
 ## 4. Limites Actuales y Como Mitigarlos
 
-1. **Ceguera UI:** Claude no puede ver si la pagina quedo fea o descuadrada.
-   - **Solucion:** Dale instrucciones layout precisas: "El componente padre debe ser bento-feature y contener a su derecha dos bento-square apilados".
+1. **La pantalla:** mientras escribe, Claude no ve si la pagina quedo fea o descuadrada.
+   - **Solucion:** Con `ng serve` corriendo, pide `/verify`. Necesita Chrome, y la primera vez Claude Code te pregunta si habilitas el servidor `playwright`.
+   - **Ayuda:** Dale instrucciones layout precisas: "El componente padre debe ser bento-feature y contener a su derecha dos bento-square apilados".
 
 2. **Amnesia de Sesion:** Si inicias un chat nuevo, Claude olvidara los cambios recientes.
    - **Mitigado por**: Discovery Gate (obliga a leer indices), Compact Recovery (re-inyecta tras compactacion), Sync Check (los actualiza al terminar).

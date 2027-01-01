@@ -173,6 +173,11 @@ describe('LO QUE SE LE PREGUNTA A LA PERSONA', () => {
   }
 });
 
+test('LO QUE NADIE PUEDE USAR: `browser_run_code_unsafe` corre comandos en la maquina, y el Bash Guard no los ve (HUE-077)', () => {
+  // Con `*`, tambien si el servidor del navegador tiene otro nombre: con un plugin es `plugin_playwright_playwright`.
+  assert.ok(SETTINGS.permissions.deny.includes('mcp__*__browser_run_code_unsafe'));
+});
+
 describe('UN HOOK QUE NO ARRANCA', () => {
   // Por defecto Claude Code sigue adelante: con `lib/raiz.js` roto, `supabase db push` pasaba.
   const antesDe = (tool) => deKoaPara('PreToolUse', tool);
@@ -182,11 +187,13 @@ describe('UN HOOK QUE NO ARRANCA', () => {
     for (const h of antesDe('Bash')) assert.equal(h.hook.onFailure, 'block', h.deKoa);
   });
 
-  test('y las herramientas MCP de Supabase, se llame como se llame el servidor', () => {
-    const [h] = antesDe('mcp__claude_ai_Supabase__execute_sql');
-    assert.equal(h?.deKoa, 'hooks/bash-guard.js');
-    assert.equal(h.hook.onFailure, 'block');
-  });
+  for (const tool of ['mcp__claude_ai_Supabase__execute_sql', 'mcp__playwright__browser_evaluate', 'mcp__plugin_playwright_playwright__browser_snapshot']) {
+    test(`y las MCP de Supabase y del navegador, se llame como se llame el servidor: ${tool}`, () => {
+      const [h] = antesDe(tool);
+      assert.equal(h?.deKoa, 'hooks/bash-guard.js');
+      assert.equal(h.hook.onFailure, 'block');
+    });
+  }
 
   test('y no las ediciones: el agente no podria arreglar el hook', () => {
     for (const h of antesDe('Edit')) assert.notEqual(h.hook.onFailure, 'block', h.deKoa);

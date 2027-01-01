@@ -27,7 +27,7 @@
 
 | Ruta en templates/.claude/ | Destino | Propósito |
 |---|---|---|
-| `templates/.claude/CLAUDE.md` | `.claude/CLAUDE.md` | Instrucciones del agente para el proyecto Angular. Contiene `{{PROJECT_NAME}}` y `{{BLUEPRINT_VERSION}}`. |
+| `templates/.claude/CLAUDE.md` | `.claude/CLAUDE.md` | Instrucciones del agente para el proyecto Angular. Llega aunque Claude Code esté abierto fuera de la raíz, donde no corre ningún hook: por eso es el que lo avisa (`HUE-078`). Contiene `{{PROJECT_NAME}}` y `{{BLUEPRINT_VERSION}}`. |
 | `templates/.claude/settings.json` | `.claude/settings.json` | Cableado de hooks. **9 eventos**: SessionStart (con matcher `startup\|resume\|clear\|fork`), UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, PostCompact, SessionEnd, SubagentStop, Stop. **19 hooks cableados**. `settings.test.js` verifica que cada comando apunte a un archivo que existe y que el evento sea real, y `raiz.test.js` los corre todos desde una subcarpeta. |
 | `templates/.claude/settings.local.json` | `.claude/settings.local.json` | Permisos de desarrollo pre-configurados. Se siembra una vez: ahí guarda Claude Code lo que aprueba cada persona, e Inject Only no lo pisa. |
 | `templates/.claude/author.local.json.example` | `.claude/author.local.json.example` | Plantilla del código de autor (una letra) para la capa multi-dev del SDD. Se copia a `author.local.json`, que va gitignored. |
@@ -105,7 +105,7 @@
 | `pre-write-guard.js` | PreToolUse (Edit/Write) | 3 capas: Discovery Gate, Architect Guard (ARCH-01→12, A11Y, LLM, SEC, **SEC-RLS-01→05 y 07** en `lib/guard-sql.js`), Context Injection. Incluye **Circuit Breaker** (3 bloqueos idénticos → escalar al humano) | discovery flag, blueprint.json |
 | `harness-gate.js` | PreToolUse (Edit/Write) | Generalization Gate + Placement Guard sobre el harness mismo (rules/, learnings.md, ANTI-PATTERNS.md, CLAUDE.md, scripts/) — ver HOOKS-SYSTEM.md §8 | — |
 | `sdd/plan-injector.js` | PreToolUse (Edit/Write) | Inyecta la spec + plan activos como contexto en cada edición | `specs/.active` |
-| `bash-guard.js` | PreToolUse (Bash y MCP de Supabase) | Bloquea creación de fuentes via Bash (`>`, `tee`, `touch`, `cp`, `mv`, `install`, `ng generate`), destructivos sobre dirs críticos, y **Approval Gate** de operaciones DB irreversibles (`lib/approval-gate.js`). Resuelve cada archivo contra la carpeta donde corre su comando | `lib/shell.js`, `lib/approval-gate.js`, los scripts de `package.json`, los `.sql` y `.sh` que corre el comando |
+| `bash-guard.js` | PreToolUse (Bash, y MCP de Supabase y del navegador) | Bloquea creación de fuentes via Bash (`>`, `tee`, `touch`, `cp`, `mv`, `install`, `ng generate`), destructivos sobre dirs críticos, y **Approval Gate** de operaciones DB irreversibles (`lib/approval-gate.js`). Resuelve cada archivo contra la carpeta donde corre su comando, y el `filename` del navegador contra la raíz (`HUE-077`) | `lib/shell.js`, `lib/approval-gate.js`, los scripts de `package.json`, los `.sql` y `.sh` que corre el comando |
 | `spec-diff-check.js` | PreToolUse (Bash → git commit) | Bloquea el commit si hay componentes/facades nuevos sin registrar en índices | session-writes.json |
 | `commit-guard.js` | PreToolUse (Bash → git commit) | `COMMIT-01`: bloquea el commit que cambia aserciones de un test existente (o le agrega `.skip`/`.only`) junto con código de producto. `COMMIT-02`: bloquea más de 400 líneas de código de producto. `COMMIT-03`: pregunta si el commit deja pasar algo que el anterior no dejaba (`lib/controles.js`). Calcula qué entra antes de que el comando corra (`git add` del mismo comando, `-a`). No frena commits de solo tests, el primer commit, merges ni al humano | git |
 | `discovery-tracker.js` | PostToolUse (Read) | Crea/appendea el flag cuando se leen `indices/` o `context/` | — |
@@ -136,7 +136,7 @@
 | `supabase-data-model` | Tablas, migraciones, RLS |
 | `sync-indices` | Sincronizar índices al cerrar sesión |
 | `sdd` | **Spec-Driven Development** por historias y slices: backlog de una línea → spec (una historia) → plan → slices usables → acceptance, + capa de Asignaciones. Stack-agnóstico |
-| `verify` | Verificación visual real vía Playwright MCP (login, consola, red, detección de mocks) |
+| `verify` | Verificación visual real vía Playwright MCP (login, consola, red, detección de mocks). Sus llamadas están probadas con la versión fija en `templates/.mcp.json`: se suben juntas |
 | `form-ux` | Patrones de UX en formularios |
 | `grill_me` | Interroga una propuesta antes de volverla spec (Critic Loop) |
 | `harness-feedback` | Capturar fricción del harness para mejorarlo |

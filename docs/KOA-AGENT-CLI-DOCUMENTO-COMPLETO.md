@@ -439,7 +439,7 @@ ARCHIVOS CLAVE DEL CLI:
   - templates/boilerplate/: Código fuente Angular (solo Full Scaffold)
   - templates/docs/: Guías para humanos
   - templates/indices/: Plantillas de índices vacíos
-  - templates/.mcp.json: Config MCP (ts-lsp, Angular CLI, Supabase)
+  - templates/.mcp.json: Config MCP (ts-lsp, Angular CLI, Playwright, Supabase)
 
 COMANDOS:
 - create-koa-agent: Ejecuta el CLI interactivo

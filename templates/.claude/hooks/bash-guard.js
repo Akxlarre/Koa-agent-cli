@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * bash-guard.js — PreToolUse Hook (Bash, y las herramientas MCP de Supabase)
+ * bash-guard.js — PreToolUse Hook (Bash, y las herramientas MCP de Supabase y del navegador)
  *
  * Protege contra:
  *   1. Creación de archivos .ts/.html/.scss via Bash (debe usar Edit/Write)
@@ -9,6 +9,9 @@
  *
  * Las dos primeras deciden sobre la ruta completa de cada archivo, no sobre lo que dice el comando:
  * `cd src/app && cat > core/x.ts` crea `src/app/core/x.ts` sin nombrarlo (HUE-043).
+ *
+ * El navegador también escribe: con `filename`, sus herramientas guardan lo que devuelven en cualquier archivo del
+ * proyecto. Ahí no puede dejar código ni tocar lo que vigila al agente (HUE-077).
  *
  * Exit codes:
  *   0 = permitir el comando, o preguntarle a la persona
@@ -78,6 +81,8 @@ payload.read().then((input) => {
     const esMcp = input.toolName.startsWith('mcp__');
     const command = esMcp ? `${input.toolName} ${input.raw.tool_input?.query ?? ''}` : input.command;
     const { escribe, borra, arrasa, textos } = efectos(esMcp ? { ...input, command: '' } : input);
+    const guardaEn = esMcp && input.raw.tool_input?.filename;
+    if (typeof guardaEn === 'string') escribe.push(path.relative(input.cwd, path.resolve(input.cwd, guardaEn)).replace(/\\/g, '/'));
     const enTexto = (re) => textos.some((t) => re.test(t));
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -109,7 +114,7 @@ payload.read().then((input) => {
 
     if (fuente || fileCreationPatterns.some(enTexto)) {
       process.stderr.write(
-        `\u{1F6AB} BASH GUARD: No crear archivos de codigo fuente mediante Bash.\n` +
+        `\u{1F6AB} BASH GUARD: No crear archivos de codigo fuente mediante ${esMcp ? 'el navegador' : 'Bash'}.\n` +
         (fuente ? `Destino: ${fuente}\n` : '') +
         `Usa las herramientas Edit o Write para crear y modificar archivos .ts, .html, .scss y .sql.\n` +
         `Esto permite que los guardrails arquitectonicos validen tu codigo.`
@@ -184,14 +189,15 @@ payload.read().then((input) => {
     // `permissions.ask` de settings.json ya pregunta por Edit, Write, `>`, `tee`, `cp` y `sed -i`; acá
     // quedan un `cd` antes y un `bash -c`, que esa regla no ve. En dos modos la pregunta por un comando que
     // escribe estos archivos no siempre llega a la persona (con `tee` no, medido en 2.1.358): con
-    // bypassPermissions corre igual y con auto lo decide el clasificador. Ahí se frena.
+    // bypassPermissions corre igual y con auto lo decide el clasificador. Ahí se frena. Y el navegador, siempre: no
+    // tiene por qué escribir acá.
     const VIGILA = /\.claude\/(?:settings(?:\.local)?\.json|hooks\/)/;
     const vigila = escribe.find((r) => /^\.claude\/(?:settings(?:\.local)?\.json$|hooks\/)/.test(r));
     if (vigila || enTexto(new RegExp(`>\\s*${VIGILA.source}|\\bsed\\b[^|;&]*\\s-i[^|;&]*${VIGILA.source}`))) {
       const que = `Cambia ${vigila ?? 'un hook o settings.json'}, que revisa lo que hace el agente.`;
-      if (['auto', 'bypassPermissions'].includes(input.raw?.permission_mode)) {
+      if (esMcp || ['auto', 'bypassPermissions'].includes(input.raw?.permission_mode)) {
         process.stderr.write(`\u{1F6E1}\u{FE0F} BASH GUARD: ${que}\n`
-          + 'Cámbialo con Edit o Write, que le preguntan a la persona. En este modo la terminal no siempre le pregunta.');
+          + `Cámbialo con Edit o Write, que le preguntan a la persona.${esMcp ? '' : ' En este modo la terminal no siempre le pregunta.'}`);
         process.exit(2);
       }
       preguntas.push(que);

@@ -73,6 +73,32 @@ describe('INC-018 — el CLI cumple su propia regla sobre @latest', () => {
     });
 });
 
+describe('HUE-077 — las skills encuentran los servidores MCP que usan', () => {
+    // `/verify` pedía el de Playwright y Koa no lo repartía: había que configurarlo a mano.
+    const { mcpServers } = JSON.parse(leer('templates/.mcp.json'));
+
+    test('cada uno que nombra una skill o un agente está en .mcp.json', () => {
+        const nombrados = ['skills', 'agents'].flatMap((d) => fs.readdirSync(path.join(RAIZ, 'templates', '.claude', d), { recursive: true })
+            .filter((f) => f.endsWith('.md'))
+            .flatMap((f) => [...leer(path.join('templates', '.claude', d, f)).matchAll(/\bmcp__(\w+?)__/g)].map((m) => m[1])));
+        assert.ok(nombrados.includes('playwright'), 'el detector no encuentra el de /verify');
+        assert.deepEqual(nombrados.filter((s) => !(s in mcpServers)), []);
+    });
+
+    test('el comando que da /verify instala el mismo, en la versión con la que se probó la skill', () => {
+        const { command, args } = mcpServers.playwright;
+        assert.match(args.join(' '), /@playwright\/mcp@\d+\.\d+\.\d+ --isolated$/, 'los controles van por nombre de herramienta: con @latest, una que cambie de nombre los esquiva');
+        assert.ok(leer('templates/.claude/skills/verify/SKILL.md').includes(`playwright -- ${command} ${args.join(' ')}\n`));
+    });
+});
+
+test('HUE-078 — el agente sabe cuándo no corre ningún hook, y que tiene que decirlo', () => {
+    // Claude Code lee settings.json solo de la carpeta donde está abierto. Desde `src/` llega CLAUDE.md y no corre ninguno.
+    // La señal es que falte settings.json. Otras dos parecen servir y dan falsas alarmas, porque ahí los hooks sí corren: un
+    // subagente no recibe el bloque de Session Start, y en un worktree la ruta del CLAUDE.md es la del checkout original.
+    assert.match(leer('templates/.claude/CLAUDE.md'), /directorio de trabajo principal\s+no tiene `\.claude\/settings\.json`[\s\S]{0,200}Díselo a la persona/);
+});
+
 describe('INC-011 — bin/index.js cabe en su propio techo', () => {
     // El techo lo declara .claude/rules/cli-architecture.md, que escribió este
     // mismo repo sobre sí mismo. Tenía 169 líneas.

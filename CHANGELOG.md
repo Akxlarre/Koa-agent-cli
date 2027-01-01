@@ -78,6 +78,24 @@ siempre. Ahora lee los tuyos como Claude Code. Además, si un control de la term
 pregunta, te pregunta: antes los dos casos pasaban. **Llega con Inject Only**, y si ya tenés Antigravity no hace falta
 repetir `--with-antigravity` (`HUE-076`).
 
+**`/verify` ya no pide configurar nada.** Necesitaba el servidor MCP de Playwright y Koa no lo traía. Ahora viene en
+`.mcp.json`, y Claude Code te pregunta una vez si lo habilitás. Abre tu Chrome con un perfil vacío: el agente no entra
+con tus cuentas. De paso se arregló lo que no andaba al usarlo:
+
+- El agente no veía las capturas. La skill las pedía con `filename`, y así la respuesta trae solo la ruta.
+- En una app recién creada, tres sondas daban avisos falsos, como «0 peticiones a Supabase» con la base local.
+- Ese navegador podía guardar código en `src/app/` o pisar `settings.json` sin que lo viera ningún control, y correr
+  comandos en tu máquina. Ahora el Bash Guard mira dónde guarda, y la herramienta que corre comandos viene apagada.
+
+**Llega con Inject Only**, que suma ese servidor a tu `.mcp.json` sin tocar los demás. Si ya lo habías agregado a mano,
+mirá el paso 40 (`HUE-077`).
+
+**Si abrís Claude Code fuera de la raíz del proyecto, el agente te avisa.** Claude Code lee `settings.json` solo de la
+carpeta donde está abierto. Desde `src/`, o desde una carpeta que contiene al proyecto, no corre ningún control de Koa, y
+nada lo decía: el agente seguía creyendo que los hooks lo miraban. Ahora `.claude/CLAUDE.md`, que sí llega a esas
+carpetas, le pide que te lo diga antes de cambiar nada. Se arregla abriéndolo en la raíz, o con `/cd` y esa ruta.
+**Llega con Inject Only** (`HUE-078`).
+
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
 los hooks, `settings.json` y los permisos de agentes y skills se te preguntan (`GATE-C1` deja de bloquear);
@@ -891,7 +909,8 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     recuperado un hook que habías sacado ni perdido un ajuste tuyo. Después corré `npm run claude:test-hooks` y
     `npm run lint:arch`: las reglas nuevas pueden marcar código que antes pasaba. Los pasos que piden copiar
     archivos de `scripts/` ya no hacen falta. Si copiás los hooks a mano, copiá también su parte de `settings.json`:
-    el bloque `permissions.ask`, el grupo `mcp__.*[Ss]upabase.*` y `aviso-controles.js` en `Stop`.
+    los bloques `permissions.ask` y `permissions.deny`, los grupos `mcp__.*[Ss]upabase.*` y `mcp__.*__browser_.*`, y
+    `aviso-controles.js` en `Stop`.
 38. Copiá a tu `src/styles.scss` la regla `:where(.overflow-auto, …)` del `@layer base` de
     `templates/boilerplate/src/styles.scss`.
 39. Solo si inyectaste Koa en un proyecto que ya existía: el paso 37 te agrega también `scripts/` y sus comandos en
@@ -904,6 +923,8 @@ ninguno. Ahora lo que queda afuera va por su nombre (`HUE-050`).
     - Agregá los comandos que las reglas nombran y dependen de tus herramientas: `test:ci`, `typecheck` y, si usás
       Supabase, `supabase:test` y `supabase:types`.
     - Si no querés el linter, borrá `scripts/` y esos comandos y commiteá: la próxima vez no vuelven.
+40. Solo si agregaste a mano el servidor `playwright`, como pedía `/verify`: queda el tuyo. Cambiale `@latest` por la
+    versión de `templates/.mcp.json`, porque los controles reconocen sus herramientas por el nombre.
 
 ### Sabido y no resuelto
 

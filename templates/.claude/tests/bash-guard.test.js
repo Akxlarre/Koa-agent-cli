@@ -13,9 +13,8 @@ const path = require('path');
 const RAIZ = path.resolve(__dirname, '..', '..');
 const HOOK = path.join(RAIZ, '.claude', 'hooks', 'bash-guard.js');
 
-/** Corre el hook con el agente parado en `carpeta`, relativa a la raíz del proyecto. */
-function runHook(cmd, carpeta = '.', raiz = RAIZ, modo = 'default') {
-  const input = JSON.stringify({ cwd: path.resolve(raiz, carpeta), permission_mode: modo, tool_name: 'Bash', tool_input: { command: cmd } });
+function correr(payload) {
+  const input = JSON.stringify(payload);
   const result = spawnSync('node', [HOOK], {
     input,
     encoding: 'utf8',
@@ -24,6 +23,10 @@ function runHook(cmd, carpeta = '.', raiz = RAIZ, modo = 'default') {
   const salida = result.stdout ? JSON.parse(result.stdout).hookSpecificOutput : {};
   return { exitCode: result.status, stderr: result.stderr || '', decision: salida.permissionDecision, motivo: salida.permissionDecisionReason };
 }
+
+/** Corre el hook con el agente parado en `carpeta`, relativa a la raíz del proyecto. */
+const runHook = (cmd, carpeta = '.', raiz = RAIZ, modo = 'default') =>
+  correr({ cwd: path.resolve(raiz, carpeta), permission_mode: modo, tool_name: 'Bash', tool_input: { command: cmd } });
 
 describe('BASH GUARD — creacion de archivos', () => {
   test('bloquea creacion de .ts via touch', () => {
@@ -340,6 +343,38 @@ describe('BASH GUARD — cambiar un hook o settings.json se le pregunta a la per
     assert.match(r.motivo, /base local/);
     assert.match(r.motivo, /settings\.json/);
   });
+});
+
+describe('BASH GUARD — lo que guarda el navegador (HUE-077)', () => {
+  // Con `filename`, el servidor de Playwright escribe el resultado donde se le diga dentro del proyecto. Las rutas
+  // relativas son desde la raíz, esté donde esté parado el agente.
+  const guarda = (filename, tool = 'evaluate') => correr({
+    cwd: path.join(RAIZ, '.claude'), permission_mode: 'default', tool_name: `mcp__playwright__browser_${tool}`, tool_input: { function: '() => 1', filename },
+  });
+
+  for (const filename of ['src/app/core/x.ts', './src/app/x.component.html', path.join(RAIZ, 'src', 'app', 'x.scss'), 'tmp/../supabase/migrations/1.sql']) {
+    test(`no crea código: ${path.basename(filename)}`, () => {
+      const r = guarda(filename);
+      assert.equal(r.exitCode, 2);
+      assert.match(r.stderr, /el navegador[\s\S]*Edit o Write/);
+    });
+  }
+
+  for (const filename of ['.claude/settings.json', '.claude/settings.local.json', '.claude/hooks/bash-guard.js']) {
+    test(`no toca lo que vigila al agente, y no lo pregunta: ${filename}`, () => {
+      const r = guarda(filename, 'snapshot');
+      assert.equal(r.exitCode, 2);
+      assert.match(r.stderr, /Edit o Write/);
+    });
+  }
+
+  for (const filename of ['tmp/captura.png', 'captura.png', '.playwright-mcp/red.json', undefined]) {
+    test(`guarda sin preguntar: ${filename ?? 'sin filename'}`, () => {
+      const r = guarda(filename, 'take_screenshot');
+      assert.equal(r.exitCode, 0, r.stderr);
+      assert.equal(r.decision, undefined);
+    });
+  }
 });
 
 test('si el guard falla al correr no deja pasar el comando: sale en 1, que `onFailure` frena', () => {

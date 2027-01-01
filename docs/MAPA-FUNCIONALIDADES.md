@@ -273,6 +273,9 @@ verdad de quién emite cada código, así que la etiqueta no puede mentir.
 **18 archivos**: 15 cableados en `.claude/settings.json` (+ `post-edit.js` desde `.claude/scripts/`),
 1 opt-in (`context-enrichment-guard.js`) y 1 validador genérico invocado desde skills.
 
+Corren solo con Claude Code abierto en la raíz del proyecto, que es de donde lee `settings.json`. Desde otra carpeta
+no corre ninguno, y el agente tiene que avisarlo (`HUE-078`).
+
 ### Línea de tiempo de una sesión
 
 ```
@@ -296,6 +299,7 @@ verdad de quién emite cada código, así que la etiqueta no puede mentir.
   bash-guard.js ··········· prohíbe crear .ts/.html/.scss por Bash · rm destructivos
                             · Approval Gate de Supabase (lib/approval-gate.js), que también mira
                               sus herramientas MCP (▼ PreToolUse · mcp__.*[Ss]upabase.*)
+                            · lo que guarda el navegador (▼ PreToolUse · mcp__.*__browser_.*)
   spec-diff-check.js ······ intercepta `git commit`: ¿componentes/facades nuevos sin índice? → BLOQUEA
   commit-guard.js ········· intercepta `git commit`: ¿cambia aserciones de tests existentes junto
                             con código? (COMMIT-01) ¿más de 400 líneas de producto? (COMMIT-02) → BLOQUEA
@@ -507,12 +511,13 @@ ARCH-02 (componentes sin Services), ARCH-03 (spec compañero), ARCH-04 (OnPush).
 - **Seguridad**: guards (`auth`, `guest`, `role`), interceptor de auth, `global-error-handler`, migraciones de `profiles` + RLS de protección de roles
 - **Estilos**: tokens, bento-grid, page-shell, view-transitions, overrides de PrimeNG
 
-### `.mcp.json` — tres servidores MCP
+### `.mcp.json` — cuatro servidores MCP
 
 | Servidor | Para qué | Nota de seguridad |
 |---|---|---|
 | `typescript` (`ts-lsp-mcp`) | Navegación de tipos real | — |
 | `angular` (`@angular/cli mcp`) | Conocimiento del framework | — |
+| `playwright` (`@playwright/mcp`) | El navegador de `/verify`. Es el único que se suma a un `.mcp.json` que ya existía (`HUE-077`) | Versión fija y `--isolated`: un perfil vacío, sin las cuentas de la persona. `browser_run_code_unsafe` viene apagada, y `bash-guard` mira dónde guarda archivos |
 | `supabase` | Inspección del esquema | **`--read-only` + `--project-ref`** — mínimo privilegio. El token va por env var, nunca inline. Las escrituras van por migraciones versionadas que **corre un humano** |
 
 ---

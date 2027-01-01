@@ -10,6 +10,13 @@
       "args": ["-y", "@angular/cli@{{ANGULAR_MAJOR}}", "mcp"],
       "_comment_pin": "Pineado al mismo major con el que el CLI scaffoldea. Con @latest, el dia que Angular publica un major el servidor MCP habla de una version de Angular que este proyecto no tiene — y es la misma regla que lib/config.js le impone al usuario con tres parrafos (INC-018)."
     },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@0.0.88", "--isolated"],
+      "_comment": "El navegador de la skill /verify. Abre el Chrome que ya tienes instalado; en un Linux sin pantalla corre sin ventana.",
+      "_comment_isolated": "--isolated: cada sesión abre un perfil vacío. El agente no entra con tus cuentas abiertas, y dos sesiones a la vez no se pelean por el mismo perfil.",
+      "_comment_pin": "Versión fija porque los controles van por nombre: settings.json apaga browser_run_code_unsafe y bash-guard mira el `filename` de las demás. Con @latest, una herramienta que cambie de nombre los esquiva sin avisar (HUE-077)."
+    },
     "supabase": {
       "command": "npx",
       "args": [

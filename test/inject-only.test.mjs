@@ -177,8 +177,10 @@ describe('Inject Only en un proyecto que ya existía', { concurrency: true }, ()
             const mios = Object.fromEntries(deKoa.map((f) => [f, f.endsWith('.json') ? `{"mio": "${f}"}` : `# Lo mío: ${f}`]));
             const dir = await proyecto({ 'package.json': VACIO, '.cursor/rules/api/mia.mdc': 'en una subcarpeta', ...mios });
             assert.doesNotMatch(await inyectar(dir, cli, ...adaptadores), /copilot-instructions\.md generado/);
-            assert.equal((await git(dir, 'status', '--porcelain', '-uno')).salida, ' M .claude/settings.json\n M package.json\n');
-            assert.equal(JSON.parse(lee(dir, '.claude/settings.json')).mio, '.claude/settings.json');
+            // Los hooks, el navegador de /verify y los comandos se suman a lo que había.
+            const sumados = ['.claude/settings.json', '.mcp.json', 'package.json'];
+            assert.equal((await git(dir, 'status', '--porcelain', '-uno')).salida, sumados.map((f) => ` M ${f}\n`).join(''));
+            for (const f of sumados.slice(0, 2)) assert.equal(JSON.parse(lee(dir, f)).mio, f);
         });
 
         test('un archivo que no está en UTF-8 queda byte por byte, con el historial de Koa o sin él', async () => {
@@ -211,6 +213,92 @@ describe('Inject Only en un proyecto que ya existía', { concurrency: true }, ()
             const hooks = [...lee(dir, '.claude/settings.json').matchAll(/\.claude\/hooks\/[\w/-]+\.js/g)].map(([f]) => f);
             assert.ok(hooks.length > 15, `solo ${hooks.length}`);
             assert.deepEqual(hooks.filter((f) => !existe(dir, f)), []);
+        });
+    });
+
+    describe('a quien ya tenía un .mcp.json le llega el navegador de /verify (HUE-077)', { concurrency: true }, () => {
+        const MCP = '.mcp.json';
+        const DE_KOA = lee(RAIZ, `templates/${MCP}`);
+        const { playwright, ...otros } = JSON.parse(DE_KOA).mcpServers;
+        const servidores = (dir) => JSON.parse(lee(dir, MCP)).mcpServers;
+        /** Renglones agregados y quitados desde el último commit. */
+        const cambio = async (dir) => (await git(dir, 'diff', '--numstat', '--', MCP)).salida.split('\t').slice(0, 2).join();
+        const instalar = async (suyo) => {
+            const dir = await proyecto({ 'package.json': VACIO, [MCP]: suyo });
+            return { dir, dicho: await inyectar(dir) };
+        };
+
+        test('la primera vez: suma sus renglones, con la sangría que ya tenía, y los demás quedan como estaban', async () => {
+            const { dir, dicho } = await instalar('{\r\n\t"mcpServers": {\r\n\t\t"mio": { "command": "node", "args": ["a.js"] }\r\n\t}\r\n}\r\n');
+            assert.deepEqual(servidores(dir), { playwright, mio: { command: 'node', args: ['a.js'] } });
+            assert.match(await cambio(dir), /^\d+,0$/);
+            assert.match(lee(dir, MCP), /\{\r\n\t\t"playwright": \{\r\n\t\t\t"command"/);
+            assert.doesNotMatch(lee(dir, MCP), /[^\r]\n/);
+            assert.match(dicho, /\.mcp\.json: agregado el servidor playwright/);
+        });
+
+        for (const vacio of ['{}', '{ "mcpServers": {} }\n', '{ "de": { "otra": { "mcpServers": {} } }, "mcpServers": {} }\n']) {
+            test(`y si no había ningún servidor: ${vacio.trim()}`, async () => {
+                const { dir } = await instalar(vacio);
+                assert.deepEqual(JSON.parse(lee(dir, MCP)), { ...JSON.parse(vacio), mcpServers: { playwright } });
+            });
+        }
+
+        test('uno propio queda como está, y un archivo que no se puede leer también', async () => {
+            for (const [suyo, dice] of [
+                ['{ "mcpServers": { "playwright": { "command": "el-mio" } } }\n', /preservado/],
+                ['{ "mcpServers": { "mio": {}, } }\n', /No se pudo parchear \.mcp\.json/],
+            ]) {
+                const { dir, dicho } = await instalar(suyo);
+                assert.equal(lee(dir, MCP), suyo);
+                assert.match(dicho, dice);
+                assert.doesNotMatch(dicho, /agregado el servidor/);
+            }
+        });
+
+        test('al actualizar, igual; y si después se saca, no vuelve', async () => {
+            const deAntes = DE_KOA.replace(/ {4}"playwright": \{[\s\S]*?\n {4}\},\n/, '').replace('YOUR_SUPABASE_PROJECT_REF', 'mi-ref');
+            assert.deepEqual(Object.keys(JSON.parse(deAntes).mcpServers), Object.keys(otros));
+            const dir = await proyecto({ 'package.json': VACIO });
+            await inyectar(dir);
+            escribe(dir, MCP, deAntes);
+            await commit(dir);
+
+            await inyectar(dir);
+            assert.deepEqual(servidores(dir).playwright, playwright);
+            assert.ok(servidores(dir).supabase.args.includes('mi-ref'));
+            // El major de Angular, que `deAntes` trae sin completar, se escribe en su renglón.
+            assert.match(await cambio(dir), /^\d+,1$/);
+            await commit(dir);
+            await inyectar(dir);
+            assert.equal(await cambio(dir), '', 'ya lo tenía');
+
+            escribe(dir, MCP, deAntes.replace('{{ANGULAR_MAJOR}}', '20'));
+            await commit(dir);
+            await inyectar(dir);
+            assert.equal(await cambio(dir), '');
+        });
+
+        test('no llega si el proyecto marcó el archivo con «!», ni si sacó /verify', async () => {
+            const suyo = '{ "mcpServers": {} }\n';
+            const dir = await proyecto({ 'package.json': VACIO });
+            await inyectar(dir);
+            await commit(dir);
+            const blueprint = lee(dir, 'blueprint.json');
+            escribe(dir, MCP, suyo);
+            escribe(dir, 'blueprint.json', blueprint.replace('".mcp.json"', '"!.mcp.json"'));
+            // Sin su historia: si no, lo que lo frena es que ya lo tuvo.
+            fs.rmSync(path.join(dir, '.git'), { recursive: true });
+            await inyectar(dir);
+            assert.equal(lee(dir, MCP), suyo);
+
+            escribe(dir, 'blueprint.json', blueprint);
+            await git(dir, 'init', '-q');
+            await commit(dir);
+            fs.rmSync(path.join(dir, '.claude', 'skills', 'verify'), { recursive: true });
+            await commit(dir);
+            await inyectar(dir);
+            assert.equal(lee(dir, MCP), suyo);
         });
     });
 

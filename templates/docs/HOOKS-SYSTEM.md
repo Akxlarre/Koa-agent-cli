@@ -11,6 +11,18 @@ pero puede ignorarlas. El humano tiene que recordarle en cada prompt que siga la
 Con hooks, las reglas son **constraints del sistema**: Claude es bloqueado automáticamente
 si intenta violar una regla, sin intervención humana.
 
+## Abre Claude Code en la raíz del proyecto
+
+Claude Code lee `.claude/settings.json` solo de la carpeta donde está abierto. Desde `src/`, o desde una
+carpeta que contiene al proyecto, no corre ningún hook ni valen los permisos. Y desde una subcarpeta los
+servidores de `.mcp.json` sí se cargan, sin esos controles.
+
+- **Cómo te enteras**: a esas carpetas sí llega `.claude/CLAUDE.md`, que le pide al agente avisarte antes
+  de cambiar nada. Además, la primera vez que lo abres en una subcarpeta, la terminal te pregunta si permites
+  «external CLAUDE.md file imports».
+- **Cómo se arregla**: ábrelo en la raíz, o escribe `/cd` y esa ruta. Al revés también pasa: un `/cd src`
+  a mitad de la sesión los apaga.
+
 ## Arquitectura del Sistema
 
 ```
@@ -186,7 +198,7 @@ tenga las rules y skills presentes **sin tener que leerlas manualmente**.
 
 ### 3. Bash Guard (`bash-guard.js`)
 - **Evento**: PreToolUse
-- **Matcher**: `Bash`, y `mcp__.*[Ss]upabase.*` para el Approval Gate
+- **Matcher**: `Bash`, `mcp__.*[Ss]upabase.*` para el Approval Gate y `mcp__.*__browser_.*` para el navegador
 - **Función**: Tres capas:
   - **Creación de archivos fuente** — `.ts/.html/.scss/.sql` via Bash queda bloqueado
     (debe usar Edit/Write). Cubre redirecciones (`>`, `cat`, `tee`), creación directa
@@ -198,6 +210,11 @@ tenga las rules y skills presentes **sin tener que leerlas manualmente**.
   donde corre su comando (`lib/shell.js` sigue los `cd`). `cd src/app && cat > core/x.ts` se bloquea y
   `cd e2e && cat > x.spec.ts` no. Lo que no sabe leer, como `bash -c "…"`, lo busca en el texto: ahí
   solo ve la ruta si está escrita entera.
+
+- **El navegador también escribe**: con `filename`, sus herramientas guardan el resultado en cualquier archivo
+  del proyecto. Crear código o cambiar `settings.json` y los hooks por ahí se bloquea; una captura en `tmp/` pasa.
+
+`browser_run_code_unsafe`, que corre comandos en la máquina, está apagada en `permissions.deny`.
 
 #### Approval Gate (dentro de bash-guard)
 
@@ -645,7 +662,8 @@ No enlaces `.agents/rules` a `.claude/rules`: Antigravity descarta las reglas si
 Lo que **no** pasa por el puente:
 
 - **Las herramientas MCP.** En Antigravity no corre el control que frena al MCP de Supabase cuando va a
-  cambiar la base. Si lo conectas ahí, ponle `--read-only`, como en `.mcp.json`.
+  cambiar la base. Si lo conectas ahí, ponle `--read-only`, como en `.mcp.json`. Tampoco corren los del
+  navegador: el de Playwright puede ejecutar comandos y escribir en cualquier archivo del proyecto.
 - **Lo que un hook dice sin bloquear ni preguntar.** El `additionalContext` (los recordatorios del plan)
   se descarta, y los avisos de Stop van a stderr en vez de volver al agente.
 - **Lo que un hook cambia o aprueba.** Con `updatedInput` o `permissionDecision: "allow"` corre lo que

@@ -25,15 +25,18 @@ tiene checkboxes verdes es un reporte incompleto.
 
 ## Prerequisitos
 
-**El server MCP `playwright`.** Koa no lo configura. Si no tienes tools `mcp__playwright__*`, pide
-al usuario que lo agregue a `.mcp.json` y reinicie la sesión:
+**El server MCP `playwright`.** Viene en `.mcp.json`. Abre el Chrome de la máquina con un perfil vacío:
+no entra con las cuentas del usuario. Claude Code le pregunta una vez si lo habilita.
 
-```json
-"playwright": { "command": "npx", "args": ["@playwright/mcp@latest", "--isolated"] }
-```
+- **No tienes tools `mcp__playwright__*`**: pídele que mire `/mcp`, puede estar sin aprobar. Si no
+  figura, que corra esto y reinicie la sesión:
 
-`--isolated` da a cada proceso su propio perfil de Chrome. Sin él, dos sesiones en paralelo —o una
-que quedó huérfana— compiten por el mismo y `browser_navigate` responde `Browser is already in use`.
+  ```bash
+  claude mcp add --scope project playwright -- npx -y @playwright/mcp@0.0.88 --isolated
+  ```
+
+- **Responde `Chromium distribution 'chrome' is not found`**: falta Chrome. Que lo instale o, para
+  usar Edge, que abra Claude Code con `PLAYWRIGHT_MCP_BROWSER=msedge` en el entorno.
 
 **La app en `localhost:4200`.** Comprueba el puerto con Node, igual en cualquier sistema:
 
@@ -43,18 +46,23 @@ node -e "const s=require('net').connect(4200,'localhost');s.on('connect',()=>{co
 
 Si está `DOWN`, pedir al usuario que lance `ng serve` (no lanzarlo tú en foreground).
 
+**A qué base apunta.** Un clic en «Guardar» o «Eliminar» escribe en la base que diga `supabase.url` en
+`src/environments/environment.ts`, y ningún hook lo ve. Si no es `localhost`, solo mira: antes de
+cambiar un dato, pregúntale al usuario.
+
 ---
 
 ## Cheat-sheet de API (firmas REALES)
 
-⚠️ Estas son las firmas verificadas del MCP. **No inventar parámetros** — el server las rechaza.
+⚠️ Son las de la versión que trae `.mcp.json`. **No inventar parámetros** — el server las rechaza. Si
+el esquema de una tool dice otra cosa, vale el esquema.
 
 | Acción | Llamada correcta |
 |---|---|
 | Navegar | `browser_navigate({ url })` |
 | Esperar texto | `browser_wait_for({ text: "Actividad reciente" })` |
 | Esperar tiempo | `browser_wait_for({ time: 1.5 })` — **segundos**, no ms |
-| Captura | `browser_take_screenshot({ filename: "x.png", type: "png", scale: "css" })` — `type` y `scale` son **requeridos** |
+| Captura | `browser_take_screenshot({ scale: "css" })` — **sin `filename`**: con él la respuesta trae solo la ruta, y no la viste |
 | Consola | `browser_console_messages({ level: "warning" })` — `level` es **requerido** |
 | Ejecutar JS | `browser_evaluate({ function: "() => { ... return x; }" })` — es `function`, **no** `script` |
 | Red | `browser_network_requests({ static: false })` |
@@ -95,6 +103,7 @@ browser_evaluate({ function: `() => {
   return { cleared: k };
 }` })
 browser_navigate({ url: "http://localhost:4200/login" })
+browser_wait_for({ text: "Iniciar Sesión" })     // recién navegada, la página todavía está vacía
 ```
 
 ### Paso 1 — Llenar y enviar
@@ -137,8 +146,11 @@ Si usas `browser_navigate`, **comprobar siempre la URL resultante** — un rebot
 ```
 browser_resize({ width: 1280, height: 800 })
 browser_wait_for({ time: 1.5 })     // dejar terminar el reveal GSAP
-browser_take_screenshot({ filename: "verify-light.png", type: "png", scale: "css" })
+browser_take_screenshot({ scale: "css" })
 ```
+
+La captura queda también en `.playwright-mcp/`, que git ignora. Anota la ruta que trae la respuesta:
+el usuario la abre para dar el visto bueno.
 
 Mirar la captura y responder **en prosa**, no con checkboxes:
 
@@ -189,7 +201,7 @@ y renderizaba perfecto — invisible para cualquier check de DOM.
 ```
 browser_evaluate({ function: `() => {
   const perf = performance.getEntriesByType('resource')
-    .filter(r => r.name.includes('supabase.co'));
+    .filter(r => /[/](rest|functions|storage)[/]v1[/]/.test(r.name));   // en local no es supabase.co
   return { supabaseRequests: perf.length, urls: perf.slice(0, 5).map(r => r.name) };
 }` })
 ```
@@ -225,7 +237,7 @@ browser_evaluate({ function: `() => {
   for (const sheet of document.styleSheets) {
     try { walk(sheet.cssRules); } catch { continue; }
   }
-  const IGNORE = /^(lucide|p-component|p-ripple|p-toast|ng-|cdk-|_nghost|_ngcontent)/;
+  const IGNORE = /^(lucide|p-[a-z]{3,}|ng-|cdk-|_nghost|_ngcontent)/;
   return {
     usedCount: used.size,
     definedCount: defined.size,
@@ -234,8 +246,8 @@ browser_evaluate({ function: `() => {
 }` })
 ```
 
-**Sanity check del propio probe:** si `definedCount` sale en el orden de las centenas bajas
-(~200) en vez de **>1000**, el `walk` no está descendiendo y el resultado es basura.
+**Sanity check del propio probe:** si en `dead` salen `flex` o `text-sm`, el `walk` no está
+descendiendo y el resultado es basura.
 
 Todo lo que salga en `dead` es **una clase escrita en el template que no pinta nada**.
 Confirmar cada hallazgo con grep antes de reportarlo:
@@ -305,7 +317,7 @@ browser_evaluate({ function: `() => {
 ```
 browser_evaluate({ function: "() => document.documentElement.setAttribute('data-mode','dark')" })
 browser_wait_for({ time: 0.5 })
-browser_take_screenshot({ filename: "verify-dark.png", type: "png", scale: "css" })
+browser_take_screenshot({ scale: "css" })
 ```
 
 Mirar contraste real (texto sobre superficie, badges, estados danger/neutral — fix-031).
@@ -318,7 +330,7 @@ Restaurar: `browser_evaluate({ function: "() => document.documentElement.removeA
 ```
 browser_resize({ width: 375, height: 812 })
 browser_wait_for({ time: 0.5 })
-browser_take_screenshot({ filename: "verify-mobile.png", type: "png", scale: "css" })
+browser_take_screenshot({ scale: "css" })
 browser_resize({ width: 1280, height: 800 })   // restaurar SIEMPRE
 ```
 
@@ -399,4 +411,4 @@ Esta sección NO puede ser una lista de checkboxes.]
 ```
 
 **El veredicto ✅ no cierra el track.** Los ACs de UI los cierra el **visto bueno visual del
-owner**. Presentar las capturas y esperar.
+owner**. Presentar la ruta de cada captura y esperar.

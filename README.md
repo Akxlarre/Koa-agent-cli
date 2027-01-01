@@ -174,6 +174,9 @@ runs.
 
 ### Hooks — 19 wired across 9 events
 
+Open Claude Code in the project root: it reads `.claude/settings.json` only from the folder it is open in. From
+`src/`, or from a folder above the project, none of these run, and the agent is instructed to tell you.
+
 | Hook | Trigger | What it does |
 |---|---|---|
 | `session-start` | On session open | Injects core indexes, the brief's objective and any unfinished task-spec — so the agent never starts blind |

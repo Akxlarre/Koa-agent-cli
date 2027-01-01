@@ -202,6 +202,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-075` | S2 | `G-06` (`scaffolder.js`) | Sumar Antigravity reemplazaba, sin decirlo, los hooks, reglas y skills que el proyecto ya tenía en `.agents/`, y ponía el linter en rojo por los demás | resuelto · quedan, anotados con `!`; la versión de Koa va a `tmp/` y `hooks.json` se une por grupo |
 | `HUE-076` | **S1** | `adapters/antigravity/` | En Antigravity, un hook propio con `matcher: "*"` apagaba todos los controles de Koa; uno con `args` no corría, y uno con `if` corría siempre | resuelto · el puente lee cada hook como Claude Code, y llega al actualizar sin repetir la opción |
 | `HUE-077` | **S1** | `L-03` (`.mcp.json`), `K-03` (`verify`), `H-07` (`bash-guard.js`) | `/verify` pedía un servidor MCP que Koa no traía, y con él puesto el agente no veía sus capturas. Ese servidor también pisaba `settings.json`, escribía código y corría comandos sin que lo viera ningún control | resuelto · viene en `.mcp.json`, y se suma al de un proyecto que ya tenía uno; el guard mira dónde guarda, y la herramienta que corre comandos está apagada |
+| `HUE-078` | **S1** | `H-00` (`settings.json`), `.claude/CLAUDE.md` | Con Claude Code abierto en `src/`, o en una carpeta que contiene al proyecto, no corre ningún control de Koa, y el agente cree que sí | resuelto · el agente tiene que decirlo antes de cambiar nada; depende de que el modelo haga caso |
 
 ---
 
@@ -4747,5 +4748,40 @@ Además, ese servidor hace más que mirar. Medido con la versión 0.0.88 y Claud
 **Lo que no hace:** ningún hook ve lo que hace un clic. «Eliminar» borra en la base que diga `environment.ts`; si no es la
 local, la skill manda preguntar antes de cambiar un dato. Y en Antigravity las herramientas MCP no pasan por el puente, así
 que ahí estos controles no corren.
+
+**Estado:** resuelto
+
+## HUE-078 · Abierto fuera de la raíz, Koa no controla nada y nadie lo decía
+
+- **Tipo / severidad:** `HUE` · S1 · **Unidad:** `H-00` (`settings.json`) y `.claude/CLAUDE.md` · **Contexto:** B
+
+Claude Code lee `.claude/settings.json` solo de la carpeta donde está abierto. Lo dice su documentación, y se midió con la
+2.1.358 (con `-p` y en una sesión interactiva) y con la 2.1.295:
+
+| Claude Code abierto en | Hooks y permisos | `.claude/CLAUDE.md` |
+|---|---|---|
+| la raíz | corren | llega |
+| `src/` | **no corren** | llega |
+| la carpeta que contiene al proyecto | **no corren** | llega cuando el agente lee un archivo del proyecto |
+
+Así, el agente recibe las instrucciones que dicen que los hooks lo controlan, y no hay ninguno. `touch src/app/x.ts`, que
+Bash Guard bloquea, corrió desde `src/` sin un aviso. Desde ahí también se cargan los servidores de `.mcp.json`, sin los
+controles que los miran. Y pasa a mitad de una sesión: `/cd src` los apaga todos.
+
+**Qué se hizo:** `.claude/CLAUDE.md` le pide al agente que lo diga en su primera respuesta, antes de cambiar nada. Se arregla
+abriéndolo en la raíz, o con `/cd` y esa ruta, que devuelve los hooks sin cerrar la sesión. Lo dicen también el README, las
+dos guías del proyecto y el mensaje final del CLI.
+
+La señal es que en su carpeta no haya un `.claude/settings.json`. Otras dos parecían servir y daban falsas alarmas: un
+subagente no recibe el bloque de Session Start, y en un worktree la ruta del `CLAUDE.md` es la del checkout original. En los
+dos casos los hooks sí corren.
+
+**Lo que no hace:**
+
+- El aviso lo da el modelo. Se comprobó que el texto le llega en los tres casos, no qué hace con él un modelo de verdad.
+- Un hook en `settings.local.json` avisaría sin depender de él: desde una subcarpeta, Claude Code lee el de la raíz del
+  repositorio, con sus hooks. No se usó porque no sirve en Windows ni desde la carpeta de arriba, y ese archivo es de cada
+  persona (`HUE-045`).
+- En la 2.1.295, `/cd` no alcanza: los hooks buscan sus archivos en la carpeta anterior y fallan. Hay que abrirlo en la raíz.
 
 **Estado:** resuelto

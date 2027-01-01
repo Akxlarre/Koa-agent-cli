@@ -90,6 +90,12 @@ con tus cuentas. De paso se arregló lo que no andaba al usarlo:
 **Llega con Inject Only**, que suma ese servidor a tu `.mcp.json` sin tocar los demás. Si ya lo habías agregado a mano,
 mirá el paso 40 (`HUE-077`).
 
+**Si abrís Claude Code fuera de la raíz del proyecto, el agente te avisa.** Claude Code lee `settings.json` solo de la
+carpeta donde está abierto. Desde `src/`, o desde una carpeta que contiene al proyecto, no corre ningún control de Koa, y
+nada lo decía: el agente seguía creyendo que los hooks lo miraban. Ahora `.claude/CLAUDE.md`, que sí llega a esas
+carpetas, le pide que te lo diga antes de cambiar nada. Se arregla abriéndolo en la raíz, o con `/cd` y esa ruta.
+**Llega con Inject Only** (`HUE-078`).
+
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
 los hooks, `settings.json` y los permisos de agentes y skills se te preguntan (`GATE-C1` deja de bloquear);

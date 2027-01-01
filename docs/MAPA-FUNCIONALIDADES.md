@@ -273,6 +273,9 @@ verdad de quién emite cada código, así que la etiqueta no puede mentir.
 **18 archivos**: 15 cableados en `.claude/settings.json` (+ `post-edit.js` desde `.claude/scripts/`),
 1 opt-in (`context-enrichment-guard.js`) y 1 validador genérico invocado desde skills.
 
+Corren solo con Claude Code abierto en la raíz del proyecto, que es de donde lee `settings.json`. Desde otra carpeta
+no corre ninguno, y el agente tiene que avisarlo (`HUE-078`).
+
 ### Línea de tiempo de una sesión
 
 ```

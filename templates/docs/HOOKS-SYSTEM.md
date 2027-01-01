@@ -11,6 +11,18 @@ pero puede ignorarlas. El humano tiene que recordarle en cada prompt que siga la
 Con hooks, las reglas son **constraints del sistema**: Claude es bloqueado automáticamente
 si intenta violar una regla, sin intervención humana.
 
+## Abre Claude Code en la raíz del proyecto
+
+Claude Code lee `.claude/settings.json` solo de la carpeta donde está abierto. Desde `src/`, o desde una
+carpeta que contiene al proyecto, no corre ningún hook ni valen los permisos. Y desde una subcarpeta los
+servidores de `.mcp.json` sí se cargan, sin esos controles.
+
+- **Cómo te enteras**: a esas carpetas sí llega `.claude/CLAUDE.md`, que le pide al agente avisarte antes
+  de cambiar nada. Además, la primera vez que lo abres en una subcarpeta, la terminal te pregunta si permites
+  «external CLAUDE.md file imports».
+- **Cómo se arregla**: ábrelo en la raíz, o escribe `/cd` y esa ruta. Al revés también pasa: un `/cd src`
+  a mitad de la sesión los apaga.
+
 ## Arquitectura del Sistema
 
 ```

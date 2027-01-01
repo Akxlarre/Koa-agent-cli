@@ -27,7 +27,7 @@
 
 | Ruta en templates/.claude/ | Destino | Propósito |
 |---|---|---|
-| `templates/.claude/CLAUDE.md` | `.claude/CLAUDE.md` | Instrucciones del agente para el proyecto Angular. Contiene `{{PROJECT_NAME}}` y `{{BLUEPRINT_VERSION}}`. |
+| `templates/.claude/CLAUDE.md` | `.claude/CLAUDE.md` | Instrucciones del agente para el proyecto Angular. Llega aunque Claude Code esté abierto fuera de la raíz, donde no corre ningún hook: por eso es el que lo avisa (`HUE-078`). Contiene `{{PROJECT_NAME}}` y `{{BLUEPRINT_VERSION}}`. |
 | `templates/.claude/settings.json` | `.claude/settings.json` | Cableado de hooks. **9 eventos**: SessionStart (con matcher `startup\|resume\|clear\|fork`), UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, PostCompact, SessionEnd, SubagentStop, Stop. **19 hooks cableados**. `settings.test.js` verifica que cada comando apunte a un archivo que existe y que el evento sea real, y `raiz.test.js` los corre todos desde una subcarpeta. |
 | `templates/.claude/settings.local.json` | `.claude/settings.local.json` | Permisos de desarrollo pre-configurados. Se siembra una vez: ahí guarda Claude Code lo que aprueba cada persona, e Inject Only no lo pisa. |
 | `templates/.claude/author.local.json.example` | `.claude/author.local.json.example` | Plantilla del código de autor (una letra) para la capa multi-dev del SDD. Se copia a `author.local.json`, que va gitignored. |

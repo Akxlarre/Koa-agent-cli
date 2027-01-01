@@ -26,6 +26,8 @@ automaticamente. Ya no necesitas recordarle las reglas en cada prompt.
 
 ### Como ver los hooks activos
 
+Abre Claude Code en la raiz del proyecto: desde `src/` u otra carpeta no corre ninguno.
+
 En Claude Code, ejecuta `/hooks` para ver la lista completa y desactivar hooks individuales.
 
 ## 2. El Concepto de "Project Knowledge"

@@ -92,6 +92,13 @@ describe('HUE-077 — las skills encuentran los servidores MCP que usan', () => 
     });
 });
 
+test('HUE-078 — el agente sabe cuándo no corre ningún hook, y que tiene que decirlo', () => {
+    // Claude Code lee settings.json solo de la carpeta donde está abierto. Desde `src/` llega CLAUDE.md y no corre ninguno.
+    // La señal es que falte settings.json. Otras dos parecen servir y dan falsas alarmas, porque ahí los hooks sí corren: un
+    // subagente no recibe el bloque de Session Start, y en un worktree la ruta del CLAUDE.md es la del checkout original.
+    assert.match(leer('templates/.claude/CLAUDE.md'), /directorio de trabajo principal\s+no tiene `\.claude\/settings\.json`[\s\S]{0,200}Díselo a la persona/);
+});
+
 describe('INC-011 — bin/index.js cabe en su propio techo', () => {
     // El techo lo declara .claude/rules/cli-architecture.md, que escribió este
     // mismo repo sobre sí mismo. Tenía 169 líneas.

@@ -4,6 +4,11 @@ Tu stack: **Angular + Tailwind v4 + PrimeNG + Supabase + GSAP**.
 
 ## Sistema de Hooks Activo
 
+**Solo funciona con Claude Code abierto en la raíz del proyecto.** Si tu directorio de trabajo principal
+no tiene `.claude/settings.json` (es `src/`, o una carpeta que contiene al proyecto), no corre ningún hook
+ni valen los permisos. Díselo a la persona en tu primera respuesta, antes de cambiar nada: se arregla
+abriéndolo en la raíz, o con `/cd` y esa ruta.
+
 Este proyecto tiene guardrails automáticos que se ejecutan sin intervención humana:
 
 - **Session Start** — Al abrir la sesión se te inyectan los índices core (COMPONENTS, SERVICES, FACADES), el objetivo de `context/brief.md` y el trabajo pendiente del último task-spec. No arrancas a ciegas.

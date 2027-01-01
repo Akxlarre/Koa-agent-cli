@@ -5,7 +5,6 @@
 **Scaffold Angular projects with an agentic harness that enforces its own rules.**
 
 [![CI](https://github.com/Akxlarre/Koa-agent-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/Akxlarre/Koa-agent-cli/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/create-koa-agent?style=flat-square)](https://www.npmjs.com/package/create-koa-agent)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-brightgreen?style=flat-square&logo=nodedotjs)](https://nodejs.org)
 [![Angular](https://img.shields.io/badge/Angular-v20%2B-dd0031?style=flat-square&logo=angular)](https://angular.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](./LICENSE)
@@ -13,10 +12,12 @@
 </div>
 
 ```bash
-npx create-koa-agent my-app
+create-koa-agent my-app     # after installing it from this repository, see Install
 cd my-app
 ng serve
 ```
+
+**¿Primera vez?** → [De cero a tu primera pantalla](./docs/PRIMERA-PANTALLA.md), paso a paso y en español.
 
 Most AI coding tools are bolted onto codebases that weren't built for them. The agent reads
 a `rules.md`, promises to behave, and drifts anyway — because nothing *enforces* the rules,
@@ -69,11 +70,18 @@ into this CLI. It now powers multiple projects from the same blueprint.
 
 ## Install
 
-Requires **Node ≥ 20**. Nothing to install globally:
+Requires **Node ≥ 20**. Koa is not published to npm, so install it from this repository, once:
 
 ```bash
-npx create-koa-agent my-app
+git clone https://github.com/Akxlarre/Koa-agent-cli.git
+cd Koa-agent-cli
+npm install
+npm link
 ```
+
+`create-koa-agent` now works from any folder, and `git pull && npm install` here updates it. Clone it in full, without
+`--depth`: upgrading a project needs the history. Don't run it with `npx` on a machine without that link, because
+`npx` would download whatever someone publishes under that name.
 
 The CLI checks your environment first (Node, npm, git), then asks two questions: **Full
 Scaffold** or **Inject Only**, and which AI tools you use (Claude Code, Cursor, Windsurf, Antigravity,
@@ -87,7 +95,7 @@ Copilot). `/verify`, the skill that looks at your app in a browser, uses the Chr
 with automatic rollback, so a failed run never leaves you with half a project.
 
 ```bash
-npx create-koa-agent my-app
+create-koa-agent my-app
 # → choose "Full Scaffold"
 ```
 
@@ -107,7 +115,7 @@ gains one server, `playwright`, the browser `/verify` uses. If you have one by t
 
 ```bash
 cd my-existing-angular-app
-npx create-koa-agent
+create-koa-agent
 # → choose "Inject Only"
 ```
 
@@ -424,7 +432,7 @@ Beyond the initial scaffold, the CLI scaffolds a whole feature across its layers
 project (it checks for `blueprint.json` first):
 
 ```bash
-npx create-koa-agent generate feature products
+create-koa-agent generate feature products
 ```
 
 Pick the page type and it writes every layer following the architecture — page, repository,
@@ -545,7 +553,7 @@ A file that reads as if it enforced something it can't is worse than no file.
   blocked by the browser until you add them; `docs/TECH-STACK-RULES.md` says where.
 - **The linter covers `core/`, `features/`, `shared/` and `layout/`** in `src/app/`. In a workspace with
   `projects/` it tells you what it didn't review.
-- **Generated lists load every row.** Fine for thousands; beyond that, filter in the database.
+- **Generated lists load every row.** Fine for thousands; beyond that, filter in the database, as `/app/historial` does.
 - **Concurrent edits are caught, not merged.** The second person to save is told the record changed. It
   relies on an `updated_at` trigger, whose SQL the generator prints.
 - **Angular only**, by design — the harness enforces Angular-specific patterns (signals,
@@ -563,6 +571,7 @@ Generated projects carry their own docs. In this repository:
 
 | Document | What's in it |
 |---|---|
+| [PRIMERA-PANTALLA.md](./docs/PRIMERA-PANTALLA.md) | From installing Koa to a working screen, step by step (in Spanish) |
 | [MAPA-FUNCIONALIDADES.md](./docs/MAPA-FUNCIONALIDADES.md) | The whole system: the generator, the six harness layers, every hook and rule |
 | [CHEQUEOS-QUE-NO-CHEQUEAN.md](./templates/docs/CHEQUEOS-QUE-NO-CHEQUEAN.md) | Why the checks are provoked, and the three bugs that motivated it |
 | [CONTRATOS.md](./templates/docs/CONTRATOS.md) | The 21 shared artifacts: who writes each, who reads it, when it's deleted |

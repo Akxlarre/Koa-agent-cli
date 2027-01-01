@@ -257,12 +257,20 @@ describe('El mapa de funcionalidades no inventa números', () => {
 //
 // Y `npm publish` sin campo `files` reparte todo lo que no esté gitignoreado:
 // medido antes de arreglarlo, 474 archivos y 2,9 MB, con los 38 de
-// `docs/auditoria/` adentro. Quien corre `npx create-koa-agent` se bajaba el
+// `docs/auditoria/` adentro: la instalación traía el
 // registro de la auditoría.
 describe('El paquete publicable', () => {
   const pkg = require(path.join(RAIZ, 'package.json'));
 
-  test('el binario es el nombre del paquete: `npx create-koa-agent` funciona', () => {
+  test('nada manda a correrlo con `npx`: no está en npm, y `npx` baja lo que alguien publique con ese nombre (HUE-096)', () => {
+    const archivos = ['README.md', 'CONTRIBUTING.md', ...['bin', 'lib', 'templates'].flatMap((dir) =>
+      fs.readdirSync(path.join(RAIZ, dir), { recursive: true }).map((f) => path.join(dir, f)))]
+      .filter((f) => fs.statSync(path.join(RAIZ, f)).isFile());
+    assert.ok(archivos.length > 100, 'no se encontraron los archivos');
+    assert.deepEqual(archivos.filter((f) => fs.readFileSync(path.join(RAIZ, f), 'utf-8').includes('npx create-koa-agent')), []);
+  });
+
+  test('el binario es el nombre del paquete', () => {
     // Si el paquete se llama distinto del comando, `npx <comando>` busca otro
     // paquete —o ninguno— y el Quick Start del README no se puede seguir.
     assert.ok(pkg.bin[pkg.name], `el paquete es ${pkg.name} y sus bin son ${Object.keys(pkg.bin)}`);
@@ -353,7 +361,7 @@ describe('El README no promete un producto distinto del que hay', () => {
   test('el primer comando ejecutable está arriba de todo', () => {
     // El lector decide en la primera pantalla. Enterrar el comando bajo tres
     // párrafos de propuesta de valor es la forma más común de perderlo.
-    const hasta = txt.slice(0, txt.indexOf(`npx ${pkg.name}`)).split(/\s+/).length;
+    const hasta = txt.slice(0, txt.indexOf(`\n${pkg.name} `)).split(/\s+/).length;
     assert.ok(hasta <= 200, `el primer comando aparece en la palabra ${hasta}`);
   });
 
@@ -384,10 +392,9 @@ describe('El README no promete un producto distinto del que hay', () => {
   });
 
   test('los badges dicen algo real', () => {
-    // Estado de build y versión publicada son verificables; una fila de badges
-    // decorativos es ruido que además envejece.
+    // El estado del build es verificable. El de npm va cuando el paquete esté publicado: antes dice «not found».
     assert.match(txt, /actions\/workflows\/ci\.yml\/badge\.svg/, 'falta el badge de CI');
-    assert.match(txt, /img\.shields\.io\/npm\/v\//, 'falta el badge de versión de npm');
+    assert.doesNotMatch(txt, /img\.shields\.io\/npm\/v\//, 'el paquete no está en npm');
   });
 
   test('los `npm run` que cita existen de un lado o del otro', () => {
@@ -408,10 +415,10 @@ describe('El README no promete un producto distinto del que hay', () => {
     assert.equal(h2[h2.length - 1], 'License');
   });
 
-  test('el Quick Start manda correr el paquete que existe', () => {
-    // `npx <otro-nombre>` instala otro paquete, o ninguno.
-    assert.match(txt, new RegExp(`npx ${pkg.name}\\b`),
-      `el README no manda correr \`npx ${pkg.name}\``);
+  test('dice cómo instalarlo: sin `npm link`, el comando no existe', () => {
+    const instalar = txt.slice(txt.indexOf('## Install'));
+    assert.match(instalar, /git clone \S+\ncd \S+\nnpm install\nnpm link\n/);
+    assert.match(txt, new RegExp(`^${pkg.name} `, 'm'));
   });
 
   test('y no sigue diciendo que no está publicado', () => {

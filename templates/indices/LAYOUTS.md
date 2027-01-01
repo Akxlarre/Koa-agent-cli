@@ -8,9 +8,9 @@
 | Arquetipo | Trigger | De dónde partir |
 |-----------|---------|-----------------|
 | `dashboard` | Inicio, overview, resumen | `src/app/features/dashboard/dashboard.component.ts` |
-| `list` | Índice de entidades | `npx create-koa-agent generate feature <dominio>`. Para comparar columnas, cambia las filas por la tabla de abajo |
-| `detail` | Ficha de 1 registro | `npx create-koa-agent generate feature <dominio> --type detail`. Con datos al costado, el esqueleto de abajo |
-| `form` | Crear / editar | `npx create-koa-agent generate feature <dominio> --type form` |
+| `list` | Índice de entidades | `create-koa-agent generate feature <dominio>`. Para comparar columnas, cambia las filas por la tabla de abajo |
+| `detail` | Ficha de 1 registro | `create-koa-agent generate feature <dominio> --type detail`. Con datos al costado, el esqueleto de abajo |
+| `form` | Crear / editar | `create-koa-agent generate feature <dominio> --type form` |
 | `analytics` | Reportes, métricas | Esqueleto de abajo |
 | `settings` | Configuración de la app | Esqueleto de abajo. Los ajustes de cada persona son filas de `src/app/layout/account-drawer.component.ts` |
 | `onboarding` | Primer uso, asistente por pasos | Esqueleto de abajo |

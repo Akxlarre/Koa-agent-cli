@@ -223,6 +223,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-093` | S2 | `context/`, `H-10` (`commit-guard.js`) | Lo aprendido y las decisiones no salían de una máquina, y compartirlas sin más habría subido lo que alguien pegara en ellas | resuelto · viajan `learnings.md` y `decisions/`; `COMMIT-04` y `ARCH-36` las revisan. El resto de `context/` sigue local |
 | `HUE-094` | **S2** | `supabase/migrations/`, `R-06` (`database.md`) | Lo que construye el agente no guarda quién registró cada cosa, y lo borrado no deja rastro. Lo avisa al final, cuando ya está hecho | resuelto · `historial` viene en el proyecto y la regla pide su trigger en toda tabla del negocio |
 | `HUE-095` | S3 | `G-06` (`scaffolder.js`), `app-time.utils.ts` | Todo proyecto nacía con la zona horaria en UTC y nada lo decía: en Chile, el «hoy» de la app cambia a las 20:00 o 21:00 | resuelto · nace con la zona del equipo que lo genera, y el CLI la nombra al terminar |
+| `HUE-096` | S2 | `README.md`, `G-01` (`lib/config.js`) | El README, la ayuda del CLI y los documentos del proyecto mandaban a correr `npx create-koa-agent`, que no está en npm: fallaba en el primer paso, y quien registrara ese nombre habría corrido su código en nuestros equipos | resuelto · se instala desde el repositorio, con una guía de punta a punta |
 | `INC-033` | S3 | `HALLAZGOS.md`, `CLAUDE.md` | 32 fichas decían «abierto» con la tabla en «resuelto», y el `CLAUDE.md` de este repo anunciaba la v6.1.0 | resuelto · corregidas, y un test compara las dos puntas |
 | `INC-034` | S3 | `R-05` (`swr-pattern.md`) | La regla enseñaba a publicar una tabla en Realtime con una línea que falla si la migración se corre dos veces, y `database.md` pide que no falle | resuelto · remite a la forma con `IF NOT EXISTS` de la skill `supabase-data-model` |
 
@@ -5099,7 +5100,9 @@ Postgres entrega `TG_ARGV` como `NULL` cuando el trigger no lleva argumentos. Su
 tests que escribieron los agentes al usarla. Y nadie corría acá los tests de las migraciones: ahora `npm run test:sql`, con un
 job propio en el CI.
 
-**Lo que no hace:** no hay pantalla para leerlo. Y copia lo que había en la fila, así que los datos de una persona siguen ahí
+**Se lee en** `/app/historial`, solo para `admin`, con los filtros en la base.
+
+**Lo que no hace:** copia lo que había en la fila, así que los datos de una persona siguen ahí
 después de borrarla: lo que no deba quedar se excluye en el trigger.
 
 **Estado:** resuelto
@@ -5113,6 +5116,20 @@ corrigieron en la medición porque el pedido nombraba a Chile; sin eso, la app c
 
 **Qué se hizo:** `injectBoilerplate` pone la zona del equipo y el mensaje final la nombra, con el archivo donde se cambia. En un
 servidor en UTC sigue quedando UTC. Un proyecto que ya existe no cambia solo (paso 46 del CHANGELOG).
+
+**Estado:** resuelto
+
+## HUE-096 · El primer comando de la guía no existía
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `README.md`, `G-01` (`lib/config.js`) · **Contexto:** A y B
+
+`npx create-koa-agent` responde `E404`. También lo decían la ayuda del CLI, los índices y una skill, así que un agente lo corría al
+pedirle un feature. Y el nombre está libre: `npx` baja y ejecuta lo que alguien publique con él.
+
+**Qué se hizo:** todo dice `create-koa-agent`, que funciona después de `npm link`, y el README avisa del riesgo de usar `npx` sin él.
+Un test falla si la forma vieja vuelve. `docs/PRIMERA-PANTALLA.md` lleva de instalar Koa a una pantalla andando.
+
+**Lo que queda:** mientras el nombre siga libre, el riesgo existe para quien corra `npx` por costumbre.
 
 **Estado:** resuelto
 

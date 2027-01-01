@@ -25,7 +25,7 @@ allowed-tools: Read, Edit, Write, Glob, Grep
 | **Página** | Solo las dos excepciones de `screen-contract.md`: el login y la revisión contra un documento (§7) | 1 | Fijo, al pie del panel |
 | **Wizard** | El primer uso (`onboarding`) | 1, una pregunta por paso | Anterior / Siguiente (§8) |
 
-`npx create-koa-agent generate feature <dominio> --type form` crea uno completo, con sus tests.
+`create-koa-agent generate feature <dominio> --type form` crea uno completo, con sus tests.
 
 ---
 

@@ -18,7 +18,7 @@ Comandos:
 Este repo tiene DOS contextos que jamás deben confundirse:
 
 **CONTEXTO A — El generador** (`bin/`, `lib/`)
-- Código Node.js/ESM que corre cuando el usuario ejecuta `npx create-koa-agent`
+- Código Node.js/ESM que corre cuando el usuario ejecuta `create-koa-agent`
 - Aquí viven las reglas Node.js, módulos, lógica de scaffolding
 - Reglas: `.claude/rules/cli-architecture.md`
 

@@ -15,12 +15,12 @@
 ┌──────────────────────────────────────────────────────────────────────────┐
 │  CONTEXTO A — EL GENERADOR  (corre una vez, en la máquina del usuario)   │
 │                                                                          │
-│   npx create-koa-agent                                                   │
+│   create-koa-agent                                                       │
 │        │                                                                 │
 │        ├─ resolveStack ─ preflight ─ prompts ─ ng new ─ npm install      │
 │        └─ copia templates/ ──────────────────────────┐                   │
 │                                                      │                   │
-│   npx create-koa-agent generate feature <dominio>    │  (post-scaffold)  │
+│   create-koa-agent generate feature <dominio>        │  (post-scaffold)  │
 │        └─ escribe 5-7 archivos ya cableados ─────────┤                   │
 └──────────────────────────────────────────────────────┼───────────────────┘
                                                        ▼
@@ -49,8 +49,8 @@ existe para convertir *guidelines* en *guardrails*.
 
 | Invocación | Qué hace | Requisitos |
 |---|---|---|
-| `npx create-koa-agent [nombre] [opciones]` | Modo interactivo: **Full Scaffold** o **Inject-only** | Node 20+, npm, npx |
-| `npx create-koa-agent generate feature [nombre] [--type list\|detail\|form] [--singular Nombre]` | Genera el andamio de un feature, todas sus capas, dentro de un proyecto ya creado | `blueprint.json` + `src/app/` |
+| `create-koa-agent [nombre] [opciones]` | Modo interactivo: **Full Scaffold** o **Inject-only** | Node 20+, npm, npx |
+| `create-koa-agent generate feature [nombre] [--type list\|detail\|form] [--singular Nombre]` | Genera el andamio de un feature, todas sus capas, dentro de un proyecto ya creado | `blueprint.json` + `src/app/` |
 | `TEST_MODE=inject node bin/index.js` | Prueba el CLI sin scaffolding completo | — |
 
 ### Flags de stack
@@ -513,7 +513,7 @@ ARCH-02 (componentes sin Services), ARCH-03 (spec compañero), ARCH-04 (OnPush).
 - **Shared**: `kpi-card`, `alert-card`, `empty-state`, `error-state`, `skeleton-block`, `badge`, `tabs`, `drawer`, `icon`, `section-hero`
 - **Directivas**: `animate-in`, `card-hover`, `press-feedback`, `bento-grid-layout`, `bento-reveal`, `scroll-reveal`, `modal-overlay`, `click-outside`, `has-role`, `search-shortcut`, `stable-width`, `scroll-container`
 - **Core services**: auth facade, theme, layout, breadcrumb, notifications, toast, confirm-modal, modal-overlay, search-panel, motion, error-sanitizer
-- **Seguridad**: guards (`auth`, `guest`, `role`), interceptor de auth, `global-error-handler`, migraciones de `profiles` + RLS de protección de roles, y `historial`: quién creó, cambió o borró cada fila
+- **Seguridad**: guards (`auth`, `guest`, `role`), interceptor de auth, `global-error-handler`, migraciones de `profiles` + RLS de protección de roles, y `historial`: quién creó, cambió o borró cada fila, con su pantalla en `/app/historial` (solo `admin`)
 - **Estilos**: tokens, bento-grid, page-shell, view-transitions, overrides de PrimeNG
 
 ### `.mcp.json` — cuatro servidores MCP

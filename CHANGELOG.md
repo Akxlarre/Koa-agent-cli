@@ -20,7 +20,16 @@ tests para ponerlos en verde, y que agregue cosas que nadie pidió.
 
 **El calendario y la tabla tampoco usan PrimeNG.** `app-date-input` se usa igual y ahora también con `formControlName`. Sirve con el
 teclado del celular, se recorre sin mouse, y una fecha que no existe se avisa al salir en vez de borrarse. Una tabla es ahora una
-`<table class="data-table">` común, con `app-sort-header` y `app-paginator`: el ejemplo está en `indices/LAYOUTS.md`, y `A11Y-02` exige que tenga nombre. El código no llega con Inject Only. Para cambiarlos, el paso 49.
+`<table class="data-table">` común, con `app-sort-header` y `app-paginator`: el ejemplo está en `indices/LAYOUTS.md`, y `A11Y-02` exige que tenga nombre. El código no llega con Inject Only. Para cambiarlos, el paso 50.
+
+**El historial tiene su pantalla.** En `/app/historial`, y en el menú, solo para `admin`: quién creó, cambió o borró cada registro,
+con el antes y el después. Se filtra por acción, registro, persona y período, y se puede ver todo lo que le pasó a uno solo. Los
+filtros corren en la base: con 300.000 cambios, ninguno pasa de 30 ms. El código no llega con Inject Only: para sumarla, el paso 49.
+
+**Las guías mandaban a correr `npx create-koa-agent`, y ese paquete no está en npm.** Ahora dicen cómo instalar Koa desde este
+repositorio, y hay una guía de punta a punta: `docs/PRIMERA-PANTALLA.md` (`HUE-096`).
+
+`generate feature` también te da el trigger que anota los cambios de la tabla nueva. Sin él, el historial no la ve.
 
 **Las listas desplegables y los selectores tampoco usan PrimeNG, y hay un cuadro de diálogo propio.** `app-select` tiene buscador y
 muestra un segundo dato por opción (un RUT); `app-segmented` es el de «Tema»; `app-modal` reemplaza a `p-dialog`. Los dos primeros
@@ -1064,7 +1073,14 @@ trigger: el generador imprime el SQL (`HUE-086`).
     - En tus pantallas, `<p-select inputId="x" optionLabel="nombre" optionValue="id">` pasa a `<app-select id="x">`, con las opciones
       como `{ label, value }`. `[filter]` es `[searchable]`, y `[showClear]` es `[clearable]`.
     - El `_primeng-overrides.scss` nuevo ya no trae los estilos de `p-selectbutton` ni `p-togglebutton`. Si usás alguno, conservalos.
-49. Para sacar PrimeNG de las fechas y las tablas, después del paso 48:
+49. Para ver el historial en una pantalla, después de los pasos 45 y 48:
+    - Copiá `20240101000003_historial_add_consulta.sql` con la fecha de hoy en el nombre, y `historial_consulta.test.sql`.
+    - Copiá con sus specs `features/historial/`, `core/facades/historial.facade.ts`, `core/repositories/historial.repository.ts`,
+      `core/utils/historial.utils.ts` y `core/models/ui/historial.model.ts`. Sumá `findAllNames()` y `ProfileName` a tu
+      `profiles.repository.ts`.
+    - Agregá la ruta `historial` con `canActivate: [roleGuard('admin')]`, el ícono `History` en `app.config.ts` y la opción del menú, que
+      en `menu-config.service.ts` aparece solo para `admin`.
+50. Para sacar PrimeNG de las fechas y las tablas, después del paso 48:
     - Copiá con sus specs `shared/components/{date-input,calendar,paginator,select,segmented}/`,
       `core/directives/field-control.directive.ts`, `core/utils/pagination.utils.ts` y `src/styles/components/_data-table.scss`,
       con su `@use` en `styles.scss`. Sin ese `@use`, las tablas salen sin estilo.

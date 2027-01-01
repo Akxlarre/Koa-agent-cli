@@ -22,6 +22,8 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     baseURL: 'http://localhost:4200',
+    // El dibujo de las letras y de los colores cambia entre tu equipo y el CI: así sale igual en los dos.
+    launchOptions: { args: ['--font-render-hinting=none', '--disable-lcd-text', '--force-color-profile=srgb'] },
     locale: 'es',
     timezoneId: 'UTC',
   },

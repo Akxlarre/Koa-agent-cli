@@ -72,8 +72,9 @@ export async function medir(
   { hasta = 1_000, selector = '[data-mide]' }: { hasta?: number; selector?: string } = {},
 ): Promise<Curvas> {
   const ahora = await page.evaluate(() => Date.now());
-  // En un segundo justo: los cuadros caen siempre en el mismo lugar, y la curva sale igual cada vez.
-  await page.clock.pauseAt(Math.ceil(ahora / 1_000) * 1_000 + 5_000);
+  // En un segundo par: los cuadros van cada 16 ms, que entra justo en 2 s y no en 1. Si no, la curva
+  // saldría corrida medio cuadro según lo que tardó la máquina en llegar hasta acá.
+  await page.clock.pauseAt(Math.ceil(ahora / 2_000) * 2_000 + 6_000);
   await arrancar();
   // Dos cuadros de verdad: los avisos de «ya está a la vista» no siguen al reloj de Playwright.
   await page.clock.runFor(PASO);

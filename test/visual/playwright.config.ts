@@ -17,6 +17,8 @@ export default defineConfig({
   expect: { toHaveScreenshot: { animations: 'disabled', maxDiffPixelRatio: 0.001 } },
   use: {
     browserName: 'chromium',
+    // El dibujo de las letras y de los colores depende de cada Linux: así sale igual en todos.
+    launchOptions: { args: ['--font-render-hinting=none', '--disable-lcd-text', '--force-color-profile=srgb'] },
     baseURL: 'http://localhost:4317',
     viewport: { width: 1440, height: 900 },
     locale: 'es',

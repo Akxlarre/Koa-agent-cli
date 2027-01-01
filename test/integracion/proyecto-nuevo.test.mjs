@@ -153,8 +153,10 @@ describe('UN PROYECTO RECIÉN CREADO PASA SUS PROPIOS CHEQUEOS (HUE-040)', () =>
         // Con KOA_CHROMIUM se usa ese navegador, donde no se puede bajar el que pide el proyecto.
         if (process.env.KOA_CHROMIUM) {
             const config = path.join(proyecto, 'playwright.calidad.config.ts');
-            fs.writeFileSync(config, fs.readFileSync(config, 'utf8').replace('  use: {\n',
-                `  use: {\n    launchOptions: { executablePath: '${process.env.KOA_CHROMIUM}' },\n`));
+            const texto = fs.readFileSync(config, 'utf8');
+            assert.ok(texto.includes('launchOptions: {'), 'no hay dónde poner el navegador');
+            fs.writeFileSync(config, texto.replace('launchOptions: {',
+                `launchOptions: { executablePath: '${process.env.KOA_CHROMIUM}',`));
         } else {
             const r = spawnSync('npx', ['playwright', 'install', 'chromium'], { cwd: proyecto, env: entorno, encoding: 'utf8' });
             assert.equal(r.status, 0, `no se pudo bajar el navegador\n${r.stderr}`);

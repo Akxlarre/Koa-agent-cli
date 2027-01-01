@@ -92,7 +92,7 @@
 | `templates/boilerplate/src/app/core/errors/global-error-handler.ts` | `src/app/core/errors/global-error-handler.ts` | `ErrorHandler` global: atrapa excepciones no manejadas y las muestra saneadas en un toast. Registrado en `app.config.ts`. | Siempre en Full Scaffold |
 | `templates/boilerplate/vitest.config.ts` | `vitest.config.ts` | Config de Vitest (reemplaza Karma) | Siempre en Full Scaffold |
 | `templates/boilerplate/postcss.config.json` | `postcss.config.json` | PostCSS para Tailwind v4 (.json obligatorio — Angular ignora .js/.mjs) | Siempre en Full Scaffold |
-| `templates/boilerplate-e2e/` | `e2e/` + `playwright.config.ts` | Tests E2E con Playwright | `--with-e2e` |
+| `templates/boilerplate-e2e/` | `e2e/` + `playwright.config.ts` + `playwright.calidad.config.ts` | Tests E2E con Playwright, y `e2e/calidad/`: capturas y accesibilidad de cada pantalla con Supabase simulado (`qa:visual`). `soporte/` lo usa también `test/visual/` de este repo | `--with-e2e` |
 | `templates/boilerplate-ngrx/src/` | `src/app/core/state/` | Signal Store boilerplate con ExampleStore | `--with-ngrx-signals` |
 
 ## Hooks en templates/.claude/hooks/

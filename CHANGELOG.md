@@ -90,6 +90,11 @@ con tus cuentas. De paso se arregló lo que no andaba al usarlo:
 **Llega con Inject Only**, que suma ese servidor a tu `.mcp.json` sin tocar los demás. Si ya lo habías agregado a mano,
 mirá el paso 40 (`HUE-077`).
 
+**Con `--with-e2e`, `npm run qa:visual` mira cada pantalla por vos.** La abre en celular y escritorio, en claro y oscuro, y
+falla si cambió cómo se ve, si hay un error en la consola, si algo se sale del ancho o si axe encuentra un problema serio. No
+necesita una base: simula Supabase con los datos que le des, y nada llega a la de verdad. Las capturas las aprobás vos con
+`qa:visual:aprobar`. **No llega con Inject Only: es el paso 42.**
+
 **Si abrís Claude Code fuera de la raíz del proyecto, el agente te avisa.** Claude Code lee `settings.json` solo de la
 carpeta donde está abierto. Desde `src/`, o desde una carpeta que contiene al proyecto, no corre ningún control de Koa, y
 nada lo decía: el agente seguía creyendo que los hooks lo miraban. Ahora `.claude/CLAUDE.md`, que sí llega a esas
@@ -580,6 +585,8 @@ trigger: el generador imprime el SQL (`HUE-086`).
 - **El Architect Guard mira la ruta desde la raíz del proyecto.** Con el proyecto en una carpeta `shared/`, bloqueaba
   código correcto (`HUE-084`).
 - **La campana nace sin notificaciones.** Traía tres de ejemplo, que veía cualquiera (`HUE-085`).
+- **Sin mouse y con lector de pantalla.** El foco vuelve a la campana al cerrar las notificaciones con Escape, y tocar el nombre
+  de un campo de fecha, correo o teléfono lleva al campo. También se corrigieron tres nombres y un contraste (`HUE-087`).
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
   una línea de placeholder, y el gate solo preguntaba si el archivo existía: justo después de
@@ -965,6 +972,13 @@ trigger: el generador imprime el SQL (`HUE-086`).
       `npm run build` solo para ver que compila, cambialo por `npx ng build`.
     - **`index.html` y `angular.json`.** Copiá `img-src` y `media-src` de la CSP de un proyecto nuevo, poné `lang="es"` y,
       si el build avisa por el tamaño, subí el presupuesto `initial` a `1.2MB` y `2MB`.
+    - **Las piezas que corrige `HUE-087`.** Copiá del boilerplate `date-input`, `email-input`, `phone-input` y `kpi-card`; de
+      `topbar.component.ts`, `onNotificationsHidden()` y `userMenuLabel()`; y de `_primeng-overrides.scss`,
+      `--p-toast-warn-color`.
+42. Para sumar `qa:visual` a un proyecto que ya tenés: `npm i -D @playwright/test @axe-core/playwright`, copiá
+    `playwright.calidad.config.ts` y `e2e/calidad/` de `templates/boilerplate-e2e/`, y los dos comandos `qa:visual` de un
+    proyecto nuevo. Poné tus pantallas en `e2e/calidad/pantallas.ts`. Si ya tenías pruebas en `e2e/`, agregá
+    `testIgnore: '**/calidad/**'` a su configuración.
 
 ---
 

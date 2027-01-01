@@ -68,6 +68,7 @@ The rule: each module does one thing. `scaffolder.js` never runs npm. `installer
 ```bash
 npm test               # fast — no network, seconds
 npm run test:integracion   # creates real projects: needs network, ~2 min
+npm run test:visual        # compares every component with its reference: needs a browser, ~3 min
 ```
 
 The fast suite covers module contracts against a project shaped the way we *believe*
@@ -82,6 +83,10 @@ Those last two are skipped in this repo — they need `typescript` to resolve, a
 CLI doesn't depend on it. The integration suite installs the exact `typescript` version
 the generated `package.json` declares, so if Angular moves to a version that breaks the
 linter, this is what tells you.
+
+The visual suite is what lets you change what is *inside* a component without changing what
+people see. If the change was on purpose, approve it and look at the new images before
+committing: see `test/visual/README.md`.
 
 The payload has its own suites, and they are not run by `npm test`:
 

@@ -211,6 +211,9 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-084` | **S2** | `H-04` (`pre-write-guard.js`) | Con el proyecto guardado en una carpeta `shared/` o `features/`, el guard bloqueaba código correcto | resuelto · mira la ruta desde la raíz del proyecto |
 | `HUE-085` | **S2** | `L-06` (`NotificationsService`) | La campana mostraba tres avisos de ejemplo a cualquiera que entrara a la app publicada | resuelto · nace vacía, con `setNotifications()` |
 | `HUE-086` | **S2** | `G-08` (`generate feature`) | Si dos personas editan el mismo registro, la segunda pisa a la primera sin que nadie se entere | resuelto · guarda solo si la fila sigue como se abrió; la tabla necesita `updated_at` con su trigger |
+| `HUE-087` | **S2** | `L-06` (`topbar`, campos de `shared/`), `_primeng-overrides.scss` | Al cerrar las notificaciones con Escape se perdía el foco; el nombre de los campos de fecha, correo y teléfono no estaba unido al campo; y otros tres problemas de lectura y contraste | resuelto · lo encontró `test:visual`, que ahora lo cuida |
+| `HUE-088` | **S3** | `L-06` (`GsapAnimationsService`), `.btn-*` | El rebote de «Guardado» y el temblor de «No se pudo guardar» no se ven: la transición de CSS del botón los aplasta | abierto · se arregla al reemplazar GSAP |
+| `HUE-089` | **S2** | `G-06` (`scaffolder.js`) | La fuente de Koa no carga en ningún proyecto: cada equipo ve la letra de su sistema | abierto · corregirlo cambia la letra de toda la app, falta decidirlo |
 
 ---
 
@@ -4932,3 +4935,46 @@ que escribió. La columna la mueve un trigger con `moddatetime`, que trae Supaba
 - Eliminar no lo comprueba: pregunta antes, y borra aunque otra persona haya cambiado el registro.
 
 **Estado:** resuelto
+
+## HUE-087 · Lo que no andaba sin mouse o con un lector de pantalla
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `L-06` · **Contexto:** B
+
+Salió de la primera corrida de `npm run test:visual` sobre las piezas de fábrica:
+
+- **Notificaciones.** Al cerrarlas con Escape, el foco quedaba en ningún lado y el Tab siguiente empezaba la página de nuevo.
+  El panel todavía no se había ido cuando se decidía si devolverlo.
+- **Fecha, correo y teléfono.** `id="…"` escrito en la pieza quedaba también en el elemento de afuera. La etiqueta apunta al
+  primero que encuentra: tocarla no llevaba al campo, y el campo no tenía ese nombre.
+- **Botones de la cuenta y del prefijo.** Se ve «AN» o «CL +56» y se anunciaba otra cosa: quien usa la voz no podía pedirlos por
+  lo que lee.
+- **`app-kpi-card`.** «Cargando métrica» y la tendencia estaban en un `div` sin rol, donde ese texto no cuenta.
+- **Aviso de advertencia.** Su título no llegaba al contraste mínimo en el tema claro.
+
+**Qué se hizo:** se corrigieron los cinco. Los cuida `test/visual/`, salvo el rol de la tendencia, que axe no exige.
+
+**Lo que sigue igual**, porque es de PrimeNG: el calendario anuncia «Elegir mes» en un botón que dice «Marzo», y no avisa qué
+días no se pueden elegir.
+
+**Estado:** resuelto
+
+## HUE-088 · El botón que no rebota ni tiembla
+
+- **Tipo / severidad:** `HUE` · S3 · **Unidad:** `L-06` (`GsapAnimationsService`) · **Contexto:** B
+
+`app-async-btn` anima «Guardado» con un rebote y «No se pudo guardar» con un temblor de 6 px. Medido en el navegador, el temblor
+mueve 0,3. Los `.btn-*` tienen `transition: transform 0.2s`: GSAP escribe una posición por cuadro, y el navegador tarda 0,2 s en
+ir hacia cada una.
+
+**Estado:** abierto. `element.animate()` no pasa por esa transición, así que se arregla al reemplazar GSAP. La referencia de
+`test/visual/` guarda lo que se ve hoy, y ahí cambia.
+
+## HUE-089 · La fuente de Koa no carga
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`scaffolder.js`) · **Contexto:** A
+
+Los estilos piden Bricolage Grotesque y `injectBoilerplate` tiene el código que la enlaza, pero no corre nunca. Lo agrega solo si
+`index.html` no nombra `fonts.googleapis.com`, y un paso antes la CSP ya lo nombró. Cada equipo ve la letra de su sistema.
+
+**Estado:** abierto. Arreglarlo es una línea, pero cambia la letra de toda la app. Hay que elegir entre cargarla o sacarla de los
+estilos.

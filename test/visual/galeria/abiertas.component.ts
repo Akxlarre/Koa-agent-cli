@@ -1,0 +1,72 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ConfirmModalService } from '@core/services/confirm-modal.service';
+import { NotificationsService } from '@core/services/notifications.service';
+import { ToastService } from '@core/services/toast.service';
+import { DrawerComponent } from '@shared/components/drawer/drawer.component';
+
+/** Lo que se abre por encima de la página. Va dentro del layout, con la barra y el menú. */
+@Component({
+  selector: 'app-galeria-abiertas',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DrawerComponent],
+  template: `
+    <div class="flex flex-wrap gap-3 p-4">
+      <h1 class="w-full text-text-primary">Galería</h1>
+      <button type="button" class="btn-secondary" (click)="drawer.set(true)">Abrir drawer</button>
+      <button type="button" class="btn-secondary" (click)="avisar()">Mostrar avisos</button>
+      <button type="button" class="btn-secondary" (click)="preguntar()">Preguntar</button>
+      <button type="button" class="btn-secondary" (click)="pedirMotivo()">Pedir motivo</button>
+      <output>{{ respuesta() }}</output>
+    </div>
+    <app-drawer [isOpen]="drawer()" title="Detalle" icon="user" [hasFooter]="true" (closed)="drawer.set(false)">
+      <label class="field-label" for="nombre">Nombre</label>
+      <input id="nombre" class="field-input" value="Ana" />
+      <ng-container ngProjectAs="[drawer-footer]">
+        <button type="button" class="btn-primary">Guardar</button>
+      </ng-container>
+    </app-drawer>
+  `,
+})
+export class GaleriaAbiertasComponent {
+  private readonly toast = inject(ToastService);
+  private readonly modal = inject(ConfirmModalService);
+  protected readonly drawer = signal(false);
+  protected readonly respuesta = signal('');
+
+  constructor() {
+    inject(NotificationsService).setNotifications([
+      { id: '1', title: 'Pago recibido', message: 'Factura 1042', type: 'success', read: false, createdAt: new Date('2026-03-02T11:55:00Z') },
+      { id: '2', title: 'Cuota al 85 %', message: 'El equipo está por llegar al tope', type: 'warning', read: true, createdAt: new Date('2026-03-01T09:00:00Z') },
+    ]);
+  }
+
+  protected avisar(): void {
+    this.toast.success('Guardado', 'Los cambios ya están');
+    this.toast.error('No se pudo guardar', 'Revisa tu conexión');
+    this.toast.warning('Queda poco espacio');
+    this.toast.info('Hay una versión nueva');
+  }
+
+  protected async preguntar(): Promise<void> {
+    const si = await this.modal.confirm({
+      title: '¿Eliminar a Ana?',
+      message: 'Se borran también sus pagos.\nNo se puede deshacer.',
+      severity: 'danger',
+      confirmLabel: 'Eliminar',
+      cancelLabel: 'Cancelar',
+    });
+    this.respuesta.set(si ? 'sí' : 'no');
+  }
+
+  protected async pedirMotivo(): Promise<void> {
+    const motivo = await this.modal.confirmWithReason({
+      title: '¿Anular la factura?',
+      message: 'Queda registrado quién la anuló.',
+      severity: 'warn',
+      confirmLabel: 'Anular',
+      cancelLabel: 'Volver',
+      reason: { label: 'Motivo', minLength: 5 },
+    });
+    this.respuesta.set(motivo ?? 'no');
+  }
+}

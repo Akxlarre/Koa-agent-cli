@@ -117,6 +117,8 @@ test('should create item', async ({ page }) => {
 - `npm run e2e:ui` — UI interactiva de Playwright
 - `npm run e2e:headed` — con browser visible (debugging)
 - `npm run e2e:report` — ver reporte HTML del último run
+- `npm run qa:visual` — capturas, consola y accesibilidad de `e2e/calidad/pantallas.ts`. Una pantalla nueva se agrega ahí con
+  datos de ejemplo. **No corras `qa:visual:aprobar` sin que el usuario haya visto el cambio**: aprobar es suyo
 
 ## Shadow CI y Cobertura
 

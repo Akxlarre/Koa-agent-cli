@@ -166,8 +166,8 @@ objetivo equivocado.
 
 | Hook | Evento | Función |
 |------|--------|---------|
-| `sdd/spec-gate.js` | PreToolUse (Edit/Write) | Bloquea escribir código de producto sin una spec activa con su plan (el placeholder que deja `/spec-new` no cuenta como plan). También si la spec activa no tiene la forma del SDD (`lib/sdd-forma.js`): más de una historia, o un `tasks.md` cortado por capas o con un slice que no termina usado (`verify`) y revisado (`/review`). **Fail-open**: sin carpeta `specs/` no bloquea nada. |
-| `sdd/plan-injector.js` | PreToolUse (Edit/Write) | Inyecta la spec y el plan activos como contexto en cada edición. |
+| `sdd/spec-gate.js` | PreToolUse (Edit/Write) | Bloquea escribir código de producto sin una spec activa, aprobada (`approved` o `in_progress`) y con su plan (el placeholder que deja `/spec-new` no cuenta como plan). También si la spec activa no tiene la forma del SDD (`lib/sdd-forma.js`): más de una historia, o un `tasks.md` cortado por capas o con un slice que no termina usado (`verify`) y revisado (`/review`). **Fail-open**: sin carpeta `specs/` no bloquea nada. |
+| `sdd/plan-injector.js` | PreToolUse (Edit/Write) | Inyecta spec, plan y tareas activos una vez, y de nuevo si cambian. Comparten 9.500 caracteres: Claude Code corta un hook en 10.000. Lo recortado dice qué archivo leer. |
 | `lib/guard-rules.js` | — | No es un hook: es el registro de las reglas que emite `pre-write-guard`. Cada una con su ID, su doc y el fixture que la provoca. |
 | `subagent-cleanup.js` | SubagentStop | Borra el estado de hilo del subagente que termina (dedup, anti-bucle, breaker). El estado de sesión —discovery flag, `session-writes.json`— sobrevive. |
 | `sdd/hotfix-autoclose.js` | SessionEnd | Red de seguridad: cierra el track `hotfix-*` que quedó abierto. El cierre normal es `/hotfix-close`. |
@@ -376,6 +376,7 @@ protege la base remota es que la terminal del agente no tenga su contraseña ni 
   | GATE-B1 | Guía | Lógica ejecutable real (`require`/`process.exit`/`fs.*`) colada en un archivo que debería ser solo prosa |
   | GATE-B2 | Capacidad | `console.log`/`console.warn` con tono de consejo y sin ningún `process.exit(2)` que lo respalde — guía disfrazada de script |
   | GATE-C1 | Capacidad declarada | No bloquea, te pregunta: tocar `tools:`, `hooks:`, `model:` o `permission-mode:` en `.claude/agents/`, `.claude/skills/` o `.claude/commands/`. El texto de esos archivos es del agente; esas claves deciden qué puede hacer y las apruebas tú (`HUE-031`). Con `bypassPermissions` Claude Code no pregunta: te lo dice el aviso del final |
+  | GATE-E1 | `specs/` | No bloquea, te pregunta: aprobar una spec o escribir `--bypass` en `specs/.active`. Con `bypassPermissions` frena, y lo escribes tú (`HUE-098`) |
   | GATE-D1 | Cualquier archivo con marcadores | Escribir DENTRO de una región `AUTO-GENERATED`. No falla ahora: desaparece en la próxima corrida del generador, sin rastro (`HUE-007`) |
 
   `GATE-A1` es un chequeo **léxico**, y su alcance es el párrafo a propósito: antes

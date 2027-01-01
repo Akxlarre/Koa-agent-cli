@@ -86,105 +86,62 @@ try {
   }
 } catch { /* fail-open — solo CORE */ }
 
-// ─── Construir output ────────────────────────────────────────────────────────
-let output = '';
-output += '══════════════════════════════════════════════════════════════\n';
-output += ' CONTEXTO RE-INYECTADO (post-compactacion por Koa Hooks)\n';
-output += '══════════════════════════════════════════════════════════════\n\n';
-output += 'Contexto compactado. Se restauran los indices que estabas usando\n';
-output += '(Quick Reference — sin ejemplos de codigo para ahorrar tokens).\n\n';
+// ─── Juntar lo que vuelve ───────────────────────────────────────────────────
+// Todo comparte el techo de un hook: lo que se pasa no llega (HUE-097). `repartir` recorta las largas.
+const secciones = [];
 
-let injectedCount = 0;
+// Context Offloading: del task-spec vuelve solo lo que sigue ABIERTO. El agente no necesita recordar lo que
+// ya hizo.
+try {
+  const specDir = path.join(cwd, 'tmp');
+  const specs = fs.existsSync(specDir)
+    ? fs.readdirSync(specDir).filter((f) => f.startsWith('task-spec-') && f.endsWith('.md')).sort()
+    : [];
+  const latest = specs[specs.length - 1];
+  const pending = latest
+    ? fs.readFileSync(path.join(specDir, latest), 'utf-8').split('\n')
+      .filter((l) => /^\s*-\s*\[ \]/.test(l)).map((l) => l.trim())
+    : [];
+  if (pending.length > 0) {
+    secciones.push({
+      ruta: `tmp/${latest}`,
+      texto: `─── Task-spec activo: ${latest} ───\n`
+        + `Lee tmp/${latest} si necesitas el objetivo completo.\n`
+        + 'Pendiente (los pasos completados se omiten a proposito):\n'
+        + pending.join('\n'),
+    });
+  }
+} catch { /* fail-open */ }
 
-for (const [name, relativePath] of indicesEnDisco(cwd)) {
-  if (!touchedIndexNames.has(name.toUpperCase())) continue;
-
-  const fullPath = path.join(cwd, relativePath);
+// Lo que escribio la persona en context/. Una plantilla sin llenar no vale ni un token (DEC-006).
+for (const ruta of ['context/domain.md', 'context/brief.md', 'context/constraints.md', 'context/learnings.md']) {
+  const fullPath = path.join(cwd, ruta);
   if (!fs.existsSync(fullPath)) continue;
+  const raw = fs.readFileSync(fullPath, 'utf-8').trim();
+  if (budget.isPlaceholder(raw)) continue;
+  secciones.push({ ruta, texto: `--- ${ruta} ---\n${budget.recortar(raw, { maxChars: MAX_INDEX_CHARS, cutAt: null })}` });
+}
 
-  // HUE-017: no habia tope. Se corta en DETAIL:BEGIN y se aplica el mismo
-  // techo por indice que usa session-start, para que una compactacion no
-  // devuelva mas contexto del que el runtime acaba de liberar.
-  const content = budget.resumirIndice(fs.readFileSync(fullPath, 'utf-8'),
-    { maxChars: MAX_INDEX_CHARS });
-  if (!content) continue;
-
-  output += `--- ${relativePath} ---\n`;
-  output += content + '\n\n';
+// Los indices que estabas usando, sin los ejemplos de codigo (HUE-017).
+let injectedCount = 0;
+for (const [name, ruta] of indicesEnDisco(cwd)) {
+  if (!touchedIndexNames.has(name.toUpperCase())) continue;
+  const seccion = budget.seccionDeIndice(ruta, fs.readFileSync(path.join(cwd, ruta), 'utf-8'), MAX_INDEX_CHARS);
+  if (!seccion) continue;
+  secciones.push(seccion);
   injectedCount++;
 }
 
-if (injectedCount === 0) {
-  output += '(No se encontraron archivos de indices en el proyecto)\n';
-} else {
-  output += '══════════════════════════════════════════════════════════════\n';
-  output += `${injectedCount} indices restaurados (Quick Reference).\n`;
-  output += 'Para ver ejemplos completos: lee el archivo de indice directamente.\n';
-  output += '══════════════════════════════════════════════════════════════\n';
-}
-
-
-// ─── Context files (domain + brief) ─────────────────────────────────────────────────────
-// Inyectar contexto semantico privado si existe y tiene contenido util
-const CONTEXT_FILES = [
-  { label: 'context/domain.md',      path: 'context/domain.md'      },
-  { label: 'context/brief.md',       path: 'context/brief.md'       },
-  { label: 'context/constraints.md', path: 'context/constraints.md' },
-  { label: 'context/learnings.md',   path: 'context/learnings.md'   },
-];
-
-let contextAdded = false;
-for (const cf of CONTEXT_FILES) {
-  const fullPath = path.join(cwd, cf.path);
-  if (!fs.existsSync(fullPath)) continue;
-
-  const raw = fs.readFileSync(fullPath, 'utf-8').trim();
-  // DEC-006: el filtro anterior solo quitaba comentarios HTML, y las plantillas
-  // de context/ pasaban igual porque su andamiaje markdown —encabezados y
-  // blockquotes de instrucciones— ya supera los 80 chars por si solo. Medido:
-  // brief 456, domain 760, constraints 327, learnings 457. budget.isPlaceholder
-  // quita tambien ese andamiaje; las cuatro caen a 0-66.
-  if (budget.isPlaceholder(raw)) continue;
-
-  if (!contextAdded) {
-    output += '\n─── Contexto del proyecto (context/) ───\n\n';
-    contextAdded = true;
-  }
-  output += '--- ' + cf.label + ' ---\n';
-  output += budget.recortar(raw, { maxChars: MAX_INDEX_CHARS, cutAt: null }) + '\n\n';
-}
-
-if (contextAdded) {
-  output += '─── Fin contexto del proyecto ───\n\n';
-}
-
-// ─── Trabajo pendiente del task-spec activo ─────────────────────────────────
-// Context Offloading: tras un compact solo se re-inyecta lo que sigue ABIERTO.
-// Los pasos ya completados ([x]) se descartan — el agente no necesita recordar
-// lo que ya hizo, solo lo que le falta.
-try {
-  const specDir = path.join(cwd, 'tmp');
-  if (fs.existsSync(specDir)) {
-    const specs = fs.readdirSync(specDir)
-      .filter(f => f.startsWith('task-spec-') && f.endsWith('.md'))
-      .sort();
-    const latest = specs[specs.length - 1];
-    if (latest) {
-      const specRaw = fs.readFileSync(path.join(specDir, latest), 'utf-8');
-      const pending = specRaw
-        .split('\n')
-        .filter(l => /^\s*-\s*\[ \]/.test(l))
-        .map(l => l.trim());
-      if (pending.length > 0) {
-        output += '─── Task-spec activo: ' + latest + ' ───\n';
-        output += 'Pendiente (los pasos completados se omiten a proposito):\n';
-        output += pending.join('\n') + '\n\n';
-        output += 'Lee tmp/' + latest + ' si necesitas el objetivo completo.\n';
-        output += '─── Fin task-spec ───\n\n';
-      }
-    }
-  }
-} catch { /* fail-open */ }
+const output = [
+  '══════════════════════════════════════════════════════════════\n'
+  + ' CONTEXTO RE-INYECTADO (post-compactacion por Koa Hooks)\n'
+  + '══════════════════════════════════════════════════════════════',
+  injectedCount === 0
+    ? '(No se encontraron archivos de indices en el proyecto)'
+    : `${injectedCount} indices restaurados (Quick Reference). Para ver ejemplos completos: lee el archivo de indice.`,
+  // El encabezado y los renglones entre secciones ocupan menos de 500.
+  ...budget.repartir(secciones, budget.TOPE_HOOK - 500),
+].join('\n\n') + '\n';
 
 process.stdout.write(output);
 } // fin de reinyectar()

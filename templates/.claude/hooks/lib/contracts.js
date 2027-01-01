@@ -187,6 +187,7 @@ const CONTRACTS = {
     consumers: [
       '.claude/hooks/sdd/spec-gate.js',
       '.claude/hooks/sdd/plan-injector.js',
+      '.claude/hooks/lib/sdd-forma.js',
       '.claude/hooks/sdd/hotfix-autoclose.js',
     ],
     lifetime: 'permanente',

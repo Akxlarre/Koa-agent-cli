@@ -18,6 +18,16 @@ tests para ponerlos en verde, y que agregue cosas que nadie pidió.
 
 ### Lo que más importa si ya tenés un proyecto generado
 
+**El código de una spec sin aprobar se bloquea, y aprobarla la decidís vos.** El `spec-gate` no miraba el `Status`, y el agente podía
+escribir `approved` o `--bypass` sin que nadie se enterara. Ahora se te pregunta (`GATE-E1`). Si tenés una spec activa en `draft`, o sin
+`Status`, el próximo cambio de código se frena hasta que la apruebes (`HUE-098`).
+
+**Con una spec activa, el plan y las tareas no le llegaban al agente.** Claude Code corta en 10.000 caracteres lo que dice un hook, y las
+plantillas sin llenar ya sumaban 13.000: veía el comienzo de la spec. Ahora las tres entran, y lo recortado dice qué archivo leer. Lo mismo
+al abrir la sesión y después de compactar, en un proyecto grande (`HUE-097`).
+
+**`A11Y-02` también mira los `.ts`**, que es donde Koa escribe el markup. Puede frenarte una tabla sin nombre que antes pasaba (`HUE-099`).
+
 **Koa ya no usa PrimeNG.** Un proyecto nuevo no lo instala, y las reglas, las guías y los ejemplos mandan a piezas propias. Se suman
 las tres que faltaban: `app-stepper`, `.checkbox` y `.switch`. `--no-primeng` ya no existe. En un proyecto que lo tiene sigue andando:
 al actualizar cambian las reglas, no tu código. `A11Y-02` ya no mira `<p-table>`, solo `.data-table`. Para sacarlo, el paso 51.

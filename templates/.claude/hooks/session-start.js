@@ -83,10 +83,10 @@ for (const name of CORE_INDICES) {
   const full = path.join(cwd, rel);
   try {
     if (!fs.existsSync(full)) continue;
-    const content = budget.resumirIndice(fs.readFileSync(full, 'utf-8'), { maxChars: MAX_INDEX_CHARS });
-    if (!content) continue;
+    const seccion = budget.seccionDeIndice(rel, fs.readFileSync(full, 'utf-8'), MAX_INDEX_CHARS);
+    if (!seccion) continue;
 
-    parts.push(`--- ${rel} ---\n${content}`);
+    parts.push(seccion);
     injectedIndices.push(name);
   } catch { /* fail-open */ }
 }
@@ -112,7 +112,7 @@ try {
     // Solo si alguien lo llenó: el andamiaje de la plantilla no es un objetivo (DEC-006).
     if (!budget.isPlaceholder(raw)) {
       const objetivo = raw.replace(/<!--[\s\S]*?-->/g, '').trim();
-      parts.push(`--- context/brief.md (objetivo de esta sesión) ---\n${objetivo}`);
+      parts.push({ ruta: 'context/brief.md', texto: `--- context/brief.md (objetivo de esta sesión) ---\n${objetivo}` });
     }
   }
 } catch { /* fail-open */ }
@@ -131,11 +131,12 @@ try {
         .filter(l => /^\s*-\s*\[ \]/.test(l))
         .map(l => l.trim());
       if (pending.length > 0) {
-        parts.push(
-          `--- Trabajo pendiente de ${latest} ---\n` +
-          pending.join('\n') + '\n' +
-          `Confirma con el humano si esta sesión continúa ese spec o empieza algo nuevo.`
-        );
+        parts.push({
+          ruta: `tmp/${latest}`,
+          texto: `--- Trabajo pendiente de ${latest} ---\n` +
+            'Confirma con el humano si esta sesión continúa ese spec o empieza algo nuevo.\n' +
+            pending.join('\n'),
+        });
       }
     }
   }
@@ -162,7 +163,8 @@ out += ' CONTEXTO DE ARRANQUE (Koa SessionStart)\n';
 out += '══════════════════════════════════════════════════════════════\n\n';
 
 if (briefWarning) out += briefWarning + '\n\n';
-if (parts.length > 0) out += parts.join('\n\n') + '\n\n';
+// El marco (encabezado, avisos y cierre) ocupa menos de 1.000.
+if (parts.length > 0) out += budget.repartir(parts, budget.TOPE_HOOK - 1000).join('\n\n') + '\n\n';
 
 if (injectedIndices.length > 0) {
   out += `Índices ya en contexto: ${injectedIndices.join(', ')} (Quick Reference).\n`;

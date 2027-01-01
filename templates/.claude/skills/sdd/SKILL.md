@@ -170,8 +170,8 @@ nada — esto los hace seguros de embarcar por defecto sin romper proyectos que 
 
 | Estado | Significado |
 |--------|-------------|
-| `draft` | Spec en redacción, no se puede activar |
-| `approved` | Spec aprobada por el usuario, se puede activar |
+| `draft` | Spec en redacción. Se puede activar para planificar, no para escribir código |
+| `approved` | La aprobó la persona: se le pregunta al cambiarla, y sin eso el `spec-gate` no deja escribir código |
 | `in_progress` | Spec activa (referenciada por `.active`) |
 | `done` | Todos los AC verificados con evidencia |
 | `archived` | Descartada/superseded (mantener para historia) |

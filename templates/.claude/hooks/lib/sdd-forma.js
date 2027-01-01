@@ -45,6 +45,26 @@ function estado(specMd) {
   return m ? m[1].toLowerCase() : null;
 }
 
+/** Estados en los que una persona ya dio el sí: los únicos con los que se escribe código. */
+const APROBADAS = new Set(['approved', 'in_progress']);
+
+const aprobada = (specMd) => APROBADAS.has(estado(specMd));
+
+/** La ruta del contrato de una spec, desde la raíz del proyecto. La segunda forma es la de antes de `specs/specs/`. */
+const ES_SPEC = /^specs\/(?:specs\/)?[^/]+\/spec\.md$/;
+
+/**
+ * ¿Este cambio le saca a la persona una decisión? Devuelve qué decide, o `null`.
+ *
+ * Aprobar una spec y apagar el gate son suyos: sin esta pregunta, el agente se aprueba a sí mismo (HUE-098).
+ */
+function decideLaPersona(ruta, antes, despues) {
+  if (ES_SPEC.test(ruta) && aprobada(despues) && !aprobada(antes)) return `aprueba la spec ${ruta}`;
+  const saltea = (t) => String(t || '').trim().startsWith('--bypass');
+  if (ruta === 'specs/.active' && saltea(despues) && !saltea(antes)) return 'apaga el Spec Gate (`--bypass`)';
+  return null;
+}
+
 /**
  * Las historias de usuario REALES de una spec.
  *
@@ -162,6 +182,9 @@ function revisarBacklog(roadmapMd, idsDeSpecs = []) {
 
 module.exports = {
   CERRADAS,
+  ES_SPEC,
+  aprobada,
+  decideLaPersona,
   esPlaceholder,
   estado,
   historias,

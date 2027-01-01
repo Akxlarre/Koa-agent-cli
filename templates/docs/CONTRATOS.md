@@ -29,7 +29,7 @@ respeta. Los dos campos que más cuesta adivinar leyendo el código:
 | `blueprint.json` | `blueprint.json` | *el CLI, al generar* | `.claude/hooks/pre-write-guard.js`<br>`scripts/architect.js`<br>`scripts/lib/agents-mirror.js` | permanente | proyecto |
 | `LESSONS_LEARNED.md` | `.claude/temp/LESSONS_LEARNED.md` | `.claude/hooks/failure-tracker.js`<br>`scripts/lint-arch-wrapper.js` | `.claude/hooks/pre-write-guard.js`<br>`.claude/hooks/lib/lessons.js` | permanente | proyecto |
 | `indices-cache.json` | `.claude/temp/indices-cache.json` | `scripts/indices-sync.js` | `scripts/indices-sync.js`<br>`.claude/hooks/sync-check.js` | sesion | proyecto |
-| `specs/.active` | `specs/.active` | `.claude/commands/spec-activate.md`<br>`.claude/commands/hotfix.md` | `.claude/hooks/sdd/spec-gate.js`<br>`.claude/hooks/sdd/plan-injector.js`<br>`.claude/hooks/sdd/hotfix-autoclose.js` | permanente | proyecto |
+| `specs/.active` | `specs/.active` | `.claude/commands/spec-activate.md`<br>`.claude/commands/hotfix.md` | `.claude/hooks/sdd/spec-gate.js`<br>`.claude/hooks/sdd/plan-injector.js`<br>`.claude/hooks/lib/sdd-forma.js`<br>`.claude/hooks/sdd/hotfix-autoclose.js` | permanente | proyecto |
 | `review-diff.patch` | `tmp/review-diff.patch` | `.claude/scripts/review-diff.js`<br>`.claude/skills/eval-jueces/SKILL.md` | `.claude/skills/review/SKILL.md`<br>`.claude/agents/code-judge.md`<br>`.claude/agents/security-judge.md` | turno | sesion |
 | `DETAIL:BEGIN` | `indices/*.md` | `.claude/agents/index-syncer.md` | `.claude/hooks/lib/budget.js` | permanente | proyecto |
 | `last_updated:` | `context/brief.md` | *el humano* | `.claude/hooks/session-start.js`<br>`.claude/hooks/discovery-tracker.js` | permanente | proyecto |

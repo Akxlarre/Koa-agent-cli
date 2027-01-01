@@ -112,7 +112,7 @@ Archivos:
 
 Próximos pasos:
   1. Completa las secciones de spec.md (User Stories, AC, Out of scope, etc.)
-  2. Cambia el status de "draft" a "approved" cuando esté lista
+  2. Apruébala cuando esté lista: dímelo y cambio el status a "approved" (te va a pedir confirmación)
   3. /spec-activate NNNN-slug para empezar a trabajarla
   4. /spec-plan para generar el plan técnico
 

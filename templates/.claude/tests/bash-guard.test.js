@@ -389,3 +389,20 @@ test('si el guard falla al correr no deja pasar el comando: sale en 1, que `onFa
     assert.match(r.stderr, /approval-gate\.js/, 'dice qué archivo arreglar');
   } finally { fs.rmSync(copia, { recursive: true, force: true }); }
 });
+
+describe('HUE-098 — aprobar una spec desde la terminal también se pregunta', () => {
+  const bash = (command, permission_mode = 'default') => correr({ cwd: RAIZ, permission_mode, tool_name: 'Bash', tool_input: { command } });
+  const APRUEBAN = [
+    "sed -i 's/draft/approved/' specs/specs/0001-x/spec.md",
+    "cat > specs/specs/0001-x/spec.md <<'F'\n> **Status:** approved\nF",
+    "echo '--bypass apuro' > specs/.active",
+    "cd specs && echo '--bypass apuro' > .active",
+  ];
+  for (const c of APRUEBAN) {
+    test(`pregunta: ${c.split('\n')[0]}`, () => assert.equal(bash(c).decision, 'ask'));
+    test(`en auto frena: ${c.split('\n')[0]}`, () => assert.equal(bash(c, 'auto').exitCode, 2));
+  }
+  for (const c of ['echo 0001-x > specs/.active', ': > specs/.active', 'grep -rn approved specs/specs/0001-x/spec.md', "sed -i 's/approved/done/' docs/x.md"]) {
+    test(`deja pasar: ${c}`, () => { const r = bash(c); assert.equal(r.exitCode, 0); assert.equal(r.decision, undefined); });
+  }
+});

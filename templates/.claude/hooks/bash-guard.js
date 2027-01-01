@@ -26,6 +26,7 @@ const path = require('path');
 const { motivoDeBloqueo, motivoDeMcp } = require('./lib/approval-gate.js');
 const payload = require('./lib/payload.js');
 const { leer, resolver } = require('./lib/shell.js');
+const { ES_SPEC } = require('./lib/sdd-forma.js');
 
 /** Los scripts de package.json: `npm run x` se juzga por lo que corre. Sin archivo, ninguno. */
 function leerScripts() {
@@ -193,8 +194,14 @@ payload.read().then((input) => {
     // tiene por qué escribir acá.
     const VIGILA = /\.claude\/(?:settings(?:\.local)?\.json|hooks\/)/;
     const vigila = escribe.find((r) => /^\.claude\/(?:settings(?:\.local)?\.json$|hooks\/)/.test(r));
-    if (vigila || enTexto(new RegExp(`>\\s*${VIGILA.source}|\\bsed\\b[^|;&]*\\s-i[^|;&]*${VIGILA.source}`))) {
-      const que = `Cambia ${vigila ?? 'un hook o settings.json'}, que revisa lo que hace el agente.`;
+    // Aprobar una spec o apagar el Spec Gate también es de la persona. Acá no se sabe cómo queda el archivo: se
+    // mira si el comando escribe ahí y nombra el estado (HUE-098).
+    const deSpecs = (escribe.some((r) => ES_SPEC.test(r)) || enTexto(/\bsed\b[^|;&]*\s-i[^|;&]*\bspecs\/[^\s]*spec\.md/))
+      && /\b(?:approved|in_progress)\b/.test(command) ? 'Aprueba una spec'
+      : escribe.includes('specs/.active') && command.includes('--bypass') ? 'Apaga el Spec Gate' : null;
+    if (deSpecs || vigila || enTexto(new RegExp(`>\\s*${VIGILA.source}|\\bsed\\b[^|;&]*\\s-i[^|;&]*${VIGILA.source}`))) {
+      const que = deSpecs ? `${deSpecs}, y eso lo decide la persona.`
+        : `Cambia ${vigila ?? 'un hook o settings.json'}, que revisa lo que hace el agente.`;
       if (esMcp || ['auto', 'bypassPermissions'].includes(input.raw?.permission_mode)) {
         process.stderr.write(`\u{1F6E1}\u{FE0F} BASH GUARD: ${que}\n`
           + `Cámbialo con Edit o Write, que le preguntan a la persona.${esMcp ? '' : ' En este modo la terminal no siempre le pregunta.'}`);

@@ -5,7 +5,7 @@
  * Sistema de guardrails que se ejecuta ANTES de cada escritura de archivo.
  * Cuatro capas de protección:
  *
- *   1. FILE PROTECTION    — Bloquea edits a archivos críticos del sistema de hooks
+ *   1. (antes FILE PROTECTION: hoy lo pregunta `permissions.ask` de settings.json)
  *   2. DISCOVERY GATE     — Obliga a leer los índices antes de escribir código fuente
  *   3. ARCHITECT GUARD    — Validación rápida de reglas arquitectónicas en el contenido nuevo
  *   4. CONTEXT INJECTION  — Inyecta contexto relevante según el tipo de archivo
@@ -319,10 +319,15 @@ process.stdin.on('end', () => {
           '     Si el icono significa algo por si mismo: [ariaHidden]="false" ariaLabel="Descripcion".\n' +
           '     Ver: .claude/rules/a11y-spec.md'
         );
+    }
 
-      // A11Y-02: una tabla (`.data-table`) sin aria-label ni caption
+    // A11Y-02: una tabla (`.data-table`) sin aria-label ni caption. También en el template de un `.ts`, que es
+    // donde Koa escribe el markup (HUE-099). A11Y-01 queda en `.html`: `app-icon` ya nace decorativo, y
+    // pedirlo en cada ícono marcaría código correcto.
+    if (normalizedPath.includes('src/app/') && /(?:\.html|(?<!\.spec)\.ts)$/.test(normalizedPath)) {
+      const sinComentarios = newContent.replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '');
       const tablaRe = /<table\b(?=[^>]*\bdata-table\b)(?![^>]*aria-label)[^>]*>/;
-      if (tablaRe.test(newContent) && !/<caption\b/.test(newContent))
+      if (tablaRe.test(sinComentarios) && !/<caption\b/.test(contenidoFinal(input, filePath, newContent)))
         violations.push(
           '[A11Y-02] Tabla sin aria-label ni caption.\n' +
           '     Aniade aria-label="Nombre de la tabla" o un <caption>.\n' +

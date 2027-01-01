@@ -46,12 +46,32 @@ function escribir(rel, contenido = 'contenido') {
 /** Una spec completa y activa: el camino feliz. */
 function conSpecActiva(id = '0001-reportes') {
   escribir('specs/.active', id);
-  escribir(`specs/specs/${id}/spec.md`, '# Spec\n');
+  escribir(`specs/specs/${id}/spec.md`, '# Spec\n> **Status:** approved\n');
   escribir(`specs/specs/${id}/plan.md`, '# Plan\n');
 }
 
 beforeEach(() => { proyecto = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-sg-')); });
 afterEach(() => { fs.rmSync(proyecto, { recursive: true, force: true }); });
+
+describe('HUE-098 — sin aprobar no hay código', () => {
+  for (const [que, cabecera] of [['draft', '> **Status:** draft\n'], ['done', '> **Status:** done\n'], ['sin Status', '']]) {
+    test(`${que}: bloquea aunque tenga plan`, () => {
+      conSpecActiva();
+      escribir('specs/specs/0001-reportes/spec.md', `# Spec\n${cabecera}`);
+      const r = correr('src/app/x.component.ts');
+      assert.equal(r.exit, 2);
+      assert.match(r.stderr, /no esta aprobada/);
+    });
+  }
+
+  test('approved e in_progress pasan', () => {
+    conSpecActiva();
+    for (const estado of ['approved', 'in_progress']) {
+      escribir('specs/specs/0001-reportes/spec.md', `# Spec\n> **Status:** ${estado}\n`);
+      assert.equal(correr('src/app/x.component.ts').exit, 0, estado);
+    }
+  });
+});
 
 describe('EL SDD VIENE DORMIDO', () => {
   test('sin carpeta specs/, no molesta a nadie', () => {
@@ -169,7 +189,7 @@ describe('TRACKS — cada tipo pide su propio contrato', () => {
 
   test('spec sin plan.md: bloquea', () => {
     escribir('specs/.active', '0001-x');
-    escribir('specs/specs/0001-x/spec.md', '# Spec\n');
+    escribir('specs/specs/0001-x/spec.md', '# Spec\n> **Status:** approved\n');
     const r = correr('src/app/x.component.ts');
     assert.equal(r.exit, 2);
     assert.match(r.stderr, /no tiene plan\.md/);
@@ -212,7 +232,7 @@ describe('EL PLACEHOLDER NO ES UN PLAN', () => {
 
   test('una spec recien creada por /spec-new bloquea: su plan es el placeholder', () => {
     escribir('specs/.active', '0001-x');
-    escribir('specs/specs/0001-x/spec.md', '# Spec\n');
+    escribir('specs/specs/0001-x/spec.md', '# Spec\n> **Status:** approved\n');
     escribir('specs/specs/0001-x/plan.md', PLACEHOLDER);
     const r = correr('src/app/x.component.ts');
     assert.equal(r.exit, 2);
@@ -245,7 +265,7 @@ describe('LA FORMA DEL SDD — una historia, tareas por slice (lib/sdd-forma.js)
   test('con una sola historia pasa', () => {
     conSpecActiva();
     escribir('specs/specs/0001-reportes/spec.md',
-      '- **US1**: Como visitante, quiero registrarme para tener cuenta.\n');
+      '> **Status:** approved\n- **US1**: Como visitante, quiero registrarme para tener cuenta.\n');
     assert.equal(correr('src/app/x.component.ts').exit, 0);
   });
 
@@ -289,7 +309,7 @@ describe('LA FORMA DEL SDD — una historia, tareas por slice (lib/sdd-forma.js)
 describe('RUTAS LEGACY — se aceptan las dos ubicaciones', () => {
   test('spec directamente bajo specs/<id>/', () => {
     escribir('specs/.active', '0001-x');
-    escribir('specs/0001-x/spec.md', '# Spec\n');
+    escribir('specs/0001-x/spec.md', '# Spec\n> **Status:** approved\n');
     escribir('specs/0001-x/plan.md', '# Plan\n');
     assert.equal(correr('src/app/x.component.ts').exit, 0);
   });
@@ -322,7 +342,7 @@ describe('FAIL-OPEN', () => {
 
   test('.active con varias lineas usa solo la primera', () => {
     escribir('specs/.active', '0001-x\nbasura\nmas basura');
-    escribir('specs/specs/0001-x/spec.md', '# Spec\n');
+    escribir('specs/specs/0001-x/spec.md', '# Spec\n> **Status:** approved\n');
     escribir('specs/specs/0001-x/plan.md', '# Plan\n');
     assert.equal(correr('src/app/x.component.ts').exit, 0);
   });

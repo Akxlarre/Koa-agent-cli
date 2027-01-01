@@ -16,6 +16,9 @@
  * dedupica por CONTENIDO: si la spec cambia se vuelve a emitir, porque es
  * informacion nueva; si no cambio, no.
  *
+ * HUE-097 — spec, plan y tareas comparten el techo de lib/budget.js. Con 8.000 chars cada una, Claude Code
+ * guardaba todo en un archivo y el agente veia el comienzo de la spec: nunca el plan ni las tareas.
+ *
  * La dedup vive en ambito de HILO (ADR-003 §1) y compact-recovery la olvida al
  * compactar, que es cuando el agente realmente perdio el contrato.
  */
@@ -28,15 +31,27 @@ const payload = require('./../lib/payload.js');
 const paths = require('./../lib/paths.js');
 const budget = require('./../lib/budget.js');
 
-const MAX_SECTION_CHARS = 8000;
+/** Los archivos del contrato, dentro de lo que dejan libre las instrucciones. */
+function contrato(cwd, carpeta, archivos, libre) {
+  const secciones = archivos
+    .filter(([nombre]) => fs.existsSync(path.join(carpeta, nombre)))
+    .map(([nombre, label]) => {
+      const contenido = fs.readFileSync(path.join(carpeta, nombre), 'utf8');
+      const titulo = `\n\n----- ${label} (${nombre}) -----\n`;
+      return {
+        ruta: path.relative(cwd, path.join(carpeta, nombre)).replace(/\\/g, '/'),
+        texto: titulo + contenido,
+        ...(nombre === 'tasks.md' && { achicar: () => titulo + desdeElSliceAbierto(contenido) }),
+      };
+    });
+  return budget.repartir(secciones, libre).join('');
+}
 
-function readCapped(filePath, label) {
-  if (!fs.existsSync(filePath)) return '';
-  let content = fs.readFileSync(filePath, 'utf8');
-  if (content.length > MAX_SECTION_CHARS) {
-    content = content.slice(0, MAX_SECTION_CHARS) + '\n\n... [truncado a ' + MAX_SECTION_CHARS + ' chars]';
-  }
-  return '\n\n----- ' + label + ' (' + path.basename(filePath) + ') -----\n' + content;
+/** Las tareas sin los slices ya terminados: lo que importa es lo que sigue. */
+function desdeElSliceAbierto(tasks) {
+  const partes = tasks.split(/^(?=##\s)/m);
+  const abierto = partes.findIndex((p) => /^##\s+Slice\b/i.test(p) && /^\s*-\s*\[ \]/m.test(p));
+  return abierto > 0 ? `… (lo anterior, en el archivo)\n${partes.slice(abierto).join('')}` : tasks;
 }
 
 payload.read().then((input) => {
@@ -73,11 +88,12 @@ payload.read().then((input) => {
     if (!fs.existsSync(itemDir)) return process.exit(0);
 
     let context;
+    let archivos;
 
     // Hotfix track: inyectar solo hotfix.md (no tiene spec/plan/tasks)
     if (activeId.startsWith('hotfix-')) {
       context = '\u{1F525} HOTFIX TRACK - Hotfix activo: ' + activeId;
-      context += readCapped(path.join(itemDir, 'hotfix.md'), 'HOTFIX (contrato)');
+      archivos = [['hotfix.md', 'HOTFIX (contrato)']];
       context += '\n\n----- INSTRUCCIONES -----\n' +
         '1. El cambio debe limitarse a lo declarado en hotfix.md (Problema + Cambios).\n' +
         '2. Un hotfix es para cuando el \"como\" es obvio. Si aparece una decision de diseno -> DETENETE y abri /fix-new o /spec-new.\n' +
@@ -85,7 +101,7 @@ payload.read().then((input) => {
         '4. Este track se auto-cierra al terminar la sesion.\n';
     } else if (activeId.startsWith('fix-')) {
       context = '\u{1F527} FIX TRACK - Fix activo: ' + activeId;
-      context += readCapped(path.join(itemDir, 'fix.md'), 'FIX (contrato)');
+      archivos = [['fix.md', 'FIX (contrato)']];
       context += '\n\n----- INSTRUCCIONES -----\n' +
         '1. El cambio debe limitarse estrictamente a lo declarado en fix.md (Root Cause + Cambio).\n' +
         '2. Si descubris scope adicional durante la implementacion -> DETENETE, avisale al usuario y crea una spec/fix nuevo.\n' +
@@ -94,9 +110,7 @@ payload.read().then((input) => {
     } else {
       // Spec track: inyectar spec + plan + tasks
       context = '\u{1F4CB} SDD CONTEXT - Spec activa: ' + activeId;
-      context += readCapped(path.join(itemDir, 'spec.md'), 'SPEC (contrato)');
-      context += readCapped(path.join(itemDir, 'plan.md'), 'PLAN (como)');
-      context += readCapped(path.join(itemDir, 'tasks.md'), 'TASKS (estado)');
+      archivos = [['spec.md', 'SPEC (contrato)'], ['plan.md', 'PLAN (como)'], ['tasks.md', 'TASKS (estado)']];
       context += '\n\n----- INSTRUCCIONES -----\n' +
         '1. Cada cambio que hagas debe mapear a un AC de la SPEC o a una tarea de TASKS.\n' +
         '2. Si lo que vas a escribir esta fuera del scope declarado -> DETENETE y avisale al usuario.\n' +
@@ -104,6 +118,8 @@ payload.read().then((input) => {
         '4. Un slice a la vez: test en rojo commiteado, verde, usarlo (verify), /review, commit. No arranques el siguiente con este sin usar.\n' +
         '5. Al cerrar la spec corre /spec-verify para validar AC contra evidencia.\n';
     }
+
+    context += contrato(cwd, itemDir, archivos, budget.TOPE_HOOK - context.length);
 
     // CAR-001: si es lo mismo que ya se dijo en este hilo, no se repite.
     const aEmitir = budget.inject(input, 'plan-sdd', context, { cutAt: null });

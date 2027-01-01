@@ -299,6 +299,19 @@ describe('ARCHITECT GUARD — A11Y', () => {
     assert.equal(r.exitCode, 2);
   });
 
+  test('HUE-099: también en el template de un .ts, que es donde Koa lo escribe', () => {
+    const ts = '/project/src/app/features/v/v.component.ts';
+    const comp = (html) => `@Component({ changeDetection: ChangeDetectionStrategy.OnPush, template: \`${html}\` }) export class V {}`;
+    const sin = runHook(makeInput(ts, comp('<table class="data-table"></table>')));
+    assert.equal(sin.exitCode, 2);
+    assert.match(sin.stderr, /A11Y-02/);
+    for (const html of ['<table class="data-table" aria-label="Ventas"></table>', '<table class="data-table"><caption>Ventas</caption></table>', '<app-icon name="lock" />']) {
+      assert.equal(runHook(makeInput(ts, comp(html))).exitCode, 0, html);
+    }
+    assert.equal(runHook(makeInput(ts, `/** Ej.: <table class="data-table"> */\n${comp('')}`)).exitCode, 0, 'un comentario no es markup');
+    assert.equal(runHook(makeInput(ts.replace('.ts', '.spec.ts'), comp('<table class="data-table"></table>'))).exitCode, 0);
+  });
+
   test('bloquea una .data-table sin nombre, y deja pasar la que lo tiene', () => {
     const tabla = (atributos, dentro = '') => runHook(makeInput(htmlPath, `<table${atributos}>${dentro}</table>`));
     for (const sin of [' class="data-table"', '\n  id="t"\n  class="card data-table data-table--compact"']) {

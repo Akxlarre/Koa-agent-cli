@@ -37,8 +37,10 @@
  *          mecanismo de bloqueo → eso es guía disfrazada de código; debe vivir
  *          en .claude/rules/ o context/learnings.md.
  *
+ * Y una pregunta sobre specs/: aprobar una spec o apagar el Spec Gate lo decide la persona (GATE-E1).
+ *
  * Exit codes:
- *   0 = permitir la operación, o preguntarle a la persona (GATE-C1)
+ *   0 = permitir la operación, o preguntarle a la persona (GATE-C1, GATE-E1)
  *   2 = bloquear la operación (stderr se envía a Claude como feedback)
  */
 
@@ -47,6 +49,8 @@ require('./lib/raiz.js').entrar();
 const path = require('path');
 const fs = require('fs');
 const payload = require('./lib/payload.js');
+const paths = require('./lib/paths.js');
+const { decideLaPersona } = require('./lib/sdd-forma.js');
 
 const AUTO_INICIO = '<!-- AUTO-GENERATED:BEGIN -->';
 const AUTO_FIN = '<!-- AUTO-GENERATED:END -->';
@@ -144,6 +148,14 @@ function parrafosDe(texto) {
   return unidades;
 }
 
+/** Le pregunta a la persona y termina. */
+function preguntar(razon) {
+  process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+    hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: razon,
+  } }));
+  process.exit(0);
+}
+
 // ACO-012: esto parseaba stdin a mano —tope de 10 MB, JSON.parse, fail-open y la
 // normalizacion de file_path/path, todo reimplementado acá—. `lib/payload.js`
 // existe justamente para que esa lógica tenga un solo dueño: es donde vive la
@@ -164,6 +176,25 @@ payload.read().then((entrada) => {
 
     if (!filePath || !newContent) {
       process.exit(0);
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // E. Lo que en specs/ decide la persona (HUE-098)
+    // ═══════════════════════════════════════════════════════════════════════
+    const enSpecs = paths.rel(filePath, entrada.cwd);
+    if (enSpecs.startsWith('specs/')) {
+      let antes = '';
+      try { antes = fs.readFileSync(filePath, 'utf8'); } catch { /* archivo nuevo */ }
+      // `() =>`: con un texto suelto, un `$&` del contenido se expandiría.
+      const despues = contenidoCompleto || (input.tool_input?.replace_all
+        ? antes.split(oldString).join(newContent) : antes.replace(oldString, () => newContent));
+      const decide = decideLaPersona(enSpecs, antes, despues);
+      if (decide && input.permission_mode === 'bypassPermissions') {
+        // En este modo nadie garantiza que la pregunta llegue, y es justo el de dejar al agente solo.
+        process.stderr.write(`[GATE-E1] Este cambio ${decide}, y eso lo decide la persona. En este modo lo escribe ella: pedíselo y pará acá.`);
+        process.exit(2);
+      }
+      if (decide) preguntar(`[GATE-E1] Este cambio ${decide}. ¿Lo aceptas?`);
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -368,11 +399,7 @@ payload.read().then((entrada) => {
       process.exit(2);
     }
 
-    if (pregunta) {
-      process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-        hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: pregunta,
-      } }));
-    }
+    if (pregunta) preguntar(pregunta);
     process.exit(0);
   } catch (e) {
     // Si el hook falla por error interno, permitir la operación (fail-open)

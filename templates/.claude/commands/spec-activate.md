@@ -69,5 +69,6 @@ allowed-tools: Read, Write, Bash, Glob
 ## Reglas
 
 - NUNCA actives una spec con status `done` o `archived`. Avisa al usuario.
-- NUNCA actives una spec con status `draft` sin avisar: las specs deben estar `approved` antes de ejecutarse.
+- Una spec en `draft` se puede activar para planificarla, avisando: el `spec-gate` bloquea el código hasta que
+  la persona la apruebe. Aprobarla (`approved`) y el `--bypass` le piden confirmación (`GATE-E1`).
 - El archivo `specs/.active` debe tener UNA sola línea con el ID o el bypass.

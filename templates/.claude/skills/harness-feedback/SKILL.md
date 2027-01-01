@@ -79,11 +79,10 @@ Cada ítem sobreviviente va a UNO de dos tracks — nunca mezcles el mecanismo c
 
 - **`track=estructural`** — el fix requiere un mecanismo determinista (un nuevo chequeo en
   un hook, un script). Redactalo como código+efecto observable, nunca como "avisarle al
-  agente que...". Si implica tocar `.claude/hooks/*.js` (incluido `.claude/hooks/sdd/`),
-  esos archivos están protegidos — no los edites: presentá el diff propuesto al humano
-  para que lo aplique manualmente (igual que exige `pre-write-guard.js`). Si implica
-  `scripts/*.js` no protegidos (`scripts/architect.js` sí lo está), podés editarlo
-  directo — pasará por el mismo Placement Guard de `harness-gate.js` que exige que el
+  agente que...". Si implica tocar `.claude/hooks/*.js` (incluido `.claude/hooks/sdd/`)
+  o `settings.json`, se cambian con Edit o Write y se le pregunta a la persona: mostrale
+  primero el cambio y su motivo. `scripts/*.js`, el linter incluido, se edita directo; si
+  deja pasar algo que antes no, la persona recibe la lista al terminar — y un script pasa por el mismo Placement Guard de `harness-gate.js` que exige que el
   cambio tenga un mecanismo real, no solo un mensaje.
 - **`track=guía`** — el fix es una lección de comportamiento. Va en `.claude/rules/*.md`,
   `context/learnings.md` o `indices/ANTI-PATTERNS.md`. **Cada entrada nueva DEBE incluir un
@@ -111,8 +110,7 @@ Antes de escribir nada, mostrale al humano una tabla resumen:
 | ... | estructural/guía | hook/script/rule | ... |
 
 Solo aplicá los cambios de `track=guía` directamente (con su criterio de aplicabilidad).
-Para `track=estructural` que toque `.claude/hooks/`, dejá el diff propuesto en tu respuesta
-para que el humano lo aplique — nunca lo escribas vos mismo ahí.
+Los de `track=estructural`, después de que la persona diga que sí a esa fila de la tabla.
 
 ## Por qué esto importa
 

@@ -174,6 +174,51 @@ function resumirIndice(texto, { maxChars = 0, maxNombres = 1500 } = {}) {
 }
 
 /**
+ * Lo que entra de un hook. Claude Code corta en 10.000 chars: lo que pasa de ahi va a un archivo, y el
+ * agente ve solo los primeros 2.000 (HUE-097, probado en vivo con 2.1.358). El margen es para el encabezado.
+ */
+const TOPE_HOOK = 9500;
+
+/**
+ * Reparte un techo entre varias secciones: las cortas entran enteras y lo que les sobra va a las largas.
+ * La que se recorta dice que archivo leer.
+ *
+ * @param {{ texto: string, ruta: string, achicar?: (n: number) => string }[]} secciones `achicar` la
+ *        acorta con criterio propio (un indice conserva los nombres); sin el, se corta el final
+ * @returns {string[]} los textos, en el mismo orden
+ */
+function repartir(secciones, tope = TOPE_HOOK) {
+  const salida = [];
+  let queda = tope;
+  const porTamano = secciones.map((s, i) => ({ ...s, i })).sort((a, b) => a.texto.length - b.texto.length);
+  porTamano.forEach(({ texto, ruta, achicar, i }, puesto) => {
+    const cupo = Math.max(0, Math.floor(queda / (porTamano.length - puesto)));
+    let t = texto;
+    if (t.length > cupo && achicar) t = achicar(cupo);
+    if (t.length > cupo) {
+      const nota = `\n… [recortado: lee ${ruta} para el resto]`;
+      t = t.slice(0, Math.max(0, cupo - nota.length)).trimEnd() + nota;
+    }
+    salida[i] = t;
+    queda -= t.length;
+  });
+  return salida;
+}
+
+/** Un indice como seccion de `repartir`: si no entra, pierde detalle antes que nombres (HUE-050). */
+function seccionDeIndice(ruta, contenido, maxChars) {
+  const titulo = `--- ${ruta} ---\n`;
+  const resumen = resumirIndice(contenido, { maxChars });
+  return resumen && {
+    ruta,
+    texto: titulo + resumen,
+    achicar: (n) => titulo + resumirIndice(contenido, {
+      maxChars: Math.max(1, Math.floor((n - 150) * 0.55)), maxNombres: Math.max(1, Math.floor((n - 150) * 0.4)),
+    }),
+  };
+}
+
+/**
  * Decide si este contenido se inyecta, y en que tamano.
  *
  * @returns {string|null} el texto a emitir, o `null` si no corresponde decir nada.
@@ -281,6 +326,9 @@ module.exports = {
   recortar,
   nombresDeTabla,
   resumirIndice,
+  repartir,
+  seccionDeIndice,
+  TOPE_HOOK,
   DETAIL_MARKER,
   MIN_CONTENIDO_REAL,
 };

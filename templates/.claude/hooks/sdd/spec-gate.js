@@ -8,6 +8,7 @@
  *   - Si el proyecto NO tiene carpeta `specs/` -> permite (SDD no esta activo)
  *   - Si el archivo a tocar NO es codigo de produccion (es .md, config, spec, etc.) -> permite
  *   - Si hay `specs/.active` con ID valido y `specs/<id>/spec.md` existe -> permite
+ *   - Si la spec activa no está aprobada -> BLOQUEA (la aprueba la persona: harness-gate pregunta)
  *   - Si la spec activa NO tiene `plan.md` -> BLOQUEA (debe correr /spec-plan)
  *   - Si la spec activa no tiene la forma del SDD -> BLOQUEA (lib/sdd-forma.js):
  *     mas de una historia, o un `tasks.md` cortado por capas / con un slice que
@@ -152,6 +153,17 @@ payload.read().then((PAYLOAD) => {
     }
 
     const leer = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '');
+
+    if (!forma.aprobada(leer(specMd))) {
+      process.stderr.write(
+        '\u{1F6E1}\u{FE0F} SPEC GATE: La spec "' + activeId + '" no esta aprobada (Status: '
+        + (forma.estado(leer(specMd)) || 'no lo dice') + ').\n\n' +
+        'Que hacer:\n' +
+        '  - Mostrale la spec a la persona y preguntale si la aprueba\n' +
+        '  - Con su si, cambia `> **Status:**` a `approved` en ' + path.relative(cwd, specMd) + ' con Edit\n'
+      );
+      process.exit(2);
+    }
 
     if (forma.esPlaceholder(leer(planMd))) {
       process.stderr.write(

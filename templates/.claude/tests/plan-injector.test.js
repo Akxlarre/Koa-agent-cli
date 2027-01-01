@@ -115,10 +115,30 @@ describe('QUE INYECTA — un contrato distinto por tipo de track', () => {
 });
 
 describe('CAR-001 — tope por seccion, y ahora dedup por contenido', () => {
-  test('tope de 8000 chars por seccion, y lo dice', () => {
+  test('HUE-097: todo entra en lo que Claude Code deja pasar, con las tres partes y las instrucciones', () => {
+    for (const tam of [2500, 7900, 40000]) {
+      conSpec(`0001-x${tam}`, tam);
+      const c = correr('src/app/x.component.ts').contexto;
+      assert.ok(c.length <= 10000, `${c.length} con ${tam}`);
+      for (const parte of ['SPEC (contrato)', 'PLAN (como)', 'TASKS (estado)', 'INSTRUCCIONES']) assert.ok(c.includes(parte), parte);
+    }
+  });
+
+  test('lo recortado dice que archivo leer, y lo corto entra entero', () => {
     conSpec('0001-x', 20000);
+    escribir('specs/specs/0001-x/plan.md', '# PLAN corto');
     const c = correr('src/app/x.component.ts').contexto;
-    assert.match(c, /\[truncado a 8000 chars\]/);
+    assert.match(c, /recortado: lee specs\/specs\/0001-x\/spec\.md/);
+    assert.match(c, /recortado: lee specs\/specs\/0001-x\/tasks\.md/);
+    assert.ok(c.includes('# PLAN corto') && !c.includes('lee specs/specs/0001-x/plan.md'));
+  });
+
+  test('si las tareas no entran, empiezan por el primer slice abierto', () => {
+    conSpec('0001-x', 9000);
+    escribir('specs/specs/0001-x/tasks.md',
+      `# T\n## Slice 1 — hecho\n- [x] ${'a'.repeat(6000)}\n## Slice 2 — ahora\n- [ ] lo que sigue\n`);
+    const c = correr('src/app/x.component.ts').contexto;
+    assert.ok(c.includes('lo que sigue') && !c.includes('Slice 1'));
   });
 
   test('CERRADO: diez ediciones inyectan el contrato UNA vez', () => {
@@ -127,10 +147,10 @@ describe('CAR-001 — tope por seccion, y ahora dedup por contenido', () => {
 
     const emisiones = tamanos.filter((t) => t > 0);
     assert.equal(emisiones.length, 1, 'antes eran diez, identicas byte por byte');
-    assert.ok(emisiones[0] > 20000, 'la primera si trae el contrato entero');
+    assert.ok(emisiones[0] > 5000, 'la primera si trae el contrato');
 
     const total = tamanos.reduce((a, b) => a + b, 0);
-    assert.ok(total < 30000, `${total} chars en 10 ediciones — antes eran 246.220`);
+    assert.ok(total < 11000, `${total} chars en 10 ediciones — antes eran 246.220`);
   });
 
   test('si la spec CAMBIA se vuelve a emitir — es informacion nueva', () => {
@@ -148,12 +168,6 @@ describe('CAR-001 — tope por seccion, y ahora dedup por contenido', () => {
     escribir('specs/.active', 'fix-001-kpi');
     escribir('specs/fixes/fix-001-kpi/fix.md', '# FIX\ncausa raiz distinta');
     assert.ok(correr('src/app/x.component.ts').bytes > 0);
-  });
-
-  test('el techo real de una sola inyeccion ronda los 24.000 chars', () => {
-    conSpec('0001-x', 20000);
-    const bytes = correr('src/app/x.component.ts').bytes;
-    assert.ok(bytes > 24000 && bytes < 26000, `medido: ${bytes}`);
   });
 });
 

@@ -224,6 +224,9 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-094` | **S2** | `supabase/migrations/`, `R-06` (`database.md`) | Lo que construye el agente no guarda quién registró cada cosa, y lo borrado no deja rastro. Lo avisa al final, cuando ya está hecho | resuelto · `historial` viene en el proyecto y la regla pide su trigger en toda tabla del negocio |
 | `HUE-095` | S3 | `G-06` (`scaffolder.js`), `app-time.utils.ts` | Todo proyecto nacía con la zona horaria en UTC y nada lo decía: en Chile, el «hoy» de la app cambia a las 20:00 o 21:00 | resuelto · nace con la zona del equipo que lo genera, y el CLI la nombra al terminar |
 | `HUE-096` | S2 | `README.md`, `G-01` (`lib/config.js`) | El README, la ayuda del CLI y los documentos del proyecto mandaban a correr `npx create-koa-agent`, que no está en npm: fallaba en el primer paso, y quien registrara ese nombre habría corrido su código en nuestros equipos | resuelto · se instala desde el repositorio, con una guía de punta a punta |
+| `HUE-097` | **S2** | `H-06` (`plan-injector.js`), `H-01`, `H-13` | Claude Code corta en 10.000 caracteres lo que dice un hook. Con una spec activa, el agente veía el comienzo de la spec y nunca el plan ni las tareas | resuelto · un techo compartido en `lib/budget.js`; lo recortado dice qué archivo leer |
+| `HUE-098` | **S2** | `H-03` (`spec-gate.js`), `H-05` (`harness-gate.js`) | El gate no miraba si la spec estaba aprobada, y el agente podía aprobarla o escribir `--bypass` solo | resuelto · sin aprobar no hay código, y aprobar se le pregunta a la persona |
+| `HUE-099` | S3 | `H-04` (`pre-write-guard.js`) | `A11Y-02` miraba solo `.html`, y los 43 componentes de Koa llevan el template en el `.ts` | resuelto · mira los dos |
 | `INC-033` | S3 | `HALLAZGOS.md`, `CLAUDE.md` | 32 fichas decían «abierto» con la tabla en «resuelto», y el `CLAUDE.md` de este repo anunciaba la v6.1.0 | resuelto · corregidas, y un test compara las dos puntas |
 | `INC-034` | S3 | `R-05` (`swr-pattern.md`) | La regla enseñaba a publicar una tabla en Realtime con una línea que falla si la migración se corre dos veces, y `database.md` pide que no falle | resuelto · remite a la forma con `IF NOT EXISTS` de la skill `supabase-data-model` |
 
@@ -5153,5 +5156,47 @@ completo dice arriba que es histórico.
 suelto, que falla si la tabla ya estaba publicada. La skill `supabase-data-model` sí tenía la forma correcta.
 
 **Cómo apareció:** `code-judge` rechazó un caso que tenía que aprobar, escrito copiando la regla. Tenía razón él.
+
+**Estado:** resuelto
+
+## HUE-097 · Con una spec activa, el plan no le llegaba al agente
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `H-06` (`plan-injector.js`), `H-01`, `H-13` · **Contexto:** B
+
+`plan-injector` daba hasta 8.000 caracteres a la spec, al plan y a las tareas, en un solo texto. Claude Code corta cada texto de
+un hook en 10.000: guarda el resto en un archivo y deja un adelanto de 2.000. Las plantillas sin llenar ya sumaban 13.256. Como
+el hook anotaba que lo había dicho, no lo repetía.
+
+**Cómo se comprobó:** en vivo con 2.1.358, dos hooks que emiten 11.000 caracteres con una palabra al principio y otra al final. De
+`PreToolUse` y de `SessionStart` llegó solo la primera, con «Output too large». `PostCompact` no se probó: se le aplica el mismo techo.
+
+**Qué se hizo:** `budget.repartir` divide 9.500 caracteres: lo corto entra entero y lo largo se recorta diciendo qué archivo leer.
+Las tareas empiezan por el primer slice abierto. De un índice se pierde el detalle antes que los nombres (`HUE-050`).
+
+**Estado:** resuelto
+
+## HUE-098 · El agente podía aprobarse su propia spec
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `H-03` (`spec-gate.js`), `H-05` (`harness-gate.js`) · **Contexto:** B
+
+«Spec aprobada por el usuario» era una frase de la skill. El gate dejaba escribir código con la spec en `draft`, y nada preguntaba
+al cambiarla a `approved` ni al escribir `--bypass`. Con alguien mirando se nota; con el agente solo, no.
+
+**Qué se hizo:** el gate exige `approved` o `in_progress`. Llegar ahí, o al `--bypass`, se le pregunta a la persona, con Edit, Write
+o la terminal. Con `bypassPermissions` frena.
+
+**Lo que no hace:** una terminal siempre tiene otra forma de escribir un archivo (`python`, un script). Cambiar el texto de una spec
+ya aprobada no pregunta. Un fix o un hotfix los sigue abriendo el agente, sin aprobación.
+
+**Estado:** resuelto
+
+## HUE-099 · El chequeo de tablas no miraba donde Koa las escribe
+
+- **Tipo / severidad:** `HUE` · S3 · **Unidad:** `H-04` (`pre-write-guard.js`) · **Contexto:** B
+
+La misma tabla sin nombre se bloqueaba en un `.html` y pasaba en el template de un `.ts`. Koa no genera ningún `.html` de componente.
+
+**Qué se hizo:** `A11Y-02` mira los dos, sin los comentarios. `A11Y-01` sigue solo en `.html`, a propósito: `app-icon` nace
+decorativo, y pedirlo en cada ícono marcaría código correcto, también el de Koa.
 
 **Estado:** resuelto

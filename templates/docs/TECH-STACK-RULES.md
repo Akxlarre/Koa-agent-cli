@@ -103,6 +103,7 @@
 
 <a id="a11y-02"></a>
 ### A11Y-02: Tabla sin `aria-label` ni `<caption>`
+- Se mira en `.html` y en el template de un `.ts`. `A11Y-01`, solo en `.html`.
 - Solución: `<table class="data-table" aria-label="Facturas">`, o un `<caption>` dentro.
 
 <a id="llm-01"></a>

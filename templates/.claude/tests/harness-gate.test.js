@@ -407,3 +407,47 @@ describe('GATE-D1 — escribir dentro de la región auto-generada', () => {
     assert.equal(r.exitCode, 0);
   });
 });
+
+describe('GATE-E1 — lo que en specs/ decide la persona (HUE-098)', () => {
+  const fs = require('fs');
+  const os = require('os');
+  const DRAFT = '# Spec\n> **Status:** draft\n';
+  const correr = (rel, disco, tool_input, permission_mode = 'default') => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'koa-e1-'));
+    const file_path = path.join(cwd, rel);
+    fs.mkdirSync(path.dirname(file_path), { recursive: true });
+    if (disco !== null) fs.writeFileSync(file_path, disco);
+    const r = runHook({ cwd, permission_mode, tool_name: tool_input.content ? 'Write' : 'Edit', tool_input: { file_path, ...tool_input } });
+    fs.rmSync(cwd, { recursive: true, force: true });
+    return r;
+  };
+  const SPEC = 'specs/specs/0001-x/spec.md';
+  const aprobar = { old_string: 'draft', new_string: 'approved' };
+
+  test('aprobar una spec pregunta: con Edit, con Write, y si nace aprobada', () => {
+    for (const [disco, cambio] of [[DRAFT, aprobar], [DRAFT, { content: DRAFT.replace('draft', 'in_progress') }], [null, { content: DRAFT.replace('draft', 'approved') }]]) {
+      const r = correr(SPEC, disco, cambio);
+      assert.equal(r.pregunta?.permissionDecision, 'ask');
+      assert.match(r.pregunta.permissionDecisionReason, /GATE-E1.*aprueba la spec/);
+    }
+  });
+
+  test('apagar el Spec Gate pregunta; activar o desactivar una spec, no', () => {
+    assert.equal(correr('specs/.active', '', { content: '--bypass apuro' }).pregunta?.permissionDecision, 'ask');
+    assert.equal(correr('specs/.active', '', { content: '0001-x' }).pregunta, null);
+  });
+
+  test('escribir el borrador, seguir una spec aprobada o cerrarla no pregunta', () => {
+    const APROBADA = DRAFT.replace('draft', 'approved');
+    assert.equal(correr(SPEC, null, { content: DRAFT }).pregunta, null);
+    assert.equal(correr(SPEC, APROBADA, { old_string: 'approved', new_string: 'in_progress' }).pregunta, null);
+    assert.equal(correr(SPEC, APROBADA, { old_string: 'approved', new_string: 'done' }).pregunta, null);
+    assert.equal(correr('specs/ROADMAP.md', '', { content: '> **Status:** approved' }).pregunta, null);
+  });
+
+  test('con bypassPermissions frena', () => {
+    const r = correr(SPEC, DRAFT, aprobar, 'bypassPermissions');
+    assert.equal(r.exitCode, 2);
+    assert.match(r.stderr, /lo decide la persona/);
+  });
+});

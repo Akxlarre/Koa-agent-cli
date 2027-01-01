@@ -45,7 +45,7 @@ function cargarForma() {
   const ruta = candidatos.find((p) => fs.existsSync(p));
   if (!ruta) {
     console.error(`${c.rojo}No se encontró .claude/hooks/lib/sdd-forma.js: la forma de las specs no se verificó.${c.reset}`);
-    console.error(`${c.amarillo}Reinyectá el harness (npx create-koa-agent → Inject Only).${c.reset}`);
+    console.error(`${c.amarillo}Reinyectá el harness (create-koa-agent → Inject Only).${c.reset}`);
     process.exit(1);
   }
   return createRequire(import.meta.url)(ruta);

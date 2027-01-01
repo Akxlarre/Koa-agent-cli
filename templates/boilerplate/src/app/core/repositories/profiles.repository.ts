@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from '@core/services/supabase.service';
 import { assertReadOk } from '@core/utils/db-error.utils';
+import { fetchAllPages } from '@core/utils/paged-fetch.utils';
 
 /**
  * Fila de la tabla `profiles` devuelta por Supabase.
@@ -11,6 +12,13 @@ export interface ProfileRow {
   display_name: string | null;
   avatar_url:   string | null;
   role:         string | null;
+}
+
+/** Lo justo para nombrar a una persona en una lista. */
+export interface ProfileName {
+  id: string;
+  display_name: string | null;
+  email: string | null;
 }
 
 /**
@@ -34,6 +42,20 @@ export class ProfilesRepository {
         .select('display_name, avatar_url, role')
         .eq('id', userId)
         .maybeSingle(),
+    );
+  }
+
+  /** Todas las cuentas, por nombre. RLS se las da a un admin; a los demás, solo la suya. */
+  async findAllNames(): Promise<ProfileName[]> {
+    return assertReadOk(
+      await fetchAllPages<ProfileName>((from, to) =>
+        this.client
+          .from('profiles')
+          .select('id, display_name, email')
+          .order('display_name')
+          .order('id')
+          .range(from, to),
+      ),
     );
   }
 }

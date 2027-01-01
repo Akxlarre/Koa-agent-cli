@@ -64,7 +64,7 @@
 |------------|------------------------|-------------|-----------|--------|
 | `app-drawer` | `isOpen:boolean` (req) `title:string` (req) `icon?:string` `hasFooter?:boolean` → `closed:OutputEmitterRef<void>`. Body via `ng-content`, footer via `[drawer-footer]` | Panel lateral que declara la propia página, por encima de la barra superior. Para editar o ver un registro desde cualquier parte está el del layout (`LayoutDrawerFacadeService`) | `shared/components/drawer/drawer.component.ts` | ✅ Estable |
 | `app-modal` | `isOpen:boolean` (req) `title:string` (req) `size?:('sm'\|'md'\|'lg')` `hasFooter?:boolean` → `closed`. Body via `ng-content`, footer via `[modal-footer]` | Cuadro en el centro de la pantalla, para mostrar algo. Un formulario va en `app-drawer-form`, y un «¿seguro?» en `ConfirmModalService` | `shared/components/modal/modal.component.ts` | ✅ Estable |
-| `app-drawer-form` | `hasFooter?:boolean` `maxWidthRem?:number` | El cuerpo de todo formulario: va en el panel lateral, con superficie, scroll propio y footer fijo vía `ngProjectAs="[drawer-form-footer]"`. Uno completo lo crea `npx create-koa-agent generate feature <dominio> --type form` | `shared/components/drawer-form/drawer-form.component.ts` | ✅ Estable |
+| `app-drawer-form` | `hasFooter?:boolean` `maxWidthRem?:number` | El cuerpo de todo formulario: va en el panel lateral, con superficie, scroll propio y footer fijo vía `ngProjectAs="[drawer-form-footer]"`. Uno completo lo crea `create-koa-agent generate feature <dominio> --type form` | `shared/components/drawer-form/drawer-form.component.ts` | ✅ Estable |
 
 ## Organismos (Organisms)
 *Para tablas, formularios y modals usa PrimeNG — ver regla component-selection.md.*
@@ -92,6 +92,7 @@
 
 | Ruta / Componente | Facades | Ubicación | Estado |
 |-------------------|---------|-----------|----|
+| `/app/historial` — `HistorialComponent` | `HistorialFacade`, `LayoutDrawerFacadeService` | `features/historial/historial.component.ts` | ✅ Estable. Solo `admin`. Filtra y pagina en la base: de acá se parte para una lista con más filas de las que conviene traer |
 | `/app/dashboard` — `DashboardComponent` | `DashboardFacade`, `AuthFacade` | `features/dashboard/dashboard.component.ts` | ✅ Estable. Es la pantalla de referencia: de acá se parte para hacer otra |
 | `/login` — `LoginComponent` | `AuthFacade` | `features/auth/login/login.component.ts` | ✅ Estable |
 | `/reset-password` — `ResetPasswordComponent` | `AuthFacade` | `features/auth/reset-password/reset-password.component.ts` | ✅ Estable |

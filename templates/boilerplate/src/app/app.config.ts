@@ -61,6 +61,7 @@ import {
   Clock,
   FileText,
   FolderOpen,
+  History,
   Image,
   Upload,
   // ── Acciones extendidas ──
@@ -169,6 +170,7 @@ export const appConfig: ApplicationConfig = {
         Clock,
         FileText,
         FolderOpen,
+        History,
         Image,
         Upload,
         // Acciones extendidas

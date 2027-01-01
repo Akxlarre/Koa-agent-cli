@@ -1,6 +1,7 @@
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter, Router } from "@angular/router";
+import { AuthFacade } from "./auth.facade";
 import { BreadcrumbService } from "./breadcrumb.service";
 
 @Component({ standalone: true, template: "" })
@@ -17,6 +18,7 @@ describe("BreadcrumbService", () => {
           { path: "", component: StubPage },
           { path: "**", component: StubPage },
         ]),
+        { provide: AuthFacade, useValue: { currentUser: () => null } },
       ],
     });
     service = TestBed.inject(BreadcrumbService);

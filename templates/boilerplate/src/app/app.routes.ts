@@ -3,7 +3,7 @@ import { authGuard } from '@core/guards/auth.guard';
 import { drawerChangesGuard } from '@core/guards/drawer-changes.guard';
 import { guestGuard } from '@core/guards/guest.guard';
 import { passwordRecoveryGuard } from '@core/guards/password-recovery.guard';
-// import { roleGuard } from '@core/guards/role.guard'; // ← usar para rutas por rol
+import { roleGuard } from '@core/guards/role.guard';
 
 /**
  * Rutas de la aplicación.
@@ -51,6 +51,13 @@ export const routes: Routes = [
         path: 'dashboard',
         loadComponent: () =>
           import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+      },
+      // Quién creó, cambió o borró cada registro. La base tampoco se lo da a quien no es admin.
+      {
+        path: 'historial',
+        canActivate: [roleGuard('admin')],
+        loadComponent: () =>
+          import('./features/historial/historial.component').then((m) => m.HistorialComponent),
       },
       // TODO: Añade tus feature routes aquí
     ],

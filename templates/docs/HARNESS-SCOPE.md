@@ -3,7 +3,7 @@
 Este proyecto nació de Koa Agent Blueprint y le va a ir agregando reglas, antipatrones y skills
 propios. Esta tabla dice, pieza por pieza, de dónde viene cada una. Sirve para dos cosas:
 
-- **Al actualizar** (`npx create-koa-agent` → Inject Only): una pieza `blueprint` se puede
+- **Al actualizar** (`create-koa-agent` → Inject Only): una pieza `blueprint` se puede
   reemplazar por la versión nueva sin pensarlo; una `mixto` hay que mezclarla a mano; una
   `proyecto` no se toca.
 - **Al arrancar el próximo proyecto**: qué llevarse y qué devolver al blueprint.

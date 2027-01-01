@@ -19,6 +19,7 @@
 | `MenuOption` | Una opción de `app-menu`, y del `menu` de una acción de `app-section-hero` | `id`, `label`, `icon`, `hint`, `disabled`, `danger`, `separator`, `header` | `core/models/menu.model.ts` | ✅ Estable |
 | `SelectOption<T>` | Una opción de `app-select` o `app-segmented` | `label`, `value`, `disabled`, `hint` | `core/models/select.model.ts` | ✅ Estable |
 | `SectionHeroKpi`, `SectionHeroAction`, `SectionHeroChip` | Lo que recibe `app-section-hero` | KPI: `id`, `label`, `value`, `trend`, `sparkline`. Acción: `id`, `label`, `primary`, `route`, `menu`, `loading` | `core/models/section-hero.model.ts` | ✅ Estable |
+| `Cambio`, `FiltrosHistorial`, `VistaHistorial` | Lo que muestra la pantalla del historial | `registro`, `quien`, `resumen`, `campos` | `core/models/ui/historial.model.ts` | ✅ Estable |
 | `DashboardSummary`, `Activity` | Lo que muestra la pantalla de inicio | `kpis`, `activity` | `core/models/ui/dashboard.model.ts` | ✅ Estable |
 
 <!-- DETAIL:BEGIN -->

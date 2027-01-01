@@ -13,7 +13,10 @@ La base de un campo propio. No se pone en un template: la extiende el componente
     }
   `,
 })
-export class RatingComponent extends FieldControlDirective<number> {}
+export class RatingComponent extends FieldControlDirective<number | null> {
+  readonly value = model<number | null>(null);
+  protected readonly empty = null;
+}
 ```
 
 Con eso el campo acepta `formControlName`, `ngModel`, o `[value]` con `(valueChange)`, y se deshabilita

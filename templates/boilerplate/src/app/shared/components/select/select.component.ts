@@ -5,6 +5,7 @@ import {
   ElementRef,
   forwardRef,
   input,
+  model,
   signal,
   viewChild,
 } from '@angular/core';
@@ -256,7 +257,10 @@ let nextId = 0;
     }
   `,
 })
-export class SelectComponent<T = string> extends FieldControlDirective<T> {
+export class SelectComponent<T = string> extends FieldControlDirective<T | null> {
+  readonly value = model<T | null>(null);
+  protected readonly empty = null;
+
   readonly options = input.required<readonly SelectOption<T>[]>();
   readonly id = input<string | null>(null);
   readonly placeholder = input<string>('');
@@ -400,9 +404,8 @@ export class SelectComponent<T = string> extends FieldControlDirective<T> {
 
   private show(): void {
     this.query.set('');
-    this.active.set(this.selected() ? this.options().indexOf(this.selected()!) : -1);
     // La elegida puede no estar entre las que se dibujan.
-    if (this.active() >= this.visible().length) this.active.set(-1);
+    this.active.set(this.visible().indexOf(this.selected()!));
     this.open.set(true);
   }
 
@@ -411,13 +414,8 @@ export class SelectComponent<T = string> extends FieldControlDirective<T> {
     if (option) this.choose(option);
   }
 
-  /** La próxima que se puede elegir en ese sentido. En la punta, se queda. */
   private next(from: number, step: 1 | -1): number {
-    const options = this.visible();
-    for (let i = from + step; i >= 0 && i < options.length; i += step) {
-      if (!options[i].disabled) return i;
-    }
-    return options[from] ? from : -1;
+    return nextEnabled(this.visible(), from, step);
   }
 
   private move(index: number): void {
@@ -446,13 +444,24 @@ export class SelectComponent<T = string> extends FieldControlDirective<T> {
     if (index >= 0) this.move(index);
   }
 
-  /** Deja a la vista la marcada moviendo solo la lista: `scrollIntoView` también movería la página. */
   private reveal(): void {
-    const list = this.list()?.nativeElement;
-    const option = list?.children[this.active()] as HTMLElement | undefined;
-    if (!list || !option) return;
-    const bottom = option.offsetTop + option.offsetHeight;
-    if (option.offsetTop < list.scrollTop) list.scrollTop = option.offsetTop;
-    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    revealChild(this.list()?.nativeElement, this.active());
   }
+}
+
+/** La próxima que se puede elegir en ese sentido. En la punta, se queda. */
+function nextEnabled(options: readonly { disabled?: boolean }[], from: number, step: 1 | -1): number {
+  for (let i = from + step; i >= 0 && i < options.length; i += step) {
+    if (!options[i].disabled) return i;
+  }
+  return options[from] ? from : -1;
+}
+
+/** Deja a la vista un elemento moviendo solo la lista: `scrollIntoView` también movería la página. */
+function revealChild(list: HTMLElement | undefined, index: number): void {
+  const child = list?.children[index] as HTMLElement | undefined;
+  if (!list || !child) return;
+  const bottom = child.offsetTop + child.offsetHeight;
+  if (child.offsetTop < list.scrollTop) list.scrollTop = child.offsetTop;
+  else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
 }

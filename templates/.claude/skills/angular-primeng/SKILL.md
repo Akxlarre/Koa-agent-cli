@@ -2,7 +2,7 @@
 name: angular-primeng
 description: >
   Usar componentes PrimeNG correctamente en Angular v20+.
-  Activar cuando se usen p-table, p-datepicker, p-button u otros componentes PrimeNG,
+  Activar cuando se usen p-button, p-floatlabel u otros componentes PrimeNG,
   o cuando haya que cambiar cómo se ven. Incluye: lo que ya está configurado para toda la app,
   nombres accesibles, lazy loading en tablas, theming con tokens, dark mode.
   Usar siempre junto con angular-component y design-system.
@@ -30,7 +30,7 @@ En `src/app/core/config/primeng.config.ts`. No lo repitas en cada pantalla:
 
 ## Cambiar cómo se ve
 
-En una pantalla: una clase de Tailwind en el componente (`<p-datepicker class="w-full">`), que le gana a
+En una pantalla: una clase de Tailwind en el componente (`<p-floatlabel class="w-full">`), que le gana a
 PrimeNG.
 
 En toda la app: `src/styles/vendors/_primeng-overrides.scss`, en este orden:
@@ -48,6 +48,8 @@ Un nombre que no existe no da error, simplemente no hace nada: `npx vitest run p
 | Preguntar antes de borrar o descartar | `ConfirmModalService`, no `p-confirmDialog` |
 | Avisar que algo se guardó o falló | `ToastService`, no `p-toast` ni `MessageService` |
 | Un menú de acciones, un panel desde un botón | `app-menu`, `app-popover` |
+| Una tabla, con orden y páginas | `<table class="data-table">`, `app-sort-header`, `app-paginator` (`indices/LAYOUTS.md`) |
+| Una fecha | `app-date-input`, `app-calendar` |
 | Una lista desplegable, pocas opciones a la vista | `app-select`, `app-segmented` |
 | Un cuadro en el centro de la pantalla | `app-modal`, no `p-dialog` |
 | La foto o las iniciales de una persona | `app-avatar` |
@@ -58,10 +60,3 @@ Un nombre que no existe no da error, simplemente no hace nada: `npx vitest run p
 - Campos: `inputId` en el componente y `<label for="…">` con el mismo valor. Un `id` común queda en el
   elemento de afuera y el label no lo encuentra.
 - `p-button` con solo un ícono: `ariaLabel="Editar"`.
-- `p-table`: `[pt]="{ table: { 'aria-label': 'Productos' } }"`. Un `aria-label` en `<p-table>` no llega a
-  la tabla.
-
-## Tablas con muchas filas
-
-Con `[lazy]="true"` la tabla pide ella misma cada página, **también la primera**: `(onLazyLoad)` se emite al
-crearla. Si además la cargas en `ngOnInit`, se pide dos veces.

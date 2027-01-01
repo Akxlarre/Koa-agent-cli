@@ -320,12 +320,12 @@ process.stdin.on('end', () => {
           '     Ver: .claude/rules/a11y-spec.md'
         );
 
-      // A11Y-02: <p-table> sin aria-label ni caption
-      const ptableRe = /<p-table\b(?![^>]*aria-label)[^>]*>/;
-      if (ptableRe.test(newContent) && !newContent.includes('pTemplate="caption"'))
+      // A11Y-02: una tabla (`.data-table` o <p-table>) sin aria-label ni caption
+      const tablaRe = /<(?:p-table\b|table\b(?=[^>]*\bdata-table\b))(?![^>]*aria-label)[^>]*>/;
+      if (tablaRe.test(newContent) && !/<caption\b|pTemplate="caption"/.test(newContent))
         violations.push(
-          '[A11Y-02] <p-table> sin aria-label ni caption.\n' +
-          '     Aniade [attr.aria-label]="Nombre de la tabla" o usa pTemplate="caption".\n' +
+          '[A11Y-02] Tabla sin aria-label ni caption.\n' +
+          '     Aniade aria-label="Nombre de la tabla" o un <caption>.\n' +
           '     Ver: .claude/rules/a11y-spec.md'
         );
     }

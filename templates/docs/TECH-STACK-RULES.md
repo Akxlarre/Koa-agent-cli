@@ -102,8 +102,8 @@
 - Solución: `[ariaHidden]="true"` si el botón ya se nombra con texto visible o `aria-label`; `[ariaHidden]="false" ariaLabel="Descripción"` si el icono significa algo por sí mismo.
 
 <a id="a11y-02"></a>
-### A11Y-02: `<p-table>` sin `aria-label` ni caption
-- Solución: `[attr.aria-label]="'Nombre de la tabla'"` o `pTemplate="caption"`.
+### A11Y-02: Tabla sin `aria-label` ni `<caption>`
+- Solución: `<table class="data-table" aria-label="Facturas">`, o un `<caption>` dentro.
 
 <a id="llm-01"></a>
 ### LLM-01: Botón `type="submit"` sin `data-llm-action`
@@ -193,7 +193,7 @@
 ## 3. Jerarquía Visual (Design System -> PrimeNG -> Custom)
 Antes de crear un componente presentacional, consulta en este orden:
 1. `indices/COMPONENTS.md`: ¿El Boilerplate (Design System local) tiene algo aplicable? Si la respuesta es sí, úsalo.
-2. `PrimeNG`: En tablas y calendarios, usa `p-table`, `p-datepicker`, etc. (ver `.claude/rules/component-selection.md`).
+2. `PrimeNG`: Solo para lo que Koa no tiene (ver `.claude/rules/component-selection.md`).
 3. Componente Custom: Solo escríbelo si los pasos 1 y 2 no cubrieron la necesidad.
 
 <a id="database"></a>

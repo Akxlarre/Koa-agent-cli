@@ -18,6 +18,10 @@ tests para ponerlos en verde, y que agregue cosas que nadie pidió.
 
 ### Lo que más importa si ya tenés un proyecto generado
 
+**El calendario y la tabla tampoco usan PrimeNG.** `app-date-input` se usa igual y ahora también con `formControlName`. Sirve con el
+teclado del celular, se recorre sin mouse, y una fecha que no existe se avisa al salir en vez de borrarse. Una tabla es ahora una
+`<table class="data-table">` común, con `app-sort-header` y `app-paginator`: el ejemplo está en `indices/LAYOUTS.md`, y `A11Y-02` exige que tenga nombre. El código no llega con Inject Only. Para cambiarlos, el paso 50.
+
 **El historial tiene su pantalla.** En `/app/historial`, y en el menú, solo para `admin`: quién creó, cambió o borró cada registro,
 con el antes y el después. Se filtra por acción, registro, persona y período, y se puede ver todo lo que le pasó a uno solo. Los
 filtros corren en la base: con 300.000 cambios, ninguno pasa de 30 ms. El código no llega con Inject Only: para sumarla, el paso 49.
@@ -1076,6 +1080,13 @@ trigger: el generador imprime el SQL (`HUE-086`).
       `profiles.repository.ts`.
     - Agregá la ruta `historial` con `canActivate: [roleGuard('admin')]`, el ícono `History` en `app.config.ts` y la opción del menú, que
       en `menu-config.service.ts` aparece solo para `admin`.
+50. Para sacar PrimeNG de las fechas y las tablas, después del paso 48:
+    - Copiá con sus specs `shared/components/{date-input,calendar,paginator,select,segmented}/`,
+      `core/directives/field-control.directive.ts`, `core/utils/pagination.utils.ts` y `src/styles/components/_data-table.scss`,
+      con su `@use` en `styles.scss`. Sin ese `@use`, las tablas salen sin estilo.
+    - Un `<p-datepicker>` tuyo pasa a `<app-date-input>`. Ojo: entrega `'YYYY-MM-DD'` y no un `Date`.
+    - Un `<p-table>` pasa al ejemplo de `indices/LAYOUTS.md`. El `_primeng-overrides.scss` nuevo ya no trae los estilos de
+      `p-table` ni `p-select`: hasta cambiar la última, conservalos.
 
 ---
 

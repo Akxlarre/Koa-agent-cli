@@ -3,8 +3,8 @@
  * generado. Ninguno nombra lo que ya existe: eso es justo lo que se mide.
  *
  * `existe` lista lo que el boilerplate ya resuelve. `usa` reconoce que el agente lo aprovechó;
- * `rehace`, que escribió su propia versión. Se buscan en las líneas que agregó. Ordenar con PrimeNG
- * cuenta como `usa`: `component-selection.md` manda `p-table` para las tablas con orden.
+ * `rehace`, que escribió su propia versión. Se buscan en las líneas que agregó. Para una tabla,
+ * `component-selection.md` manda `.data-table` con `app-sort-header`.
  *
  * `pide` lista lo que las reglas de Koa mandan y ni el linter ni las pruebas ocultas miran: `esta` lo
  * reconoce en el código y `regla` dice quién lo pide. Solo en la tarea que crea una página.

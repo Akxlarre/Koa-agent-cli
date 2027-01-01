@@ -41,8 +41,7 @@ Evitar repetir `HostListener('document:click')` en cada componente que necesite 
 - Cualquier elemento que deba cerrarse al hacer clic fuera
 
 ## Cuándo NO usarlo
-- Un menú o un panel que se abre desde un botón: `app-menu`, `app-popover` y `app-select` ya se cierran solos
-- El calendario de PrimeNG ya lo maneja. Dentro del panel sí se pueden usar: elegir una opción no lo cierra, aunque la lista se dibuje en el `<body>`
+- Un menú o un panel que se abre desde un botón: `app-menu`, `app-popover`, `app-select` y `app-date-input` ya se cierran solos
 - Elementos que deben permanecer abiertos aunque se haga clic fuera
 
 ## Nota técnica

@@ -1,4 +1,5 @@
-import { Injectable, computed } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
+import { AuthFacade } from '@core/services/auth.facade';
 
 /** Item de navegación lateral. `icon` es el nombre kebab-case de Lucide. */
 export interface NavItem {
@@ -22,14 +23,18 @@ export interface NavItem {
   providedIn: 'root',
 })
 export class MenuConfigService {
+  private readonly auth = inject(AuthFacade);
 
   readonly menuItems = computed<NavItem[]>(() => {
+    const esAdmin = this.auth.currentUser()?.role === 'admin';
     return [
       {
         label: 'Inicio',
         icon: 'layout-dashboard',
         routerLink: '/app/dashboard',
       },
+      // Su ruta tiene `roleGuard('admin')`: a los demás el menú no les ofrece una puerta cerrada.
+      ...(esAdmin ? [{ label: 'Historial', icon: 'history', routerLink: '/app/historial' }] : []),
       // TODO: Añade tus rutas de feature aquí
       // Sólo va en el menú lo que TIENE ruta en app.routes.ts. Este archivo
       // nacía con una entrada a /app/settings que nunca existió: el usuario

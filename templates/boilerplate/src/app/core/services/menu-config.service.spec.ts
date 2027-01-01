@@ -1,11 +1,18 @@
+import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import type { UserRole } from "@core/models/user.model";
+import { AuthFacade } from "./auth.facade";
 import { MenuConfigService } from "./menu-config.service";
 
 describe("MenuConfigService", () => {
   let service: MenuConfigService;
+  const currentUser = signal<{ role: UserRole } | null>(null);
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    currentUser.set({ role: "admin" });
+    TestBed.configureTestingModule({
+      providers: [{ provide: AuthFacade, useValue: { currentUser } }],
+    });
     service = TestBed.inject(MenuConfigService);
   });
 
@@ -35,6 +42,16 @@ describe("MenuConfigService", () => {
     const first = service.menuItems()[0];
     expect(first.routerLink).toBe("/app/dashboard");
     expect(first.icon).toBe("layout-dashboard");
+  });
+
+  it("the history is offered only to an admin: the route would send anyone else back", () => {
+    const offersHistory = () =>
+      service.menuItems().some((item) => item.routerLink === "/app/historial");
+    expect(offersHistory()).toBe(true);
+    currentUser.set({ role: "member" });
+    expect(offersHistory()).toBe(false);
+    currentUser.set(null);
+    expect(offersHistory()).toBe(false);
   });
 
   it("every routerLink should start with '/'", () => {

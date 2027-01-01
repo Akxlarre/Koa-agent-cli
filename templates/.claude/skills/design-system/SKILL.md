@@ -294,7 +294,7 @@ lo note. Ver "Skeletons y Estados de Carga" en `visual-patterns.md`.
 
 <!-- badge-pulse → badge con conteo de nuevos items -->
 <span class="badge-pulse">
-  <p-badge value="5" severity="danger" />
+  <span class="badge-count">5</span>
 </span>
 ```
 

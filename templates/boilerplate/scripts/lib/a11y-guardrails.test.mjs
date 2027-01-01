@@ -53,9 +53,9 @@ check(
   ).length === 0,
 );
 check(
-  'con pButton label= (PrimeNG) → no cuenta (falso positivo conocido)',
+  'con label= de una directiva de botón → no cuenta (falso positivo conocido)',
   findIconOnlyButtonsWithoutLabel(
-    `<button pButton label="Registrar Servicio"><app-icon name="plus" class="mr-2" /></button>`,
+    `<button appAccion label="Registrar Servicio"><app-icon name="plus" class="mr-2" /></button>`,
   ).length === 0,
 );
 check(
@@ -89,7 +89,7 @@ check(
 check(
   '@if/@else con función en la condición: ambas ramas solo ícono → SÍ se marca',
   findIconOnlyButtonsWithoutLabel(
-    `<button pTooltip="Exportar PDF" [disabled]="isExporting() === row.id" (click)="export(row)">
+    `<button appTooltip="Exportar PDF" [disabled]="isExporting() === row.id" (click)="export(row)">
        @if (isExporting() === row.id) {
          <app-icon name="loader-circle" class="animate-spin" />
        } @else {

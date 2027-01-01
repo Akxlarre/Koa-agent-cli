@@ -3,7 +3,7 @@
    partial propio y no en _variables.scss porque no son tokens: son el vocabulario
    que consume el template.
 
-   En `components`: le ganan a PrimeNG y al reset de Tailwind, y una utilidad al
+   En `components`: le ganan al reset de Tailwind, y una utilidad al
    lado les gana a ellas (`class="field-input pl-9"`, `field-input font-mono`).
    ─────────────────────────────────────────────────────────── */
 
@@ -94,5 +94,85 @@
 
   .field-success {
     color: var(--state-success);
+  }
+
+  /* .checkbox — Casilla o radio comunes, con el color de la marca:
+     <label class="flex items-center gap-2"><input type="checkbox" class="checkbox" /> Activo</label> */
+  .checkbox {
+    flex-shrink: 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--btn-primary-bg);
+    cursor: pointer;
+  }
+
+  /* .switch — Encendido o apagado, cuando el cambio vale al instante:
+     <input type="checkbox" role="switch" class="switch" id="avisos" /> */
+  .switch {
+    appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 1.5rem;
+    border: 0;
+    border-radius: var(--radius-full);
+    /* Un gris más claro parece deshabilitado: el riel tiene que dar 3:1 contra el fondo. */
+    background: var(--text-muted);
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .switch::before {
+    content: '';
+    position: absolute;
+    top: 0.25rem;
+    left: 0.25rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: var(--radius-full);
+    background: var(--bg-surface);
+    transition: transform 0.2s;
+  }
+
+  .switch:checked {
+    background: var(--btn-primary-bg);
+  }
+
+  .switch:checked::before {
+    transform: translateX(1rem);
+  }
+
+  .checkbox:focus-visible,
+  .switch:focus-visible {
+    outline: 2px solid var(--brand-strong);
+    outline-offset: 2px;
+  }
+
+  .checkbox:disabled,
+  .switch:disabled {
+    opacity: var(--input-disabled-opacity);
+    cursor: not-allowed;
+  }
+
+  /* En alto contraste el sistema borra los fondos. */
+  @media (forced-colors: active) {
+    .switch {
+      border: 1px solid ButtonText;
+    }
+
+    .switch::before {
+      background: ButtonText;
+    }
+
+    .switch:checked {
+      background: Highlight;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .switch,
+    .switch::before {
+      transition: none;
+    }
   }
 }

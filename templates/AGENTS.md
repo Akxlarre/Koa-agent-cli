@@ -7,7 +7,7 @@
 
 - Angular 20+ — standalone components, signal-based reactivity, `@if`/`@for` control flow
 - Tailwind CSS v4 — semantic tokens only (never arbitrary colors)
-- PrimeNG — complex UI components (tables, dropdowns, calendars)
+- UI pieces are Koa's own (`indices/COMPONENTS.md`) — no component library
 - Supabase — PostgreSQL + Auth + Realtime (optional via `--with-supabase`)
 - Animations — the browser's own, via directives, `animate.enter` and `MotionService`; no library
 
@@ -87,7 +87,7 @@ src/
 │   └── layout/     # App shell, sidebar, topbar
 ├── styles/
 │   ├── tokens/     # SCSS variables — NEVER hardcode in components
-│   └── vendors/    # PrimeNG overrides
+│   └── components/ # Fields, tables, floating panels
 supabase/
 └── migrations/     # Idempotent SQL — NEVER alter DB manually
 ```
@@ -165,7 +165,7 @@ export class ExampleFacade {
 ### Component Priority
 
 1. Check `indices/COMPONENTS.md` — does it already exist?
-2. Use **PrimeNG** — for complex inputs, tables, calendars, dropdowns
+2. Use a native element with a Koa class — `.field-input`, `.data-table`, `.checkbox`, `.switch`
 3. Build custom — only if 1 and 2 don't cover the need
 
 ### Layout

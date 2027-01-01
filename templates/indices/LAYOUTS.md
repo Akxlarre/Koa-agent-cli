@@ -225,10 +225,13 @@ hay que escribir, un formulario en el panel lateral.
               <label for="config-avisos" class="item-title">Avisos por correo</label>
               <p class="text-sm text-text-muted">Uno por día, con lo que quedó pendiente.</p>
             </div>
-            <p-toggleswitch
-              inputId="config-avisos"
-              [ngModel]="facade.avisos()"
-              (ngModelChange)="facade.cambiarAvisos($event)"
+            <input
+              type="checkbox"
+              role="switch"
+              class="switch"
+              id="config-avisos"
+              [checked]="facade.avisos()"
+              (change)="facade.cambiarAvisos(!facade.avisos())"
             />
           </div>
         }
@@ -252,47 +255,32 @@ Un asistente corto, una pregunta por paso. Es de las pocas pantallas que usa la 
     subtitle="Son tres pasos. Puedes cambiar todo después."
   />
 
-  <div class="card p-4">
-    <p-stepper [value]="1" [linear]="true">
-      <p-step-list>
-        <p-step [value]="1">Tu negocio</p-step>
-        <p-step [value]="2">Tu equipo</p-step>
-        <p-step [value]="3">Listo</p-step>
-      </p-step-list>
+  <div class="card flex flex-col gap-6 p-4">
+    <app-stepper [steps]="['Tu negocio', 'Tu equipo', 'Listo']" [current]="paso()" />
 
-      <!-- Cada panel va en su ng-template #content: sin él no muestra nada -->
-      <p-step-panels>
-        <p-step-panel [value]="1">
-          <ng-template #content let-activateCallback="activateCallback">
-            <div class="flex flex-col gap-4">
-              <!-- campos del paso 1 -->
-              <button type="button" class="btn-primary self-end" (click)="activateCallback(2)">
-                Siguiente
-                <app-icon name="arrow-right" />
-              </button>
-            </div>
-          </ng-template>
-        </p-step-panel>
-
-        <p-step-panel [value]="2">
-          <ng-template #content let-activateCallback="activateCallback">
-            <!-- paso 2 -->
-          </ng-template>
-        </p-step-panel>
-
-        <p-step-panel [value]="3">
-          <ng-template #content>
-            <app-empty-state
-              icon="check-circle"
-              message="Todo listo"
-              actionLabel="Ir al inicio"
-              actionIcon="arrow-right"
-              (action)="terminar()"
-            />
-          </ng-template>
-        </p-step-panel>
-      </p-step-panels>
-    </p-stepper>
+    @switch (paso()) {
+      @case (1) {
+        <div class="flex flex-col gap-4">
+          <!-- campos del paso 1 -->
+          <button type="button" class="btn-primary self-end" (click)="paso.set(2)">
+            Siguiente
+            <app-icon name="arrow-right" />
+          </button>
+        </div>
+      }
+      @case (2) {
+        <!-- paso 2, con «Atrás»: paso.set(1) -->
+      }
+      @case (3) {
+        <app-empty-state
+          icon="check-circle"
+          message="Todo listo"
+          actionLabel="Ir al inicio"
+          actionIcon="arrow-right"
+          (action)="terminar()"
+        />
+      }
+    }
   </div>
 </div>
 ```

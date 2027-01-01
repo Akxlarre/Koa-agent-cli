@@ -22,7 +22,7 @@ import { copyTemplates, injectBoilerplate, writeBlueprintJson } from '../lib/sca
 import { validateBlueprintJson } from '../lib/config.js';
 
 const FULL_STACK = {
-    primeng: true, supabase: true,
+    supabase: true,
     ngrxSignals: false, e2e: false, cursor: false, windsurf: false,
 };
 
@@ -221,7 +221,7 @@ test('preserva los campos que escribe Wikiflow', () => {
         team: { size: 5, horizon6mo: 'growing' },
         product: { complexity: 'domain-heavy', lifespan: 'long-lived' },
         deployment: null,
-        stack: { angular: true, tailwind: true, primeng: true, supabase: true, ngrxSignals: false, e2e: false, cursor: false, windsurf: false },
+        stack: { angular: true, tailwind: true, supabase: true, ngrxSignals: false, e2e: false, cursor: false, windsurf: false },
     }));
 
     writeBlueprintJson(target, false, FULL_STACK);
@@ -238,17 +238,17 @@ test('en inject-only NO reescribe el stack — no instaló nada', () => {
     write(target, 'blueprint.json', JSON.stringify({
         name: 'koa-agent-blueprint', version: '6.5.0', generatedAt: '2026-01-01T00:00:00.000Z',
         scaffoldMode: 'inject-only',
-        stack: { angular: true, tailwind: true, primeng: false, gsap: true, supabase: false, ngrxSignals: true, e2e: false, cursor: false, windsurf: false },
+        stack: { angular: true, tailwind: true, primeng: true, gsap: true, supabase: false, ngrxSignals: true, e2e: false, cursor: false, windsurf: false },
     }));
 
     writeBlueprintJson(target, false, FULL_STACK);
     const bp = readBp(target);
 
-    assert.equal(bp.stack.primeng, false);
     assert.equal(bp.stack.supabase, false);
     assert.equal(bp.stack.ngrxSignals, true);
     // De un proyecto creado hasta la 7.2: sigue siendo un blueprint válido.
     assert.equal(bp.stack.gsap, true);
+    assert.equal(bp.stack.primeng, true);
     assert.deepEqual(validateBlueprintJson(bp).errors, []);
 });
 
@@ -257,13 +257,13 @@ test('en full-scaffold el stack SÍ lo escribe el CLI — refleja lo instalado',
     write(target, 'blueprint.json', JSON.stringify({
         name: 'koa-agent-blueprint', version: '6.5.0', generatedAt: '2026-01-01T00:00:00.000Z',
         scaffoldMode: 'full-scaffold',
-        stack: { angular: true, tailwind: true, primeng: false, supabase: false, ngrxSignals: false, e2e: false, cursor: false, windsurf: false },
+        stack: { angular: true, tailwind: true, primeng: true, supabase: false, ngrxSignals: false, e2e: false, cursor: false, windsurf: false },
     }));
 
     writeBlueprintJson(target, true, FULL_STACK);
     const bp = readBp(target);
 
-    assert.equal(bp.stack.primeng, true);
+    assert.equal('primeng' in bp.stack, false);
     assert.equal(bp.stack.supabase, true);
 });
 

@@ -83,13 +83,12 @@ Si un campo necesita algo distinto, compón utilidades en el template
 
 ### Input estándar
 ```html
-<input pInputText type="text" class="field-input" formControlName="nombre" />
+<input type="text" class="field-input" formControlName="nombre" />
 ```
 
 ### Textarea
 ```html
 <textarea
-  pTextarea
   formControlName="descripcion"
   rows="4"
   class="field-input resize-none"
@@ -116,16 +115,22 @@ Si un campo necesita algo distinto, compón utilidades en el template
 <app-date-input id="fecha" label="Fecha" formControlName="fecha" [invalid]="isInvalid('fecha')" />
 ```
 
-### Input numérico (PrimeNG)
+### Input numérico
 ```html
-<p-inputNumber
-  formControlName="monto"
-  mode="currency"
-  currency="USD"
-  locale="en-US"
-  placeholder="0"
-  inputStyleClass="w-full field-input"
-/>
+<!-- type="number": el formulario recibe un número. inputmode elige el teclado del celular -->
+<input id="stock" type="number" inputmode="numeric" min="0" step="1" class="field-input" formControlName="stock" />
+```
+
+### Casilla, radio e interruptor
+```html
+<label class="flex items-center gap-2 text-sm">
+  <input type="checkbox" class="checkbox" formControlName="activo" /> Activo
+</label>
+<!-- Interruptor: cuando el cambio vale al instante, sin botón de guardar -->
+<label class="flex items-center justify-between gap-4 text-sm">
+  Avisos por correo
+  <input type="checkbox" role="switch" class="switch" formControlName="avisos" />
+</label>
 ```
 
 ### Input con prefijo (icono o símbolo)
@@ -152,11 +157,11 @@ Si un campo necesita algo distinto, compón utilidades en el template
 <div class="grid grid-cols-2 gap-4">
   <div class="flex flex-col gap-1.5">
     <label class="field-label" for="precio">Precio *</label>
-    <p-inputNumber inputId="precio" formControlName="precio" />
+    <input id="precio" type="number" inputmode="decimal" min="0" class="field-input" formControlName="precio" />
   </div>
   <div class="flex flex-col gap-1.5">
     <label class="field-label" for="stock">Stock</label>
-    <p-inputNumber inputId="stock" formControlName="stock" />
+    <input id="stock" type="number" inputmode="numeric" min="0" class="field-input" formControlName="stock" />
   </div>
 </div>
 ```
@@ -244,20 +249,18 @@ Para formularios con más de 4-5 campos, agrupar con secciones:
         <div class="grid grid-cols-2 gap-4">
           <div class="flex flex-col gap-1.5">
             <label class="field-label" for="precio">Precio *</label>
-            <p-inputNumber inputId="precio" formControlName="precio" placeholder="0"
-                           inputStyleClass="w-full field-input" />
+            <input id="precio" type="number" inputmode="decimal" min="0" class="field-input" formControlName="precio" />
           </div>
           <div class="flex flex-col gap-1.5">
             <label class="field-label" for="stock">Stock</label>
-            <p-inputNumber inputId="stock" formControlName="stock" placeholder="0"
-                           inputStyleClass="w-full field-input" />
+            <input id="stock" type="number" inputmode="numeric" min="0" class="field-input" formControlName="stock" />
           </div>
         </div>
       </div>
 
       <!-- Error global del formulario -->
       @if (errorMsg()) {
-        <p-message severity="error" [text]="errorMsg()!" class="w-full" />
+        <app-alert-card severity="error" title="No se pudo guardar">{{ errorMsg() }}</app-alert-card>
       }
 
     </div>

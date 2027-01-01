@@ -116,7 +116,6 @@ Lo que el mensaje de error **no** puede decirte, y por eso queda escrito:
 
 - Controlado por `ThemeService` con `[data-mode='dark']` en el documentElement
 - `this.themeService.setColorMode('dark' | 'light' | 'system')`
-- PrimeNG sigue al mismo atributo (`core/config/primeng.config.ts`)
 
 ## Personalización de marca por cliente (Multi-Brand)
 

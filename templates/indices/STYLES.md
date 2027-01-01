@@ -15,14 +15,14 @@
 
 | Archivo | Responsabilidad | Ubicación | Estado |
 |---------|----------------|-----------|--------|
-| `tailwind.css` | Capa de utilidades Tailwind v4. Mapea tokens del design system vía `@theme` para clases como `text-text-secondary`, `bg-surface`, `rounded-lg`. Incluye la familia de botones del DS: `btn-primary`, `btn-secondary`, `btn-ghost`, `btn-outline`, `btn-neutral` (cancelar en modales), `btn-danger-solid` / `btn-danger-ghost` (destructiva principal / secundaria), `btn-success-soft` / `btn-warning-soft` y `btn-icon` (solo un ícono, sin fondo: las acciones de una fila; lleva `aria-label`); el modificador `btn-sm` (compone con cualquiera, ya trae `tap-area`) y `tap-area` (44px de alto táctil en `any-pointer: coarse` sin cambiar el tamaño visual — se recorta si un ancestro tiene `overflow` distinto de `visible`). Pisar el tamaño de un `btn-*` con `px-`/`py-`/`text-*` es ARCH-16: usa `btn-sm`. No usa Preflight (PrimeNG tiene su propio reset). | `src/tailwind.css` | ✅ Estable |
+| `tailwind.css` | Capa de utilidades Tailwind v4. Mapea tokens del design system vía `@theme` para clases como `text-text-secondary`, `bg-surface`, `rounded-lg`. Incluye la familia de botones del DS: `btn-primary`, `btn-secondary`, `btn-ghost`, `btn-outline`, `btn-neutral` (cancelar en modales), `btn-danger-solid` / `btn-danger-ghost` (destructiva principal / secundaria), `btn-success-soft` / `btn-warning-soft` y `btn-icon` (solo un ícono, sin fondo: las acciones de una fila; lleva `aria-label`); el modificador `btn-sm` (compone con cualquiera, ya trae `tap-area`) y `tap-area` (44px de alto táctil en `any-pointer: coarse` sin cambiar el tamaño visual — se recorta si un ancestro tiene `overflow` distinto de `visible`). Pisar el tamaño de un `btn-*` con `px-`/`py-`/`text-*` es ARCH-16: usa `btn-sm`. Trae el reset de Tailwind (Preflight). | `src/tailwind.css` | ✅ Estable |
 | `postcss.config.json` | Configuración PostCSS para Tailwind v4. **Tiene que ser `.json`**: el builder `@angular/build:application` ignora `.js`/`.mjs`/`.cjs` y Tailwind queda sin procesar sin ningún error visible. | `postcss.config.json` (root) | ✅ Estable |
 
 ## Components
 
 | Archivo | Clases principales | Ubicación | Estado |
 |---------|-------------------|-----------|--------|
-| `_form-fields.scss` | Campos de formulario, globales y en `@layer components`: una utilidad al lado les gana (`field-input pl-9`). `.field-label`, `.field-input` (+ `--invalid`, `--valid`), `.field-hint`, `.field-error`, `.field-success`, `.section-title`. Solo tokens del tema. No se redeclaran en el SCSS de un componente (ver skill `form-ux`). | `styles/components/_form-fields.scss` | ✅ Estable |
+| `_form-fields.scss` | Campos de formulario, globales y en `@layer components`: una utilidad al lado les gana (`field-input pl-9`). `.field-label`, `.field-input` (+ `--invalid`, `--valid`), `.field-hint`, `.field-error`, `.field-success`, `.section-title`, `.checkbox` (casilla o radio) y `.switch` (encendido o apagado, con `role="switch"`). Solo tokens del tema. No se redeclaran en el SCSS de un componente (ver skill `form-ux`). | `styles/components/_form-fields.scss` | ✅ Estable |
 | `_overlays.scss` | Los paneles que se abren desde un botón (`.floating-panel`) y los avisos (`.toast`). Los ponen `app-menu`, `app-popover`, `app-select` y `app-toasts`: no se escriben a mano. | `styles/components/_overlays.scss` | ✅ Estable |
 | `_data-table.scss` | `.data-table`, para una `<table>` común: medidas, títulos fijos al bajar y columna ordenada. `.data-table--compact`, con filas más bajas. | `styles/components/_data-table.scss` | ✅ Estable |
 
@@ -40,12 +40,6 @@
 | `_view-transitions.scss` | View Transitions API: la salida y la entrada de cada pantalla. Requiere `view-transition-name: main-content` en la hoja que scrollea, dentro de `AppShellComponent`. | `styles/motion/_view-transitions.scss` | `_view-transitions.README.md` | ✅ Estable |
 | `_bricolage-grotesque.scss` | La letra de la app, con sus archivos al lado. Para cambiarla: este archivo y `--font-display` / `--font-body`. | `styles/fonts/_bricolage-grotesque.scss` | — | ✅ Estable |
 | `_animations.scss` | Fallback CSS puro sin JS: `.animate-fade-in-up`, `.animate-fade-in`, `.animate-stagger`. Es global (no estilo de componente), así que sus `@keyframes` están exentos de ARCH-07. | `styles/_animations.scss` | — | ✅ Estable |
-
-## Vendors
-
-| Archivo | Responsabilidad | Ubicación | Estado |
-|---------|----------------|-----------|--------|
-| `_primeng-overrides.scss` | Conecta las variables `--p-*` de PrimeNG con los tokens de `_variables.scss`: con las base (marca, texto, campos, paneles) cambian todos los componentes en los dos temas. Cero colores hardcodeados. Un nombre que no existe lo detecta `npx vitest run primeng.config`. | `styles/vendors/_primeng-overrides.scss` | ✅ Estable |
 
 ## Vocabulario de clases semánticas (`_variables.scss`)
 
@@ -106,7 +100,7 @@ la necesidad se resuelve con lo que ya hay.
 | Concepto | Clases/Selectores | Propósito |
 |----------|-------------------|-----------|
 | Scroll locks | `body.layout-drawer-open`, `body.modal-open` | Bloqueo de scroll en drawer mobile y modales |
-| Modal overlay | `.modal-overlay__wrapper` | Donde `[appModalOverlay]` pone los modales: por encima de la barra superior y por debajo de los paneles de PrimeNG |
+| Modal overlay | `.modal-overlay__wrapper` | Donde `[appModalOverlay]` pone los modales: por encima de la barra superior y por debajo de los avisos |
 
 <!-- DETAIL:BEGIN -->
 ## Reglas de Uso
@@ -114,7 +108,7 @@ la necesidad se resuelve con lo que ya hay.
 1. **Pantallas del marco**: `.bento-grid--fill-screen` con la cabecera y un panel que llena (`indices/LAYOUTS.md`) — NO crear max-width ni márgenes ad-hoc
 2. **Grids de tarjetas**: `.bento-grid` con clases de proporción — NO crear grids custom
 3. **Colores y espaciado**: usar tokens `var(--*)` de `_variables.scss` — NUNCA valores hex/px directos
-4. **Componentes PrimeNG**: los overrides ya están en `_primeng-overrides.scss` — NO sobrescribir en componentes individuales
+4. **Campos, tablas y paneles**: sus clases están en `styles/components/` — NO redeclararlas en un componente
 5. **Animaciones de página**: usar View Transitions API (`_view-transitions.scss`) — NO crear transiciones de ruta custom
 6. **Tipografía**: usar el vocabulario de clases semánticas — NO recomponer clusters de utilities
 7. **Tamaños de fuente**: usar la escala (`--text-2xs` … `--text-5xl`) — NUNCA `text-[NNpx]` arbitrario (ARCH-17)

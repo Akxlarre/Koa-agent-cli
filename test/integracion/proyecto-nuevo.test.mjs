@@ -98,6 +98,11 @@ describe('UN PROYECTO RECIÉN CREADO PASA SUS PROPIOS CHEQUEOS (HUE-040)', () =>
         }
     });
 
+    test('no instala una librería de componentes', () => {
+        const { dependencies, devDependencies } = JSON.parse(fs.readFileSync(path.join(proyecto, 'package.json'), 'utf8'));
+        assert.deepEqual(Object.keys({ ...dependencies, ...devDependencies }).filter((d) => /prime|@angular\/(cdk|material)/.test(d)), []);
+    });
+
     test('nace con su propio formato, y formateado no se apaga ninguna regla', () => {
         // HUE-041: el hook `post-edit` formatea al editar. Con otro formato de fábrica, el primer
         // cambio reescribía el archivo entero, y al tocar un token ARCH-25 dejaba de correr.

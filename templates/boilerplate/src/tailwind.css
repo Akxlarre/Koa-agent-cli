@@ -8,8 +8,7 @@
      SCSS (_variables.scss)  → Design tokens, layouts, mixins
      Tailwind (este archivo) → Utility classes para composición rápida
    
-   Orden de capas: theme → base → primeng → components → utilities
-     (dónde entra PrimeNG se define en core/config/primeng.config.ts)
+   Orden de capas: theme → base → components → utilities
    ============================================================ */
 
 /* Solo `src/`. Por su cuenta, Tailwind lee también docs/ y .claude/, y genera las clases que las

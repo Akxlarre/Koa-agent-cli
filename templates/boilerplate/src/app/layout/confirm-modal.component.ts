@@ -24,7 +24,7 @@ const LOOK: Record<ConfirmSeverity, { icon: string; classes: string }> = {
   imports: [IconComponent, ModalFocusDirective],
   template: `
     @for (question of pending(); track question) {
-      <!-- z: sobre los paneles de PrimeNG, que empiezan en 1000. stopPropagation: si hay un drawer
+      <!-- z: sobre todo lo demás, también los avisos (1100). stopPropagation: si hay un drawer
            abierto debajo, Escape cierra solo la pregunta. -->
       <div
         class="fixed inset-0 z-[1300] flex items-center justify-center bg-[var(--overlay-backdrop)] p-4"

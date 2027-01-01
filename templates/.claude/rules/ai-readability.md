@@ -60,14 +60,14 @@ del `placeholder` o `aria-label`. Permite a los agentes entender el propósito s
 ```html
 <!-- ✅ Correcto — el agente sabe exactamente qué captura este campo -->
 <input
-  pInputText
+  class="field-input"
   formControlName="email"
   data-llm-description="email principal del usuario para autenticación y comunicaciones"
   placeholder="usuario@empresa.com"
 />
 
 <!-- Mínimo aceptable para campos no críticos -->
-<input pInputText formControlName="nombre" placeholder="Nombre completo" />
+<input class="field-input" formControlName="nombre" placeholder="Nombre completo" />
 ```
 
 ---

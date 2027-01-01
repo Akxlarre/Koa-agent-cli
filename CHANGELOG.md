@@ -18,6 +18,10 @@ tests para ponerlos en verde, y que agregue cosas que nadie pidió.
 
 ### Lo que más importa si ya tenés un proyecto generado
 
+**Koa ya no usa PrimeNG.** Un proyecto nuevo no lo instala, y las reglas, las guías y los ejemplos mandan a piezas propias. Se suman
+las tres que faltaban: `app-stepper`, `.checkbox` y `.switch`. `--no-primeng` ya no existe. En un proyecto que lo tiene sigue andando:
+al actualizar cambian las reglas, no tu código. `A11Y-02` ya no mira `<p-table>`, solo `.data-table`. Para sacarlo, el paso 51.
+
 **El calendario y la tabla tampoco usan PrimeNG.** `app-date-input` se usa igual y ahora también con `formControlName`. Sirve con el
 teclado del celular, se recorre sin mouse, y una fecha que no existe se avisa al salir en vez de borrarse. Una tabla es ahora una
 `<table class="data-table">` común, con `app-sort-header` y `app-paginator`: el ejemplo está en `indices/LAYOUTS.md`, y `A11Y-02` exige que tenga nombre. El código no llega con Inject Only. Para cambiarlos, el paso 50.
@@ -1087,6 +1091,14 @@ trigger: el generador imprime el SQL (`HUE-086`).
     - Un `<p-datepicker>` tuyo pasa a `<app-date-input>`. Ojo: entrega `'YYYY-MM-DD'` y no un `Date`.
     - Un `<p-table>` pasa al ejemplo de `indices/LAYOUTS.md`. El `_primeng-overrides.scss` nuevo ya no trae los estilos de
       `p-table` ni `p-select`: hasta cambiar la última, conservalos.
+51. Para terminar de sacar PrimeNG, después de los pasos 47, 48 y 50:
+    - Buscá lo que quede en tus pantallas: `grep -rnE "primeng|<p-|pButton|pInputText" src`. Un `p-inputNumber` pasa a
+      `<input type="number" class="field-input">`, un `p-toggleswitch` a `<input type="checkbox" role="switch" class="switch">`, un
+      `p-checkbox` a `class="checkbox"`, un `p-message` a `app-alert-card` y un `p-stepper` a `app-stepper`.
+    - Copiá `shared/components/stepper/` y `src/styles/components/_form-fields.scss`.
+    - Borrá `providePrimeNG`, `ConfirmationService` y sus imports de `app.config.ts`, la carpeta `core/config/`,
+      `src/styles/vendors/_primeng-overrides.scss` con su `@use`, y `.claude/skills/angular-primeng/`.
+    - `npm uninstall primeng @primeng/themes`. Si `npm run build` compila, no quedó nada.
 
 ---
 

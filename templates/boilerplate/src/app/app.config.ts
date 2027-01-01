@@ -17,8 +17,6 @@ import {
   withComponentInputBinding,
   withViewTransitions,
 } from "@angular/router";
-import { providePrimeNG } from "primeng/config";
-import { ConfirmationService } from "primeng/api";
 import {
   LucideAngularModule,
   // ── Boilerplate (dashboard, kpi-card, sidebar, alert-card) ──
@@ -96,7 +94,6 @@ import {
 
 import { routes } from "./app.routes";
 import { provideCoreAuth } from "@core/auth/provide-core-auth";
-import { PRIMENG_CONFIG } from "@core/config/primeng.config";
 import { GlobalErrorHandler } from "@core/errors/global-error-handler";
 import { ThemeService } from "@core/services/theme.service";
 
@@ -109,7 +106,6 @@ import { ThemeService } from "@core/services/theme.service";
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(routes, withComponentInputBinding(), withViewTransitions()),
-    providePrimeNG(PRIMENG_CONFIG),
     // Desde el arranque: el login también respeta el modo oscuro.
     provideAppInitializer(() => {
       inject(ThemeService);
@@ -119,7 +115,6 @@ export const appConfig: ApplicationConfig = {
     // Atrapa excepciones no manejadas y las muestra saneadas en un toast,
     // en vez de dejar la app congelada sin señal para el usuario.
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
-    ConfirmationService,
     /**
      * Lucide Icons — Set curado SaaS (~48 íconos).
      *

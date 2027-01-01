@@ -18,7 +18,7 @@ paths:
 ## Prioridad de UI
 
 1. `indices/COMPONENTS.md` — ¿Existe algo reutilizable del Design System local?
-2. `PrimeNG` — Para inputs complejos, tablas, calendarios, dropdowns
+2. Una etiqueta del navegador con una clase de Koa — `.field-input`, `.data-table`, `.switch`
 3. Componente custom — Solo si 1 y 2 no cubren la necesidad
 
 ## Regla 3-2-1 de Marca (Brand Color Discipline)

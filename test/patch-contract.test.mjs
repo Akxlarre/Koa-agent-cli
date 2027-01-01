@@ -26,7 +26,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATES = path.join(RAIZ, 'templates');
 
 const STACK = {
-    primeng: true, supabase: true,
+    supabase: true,
     ngrxSignals: false, e2e: false, cursor: false, windsurf: false,
 };
 
@@ -155,7 +155,7 @@ describe('EL CAMINO FELIZ — el contrato que el scaffolder promete', () => {
         injectBoilerplate(TEMPLATES, proyecto, STACK);
         assert.match(fs.readFileSync(path.join(proyecto, 'src', 'index.html'), 'utf8'), /<html lang="es"/);
         assert.deepEqual(leerJson('angular.json').projects.demo.architect.build.configurations.production.budgets, [
-            { type: 'initial', maximumWarning: '1.2MB', maximumError: '2MB' },
+            { type: 'initial', maximumWarning: '1MB', maximumError: '2MB' },
             { type: 'anyComponentStyle', maximumWarning: '4kB', maximumError: '8kB' },
         ]);
     });

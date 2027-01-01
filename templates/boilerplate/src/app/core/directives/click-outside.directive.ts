@@ -8,12 +8,11 @@ import {
 } from '@angular/core';
 
 /** Un menú o una lista que se abrió por encima, aunque esté fuera del host: elegir ahí no es salir. */
-const FLOATING_PANELS =
-  '.floating-panel, .p-overlay, .p-datepicker-panel, .p-popover, .p-menu-overlay, .p-tieredmenu-overlay';
+const FLOATING_PANELS = '.floating-panel';
 
 /**
  * Emite `clickOutside` cuando el usuario hace clic fuera del elemento host.
- * Útil para cerrar panels, dropdowns y menús custom sin depender de PrimeNG.
+ * Útil para cerrar panels, dropdowns y menús propios.
  *
  * Soporta activación condicional con `clickOutsideEnabled` para evitar
  * registrar listeners cuando el panel está cerrado.

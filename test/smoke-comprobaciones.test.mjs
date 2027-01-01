@@ -78,7 +78,7 @@ function scriptsGenerados(stack) {
 }
 
 const STACK = {
-    primeng: true, supabase: true,
+    supabase: true,
     ngrxSignals: false, e2e: false, cursor: false, windsurf: false,
 };
 

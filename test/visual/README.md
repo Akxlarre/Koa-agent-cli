@@ -29,5 +29,5 @@ que es donde compara el CI; en Mac o Windows las letras se dibujan distinto y da
 ## Por qué la galería solo usa piezas `app-*`
 
 Es la red para cambiar lo que tienen adentro. Por eso las pruebas buscan por rol y por nombre, nunca por una clase de
-PrimeNG, y el medidor mira dónde está cada cosa y no con qué se movió. `test/galeria-visual.test.mjs` avisa si una pieza o una
+una librería, y el medidor mira dónde está cada cosa y no con qué se movió. `test/galeria-visual.test.mjs` avisa si una pieza o una
 animación queda afuera.

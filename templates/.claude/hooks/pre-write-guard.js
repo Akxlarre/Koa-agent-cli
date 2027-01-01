@@ -258,7 +258,7 @@ process.stdin.on('end', () => {
         /inject\s*\(\s*MessageService\s*\)/.test(newContent)
       )
         violations.push(
-          '[ARCH-28] No usar MessageService de PrimeNG en componentes: los avisos los dibuja app-toasts.\n' +
+          '[ARCH-28] No usar MessageService en componentes: los avisos los dibuja app-toasts.\n' +
           '     Usa ToastService (core/services/toast.service.ts) para toasts efimeros.\n' +
           '     Ver: .claude/rules/notifications.md'
         );
@@ -320,9 +320,9 @@ process.stdin.on('end', () => {
           '     Ver: .claude/rules/a11y-spec.md'
         );
 
-      // A11Y-02: una tabla (`.data-table` o <p-table>) sin aria-label ni caption
-      const tablaRe = /<(?:p-table\b|table\b(?=[^>]*\bdata-table\b))(?![^>]*aria-label)[^>]*>/;
-      if (tablaRe.test(newContent) && !/<caption\b|pTemplate="caption"/.test(newContent))
+      // A11Y-02: una tabla (`.data-table`) sin aria-label ni caption
+      const tablaRe = /<table\b(?=[^>]*\bdata-table\b)(?![^>]*aria-label)[^>]*>/;
+      if (tablaRe.test(newContent) && !/<caption\b/.test(newContent))
         violations.push(
           '[A11Y-02] Tabla sin aria-label ni caption.\n' +
           '     Aniade aria-label="Nombre de la tabla" o un <caption>.\n' +
@@ -472,7 +472,7 @@ process.stdin.on('end', () => {
       if (normalizedPath.includes('layout/')) {
         contextParts.push(
           'LAYOUT component — puede inyectar services de core/ directamente.',
-          'Dark mode: ThemeService con [data-mode="dark"]; PrimeNG sigue al mismo atributo.'
+          'Dark mode: ThemeService con [data-mode="dark"].'
         );
       }
     }
@@ -537,7 +537,7 @@ process.stdin.on('end', () => {
         'Semántica IA: data-llm-action en botones de mutación | data-llm-description en inputs críticos.',
         'Iconos: <app-icon name="..." /> SIEMPRE. Botones: btn-primary | btn-secondary | btn-ghost.',
         'Bento: .bento-grid + [appBentoGridLayout]. Animaciones: appBentoReveal, appCardHover; en un @if, animate.enter="animate-fade-in-up".',
-        'PrimeNG: imports standalone (Button, Select, Table — no modules).'
+        'Listas, fechas, tablas y dialogos: app-select, app-date-input, .data-table, app-modal (indices/COMPONENTS.md).'
       );
     }
 

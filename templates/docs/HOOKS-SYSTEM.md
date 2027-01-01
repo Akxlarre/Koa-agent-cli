@@ -188,7 +188,7 @@ tenga las rules y skills presentes **sin tener que leerlas manualmente**.
 | `core/services/*.service.ts` | architecture.md (Core service, no UI injection) | angular-signals |
 | `core/directives/*.ts` | architecture.md (directivas) | angular-component |
 | `supabase/migrations/*.sql` | database.md (naming, RLS, idempotencia) | supabase-data-model |
-| `*.html` (templates) | architecture.md (@if/@for), visual-tokens.md, ai-readability.md (data-llm-*) | angular-primeng |
+| `*.html` (templates) | architecture.md (@if/@for), visual-tokens.md, ai-readability.md (data-llm-*) | design-system |
 | `*.scss` / `*.css` | visual-tokens.md (tokens, temas) | design-system |
 
 ### 2. Discovery Tracker (`discovery-tracker.js`)

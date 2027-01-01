@@ -27,7 +27,7 @@
 ┌──────────────────────────────────────────────────────────────────────────┐
 │  CONTEXTO B — EL PAYLOAD  (vive para siempre en el proyecto generado)    │
 │                                                                          │
-│   Proyecto Angular 21 + Tailwind v4 + PrimeNG + Supabase                 │
+│   Proyecto Angular 21 + Tailwind v4 + Supabase                           │
 │   + HARNESS AGÉNTICO:                                                    │
 │        memoria (indices/, context/, docs/)                               │
 │        reglas path-scoped (.claude/rules/)                               │
@@ -58,15 +58,13 @@ existe para convertir *guidelines* en *guardrails*.
 | Flag | Efecto | Default |
 |---|---|---|
 | `--no-supabase` | No instala `@supabase/supabase-js` ni la CLI de Supabase. Solo en Inject Only | activo |
-| `--no-primeng` | No instala PrimeNG. Solo en Inject Only | activo |
 | `--with-ngrx-signals` | `@ngrx/signals` + boilerplate `core/state/` | off |
 | `--with-e2e` | `@playwright/test` + `@axe-core/playwright` + `e2e/` + `playwright.config.ts` + `playwright.calidad.config.ts` (`qa:visual`) | off |
 | `--with-cursor` / `--with-windsurf` | Adapters de reglas para esos editores | off |
 | `--preset b2b-app` | App de gestión: toda página de `features/` llena la ventana (ARCH-47). También se pregunta en el prompt; se guarda en `blueprint.json` → `presets` | off |
 | `--with-antigravity` | `.agents/`: los mismos hooks de `.claude/settings.json` vía puente, más espejo de rules/skills (ARCH-35). Lo que el proyecto ya tenía ahí queda (`HUE-075`), y al actualizar llega sin repetirla (`HUE-076`) | off |
 
-> En un proyecto nuevo `--no-supabase` y `--no-primeng` se rechazan: el boilerplate importa las dos
-> librerías (`HUE-053`). Una opción que el CLI no conoce lo detiene; `--help` las lista.
+> En un proyecto nuevo `--no-supabase` se rechaza: el boilerplate lo usa (`HUE-053`). Una opción que el CLI no conoce lo detiene; `--help` las lista.
 >
 > Los flags se combinan con `koa-config.json` del cwd (`resolveStack()`).
 > Los booleanos de *desactivación* usan AND, los de *activación* usan OR.
@@ -105,7 +103,7 @@ installer nunca copia archivos; ui nunca toca el FS; preflight nunca instala nad
 5. mkdir koa-tmp-<random>  ← directorio PADRE temporal (crypto.randomBytes, no Math.random)
 6. createAngularProject()  ng new <nombre> --standalone --routing --style=scss
 7. installDependencies()   tailwind · postcss · lucide
-                           · primeng(condicional) · supabase(condicional)
+                           · supabase(condicional)
                            · vitest + @analogjs (dev) · playwright/ngrx (condicionales)
 8. copyTemplates()         todo templates/ excepto boilerplate*/ y adapters/
 9. injectBoilerplate()     src/ + scripts/ + 8 parches de configuración
@@ -150,7 +148,7 @@ Correr el CLI dentro de una carpeta que ya existe **no pisa el trabajo ajeno**:
   "managedPaths": [".claude/**", "docs/**", "CLAUDE.md", "AGENTS.md",
                    "scripts/**", ".mcp.json",
                    "!docs/PATTERNS.md", "!scripts/set-env.js"], // con «!», del proyecto
-  "stack": { "angular": true, "primeng": true, "supabase": true, ... },
+  "stack": { "angular": true, "supabase": true, ... },
 
   // ── escribe Wikiflow (opcional, el CLI nunca lo pisa) ──
   "tier": "solo" | "starter" | "agency",
@@ -208,7 +206,7 @@ Lo que recibe el proyecto generado. Seis capas que se refuerzan entre sí.
 ┌─ CAPA 3 · GUARDRAILS (20 hooks, 9 eventos) ───────────────────────┐
 │  El único mecanismo que puede DECIR QUE NO. exit 2 = bloqueado.    │
 └────────────────────────────────────────────────────────────────────┘
-┌─ CAPA 4 · PROCEDIMIENTO (16 skills · 13 commands · 6 subagentes) ─┐
+┌─ CAPA 4 · PROCEDIMIENTO (15 skills · 13 commands · 6 subagentes) ─┐
 │  Cómo se hace cada cosa, y a quién se delega para no gastar contexto│
 └────────────────────────────────────────────────────────────────────┘
 ┌─ CAPA 5 · VERIFICACIÓN DETERMINISTA (scripts/) ───────────────────┐
@@ -394,12 +392,12 @@ falsos positivos y precisión de criterio. Es la mitad de `HUE-023` que sí se p
 la calidad de un resumen no es verificable, pero **si el juez detecta lo que su rúbrica
 promete** sí lo es. Corre después de tocar el prompt de un juez, antes de confiar en él.
 
-### Las 16 skills
+### Las 15 skills
 
 | Grupo | Skills | Rol |
 |---|---|---|
 | **Proceso** | `plan`, `review`, `sync-indices`, `harness-feedback`, `verify`, `grill_me` | El ciclo de trabajo. `/plan` tiene un **hook en su frontmatter** que valida el formato del task-spec: si falta una sección, la sesión no termina |
-| **Angular** | `angular-component`, `angular-signals`, `angular-forms`, `angular-primeng` | Model-invoked por `paths:` — se activan al tocar el archivo correspondiente |
+| **Angular** | `angular-component`, `angular-signals`, `angular-forms` | Model-invoked por `paths:` — se activan al tocar el archivo correspondiente |
 | **Diseño** | `design-system`, `form-ux` | Tokens, Frosted Cards, Bento Grid, dark mode |
 | **Datos** | `supabase-data-model` | Migraciones, RLS, queries |
 | **SDD** | `sdd` | Motor Spec-Driven Development por historias y slices (13 comandos) |
@@ -514,7 +512,7 @@ ARCH-02 (componentes sin Services), ARCH-03 (spec compañero), ARCH-04 (OnPush).
 - **Directivas**: `animate-in`, `card-hover`, `press-feedback`, `bento-grid-layout`, `bento-reveal`, `scroll-reveal`, `modal-overlay`, `click-outside`, `has-role`, `search-shortcut`, `stable-width`, `scroll-container`
 - **Core services**: auth facade, theme, layout, breadcrumb, notifications, toast, confirm-modal, modal-overlay, search-panel, motion, error-sanitizer
 - **Seguridad**: guards (`auth`, `guest`, `role`), interceptor de auth, `global-error-handler`, migraciones de `profiles` + RLS de protección de roles, y `historial`: quién creó, cambió o borró cada fila, con su pantalla en `/app/historial` (solo `admin`)
-- **Estilos**: tokens, bento-grid, page-shell, view-transitions, overrides de PrimeNG
+- **Estilos**: tokens, bento-grid, page-shell, view-transitions, campos, tablas y paneles
 
 ### `.mcp.json` — cuatro servidores MCP
 

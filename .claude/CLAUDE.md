@@ -5,7 +5,7 @@ Este repositorio ES el generador Koa Agent CLI.
 
 ## Qué es este repo
 
-CLI Node.js (`create-koa-agent`) que scaffoldea proyectos Angular 20 + PrimeNG + Supabase
+CLI Node.js (`create-koa-agent`) que scaffoldea proyectos Angular 20 + Supabase
 pre-configurados con harness agéntico para Claude Code.
 
 Comandos:

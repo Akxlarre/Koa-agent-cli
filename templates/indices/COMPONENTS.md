@@ -58,6 +58,7 @@
 | `app-phone-input` | `value?:string` (E.164) `id?` `label?` `required?` `defaultDialCode?` `forceDirty?` → `valueChange:string` | Teléfono con selector de prefijo (`DIAL_CODES`); emite E.164 o vacío | `shared/components/phone-input/phone-input.component.ts` | ✅ Estable |
 | `app-select` | `options:SelectOption[]` (req) `value?` `id?` `placeholder?` `ariaLabel?` `searchable?` `clearable?` `required?` `disabled?` `invalid?` `describedBy?` → `valueChange`. También con `formControlName`; el `<label for>` apunta a `id` | Lista desplegable. Con `searchable`, buscador sin acentos que también mira el `hint`, y dibuja las primeras 100 | `shared/components/select/select.component.ts` | ✅ Estable |
 | `app-segmented` | `options:SelectOption[]` (req) `value?` `ariaLabel?` `ariaLabelledBy?` `disabled?` → `valueChange`. También con `formControlName` | Elegir una de pocas opciones cortas, todas a la vista | `shared/components/segmented/segmented.component.ts` | ✅ Estable |
+| `app-stepper` | `steps:string[]` (req) `current:number` (req, desde 1) | En qué paso va un asistente corto. El contenido y los botones son de la pantalla; al avanzar recibe el foco y dice el paso | `shared/components/stepper/stepper.component.ts` | ✅ Estable |
 | `app-password-requirements` | `requirements:PasswordRequirement[]` (req) `strength:PasswordStrength` (req) | Checklist y barra de fortaleza a partir de `evaluatePassword()`; el estado se dice en texto, no solo en color | `shared/components/password-requirements/password-requirements.component.ts` | ✅ Estable |
 
 ## Moléculas — Contenedores
@@ -69,7 +70,7 @@
 | `app-drawer-form` | `hasFooter?:boolean` `maxWidthRem?:number` | El cuerpo de todo formulario: va en el panel lateral, con superficie, scroll propio y footer fijo vía `ngProjectAs="[drawer-form-footer]"`. Uno completo lo crea `create-koa-agent generate feature <dominio> --type form` | `shared/components/drawer-form/drawer-form.component.ts` | ✅ Estable |
 
 ## Organismos (Organisms)
-*Para tablas, formularios y modals usa PrimeNG — ver regla component-selection.md.*
+*Las tablas son una `<table class="data-table">`, sin componente: el ejemplo está en `LAYOUTS.md`.*
 
 | Componente | Tipo | Propósito | Ubicación | Estado |
 |------------|------|-----------|-----------|--------|

@@ -35,7 +35,7 @@
 <a id="arch-07"></a>
 ### ARCH-07: No `@keyframes` en estilos de componente
 - Prohibido `@keyframes` en estilos dentro de `src/app/**`.
-- **`src/styles/` está fuera de alcance, y es a propósito.** Ahí vive la capa de motion curada del design system: `_animations.scss`, `motion/_view-transitions.scss` y los overrides de PrimeNG. Los `@keyframes` de esa capa no son una violación.
+- **`src/styles/` está fuera de alcance, y es a propósito.** Ahí vive la capa de motion curada del design system: `_animations.scss`, `motion/_view-transitions.scss` y los estilos de los componentes (`components/`). Los `@keyframes` de esa capa no son una violación.
 - Lo que la regla prohíbe es la animación **ad-hoc en un componente**, que nadie más puede reusar.
 - Solución: una clase de motion del DS (`.animate-fade-in-up`, `.indicator-live`, `.badge-pulse`), una directiva, o `MotionService`.
 
@@ -77,10 +77,10 @@
 - Lo emite `pre-write-guard` (regex sobre el contenido nuevo).
 
 <a id="arch-28"></a>
-### ARCH-28: `MessageService` de PrimeNG en vez de `ToastService`
+### ARCH-28: `MessageService` en vez de `ToastService`
 - Prohibido `inject(MessageService)` en un `*.component.ts` de `features/`, `shared/` o `layout/`.
 - Solución: `ToastService` (`core/services/toast.service.ts`).
-- Por qué: los toasts efímeros son una decisión de producto (duración, severidad, copy) y con `MessageService` cada componente la toma por su cuenta. Además no se vería nada: los avisos los dibuja `app-toasts`, no `p-toast`. Ver `.claude/rules/notifications.md`.
+- Por qué: los toasts efímeros son una decisión de producto (duración, severidad, copy) y con `MessageService` cada componente la toma por su cuenta. Además no se vería nada: los avisos los dibuja `app-toasts`, que solo escucha a `ToastService`. Ver `.claude/rules/notifications.md`.
 - Lo emite `pre-write-guard`.
 
 <a id="sql-01"></a>
@@ -190,10 +190,10 @@
 - **Inputs:** Migra `@Input()` y `@Output()` hacia las nuevas APIs de Signals (`input()`, `output()`).
 - No uses `ngClass` o `ngStyle`, usa binding directo: `[class.active]="isActive()"` o `[style.width.px]="width()"`.
 
-## 3. Jerarquía Visual (Design System -> PrimeNG -> Custom)
+## 3. Jerarquía Visual (Design System -> Navegador -> Custom)
 Antes de crear un componente presentacional, consulta en este orden:
 1. `indices/COMPONENTS.md`: ¿El Boilerplate (Design System local) tiene algo aplicable? Si la respuesta es sí, úsalo.
-2. `PrimeNG`: Solo para lo que Koa no tiene (ver `.claude/rules/component-selection.md`).
+2. Una etiqueta del navegador con una clase de Koa: `.field-input`, `.data-table`, `.switch` (ver `.claude/rules/component-selection.md`).
 3. Componente Custom: Solo escríbelo si los pasos 1 y 2 no cubrieron la necesidad.
 
 <a id="database"></a>

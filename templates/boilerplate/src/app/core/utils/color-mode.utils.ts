@@ -24,7 +24,7 @@ export function storeColorMode(mode: ColorMode): void {
   }
 }
 
-/** Pone el modo en `<html>`, que es donde lo buscan los estilos y PrimeNG. Devuelve si quedó oscuro. */
+/** Pone el modo en `<html>`, que es donde lo buscan los estilos. Devuelve si quedó oscuro. */
 export function paintColorMode(mode: ColorMode): boolean {
   if (typeof document === 'undefined') return false;
   const dark =

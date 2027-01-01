@@ -121,7 +121,7 @@ export function mondayOfIso(iso: string): string {
 
 /**
  * Fecha pura de un Date que representa un DÍA DE CALENDARIO elegido en un selector
- * de fechas (PrimeNG entrega la medianoche local de ese día). No es un instante: se
+ * de fechas (casi todos entregan la medianoche local de ese día). No es un instante: se
  * leen sus componentes locales. Para un instante usar `toAppDate`.
  */
 export function calendarDateToIso(date: Date): string {

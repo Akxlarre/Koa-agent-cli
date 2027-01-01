@@ -3,7 +3,7 @@
  *
  * El listado salía con `<skeleton-block>` (el selector es `app-skeleton-block`) y con
  * `ariaHidden="true"`, un texto en un input booleano: `ng build` fallaba en un proyecto
- * recién creado. Y `appBentoGridLayout` y `pInputText` se usaban sin importarlos, que no
+ * recién creado. Y `appBentoGridLayout` y una directiva de campo se usaban sin importarlos, que no
  * rompe nada: Angular los ignora y el efecto no aparece.
  *
  * Compilar pide el `npm install` de un proyecto entero, así que esto contrasta las
@@ -103,7 +103,7 @@ describe('lo que escribe `generate feature` existe en el proyecto generado', () 
         <skeleton-block variant="text" />
         <app-icon name="trash-2" ariaHidden="true" (abrir)="x()" />
         <app-empty-state mensaje="nada" />
-        <input pInputText />
+        <div appBentoReveal></div>
       </div>\` })`;
     assert.deepEqual(revisar(roto, catalogo), [
       'appBentoGridLayout se usa sin importar su directiva',
@@ -114,7 +114,7 @@ describe('lo que escribe `generate feature` existe en el proyecto generado', () 
       '<app-icon> no emite abrir',
       '<app-empty-state> se usa sin importar EmptyStateComponent',
       '<app-empty-state> no tiene el input mensaje',
-      'pInputText se usa sin importar su directiva',
+      'appBentoReveal se usa sin importar su directiva',
     ]);
   });
 

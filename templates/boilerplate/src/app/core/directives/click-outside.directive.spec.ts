@@ -52,12 +52,8 @@ describe('ClickOutsideDirective', () => {
     expect(host.open()).toBe(false);
   });
 
-  it.each([
-    ['una lista', 'p-overlay'],
-    ['un calendario', 'p-datepicker-panel'],
-    ['un menú', 'floating-panel'],
-  ])('elegir en %s que se abrió fuera del panel no lo cierra', (_, className) => {
-    const overlay = Object.assign(document.createElement('div'), { className, innerHTML: '<span>Uno</span>' });
+  it('elegir en una lista que se abrió fuera del panel no lo cierra', () => {
+    const overlay = Object.assign(document.createElement('div'), { className: 'floating-panel', innerHTML: '<span>Uno</span>' });
     overlay.dataset['prueba'] = '';
     document.body.appendChild(overlay);
     overlay.querySelector('span')!.click();

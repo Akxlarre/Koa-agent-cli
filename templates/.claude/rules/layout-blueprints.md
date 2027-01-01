@@ -45,7 +45,7 @@ Los otros tres no llevan ese marco:
   `screen-contract.md`.
 - **`auth`** va antes del marco: una tarjeta centrada, sin menú.
 - **`onboarding`** es una columna (`.page-narrow`) con la portada —`app-section-hero` sin `density`— y
-  un `p-stepper`.
+  un `app-stepper`.
 
 ## Reglas transversales (aplican a todos los arquetipos)
 

@@ -29,6 +29,7 @@ import { SelectComponent } from '@shared/components/select/select.component';
 import { SkeletonBlockComponent } from '@shared/components/skeleton-block/skeleton-block.component';
 import { SortControlComponent } from '@shared/components/sort-control/sort-control.component';
 import { SortHeaderComponent } from '@shared/components/sort-header/sort-header.component';
+import { StepperComponent } from '@shared/components/stepper/stepper.component';
 import { TabsComponent, type TabOption } from '@shared/components/tabs/tabs.component';
 
 /**
@@ -54,6 +55,7 @@ import { TabsComponent, type TabOption } from '@shared/components/tabs/tabs.comp
     KpiCardComponent,
     MenuComponent,
     PaginatorComponent,
+    StepperComponent,
     PasswordRequirementsComponent,
     PhoneInputComponent,
     PopoverComponent,
@@ -359,6 +361,20 @@ import { TabsComponent, type TabOption } from '@shared/components/tabs/tabs.comp
         </div>
       </section>
 
+      <section data-pieza="stepper" class="flex flex-col gap-4">
+        <app-stepper [steps]="pasos" [current]="1" />
+        <app-stepper [steps]="pasos" [current]="2" />
+      </section>
+
+      <section data-pieza="casillas" class="flex flex-wrap items-center gap-6 text-sm">
+        <label class="flex items-center gap-2"><input type="checkbox" class="checkbox" checked /> Activo</label>
+        <label class="flex items-center gap-2"><input type="checkbox" class="checkbox" /> Archivado</label>
+        <label class="flex items-center gap-2"><input type="radio" class="checkbox" name="turno" checked /> Mañana</label>
+        <label class="flex items-center gap-2"><input type="checkbox" role="switch" class="switch" checked /> Avisos</label>
+        <label class="flex items-center gap-2"><input type="checkbox" role="switch" class="switch" /> Resumen</label>
+        <label class="flex items-center gap-2"><input type="checkbox" role="switch" class="switch" checked disabled /> Fijo</label>
+      </section>
+
       <section data-pieza="segmented">
         <div class="fila">
           <app-segmented ariaLabel="Período" [options]="periodos" value="mes" />
@@ -392,6 +408,7 @@ export class GaleriaPiezasComponent {
     { id: 'length', label: 'Al menos 8 caracteres', met: true },
     { id: 'number', label: 'Un número', met: false },
   ] as PasswordRequirement[];
+  protected readonly pasos = ['Tu negocio', 'Tu equipo', 'Listo'];
   protected readonly dia = signal('2026-03-10');
   protected readonly pagina = signal(1);
   protected readonly ordenTabla = signal<TableSort<'cliente' | 'monto'> | null>({ field: 'cliente', direction: 'asc' });

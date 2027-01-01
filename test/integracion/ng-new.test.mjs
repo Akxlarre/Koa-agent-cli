@@ -44,7 +44,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const TEMPLATES = path.join(RAIZ, 'templates');
 const NOMBRE = 'demo-koa';
 const STACK = {
-    primeng: true, supabase: true,
+    supabase: true,
     ngrxSignals: false, e2e: false, cursor: false, windsurf: false,
 };
 

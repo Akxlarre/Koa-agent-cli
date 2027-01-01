@@ -1,6 +1,6 @@
 # {{PROJECT_NAME}} — Koa Agent Blueprint v{{BLUEPRINT_VERSION}}
 
-Tu stack: **Angular + Tailwind v4 + PrimeNG + Supabase**.
+Tu stack: **Angular + Tailwind v4 + Supabase**, con piezas propias (`indices/COMPONENTS.md`).
 
 ## Sistema de Hooks Activo
 

@@ -108,8 +108,7 @@ browser_wait_for({ text: "Iniciar Sesión" })     // recién navegada, la págin
 
 ### Paso 1 — Llenar y enviar
 
-⚠️ Los campos **no** son `input[type=email]` / `input[type=password]` (son PrimeNG).
-Los selectores CSS fallan. Localizar por **nombre accesible** — sacar los `ref` con
+Localizar por **nombre accesible** — sacar los `ref` con
 `browser_find({ regex: "/textbox|Iniciar/i" })` y pasarlos como `target`:
 
 ```
@@ -261,7 +260,7 @@ Confirmar cada hallazgo con grep antes de reportarlo:
 grep -rlF ".NOMBRE-CLASE" src/styles/   # 0 archivos ⇒ positivo real
 ```
 
-`IGNORE` cubre marcadores semánticos sin estilo (`lucide-*`) y clases que PrimeNG inyecta en
+`IGNORE` cubre marcadores semánticos sin estilo (`lucide-*`) y clases que se agregan en
 runtime. No ampliarlo para silenciar hallazgos legítimos del design system.
 
 ### 5 — Contrato app-like (solo si la página usa fill-screen)

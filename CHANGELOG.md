@@ -90,6 +90,11 @@ con tus cuentas. De paso se arregló lo que no andaba al usarlo:
 **Llega con Inject Only**, que suma ese servidor a tu `.mcp.json` sin tocar los demás. Si ya lo habías agregado a mano,
 mirá el paso 40 (`HUE-077`).
 
+**Con `--with-e2e`, `npm run qa:visual` mira cada pantalla por vos.** La abre en celular y escritorio, en claro y oscuro, y
+falla si cambió cómo se ve, si hay un error en la consola, si algo se sale del ancho o si axe encuentra un problema serio. No
+necesita una base: simula Supabase con los datos que le des, y nada llega a la de verdad. Las capturas las aprobás vos con
+`qa:visual:aprobar`. **No llega con Inject Only: es el paso 42.**
+
 **Si abrís Claude Code fuera de la raíz del proyecto, el agente te avisa.** Claude Code lee `settings.json` solo de la
 carpeta donde está abierto. Desde `src/`, o desde una carpeta que contiene al proyecto, no corre ningún control de Koa, y
 nada lo decía: el agente seguía creyendo que los hooks lo miraban. Ahora `.claude/CLAUDE.md`, que sí llega a esas
@@ -98,16 +103,16 @@ carpetas, le pide que te lo diga antes de cambiar nada. Se arregla abriéndolo e
 
 **El agente se entera cuando repite un error, y lo aprendido vuelve al planificar.** Koa contaba los fallos repetidos, pero el
 aviso salía en un campo que Claude Code ignora. Ahora al tercero le dice que busque la causa, y si es del harness, que te
-proponga `/harness-feedback` (`HUE-087`). `discovery-scout` lee `context/learnings.md` antes de un plan: hasta ahora solo
-volvía cuando la sesión se compactaba (`HUE-088`). Y si usás el SDD, al cerrar un fix o un hotfix, `npm run specs:zonas` nombra
-los lugares con tres arreglos o más, que es donde falta un test o una regla (`HUE-089`). **Llega con Inject Only.** El comando
+proponga `/harness-feedback` (`HUE-090`). `discovery-scout` lee `context/learnings.md` antes de un plan: hasta ahora solo
+volvía cuando la sesión se compactaba (`HUE-091`). Y si usás el SDD, al cerrar un fix o un hotfix, `npm run specs:zonas` nombra
+los lugares con tres arreglos o más, que es donde falta un test o una regla (`HUE-092`). **Llega con Inject Only.** El comando
 `specs:zonas` lo agrega a `package.json`; si no aparece, sumalo: `"specs:zonas": "node scripts/zonas-repetidas.mjs"`.
 
 **En un proyecto nuevo, lo aprendido y las decisiones ahora van a git.** Todo `context/` era local, así que un clon nuevo u otra
 persona empezaba sin nada. Ahora viajan `context/learnings.md` y `context/decisions/`; el dominio, las restricciones y el
 objetivo del día siguen en tu máquina. Antes de un commit del agente, una clave en esas notas lo frena y un correo, un teléfono
 o un RUT te lo pregunta (`COMMIT-04`); `lint:arch` revisa lo mismo en lo que commiteás vos. El nombre de una persona o del
-cliente no lo detecta nadie. **Con Inject Only llega el control; qué se comparte no cambia solo**: es el paso 42 (`HUE-090`).
+cliente no lo detecta nadie. **Con Inject Only llega el control; qué se comparte no cambia solo**: es el paso 43 (`HUE-093`).
 
 **El harness se puede ajustar; lo que se cuida es que te enteres.** Los hooks y `settings.json` estaban
 prohibidos aunque lo pidieras, y en cambio una excepción o una línea base que sube pasaban sin aviso. Ahora
@@ -593,6 +598,8 @@ trigger: el generador imprime el SQL (`HUE-086`).
 - **El Architect Guard mira la ruta desde la raíz del proyecto.** Con el proyecto en una carpeta `shared/`, bloqueaba
   código correcto (`HUE-084`).
 - **La campana nace sin notificaciones.** Traía tres de ejemplo, que veía cualquiera (`HUE-085`).
+- **Sin mouse y con lector de pantalla.** El foco vuelve a la campana al cerrar las notificaciones con Escape, y tocar el nombre
+  de un campo de fecha, correo o teléfono lleva al campo. También se corrigieron tres nombres y un contraste (`HUE-087`).
 
 - **El `spec-gate` ya no confunde el placeholder con un plan.** `/spec-new` crea `plan.md` con
   una línea de placeholder, y el gate solo preguntaba si el archivo existía: justo después de
@@ -784,7 +791,7 @@ trigger: el generador imprime el SQL (`HUE-086`).
     a `overrideProvider` después de inyectar y falla; usá el mock del `beforeEach`. En los listados,
     cambiá `<skeleton-block>` por `<app-skeleton-block>` y quitale `ariaHidden="true"` a `<app-icon>`.
 19. Agregá `.env`, `.env.*`, `!.env.example` y `context/` a tu `.gitignore` (para compartir lo
-    aprendido, mirá el paso 42), y sacale `indices/` y `.mcp.json` si los tiene.
+    aprendido, mirá el paso 43), y sacale `indices/` y `.mcp.json` si los tiene.
     `.claude/.gitignore` llega con Inject Only. Si git ya los seguía:
     `git rm -r --cached .claude/temp .claude/logs .claude/author.local.json`. Y si alguna vez
     commiteaste un `.env`, rotá esas claves: borrarlo no las saca del historial.
@@ -978,7 +985,14 @@ trigger: el generador imprime el SQL (`HUE-086`).
       `npm run build` solo para ver que compila, cambialo por `npx ng build`.
     - **`index.html` y `angular.json`.** Copiá `img-src` y `media-src` de la CSP de un proyecto nuevo, poné `lang="es"` y,
       si el build avisa por el tamaño, subí el presupuesto `initial` a `1.2MB` y `2MB`.
-42. Solo si querés que lo aprendido llegue a tu equipo. Leé entero `context/learnings.md` y `context/decisions/`, y sacá
+    - **Las piezas que corrige `HUE-087`.** Copiá del boilerplate `date-input`, `email-input`, `phone-input` y `kpi-card`; de
+      `topbar.component.ts`, `onNotificationsHidden()` y `userMenuLabel()`; y de `_primeng-overrides.scss`,
+      `--p-toast-warn-color`.
+42. Para sumar `qa:visual` a un proyecto que ya tenés: `npm i -D @playwright/test @axe-core/playwright`, copiá
+    `playwright.calidad.config.ts` y `e2e/calidad/` de `templates/boilerplate-e2e/`, y los dos comandos `qa:visual` de un
+    proyecto nuevo. Poné tus pantallas en `e2e/calidad/pantallas.ts`. Si ya tenías pruebas en `e2e/`, agregá
+    `testIgnore: '**/calidad/**'` a su configuración.
+43. Solo si querés que lo aprendido llegue a tu equipo. Leé entero `context/learnings.md` y `context/decisions/`, y sacá
     claves, correos, teléfonos y nombres de personas o del cliente: se escribieron pensando que eran privados. Después
     borrá la línea `context/` de tu `.gitignore`; `context/.gitignore`, que llega con Inject Only, deja locales los demás.
     Si el repo es público, o lo va a ser, lo lee cualquiera. Y si ya commiteabas todo `context/`, git sigue los archivos

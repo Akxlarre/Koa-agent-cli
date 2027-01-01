@@ -3,7 +3,7 @@
  *
  * Un `fix.md` cerrado cuenta qué se rompió una vez. Tres en la misma zona cuentan
  * otra cosa: ahí falta un test, una regla o un cambio de diseño. Cada track se cerraba
- * por separado y nada los miraba juntos (HUE-089).
+ * por separado y nada los miraba juntos (HUE-092).
  *
  * Solo lee y cuenta. Si comparten causa lo decide quien lee los tracks.
  */

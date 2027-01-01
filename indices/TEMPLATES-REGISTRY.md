@@ -13,7 +13,7 @@
 | `templates/.claude/gitignore.template` | `.claude/.gitignore` | Estado local del harness (`temp/`, `logs/`, `author.local.json`). Llega en los dos modos y al actualizar, sin tocar el `.gitignore` del proyecto. |
 | `templates/docs/` | `docs/` | Guías de usuario: HOOKS-SYSTEM.md, TECH-STACK-RULES.md, BRAND_GUIDELINES.md, PRODUCT-VISION.md, CLAUDE-USER-GUIDE.md, CHEQUEOS-QUE-NO-CHEQUEAN.md, **PATTERNS.md** (de qué implementación partir por arquetipo; ARCH-45 vigila sus rutas), **HARNESS-SCOPE.md** (alcance blueprint/mixto/proyecto de cada regla, antipatrón y skill; ARCH-46) —estos dos los siembra el CLI y después son del proyecto: Inject Only no los pisa (`PROJECT_OWNED_FILES`)— y **CONTRATOS.md** (los 22 artefactos compartidos: qué pieza los escribe, quién los lee, cuándo se borran — generado desde `contracts.js`, `ACO-013`). |
 | `templates/indices/` | `indices/` | 15 índices. **13 se auto-generan** con `npm run indices:sync` (COMPONENTS, SERVICES, FACADES, MODELS, DIRECTIVES, GUARDS, UTILS, PIPES, STYLES, STORES, DATABASE, ROUTES, USAGE-MAP): el contenido va entre marcadores `<!-- AUTO-GENERATED:BEGIN/END -->` y se sobrescribe. Los 2 restantes (ANTI-PATTERNS, LAYOUTS) son manuales. **ANTI-PATTERNS.md no viene vacío**: 12 anti-patrones en dos grupos — AP-001→006 los bloquea el Architect Guard, AP-007→012 son de diseño y solo los ve `code-judge` o una persona. |
-| `templates/context/gitignore.template` | `context/.gitignore` | Qué de `context/` se comparte: `learnings.md` y `decisions/`. Lo demás, también un archivo nuevo, es local (`HUE-090`). |
+| `templates/context/gitignore.template` | `context/.gitignore` | Qué de `context/` se comparte: `learnings.md` y `decisions/`. Lo demás, también un archivo nuevo, es local (`HUE-093`). |
 | `templates/context/domain.md` | `context/domain.md` | Entidades del negocio, reglas de dominio, terminología específica, stakeholders. Local. |
 | `templates/context/brief.md` | `context/brief.md` | Objetivo de la sesión actual (campo `last_updated`). Se actualiza al inicio de cada sesión. Local. |
 | `templates/context/constraints.md` | `context/constraints.md` | Restricciones del proyecto: integraciones externas, deuda técnica aceptada, entorno, límites del cliente. Local. |
@@ -93,7 +93,7 @@
 | `templates/boilerplate/src/app/core/errors/global-error-handler.ts` | `src/app/core/errors/global-error-handler.ts` | `ErrorHandler` global: atrapa excepciones no manejadas y las muestra saneadas en un toast. Registrado en `app.config.ts`. | Siempre en Full Scaffold |
 | `templates/boilerplate/vitest.config.ts` | `vitest.config.ts` | Config de Vitest (reemplaza Karma) | Siempre en Full Scaffold |
 | `templates/boilerplate/postcss.config.json` | `postcss.config.json` | PostCSS para Tailwind v4 (.json obligatorio — Angular ignora .js/.mjs) | Siempre en Full Scaffold |
-| `templates/boilerplate-e2e/` | `e2e/` + `playwright.config.ts` | Tests E2E con Playwright | `--with-e2e` |
+| `templates/boilerplate-e2e/` | `e2e/` + `playwright.config.ts` + `playwright.calidad.config.ts` | Tests E2E con Playwright, y `e2e/calidad/`: capturas y accesibilidad de cada pantalla con Supabase simulado (`qa:visual`). `soporte/` lo usa también `test/visual/` de este repo | `--with-e2e` |
 | `templates/boilerplate-ngrx/src/` | `src/app/core/state/` | Signal Store boilerplate con ExampleStore | `--with-ngrx-signals` |
 
 ## Hooks en templates/.claude/hooks/
@@ -251,7 +251,7 @@ CommonJS, sin estado, importado por los hooks. Cada módulo tiene su `.test.js` 
 | `guard-sql.js` | Lo que el guard exige a una migración al escribirla. Con el archivo entero a la vista aunque la edición sea parcial |
 | `approval-gate.js` | Qué comandos de base de datos los corre una persona, por cuáles se le pregunta, y por qué |
 | `controles.js` | Qué deja pasar un cambio que el último commit no dejaba. Lo usan `aviso-controles` y `COMMIT-03` |
-| `datos-sensibles.js` | Qué no puede viajar en las notas de `context/` que se comparten. Da la línea y el tipo, nunca el valor. Lo usan `COMMIT-04` y `ARCH-36` (`HUE-090`) |
+| `datos-sensibles.js` | Qué no puede viajar en las notas de `context/` que se comparten. Da la línea y el tipo, nunca el valor. Lo usan `COMMIT-04` y `ARCH-36` (`HUE-093`) |
 | `fecha.js` | `hoy()`: el día en la zona horaria del equipo. `toISOString()` da el de UTC, que en América es mañana desde la tarde (`HUE-063`) |
 | `lessons.js` | El formato de `LESSONS_LEARNED.md`. Sus dos productores viven en árboles distintos |
 | `budget.js` | Presupuesto de contexto de lo que se inyecta |

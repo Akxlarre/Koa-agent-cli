@@ -12,6 +12,7 @@ import { Avatar } from "primeng/avatar";
 import { Menu } from "primeng/menu";
 import { Popover } from "primeng/popover";
 
+import type { User } from "@core/models/user.model";
 import { AuthFacade } from "@core/services/auth.facade";
 import { BreadcrumbService } from "@core/services/breadcrumb.service";
 import { GsapAnimationsService } from "@core/services/gsap-animations.service";
@@ -117,7 +118,7 @@ import { NotificationsPanelComponent } from "./notifications-panel.component";
         <button
           type="button"
           class="btn-icon -mr-1"
-          [attr.aria-label]="'Menú de ' + user.name"
+          [attr.aria-label]="userMenuLabel(user)"
           aria-haspopup="menu"
           [attr.aria-expanded]="userMenuOpen()"
           data-llm-action="open-user-profile-menu"
@@ -206,6 +207,11 @@ export class TopbarComponent {
     },
   ];
 
+  /** Con las iniciales a la vista van primero: quien usa la voz dice lo que lee en el botón. */
+  protected userMenuLabel(user: User): string {
+    return `${user.avatarUrl ? "" : `${user.initials}, `}menú de ${user.name}`;
+  }
+
   protected bellLabel(): string {
     const unread = this.notifications.unreadCount();
     return unread > 0 ? `Notificaciones: ${unread} sin leer` : "Notificaciones";
@@ -219,8 +225,11 @@ export class TopbarComponent {
 
   protected onNotificationsHidden(): void {
     this.notificationsOpen.set(false);
-    // Con un clic en otro control, el foco ya está ahí.
-    if (document.activeElement === document.body) this.bell().nativeElement.focus();
+    // Con Escape el foco sigue en el panel, que todavía no se fue. Con un clic en otro control, ya está ahí.
+    const active = document.activeElement;
+    if (!active || active === document.body || active.closest("app-notifications-panel")) {
+      this.bell().nativeElement.focus();
+    }
   }
 
   private async openAccount(tab: AccountTab): Promise<void> {

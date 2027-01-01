@@ -1,5 +1,5 @@
 /**
- * ARCH-36 sobre las notas de context/ que van a git (HUE-090), con el linter corrido de verdad.
+ * ARCH-36 sobre las notas de context/ que van a git (HUE-093), con el linter corrido de verdad.
  *
  * El detector vive en el harness y tiene sus casos en `commit-guard.test.js`. Acá se prueba lo que
  * los ata: que el linter lo encuentre, que frene una clave, que por un correo solo avise, y que no

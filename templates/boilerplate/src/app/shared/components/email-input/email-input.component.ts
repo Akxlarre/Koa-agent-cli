@@ -18,6 +18,8 @@ import { normalizeEmail, validateEmail } from '@core/utils/validation.utils';
   standalone: true,
   imports: [FormsModule, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Sin esto, id="…" queda también en este elemento, y la etiqueta apunta acá en vez de al campo.
+  host: { '[attr.id]': 'null' },
   template: `
     <div class="flex flex-col gap-1.5">
       <label class="field-label" [for]="id()">

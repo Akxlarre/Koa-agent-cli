@@ -454,7 +454,7 @@ story at a time, each one usable and reviewed before the next — see the `sdd` 
 ```bash
 --with-gsap           # GSAP animations
 --with-ngrx-signals   # NgRx Signal Store
---with-e2e            # Playwright E2E
+--with-e2e            # Playwright E2E + visual and accessibility checks (qa:visual)
 --no-supabase         # Skip Supabase (Inject Only)
 --no-primeng          # Skip PrimeNG (Inject Only)
 ```
@@ -587,6 +587,7 @@ npm run test:hooks        # the harness hooks
 npm run test:guardrails   # the linter's own logic
 npm run test:provocacion  # do the 56 rules fire against their violations?
 npm run test:integracion  # creates real projects and runs their own checks
+npm run test:visual       # how every component looks, moves and responds to the keyboard
 ```
 
 To run the CLI from source:

@@ -66,3 +66,31 @@ jobs:
       # fallar. Arma un sandbox por regla con el archivo mínimo que la viola.
       - name: 4 · Provocación — ¿cada regla dispara ante su violación?
         run: npm run test:provocacion
+
+  # Crea un proyecto, le suma la galería de piezas y la compara con las referencias de
+  # test/visual/referencias/. Aparte de las suites de arriba: necesita red y un navegador.
+  visual:
+    name: Calidad visual
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: npm run test:visual
+
+      # Con las capturas de antes, las de ahora y la diferencia, una al lado de la otra.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-visual
+          path: tmp/visual/
+          retention-days: 7

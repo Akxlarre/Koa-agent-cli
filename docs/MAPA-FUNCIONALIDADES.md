@@ -61,7 +61,7 @@ existe para convertir *guidelines* en *guardrails*.
 | `--no-primeng` | No instala PrimeNG. Solo en Inject Only | activo |
 | `--with-gsap` | GSAP para transiciones de página (en vez de View Transitions) | off |
 | `--with-ngrx-signals` | `@ngrx/signals` + boilerplate `core/state/` | off |
-| `--with-e2e` | `@playwright/test` + `e2e/` + `playwright.config.ts` | off |
+| `--with-e2e` | `@playwright/test` + `@axe-core/playwright` + `e2e/` + `playwright.config.ts` + `playwright.calidad.config.ts` (`qa:visual`) | off |
 | `--with-cursor` / `--with-windsurf` | Adapters de reglas para esos editores | off |
 | `--preset b2b-app` | App de gestión: toda página de `features/` llena la ventana (ARCH-47). También se pregunta en el prompt; se guarda en `blueprint.json` → `presets` | off |
 | `--with-antigravity` | `.agents/`: los mismos hooks de `.claude/settings.json` vía puente, más espejo de rules/skills (ARCH-35). Lo que el proyecto ya tenía ahí queda (`HUE-075`), y al actualizar llega sin repetirla (`HUE-076`) | off |
@@ -125,7 +125,7 @@ Si algo falla en los pasos 6-11, el `koa-tmp-*` se borra completo y no queda bas
 | 2 | `tsconfig.json` | Path aliases `@core/*`, `@shared/*`, `@features/*`, `@layout/*` | — |
 | 3 | `angular.json` | `src/tailwind.css` en styles · `inlineCritical: false` · target `test` con Vitest · `fileReplacements` de producción · tope de tamaño | Sin `fileReplacements`, un build prod sale con creds de dev |
 | 4 | `src/index.html` | `lang="es"` · meta CSP + preconnect de Google Fonts | Incluye `localhost:54321` porque el proyecto nace apuntando a Supabase local |
-| 5 | `playwright.config.ts` + `e2e/` | Solo si `--with-e2e` | — |
+| 5 | `playwright.config.ts` + `playwright.calidad.config.ts` + `e2e/` | Solo si `--with-e2e` | — |
 | 6 | `core/state/` | NgRx Signal Store, solo si `--with-ngrx-signals` | — |
 | 7 | `app.config.ts` | `withViewTransitions()`, solo si **no** hay GSAP | Las dos vías de transición son mutuamente excluyentes |
 | 8 | `package.json` | ~25 scripts (`prebuild`, `test:*`, `typecheck`, `lint:arch*`, `claude:*`, `supabase:*`, `indices:sync`) | Es la superficie que consumen los hooks y los subagentes |
@@ -233,7 +233,7 @@ AP-001→006 los bloquea el Architect Guard, AP-007→012 solo los ve `code-judg
 
 ### `context/` — 5 archivos, la memoria del **negocio**
 
-`context/.gitignore` deja pasar `learnings.md` y `decisions/`, que revisan `COMMIT-04` y `ARCH-36`. Los otros tres son locales (`HUE-090`).
+`context/.gitignore` deja pasar `learnings.md` y `decisions/`, que revisan `COMMIT-04` y `ARCH-36`. Los otros tres son locales (`HUE-093`).
 
 | Archivo | Contenido | Quién lo consume |
 |---|---|---|

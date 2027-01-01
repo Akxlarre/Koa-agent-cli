@@ -86,6 +86,12 @@ describe('TopbarComponent', () => {
     expect(drawer.canGoBack()).toBe(false);
   });
 
+  it('el botón de la cuenta empieza por las iniciales que se ven', () => {
+    const boton = button('open-user-profile-menu');
+    expect(boton.textContent?.trim()).toBe('AR');
+    expect(boton.getAttribute('aria-label')).toBe('AR, menú de Ana Rojas');
+  });
+
   it('la campana dice cuántas hay sin leer', async () => {
     const aviso = { title: 'Un aviso', message: '', createdAt: new Date() };
     TestBed.inject(NotificationsService).setNotifications([

@@ -148,4 +148,52 @@ describe('UN PROYECTO RECIÉN CREADO PASA SUS PROPIOS CHEQUEOS (HUE-040)', () =>
         for (const s of scripts) assert.match(salida, new RegExp(`✅ ${s} `), salida.slice(-2500));
         assert.equal(r.status, 0, salida.slice(-2500));
     });
+
+    test('`qa:visual` no se aprueba sola, pasa al repetir, y nota cada defecto', () => {
+        // Con KOA_CHROMIUM se usa ese navegador, donde no se puede bajar el que pide el proyecto.
+        if (process.env.KOA_CHROMIUM) {
+            const config = path.join(proyecto, 'playwright.calidad.config.ts');
+            const texto = fs.readFileSync(config, 'utf8');
+            assert.ok(texto.includes('launchOptions: {'), 'no hay dónde poner el navegador');
+            fs.writeFileSync(config, texto.replace('launchOptions: {',
+                `launchOptions: { executablePath: '${process.env.KOA_CHROMIUM}',`));
+        } else {
+            const r = spawnSync('npx', ['playwright', 'install', 'chromium'], { cwd: proyecto, env: entorno, encoding: 'utf8' });
+            assert.equal(r.status, 0, `no se pudo bajar el navegador\n${r.stderr}`);
+        }
+        const qa = (comando) => {
+            const r = spawnSync('npm', ['run', '--silent', comando], {
+                cwd: proyecto, encoding: 'utf8', timeout: 4 * 60 * 1000, env: { ...entorno, NG_CLI_ANALYTICS: 'false' },
+            });
+            return { status: r.status, texto: `${r.stdout}${r.stderr}` };
+        };
+
+        const sinMirar = qa('qa:visual');
+        assert.equal(sinMirar.status, 1);
+        assert.match(sinMirar.texto, /A snapshot doesn't exist/);
+        // Salvo la captura que falta, el proyecto nace sano.
+        assert.doesNotMatch(sinMirar.texto, /Error: (accesibilidad|errores al abrirla|px que se salen|terminó en otra)/);
+
+        const aprobada = qa('qa:visual:aprobar');
+        assert.equal(aprobada.status, 0, aprobada.texto.slice(-2500));
+        const repetida = qa('qa:visual');
+        assert.equal(repetida.status, 0, repetida.texto.slice(-2500));
+
+        const cambiar = (archivo, de, a) => {
+            const ruta = path.join(proyecto, archivo);
+            const antes = fs.readFileSync(ruta, 'utf8');
+            assert.ok(antes.includes(de), `${archivo} ya no tiene «${de}»`);
+            fs.writeFileSync(ruta, antes.replace(de, a));
+        };
+        cambiar('src/app/features/not-found/not-found.component.ts', 'template: `',
+            'template: `<div style="width: 3000px"><button type="button"></button></div><img src="https://otro.example/x.png" alt="" />');
+        cambiar('src/app/core/services/menu-config.service.ts', '// TODO: Añade tus rutas de feature aquí',
+            `{ label: 'Productos', icon: 'tag', routerLink: '/app/productos' },`);
+        const rota = qa('qa:visual');
+        assert.equal(rota.status, 1);
+        for (const defecto of [
+            /px que se salen del ancho/, /button-name/, /pedido a otro servicio, cortado/, /pixels .*are different|Expected an image/,
+            /\/app\/productos/,
+        ]) assert.match(rota.texto, defecto);
+    });
 });

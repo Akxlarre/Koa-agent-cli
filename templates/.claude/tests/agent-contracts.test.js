@@ -90,7 +90,7 @@ describe('HUE-023 — lo que un subagente promete devolver', () => {
   }
 });
 
-describe('HUE-088 — lo aprendido vuelve antes de planificar', () => {
+describe('HUE-091 — lo aprendido vuelve antes de planificar', () => {
   test('discovery-scout lee context/learnings.md y tiene dónde decirlo', () => {
     // context-guardian pide escribirlo en cada cierre. Si nadie lo lee al empezar,
     // la lección solo vuelve cuando la sesión se compacta.

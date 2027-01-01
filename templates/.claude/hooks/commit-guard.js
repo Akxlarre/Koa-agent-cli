@@ -23,7 +23,7 @@
  *
  *   COMMIT-04  Las notas de `context/` que se comparten no llevan credenciales: bloquea.
  *              Por un correo, un teléfono o un RUT pregunta, porque puede ser público.
- *              Se mira acá porque después del commit ya está en el historial (HUE-090).
+ *              Se mira acá porque después del commit ya está en el historial (HUE-093).
  *
  * Qué NO frena, a propósito:
  *   - un commit que solo toca tests (cambiar un test a la vista es legítimo);

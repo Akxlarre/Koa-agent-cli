@@ -281,7 +281,7 @@ protege la base remota es que la terminal del agente no tenga su contraseña ni 
   - **Contexto** — registra el tool, error y archivo/comando involucrado
   - **Aviso** — al tercer fallo igual, y después cada diez, se lo dice a Claude: que busque
     la causa y, si es del harness, que proponga `/harness-feedback`. Los demás no los
-    comenta (`HUE-087`)
+    comenta (`HUE-090`)
 
 ### 6. Sync Check (`sync-check.js`)
 - **Evento**: Stop

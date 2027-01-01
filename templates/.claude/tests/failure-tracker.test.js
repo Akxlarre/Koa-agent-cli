@@ -126,7 +126,7 @@ describe('DEDUP Y ROTACION', () => {
   });
 });
 
-describe('HUE-087 — el contador le llega a Claude cuando sirve', () => {
+describe('HUE-090 — el contador le llega a Claude cuando sirve', () => {
   const avisos = (n) => Array.from({ length: n }, () => fallar('Bash', 'command not found: ng').msg);
 
   test('avisa a la tercera y cada diez, y en las demás calla', () => {

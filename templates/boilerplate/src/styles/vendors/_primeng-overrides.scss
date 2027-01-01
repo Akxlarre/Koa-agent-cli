@@ -188,7 +188,8 @@
   --p-toast-info-detail-color: var(--text-secondary);
   --p-toast-warn-background: color-mix(in srgb, var(--state-warning) 8%, var(--bg-surface));
   --p-toast-warn-border-color: var(--state-warning-border);
-  --p-toast-warn-color: var(--state-warning);
+  /* Un poco más fuerte que el token: sobre su fondo teñido no llegaba al contraste mínimo. */
+  --p-toast-warn-color: color-mix(in srgb, var(--state-warning) 90%, var(--text-primary));
   --p-toast-warn-detail-color: var(--text-secondary);
   --p-toast-error-background: color-mix(in srgb, var(--state-error) 8%, var(--bg-surface));
   --p-toast-error-border-color: var(--state-error-border);

@@ -1,7 +1,7 @@
 /**
  * lib/datos-sensibles.js — Qué no puede viajar en las notas que se comparten por git
  *
- * `context/learnings.md` y `context/decisions/` se commitean (HUE-090). Son prosa, y en prosa
+ * `context/learnings.md` y `context/decisions/` se commitean (HUE-093). Son prosa, y en prosa
  * es donde alguien pega el correo de un cliente o el token con el que probó una API. Lo que
  * entra al historial no sale borrando la línea.
  *

@@ -16,8 +16,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-import { copyTemplates, writeBlueprintJson } from '../lib/scaffolder.js';
+import { copyTemplates, injectBoilerplate, writeBlueprintJson } from '../lib/scaffolder.js';
 import { validateBlueprintJson } from '../lib/config.js';
 
 const FULL_STACK = {
@@ -351,4 +352,27 @@ test('acepta el blueprint real de Wikiflow para familiar v2', () => {
         deployment: null,
     });
     assert.deepEqual(res.errors, []);
+});
+
+test('--with-e2e: llega la revisión visual con sus comandos, y las pruebas de siempre no la corren', () => {
+    const nuevo = mkdtemp();
+    write(nuevo, 'package.json', '{"scripts":{}}');
+    write(nuevo, 'tsconfig.json', '{"compilerOptions":{}}');
+    write(nuevo, 'angular.json', '{"projects":{"x":{"architect":{"build":{"options":{}}}}}}');
+    write(nuevo, 'src/app/app.config.ts', '');
+    const templates = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'templates');
+    injectBoilerplate(templates, nuevo, { ...FULL_STACK, e2e: true });
+
+    const scripts = JSON.parse(read(nuevo, 'package.json')).scripts;
+    for (const comando of ['qa:visual', 'qa:visual:aprobar']) {
+        const config = scripts[comando].match(/--config (\S+)/)[1];
+        assert.ok(exists(nuevo, config), `${comando} usa ${config}, que no llegó`);
+    }
+    // Si revisar guardara lo que ve, nunca podría fallar.
+    assert.doesNotMatch(scripts['qa:visual'], /update/);
+    assert.match(read(nuevo, 'playwright.calidad.config.ts'), /updateSnapshots: 'none'/);
+    assert.match(read(nuevo, 'playwright.config.ts'), /testIgnore: '\*\*\/calidad\/\*\*'/);
+    for (const f of ['pantallas.ts', 'barrido.spec.ts', 'soporte/navegador.ts', 'soporte/accesibilidad.ts']) {
+        assert.ok(exists(nuevo, `e2e/calidad/${f}`), f);
+    }
 });

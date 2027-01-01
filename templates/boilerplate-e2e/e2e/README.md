@@ -15,6 +15,23 @@ npm run e2e:headed   # Ejecutar con browser visible
 npm run e2e:report   # Ver reporte HTML del último run
 ```
 
+## Cómo se ve, y accesibilidad
+
+```bash
+npm run qa:visual           # compara cada pantalla con su captura aprobada
+npm run qa:visual:aprobar   # guarda lo que se ve ahora como aprobado
+```
+
+Abre las pantallas de `e2e/calidad/pantallas.ts` en celular y escritorio, en claro y oscuro. Falla si cambió cómo se ve, si hay
+un error en la consola, si un pedido falla, si algo se sale del ancho o si axe encuentra un problema serio. También si falta una
+pantalla del menú. Supabase se simula con los datos que pongas ahí: no hace falta una base, y **nada llega a la de verdad**.
+
+- **La primera vez falla**, porque no hay con qué comparar. Mira las pantallas, aprueba y haz commit de `e2e/calidad/referencias/`.
+- **Cambió a propósito**: aprueba de nuevo. La imagen nueva en el commit es lo que se revisa.
+- Las capturas van por sistema (`linux/`, `darwin/`, `win32/`): cada uno dibuja las letras a su manera.
+
+No reemplaza mirar: dice que algo cambió, no que se vea bien.
+
 ## Escribir tests
 
 - Archivos en `e2e/` con extensión `.spec.ts`

@@ -214,10 +214,13 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-084` | **S2** | `H-04` (`pre-write-guard.js`) | Con el proyecto guardado en una carpeta `shared/` o `features/`, el guard bloqueaba código correcto | resuelto · mira la ruta desde la raíz del proyecto |
 | `HUE-085` | **S2** | `L-06` (`NotificationsService`) | La campana mostraba tres avisos de ejemplo a cualquiera que entrara a la app publicada | resuelto · nace vacía, con `setNotifications()` |
 | `HUE-086` | **S2** | `G-08` (`generate feature`) | Si dos personas editan el mismo registro, la segunda pisa a la primera sin que nadie se entere | resuelto · guarda solo si la fila sigue como se abrió; la tabla necesita `updated_at` con su trigger |
-| `HUE-087` | S2 | `H-12` (`failure-tracker.js`) | El aviso de un fallo repetido nunca le llegó al agente: salía en un campo que Claude Code ignora. Y la rotación sacaba primero al que más se repetía | resuelto · avisa a la tercera y cada diez, en el formato que llega; el que se repite pasa al final |
-| `HUE-088` | S2 | `A-01` (`discovery-scout.md`) | Koa pide escribir `context/learnings.md` en cada cierre, y solo lo leía al compactar: la lección no estaba al planificar | resuelto · lo lee `discovery-scout`, que es el primer paso de `/plan`, y devuelve lo que aplica |
-| `HUE-089` | S3 | `D-01` (`/fix-close`, `/hotfix-close`) | Cada fix y hotfix se cerraba por separado: nada decía que era el cuarto en el mismo lugar. `/hotfix` prometía un «sistema de aprendizaje futuro» que no existía | resuelto · `npm run specs:zonas`, que corren los dos cierres |
-| `HUE-090` | S2 | `context/`, `H-10` (`commit-guard.js`) | Lo aprendido y las decisiones no salían de una máquina, y compartirlas sin más habría subido lo que alguien pegara en ellas | resuelto · viajan `learnings.md` y `decisions/`; `COMMIT-04` y `ARCH-36` las revisan. El resto de `context/` sigue local |
+| `HUE-087` | **S2** | `L-06` (`topbar`, campos de `shared/`), `_primeng-overrides.scss` | Al cerrar las notificaciones con Escape se perdía el foco; el nombre de los campos de fecha, correo y teléfono no estaba unido al campo; y otros tres problemas de lectura y contraste | resuelto · lo encontró `test:visual`, que ahora lo cuida |
+| `HUE-088` | **S3** | `L-06` (`GsapAnimationsService`), `.btn-*` | El rebote de «Guardado» y el temblor de «No se pudo guardar» no se ven: la transición de CSS del botón los aplasta | abierto · se arregla al reemplazar GSAP |
+| `HUE-089` | **S2** | `G-06` (`scaffolder.js`) | La fuente de Koa no carga en ningún proyecto: cada equipo ve la letra de su sistema | abierto · corregirlo cambia la letra de toda la app, falta decidirlo |
+| `HUE-090` | S2 | `H-12` (`failure-tracker.js`) | El aviso de un fallo repetido nunca le llegó al agente: salía en un campo que Claude Code ignora. Y la rotación sacaba primero al que más se repetía | resuelto · avisa a la tercera y cada diez, en el formato que llega; el que se repite pasa al final |
+| `HUE-091` | S2 | `A-01` (`discovery-scout.md`) | Koa pide escribir `context/learnings.md` en cada cierre, y solo lo leía al compactar: la lección no estaba al planificar | resuelto · lo lee `discovery-scout`, que es el primer paso de `/plan`, y devuelve lo que aplica |
+| `HUE-092` | S3 | `D-01` (`/fix-close`, `/hotfix-close`) | Cada fix y hotfix se cerraba por separado: nada decía que era el cuarto en el mismo lugar. `/hotfix` prometía un «sistema de aprendizaje futuro» que no existía | resuelto · `npm run specs:zonas`, que corren los dos cierres |
+| `HUE-093` | S2 | `context/`, `H-10` (`commit-guard.js`) | Lo aprendido y las decisiones no salían de una máquina, y compartirlas sin más habría subido lo que alguien pegara en ellas | resuelto · viajan `learnings.md` y `decisions/`; `COMMIT-04` y `ARCH-36` las revisan. El resto de `context/` sigue local |
 | `INC-033` | S3 | `HALLAZGOS.md`, `CLAUDE.md` | 32 fichas decían «abierto» con la tabla en «resuelto», y el `CLAUDE.md` de este repo anunciaba la v6.1.0 | resuelto · corregidas, y un test compara las dos puntas |
 | `INC-034` | S3 | `R-05` (`swr-pattern.md`) | La regla enseñaba a publicar una tabla en Realtime con una línea que falla si la migración se corre dos veces, y `database.md` pide que no falle | resuelto · remite a la forma con `IF NOT EXISTS` de la skill `supabase-data-model` |
 
@@ -4942,7 +4945,50 @@ que escribió. La columna la mueve un trigger con `moddatetime`, que trae Supaba
 
 **Estado:** resuelto
 
-## HUE-087 · El contador de fallos subía y nadie lo veía
+## HUE-087 · Lo que no andaba sin mouse o con un lector de pantalla
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `L-06` · **Contexto:** B
+
+Salió de la primera corrida de `npm run test:visual` sobre las piezas de fábrica:
+
+- **Notificaciones.** Al cerrarlas con Escape, el foco quedaba en ningún lado y el Tab siguiente empezaba la página de nuevo.
+  El panel todavía no se había ido cuando se decidía si devolverlo.
+- **Fecha, correo y teléfono.** `id="…"` escrito en la pieza quedaba también en el elemento de afuera. La etiqueta apunta al
+  primero que encuentra: tocarla no llevaba al campo, y el campo no tenía ese nombre.
+- **Botones de la cuenta y del prefijo.** Se ve «AN» o «CL +56» y se anunciaba otra cosa: quien usa la voz no podía pedirlos por
+  lo que lee.
+- **`app-kpi-card`.** «Cargando métrica» y la tendencia estaban en un `div` sin rol, donde ese texto no cuenta.
+- **Aviso de advertencia.** Su título no llegaba al contraste mínimo en el tema claro.
+
+**Qué se hizo:** se corrigieron los cinco. Los cuida `test/visual/`, salvo el rol de la tendencia, que axe no exige.
+
+**Lo que sigue igual**, porque es de PrimeNG: el calendario anuncia «Elegir mes» en un botón que dice «Marzo», y no avisa qué
+días no se pueden elegir.
+
+**Estado:** resuelto
+
+## HUE-088 · El botón que no rebota ni tiembla
+
+- **Tipo / severidad:** `HUE` · S3 · **Unidad:** `L-06` (`GsapAnimationsService`) · **Contexto:** B
+
+`app-async-btn` anima «Guardado» con un rebote y «No se pudo guardar» con un temblor de 6 px. Medido en el navegador, el temblor
+mueve 0,3. Los `.btn-*` tienen `transition: transform 0.2s`: GSAP escribe una posición por cuadro, y el navegador tarda 0,2 s en
+ir hacia cada una.
+
+**Estado:** abierto. `element.animate()` no pasa por esa transición, así que se arregla al reemplazar GSAP. La referencia de
+`test/visual/` guarda lo que se ve hoy, y ahí cambia.
+
+## HUE-089 · La fuente de Koa no carga
+
+- **Tipo / severidad:** `HUE` · S2 · **Unidad:** `G-06` (`scaffolder.js`) · **Contexto:** A
+
+Los estilos piden Bricolage Grotesque y `injectBoilerplate` tiene el código que la enlaza, pero no corre nunca. Lo agrega solo si
+`index.html` no nombra `fonts.googleapis.com`, y un paso antes la CSP ya lo nombró. Cada equipo ve la letra de su sistema.
+
+**Estado:** abierto. Arreglarlo es una línea, pero cambia la letra de toda la app. Hay que elegir entre cargarla o sacarla de los
+estilos.
+
+## HUE-090 · El contador de fallos subía y nadie lo veía
 
 - **Tipo / severidad:** `HUE` · S2 · **Unidad:** `H-12` (`failure-tracker.js`) · **Contexto:** B
 
@@ -4961,7 +5007,7 @@ uno, por ejemplo dos corridas de tests en rojo. Por eso el aviso dice que siga s
 
 **Estado:** resuelto
 
-## HUE-088 · Lo aprendido no estaba al planificar
+## HUE-091 · Lo aprendido no estaba al planificar
 
 - **Tipo / severidad:** `HUE` · S2 · **Unidad:** `A-01` (`discovery-scout.md`) · **Contexto:** B
 
@@ -4972,11 +5018,11 @@ uno, por ejemplo dos corridas de tests en rojo. Por eso el aviso dice que siga s
 al abrir la sesión: pagaría contexto en cada una, también en las que no lo necesitan.
 
 **Lo que no hacía:** esas lecciones no llegaban a otra persona ni a otro clon, porque `context/` estaba en `.gitignore`. Lo
-cierra `HUE-090`.
+cierra `HUE-093`.
 
 **Estado:** resuelto
 
-## HUE-089 · El cuarto arreglo en el mismo lugar no se distinguía del primero
+## HUE-092 · El cuarto arreglo en el mismo lugar no se distinguía del primero
 
 - **Tipo / severidad:** `HUE` · S3 · **Unidad:** `D-01` (`/fix-close`, `/hotfix-close`) · **Contexto:** B
 
@@ -4991,7 +5037,7 @@ no se puede contar, y sale nombrado. `acceptance.md` sigue sin que nadie lo lea.
 
 **Estado:** resuelto
 
-## HUE-090 · Lo aprendido no salía de una máquina
+## HUE-093 · Lo aprendido no salía de una máquina
 
 - **Tipo / severidad:** `HUE` · S2 · **Unidad:** `context/`, `H-10` (`commit-guard.js`) · **Contexto:** B
 
@@ -5013,7 +5059,7 @@ Ninguno repite el valor.
 
 **Lo que no hace:** el nombre de una persona, el del cliente o una cifra del negocio no tienen forma, y nadie los detecta: lo
 dice arriba de cada archivo. `ARCH-36` avisa cuando corre el linter, que puede ser después del commit. Un proyecto que ya
-existe no cambia solo: su `.gitignore` manda, y abrirlo es una decisión (paso 42 del CHANGELOG).
+existe no cambia solo: su `.gitignore` manda, y abrirlo es una decisión (paso 43 del CHANGELOG).
 
 **Estado:** resuelto
 

@@ -113,7 +113,7 @@ describe('.gitignore del proyecto generado', () => {
         });
     });
 
-    test('Inject Only sobre un repo ajeno: no toca su .gitignore, y el harness y context/ ignoran lo suyo (HUE-090)', () => {
+    test('Inject Only sobre un repo ajeno: no toca su .gitignore, y el harness y context/ ignoran lo suyo (HUE-093)', () => {
         const dir = proyecto('dist/\n');
         callado(() => copyTemplates(TEMPLATES, dir, 'demo', STACK));
 

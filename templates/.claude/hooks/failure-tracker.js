@@ -9,7 +9,7 @@
  * Output (stdout): nada, salvo cuando el mismo fallo se repite (`hayQueAvisar`). Ahí
  *   va `hookSpecificOutput.additionalContext`, el único campo que Claude lee. Antes
  *   salía `{ message }`, que Claude Code ignora: el contador subía y nadie lo veía
- *   (HUE-087, probado en vivo con los dos formatos).
+ *   (HUE-090, probado en vivo con los dos formatos).
  *
  * El FORMATO del archivo vive en lib/lessons.js, no acá. Dos motivos, los dos
  * medidos:
@@ -81,7 +81,7 @@ process.stdin.on('end', () => {
     const resto = lessons.fueraDeLaRegion(existingContent);
 
     // Dedup: el que se repite suma y pasa al final. La rotación descarta desde arriba,
-    // así que dejarlo en su lugar desalojaba justo al que más se repite (HUE-087).
+    // así que dejarlo en su lugar desalojaba justo al que más se repite (HUE-090).
     let entrada = entries.find((e) => e.signature === signature);
     if (entrada) {
       entrada.occurrences = (entrada.occurrences || 1) + 1;

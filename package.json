@@ -23,6 +23,8 @@
     "test:guardrails": "cd templates/boilerplate && node --test scripts/lib/*.test.mjs",
     "test:provocacion": "cd templates/boilerplate && node scripts/provocar-reglas.mjs",
     "test:integracion": "node --test test/integracion/*.test.mjs",
+    "test:visual": "node test/visual/correr.mjs",
+    "test:visual:aprobar": "node test/visual/correr.mjs --update-snapshots=changed",
     "eval:capas": "node evals/capas/correr.mjs"
   },
   "keywords": [
@@ -46,6 +48,9 @@
     "ora": "^9.3.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@fontsource-variable/inter": "6.0.2",
+    "@playwright/test": "1.63.0",
     "typescript": "^5.9.0"
   }
 }

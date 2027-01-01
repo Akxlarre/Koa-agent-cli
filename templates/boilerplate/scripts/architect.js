@@ -1222,7 +1222,7 @@ if (iconsUsed.size > 0) {
     };
     const credentials = {};
     // El detector es el de COMMIT-04: el hook mira lo que commitea el agente, y esto lo que commitea una
-    // persona desde su terminal (HUE-090).
+    // persona desde su terminal (HUE-093).
     const detectorPath = abs('.claude/hooks/lib/datos-sensibles.js');
     const detector = fs.existsSync(detectorPath) ? createRequire(import.meta.url)(detectorPath) : null;
     const sharedNotes = [];

@@ -55,8 +55,8 @@ describe('ClickOutsideDirective', () => {
   it.each([
     ['una lista', 'p-overlay'],
     ['un calendario', 'p-datepicker-panel'],
-    ['un menú', 'p-menu p-menu-overlay'],
-  ])('elegir en %s de PrimeNG, que se dibuja en el body, no cierra el panel', (_, className) => {
+    ['un menú', 'floating-panel'],
+  ])('elegir en %s que se abrió fuera del panel no lo cierra', (_, className) => {
     const overlay = Object.assign(document.createElement('div'), { className, innerHTML: '<span>Uno</span>' });
     overlay.dataset['prueba'] = '';
     document.body.appendChild(overlay);

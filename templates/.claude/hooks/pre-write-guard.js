@@ -258,7 +258,7 @@ process.stdin.on('end', () => {
         /inject\s*\(\s*MessageService\s*\)/.test(newContent)
       )
         violations.push(
-          '[ARCH-28] No inyectar MessageService de PrimeNG directamente en componentes.\n' +
+          '[ARCH-28] No usar MessageService de PrimeNG en componentes: los avisos los dibuja app-toasts.\n' +
           '     Usa ToastService (core/services/toast.service.ts) para toasts efimeros.\n' +
           '     Ver: .claude/rules/notifications.md'
         );

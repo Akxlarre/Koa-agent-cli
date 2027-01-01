@@ -7,7 +7,6 @@ import {
   signal,
 } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { Avatar } from "primeng/avatar";
 import { SelectButton } from "primeng/selectbutton";
 
 import type { ColorMode } from "@core/utils/color-mode.utils";
@@ -16,6 +15,7 @@ import { AuthFacade } from "@core/services/auth.facade";
 import { LayoutDrawerFacadeService } from "@core/services/layout-drawer.facade.service";
 import { ThemeService } from "@core/services/theme.service";
 import { ToastService } from "@core/services/toast.service";
+import { AvatarComponent } from "@shared/components/avatar/avatar.component";
 import { BadgeComponent } from "@shared/components/badge/badge.component";
 import { IconComponent } from "@shared/components/icon/icon.component";
 import { PasswordRequirementsComponent } from "@shared/components/password-requirements/password-requirements.component";
@@ -35,7 +35,7 @@ export type AccountTab = "profile" | "settings";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
-    Avatar,
+    AvatarComponent,
     SelectButton,
     BadgeComponent,
     IconComponent,
@@ -63,13 +63,11 @@ export type AccountTab = "profile" | "settings";
     >
       @if (auth.currentUser(); as user) {
         <div class="flex flex-col items-center gap-2 text-center">
-          <p-avatar
-            [label]="user.avatarUrl ? undefined : user.initials"
+          <app-avatar
+            [initials]="user.initials"
             [image]="user.avatarUrl"
-            shape="circle"
-            size="xlarge"
-            styleClass="ring-2 ring-brand"
-            aria-hidden="true"
+            size="xl"
+            class="ring-2 ring-brand"
           />
           <h3 class="m-0 mt-2 text-lg font-bold text-text-primary">{{ user.name }}</h3>
           <app-badge variant="brand">{{ user.role === "admin" ? "Administración" : "Miembro" }}</app-badge>

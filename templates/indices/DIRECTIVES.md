@@ -26,6 +26,7 @@
 | `PressFeedbackDirective` | `[appPressFeedback]` | Hover+press sobre botones y triggers | `appPressFeedback: 'full'\|'press'` | ✅ Estable |
 | `SearchShortcutDirective` | `[appSearchShortcut]` | Atajo global Ctrl+K / Cmd+K → SearchPanelService. El panel lo hace el proyecto | — | ✅ Estable |
 | `ClickOutsideDirective` | `[appClickOutside]` | Emite evento al hacer clic fuera del elemento host | `clickOutsideEnabled: boolean`, `clickOutsideExclude: string` (el botón que lo abre) | ✅ Estable |
+| `FloatingPanelDirective` | `[appFloatingPanel]` | Panel pegado a un botón, por encima de todo: lo ubica, avisa cuándo cerrarlo y devuelve el foco. Casi siempre alcanza con `app-menu` o `app-popover`, que lo usan | `appFloatingPanel: HTMLElement` (el botón) → `shown`, `dismissed` | ✅ Estable |
 | `StableWidthDirective` | `[appStableWidth]` | El botón no se achica cuando su texto pasa a uno más corto («Guardar y continuar» → «Guardando…») | `appStableWidth: boolean` (cargando) | ✅ Estable |
 | `ScrollRevealDirective` | `[appScrollReveal]` | Aparece al entrar en pantalla con el scroll | `appScrollReveal: { y?, delay?, threshold? }` | ✅ Estable |
 

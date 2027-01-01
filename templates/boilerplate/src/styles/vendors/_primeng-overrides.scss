@@ -96,7 +96,6 @@
   /* ── Paneles, menús y diálogos ──
      Todo lo que se abre desde un control queda a la misma distancia de él. */
   --p-anchor-gutter: var(--space-1);
-  --p-popover-gutter: var(--space-1);
   --p-overlay-select-background: var(--bg-surface);
   --p-overlay-select-border-color: var(--border-default);
   --p-overlay-select-shadow: var(--shadow-lg);
@@ -170,32 +169,6 @@
   --p-message-error-border-color: var(--state-error-border);
   --p-message-error-color: var(--state-error);
 
-  /* ── Aviso flotante ──
-     Va sobre el contenido: el fondo es opaco, no el --state-*-bg translúcido del tema oscuro. */
-  --p-toast-content-padding: var(--space-3) var(--space-4);
-  --p-toast-content-gap: var(--space-3);
-  --p-toast-text-gap: 0.125rem;
-  --p-toast-icon-size: 1rem;
-  --p-toast-summary-font-size: var(--text-sm);
-  --p-toast-detail-font-weight: var(--font-normal);
-  --p-toast-success-background: color-mix(in srgb, var(--state-success) 8%, var(--bg-surface));
-  --p-toast-success-border-color: var(--state-success-border);
-  --p-toast-success-color: var(--state-success);
-  --p-toast-success-detail-color: var(--text-secondary);
-  --p-toast-info-background: color-mix(in srgb, var(--state-info) 8%, var(--bg-surface));
-  --p-toast-info-border-color: var(--state-info-border);
-  --p-toast-info-color: var(--state-info);
-  --p-toast-info-detail-color: var(--text-secondary);
-  --p-toast-warn-background: color-mix(in srgb, var(--state-warning) 8%, var(--bg-surface));
-  --p-toast-warn-border-color: var(--state-warning-border);
-  /* Un poco más fuerte que el token: sobre su fondo teñido no llegaba al contraste mínimo. */
-  --p-toast-warn-color: color-mix(in srgb, var(--state-warning) 90%, var(--text-primary));
-  --p-toast-warn-detail-color: var(--text-secondary);
-  --p-toast-error-background: color-mix(in srgb, var(--state-error) 8%, var(--bg-surface));
-  --p-toast-error-border-color: var(--state-error-border);
-  --p-toast-error-color: var(--state-error);
-  --p-toast-error-detail-color: var(--text-secondary);
-
   /* ── Tabla ──
      Las filas miden lo mismo que las de una lista de la app (px-4 py-3). */
   --p-datatable-border-color: var(--border-subtle);
@@ -211,12 +184,10 @@
   --p-datatable-header-cell-sm-padding: var(--space-2) var(--space-4);
   --p-datatable-body-cell-sm-padding: var(--space-2) var(--space-4);
 
-  /* ── Tarjeta, avatar y migas ── */
+  /* ── Tarjeta y migas ── */
   --p-card-background: var(--card-bg);
   --p-card-border-radius: var(--card-radius);
   --p-card-shadow: var(--card-shadow);
-  --p-avatar-background: var(--color-primary-muted);
-  --p-avatar-color: var(--brand-strong);
   --p-breadcrumb-background: transparent;
   --p-breadcrumb-padding: 0;
 
@@ -325,98 +296,4 @@
 
 .p-card {
   border: 1px solid var(--card-border);
-}
-
-/* El menú hereda el tamaño del texto de la página: va del mismo tamaño que el botón que lo abre. */
-.p-menu {
-  font-size: var(--text-sm);
-}
-
-/* Sin la flecha: PrimeNG la ubica mientras el panel todavía crece, y queda apuntando al botón de al
-   lado. */
-.p-popover::before,
-.p-popover::after {
-  display: none;
-}
-
-/* En el celular, un panel flotante va de lado a lado con el margen de la página. PrimeNG lo alinea con
-   su botón y escribe la posición en línea: quedaba pegado a un borde y con un hueco en el otro. */
-@media (max-width: 639px) {
-  .p-popover {
-    inset-inline: var(--space-4) !important;
-  }
-}
-
-/* ── Aviso flotante: barra con el tiempo que le queda ── */
-.p-toast-message {
-  position: relative;
-  overflow: hidden;
-}
-
-/* El ícono y la X, a la altura de la primera línea. */
-.p-toast-message-icon {
-  margin-top: 0.15rem;
-}
-
-.p-toast-close-button {
-  right: 0;
-  margin: -0.2rem -0.4rem -0.2rem 0;
-}
-
-/* Un aviso sin detalle igual trae el elemento, y su separación. */
-.p-toast-detail:empty {
-  display: none;
-}
-
-/* Al pasar el mouse, PrimeNG detiene la cuenta y después la empieza de nuevo: la barra también. */
-.p-toast-message:not(:hover)::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 3px;
-  background: currentColor;
-  transform-origin: left;
-  animation: toast-progress-shrink var(--duration-toast-life) linear forwards;
-}
-
-/* Los tiempos de ToastService. */
-.p-toast-message-warn {
-  --duration-toast-life: 4s;
-}
-
-.p-toast-message-error {
-  --duration-toast-life: 6s;
-}
-
-@keyframes toast-progress-shrink {
-  to {
-    transform: scaleX(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .p-toast-message::after {
-    display: none;
-  }
-}
-
-/* Debajo de la barra superior (56px). PrimeNG escribe `top` en línea. */
-.p-toast-top-right,
-.p-toast-top-left,
-.p-toast-top-center {
-  top: calc(56px + var(--space-4)) !important;
-}
-
-/* Con un panel abierto a la derecha, los avisos salen a la izquierda: en su lugar taparían «Guardar».
-   En el celular el panel ocupa toda la pantalla: salen debajo de su cabecera. */
-:root:has(app-layout-drawer.is-open, .modal-overlay__wrapper [data-drawer-panel]) .p-toast-bottom-right {
-  @media (min-width: 769px) {
-    right: auto !important;
-    left: 20px !important;
-  }
-
-  @media (max-width: 768px) {
-    top: 5.5rem !important;
-    bottom: auto !important;
-  }
 }

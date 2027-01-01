@@ -31,7 +31,7 @@ El proyecto trae la capa 1 y, para la 2, `NotificationsService` con datos de eje
 - **NUNCA** inyectar `NotificationsFacade` en componentes Dumb (`shared/`). Solo en Smart o Layout.
 - **NUNCA** crear notificaciones desde la UI directamente. Usar `NotificationsFacade.createNotification()`.
 - **NUNCA** mezclar alertas con notificaciones. Son conceptos distintos: alertas son estado vivo, notificaciones son historial.
-- **NUNCA** usar `MessageService` de PrimeNG directamente (ARCH-28). Siempre pasar por `ToastService`.
+- **NUNCA** usar `MessageService` de PrimeNG (ARCH-28): nadie dibuja sus mensajes. Los avisos van con `ToastService`.
 
 ## Realtime
 

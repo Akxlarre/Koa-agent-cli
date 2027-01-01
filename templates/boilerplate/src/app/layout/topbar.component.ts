@@ -3,15 +3,11 @@ import {
   Component,
   ElementRef,
   inject,
-  signal,
   viewChild,
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import type { MenuItem } from "primeng/api";
-import { Avatar } from "primeng/avatar";
-import { Menu } from "primeng/menu";
-import { Popover } from "primeng/popover";
 
+import type { MenuOption } from "@core/models/menu.model";
 import type { User } from "@core/models/user.model";
 import { AuthFacade } from "@core/services/auth.facade";
 import { BreadcrumbService } from "@core/services/breadcrumb.service";
@@ -20,20 +16,30 @@ import { LayoutDrawerFacadeService } from "@core/services/layout-drawer.facade.s
 import { LayoutService } from "@core/services/layout.service";
 import { NotificationsService } from "@core/services/notifications.service";
 import { ThemeService } from "@core/services/theme.service";
+import { AvatarComponent } from "@shared/components/avatar/avatar.component";
 import { IconComponent } from "@shared/components/icon/icon.component";
+import { MenuComponent } from "@shared/components/menu/menu.component";
+import { PopoverComponent } from "@shared/components/popover/popover.component";
 import { AccountDrawerComponent, type AccountTab } from "./account-drawer.component";
 import { NotificationsPanelComponent } from "./notifications-panel.component";
 
 /**
  * TopbarComponent — barra superior: dónde estás, el tema, las notificaciones y tu cuenta.
  *
- * Las opciones del menú de usuario están en `userMenu`.
+ * Las opciones del menú de usuario están en `userMenu`, y lo que hace cada una en `onUserMenu()`.
  */
 @Component({
   selector: "app-topbar",
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Avatar, Menu, Popover, IconComponent, NotificationsPanelComponent],
+  imports: [
+    RouterLink,
+    AvatarComponent,
+    IconComponent,
+    MenuComponent,
+    PopoverComponent,
+    NotificationsPanelComponent,
+  ],
   host: { class: "block shrink-0" },
   template: `
     <header class="flex h-14 items-center gap-1 bg-surface px-4 lg:px-8" role="banner">
@@ -89,7 +95,7 @@ import { NotificationsPanelComponent } from "./notifications-panel.component";
         class="btn-icon relative"
         [attr.aria-label]="bellLabel()"
         aria-haspopup="dialog"
-        [attr.aria-expanded]="notificationsOpen()"
+        [attr.aria-expanded]="notificationsPopover.isOpen()"
         data-llm-action="open-notifications-panel"
         (click)="notificationsPopover.toggle($event)"
       >
@@ -100,11 +106,10 @@ import { NotificationsPanelComponent } from "./notifications-panel.component";
           }}</span>
         }
       </button>
-      <p-popover
+      <app-popover
         #notificationsPopover
         ariaLabel="Notificaciones"
-        (onShow)="onNotificationsShown()"
-        (onHide)="onNotificationsHidden()"
+        (opened)="onNotificationsShown()"
       >
         <app-notifications-panel
           [notifications]="notifications.panelNotifications()"
@@ -112,59 +117,34 @@ import { NotificationsPanelComponent } from "./notifications-panel.component";
           (read)="notifications.markAsRead($event)"
           (readAll)="notifications.markAllAsRead()"
         />
-      </p-popover>
+      </app-popover>
 
       @if (auth.currentUser(); as user) {
         <button
           type="button"
-          class="btn-icon -mr-1"
+          class="btn-icon ml-1"
           [attr.aria-label]="userMenuLabel(user)"
           aria-haspopup="menu"
-          [attr.aria-expanded]="userMenuOpen()"
+          [attr.aria-expanded]="menu.isOpen()"
           data-llm-action="open-user-profile-menu"
           (click)="menu.toggle($event)"
         >
-          <p-avatar
-            [label]="user.avatarUrl ? undefined : user.initials"
-            [image]="user.avatarUrl"
-            shape="circle"
-            aria-hidden="true"
-          />
+          <app-avatar [initials]="user.initials" [image]="user.avatarUrl" />
         </button>
-        <p-menu
+        <app-menu
           #menu
-          [model]="userMenu"
-          [popup]="true"
-          styleClass="w-64"
-          (onShow)="userMenuOpen.set(true)"
-          (onHide)="userMenuOpen.set(false)"
+          [ariaLabel]="'Menú de ' + user.name"
+          [options]="userMenu"
+          (selected)="onUserMenu($event)"
         >
-          <ng-template #start>
-            <div class="flex items-center gap-3 border-b border-border-subtle p-4">
-              <p-avatar
-                [label]="user.avatarUrl ? undefined : user.initials"
-                [image]="user.avatarUrl"
-                shape="circle"
-                size="large"
-                aria-hidden="true"
-              />
-              <div class="min-w-0">
-                <p class="item-title m-0 truncate">{{ user.name }}</p>
-                <p class="m-0 truncate text-xs text-text-muted">{{ user.email }}</p>
-              </div>
+          <div class="flex items-center gap-3 border-b border-border-subtle p-4">
+            <app-avatar [initials]="user.initials" [image]="user.avatarUrl" size="lg" />
+            <div class="min-w-0">
+              <p class="item-title m-0 truncate">{{ user.name }}</p>
+              <p class="m-0 truncate text-xs text-text-muted">{{ user.email }}</p>
             </div>
-          </ng-template>
-          <ng-template #item let-item>
-            <a
-              class="p-menu-item-link"
-              [class.text-error]="item['danger']"
-              [attr.data-llm-action]="item['llmAction']"
-            >
-              <app-icon [name]="item.icon" [size]="16" [ariaHidden]="true" />
-              <span>{{ item.label }}</span>
-            </a>
-          </ng-template>
-        </p-menu>
+          </div>
+        </app-menu>
       }
     </header>
   `,
@@ -181,30 +161,10 @@ export class TopbarComponent {
   private readonly bell = viewChild.required<ElementRef<HTMLButtonElement>>("bell");
   private readonly notificationsPanel = viewChild(NotificationsPanelComponent);
 
-  protected readonly notificationsOpen = signal(false);
-  protected readonly userMenuOpen = signal(false);
-
-  protected readonly userMenu: MenuItem[] = [
-    {
-      label: "Mi perfil",
-      icon: "user",
-      llmAction: "open-profile",
-      command: () => void this.openAccount("profile"),
-    },
-    {
-      label: "Ajustes",
-      icon: "settings",
-      llmAction: "open-settings",
-      command: () => void this.openAccount("settings"),
-    },
-    { separator: true },
-    {
-      label: "Cerrar sesión",
-      icon: "log-out",
-      danger: true,
-      llmAction: "sign-out",
-      command: () => void this.auth.logout(),
-    },
+  protected readonly userMenu: MenuOption[] = [
+    { id: "open-profile", label: "Mi perfil", icon: "user" },
+    { id: "open-settings", label: "Ajustes", icon: "settings" },
+    { id: "sign-out", label: "Cerrar sesión", icon: "log-out", danger: true, separator: true },
   ];
 
   /** Con las iniciales a la vista van primero: quien usa la voz dice lo que lee en el botón. */
@@ -218,18 +178,14 @@ export class TopbarComponent {
   }
 
   protected onNotificationsShown(): void {
-    this.notificationsOpen.set(true);
     this.motion.animateBell(this.bell().nativeElement);
     this.notificationsPanel()?.focus();
   }
 
-  protected onNotificationsHidden(): void {
-    this.notificationsOpen.set(false);
-    // Con Escape el foco sigue en el panel, que todavía no se fue. Con un clic en otro control, ya está ahí.
-    const active = document.activeElement;
-    if (!active || active === document.body || active.closest("app-notifications-panel")) {
-      this.bell().nativeElement.focus();
-    }
+  protected onUserMenu(id: string): void {
+    if (id === "open-profile") void this.openAccount("profile");
+    if (id === "open-settings") void this.openAccount("settings");
+    if (id === "sign-out") void this.auth.logout();
   }
 
   private async openAccount(tab: AccountTab): Promise<void> {

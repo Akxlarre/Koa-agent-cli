@@ -1,55 +1,65 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { MessageService } from 'primeng/api';
 import { ToastService } from './toast.service';
 
 describe('ToastService', () => {
   let service: ToastService;
-  const messageMock = { add: vi.fn() };
+  const summaries = () => service.toasts().map((toast) => toast.summary);
 
   beforeEach(() => {
-    messageMock.add.mockClear();
-    TestBed.configureTestingModule({
-      providers: [{ provide: MessageService, useValue: messageMock }],
-    });
+    vi.useFakeTimers();
     service = TestBed.inject(ToastService);
   });
+  afterEach(() => vi.useRealTimers());
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
+  it.each(['success', 'error', 'warning', 'info'] as const)('%s() muestra su aviso', (severity) => {
+    service[severity]('Título', 'Detalle');
+    expect(service.toasts()).toMatchObject([{ severity, summary: 'Título', detail: 'Detalle' }]);
   });
 
-  it('success() usa severity success y vida corta', () => {
+  it('el detalle es opcional', () => {
     service.success('Guardado');
-    expect(messageMock.add).toHaveBeenCalledWith(
-      expect.objectContaining({ severity: 'success', summary: 'Guardado', life: 3000 }),
-    );
+    expect(service.toasts()[0].detail).toBe('');
   });
 
-  it('error() vive más que el resto — el usuario necesita leerlo', () => {
-    service.error('Falló', 'Detalle');
-    const arg = messageMock.add.mock.calls[0][0];
-    expect(arg.severity).toBe('error');
-    expect(arg.detail).toBe('Detalle');
-    expect(arg.life).toBeGreaterThan(3000);
+  it('se van solos, y el error dura más: hay que leerlo', () => {
+    service.error('Falló');
+    service.success('Guardado');
+    expect(summaries()).toEqual(['Falló', 'Guardado']);
+
+    vi.advanceTimersByTime(3000);
+    expect(summaries()).toEqual(['Falló']);
+    vi.advanceTimersByTime(3000);
+    expect(summaries()).toEqual([]);
   });
 
-  it('warning() mapea a la severity "warn" de PrimeNG, no "warning"', () => {
-    service.warning('Ojo');
-    expect(messageMock.add).toHaveBeenCalledWith(
-      expect.objectContaining({ severity: 'warn' }),
-    );
+  it('mientras alguien lo lee no se va, y después la cuenta empieza de nuevo', () => {
+    service.success('Guardado');
+    const [{ id }] = service.toasts();
+    vi.advanceTimersByTime(2900);
+    service.hold(id);
+    vi.advanceTimersByTime(60_000);
+    expect(summaries()).toEqual(['Guardado']);
+
+    service.release(id);
+    vi.advanceTimersByTime(2900);
+    expect(summaries()).toEqual(['Guardado']);
+    vi.advanceTimersByTime(100);
+    expect(summaries()).toEqual([]);
   });
 
-  it('info() usa severity info', () => {
-    service.info('Dato');
-    expect(messageMock.add).toHaveBeenCalledWith(
-      expect.objectContaining({ severity: 'info' }),
-    );
+  it('cerrar uno deja los demás', () => {
+    service.info('Uno');
+    service.info('Dos');
+    service.dismiss(service.toasts()[0].id);
+    expect(summaries()).toEqual(['Dos']);
   });
 
-  it('detail es opcional y por defecto vacío', () => {
-    service.success('Solo summary');
-    expect(messageMock.add.mock.calls[0][0].detail).toBe('');
+  it('soltar uno que ya se cerró no hace nada', () => {
+    service.info('Uno');
+    const [{ id }] = service.toasts();
+    service.dismiss(id);
+    service.release(id);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

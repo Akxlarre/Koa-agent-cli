@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import type { MenuOption } from '@core/models/menu.model';
 import type { SectionHeroAction, SectionHeroKpi } from '@core/models/section-hero.model';
 import type { PasswordRequirement } from '@core/utils/password-policy.utils';
 import { AlertCardComponent } from '@shared/components/alert-card/alert-card.component';
 import { AsyncBtnComponent } from '@shared/components/async-btn/async-btn.component';
+import { AvatarComponent } from '@shared/components/avatar/avatar.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { ClearFiltersButtonComponent } from '@shared/components/clear-filters-button/clear-filters-button.component';
 import { DateInputComponent } from '@shared/components/date-input/date-input.component';
@@ -12,8 +14,10 @@ import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.
 import { ErrorStateComponent } from '@shared/components/error-state/error-state.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { KpiCardComponent } from '@shared/components/kpi-card/kpi-card.component';
+import { MenuComponent } from '@shared/components/menu/menu.component';
 import { PasswordRequirementsComponent } from '@shared/components/password-requirements/password-requirements.component';
 import { PhoneInputComponent } from '@shared/components/phone-input/phone-input.component';
+import { PopoverComponent } from '@shared/components/popover/popover.component';
 import { SectionHeroComponent } from '@shared/components/section-hero/section-hero.component';
 import { SkeletonBlockComponent } from '@shared/components/skeleton-block/skeleton-block.component';
 import { SortControlComponent } from '@shared/components/sort-control/sort-control.component';
@@ -30,6 +34,7 @@ import { TabsComponent, type TabOption } from '@shared/components/tabs/tabs.comp
   imports: [
     AlertCardComponent,
     AsyncBtnComponent,
+    AvatarComponent,
     BadgeComponent,
     ClearFiltersButtonComponent,
     DateInputComponent,
@@ -39,8 +44,10 @@ import { TabsComponent, type TabOption } from '@shared/components/tabs/tabs.comp
     ErrorStateComponent,
     IconComponent,
     KpiCardComponent,
+    MenuComponent,
     PasswordRequirementsComponent,
     PhoneInputComponent,
+    PopoverComponent,
     SectionHeroComponent,
     SkeletonBlockComponent,
     SortControlComponent,
@@ -254,6 +261,35 @@ import { TabsComponent, type TabOption } from '@shared/components/tabs/tabs.comp
           <app-tabs ariaLabel="Sección" [tabs]="muchas" activeId="0" />
         </div>
       </section>
+
+      <section data-pieza="avatar">
+        <div class="fila">
+          <app-avatar initials="AR" />
+          <app-avatar initials="AR" size="lg" />
+          <app-avatar initials="AR" size="xl" />
+          <app-avatar [image]="foto" size="lg" />
+        </div>
+      </section>
+
+      <section data-pieza="menu">
+        <div class="fila">
+          <button type="button" class="btn-secondary" aria-haspopup="menu" [attr.aria-expanded]="fila.isOpen()" (click)="fila.toggle($event)">
+            Opciones de la fila
+          </button>
+          <app-menu #fila ariaLabel="Opciones de la fila" [options]="opciones" />
+        </div>
+      </section>
+
+      <section data-pieza="popover">
+        <div class="fila">
+          <button type="button" class="btn-secondary" aria-haspopup="dialog" [attr.aria-expanded]="ayuda.isOpen()" (click)="ayuda.toggle($event)">
+            Qué es esto
+          </button>
+          <app-popover #ayuda ariaLabel="Qué es esto">
+            <p class="m-0 text-sm text-text-secondary">El total incluye los impuestos.</p>
+          </app-popover>
+        </div>
+      </section>
     </main>
   `,
 })
@@ -282,6 +318,13 @@ export class GaleriaPiezasComponent {
     { id: 'length', label: 'Al menos 8 caracteres', met: true },
     { id: 'number', label: 'Un número', met: false },
   ] as PasswordRequirement[];
+  protected readonly foto =
+    'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"%3E%3Cpath fill="%230d9488" d="M0 0h1v1H0z"/%3E%3Cpath fill="%23f59e0b" d="M1 0h1v1H1z"/%3E%3C/svg%3E';
+  protected readonly opciones: MenuOption[] = [
+    { id: 'editar', label: 'Editar', icon: 'edit' },
+    { id: 'duplicar', label: 'Duplicar', icon: 'copy' },
+    { id: 'borrar', label: 'Eliminar', icon: 'trash-2', danger: true, separator: true },
+  ];
   protected readonly acciones: SectionHeroAction[] = [
     { id: 'nuevo', label: 'Nuevo cliente', icon: 'plus', primary: true },
     {

@@ -23,6 +23,7 @@
 | Archivo | Clases principales | Ubicación | Estado |
 |---------|-------------------|-----------|--------|
 | `_form-fields.scss` | Campos de formulario, globales y en `@layer components`: una utilidad al lado les gana (`field-input pl-9`). `.field-label`, `.field-input` (+ `--invalid`, `--valid`), `.field-hint`, `.field-error`, `.field-success`, `.section-title`. Solo tokens del tema. No se redeclaran en el SCSS de un componente (ver skill `form-ux`). | `styles/components/_form-fields.scss` | ✅ Estable |
+| `_overlays.scss` | Los paneles que se abren desde un botón (`.floating-panel`) y los avisos (`.toast`). Los ponen `app-menu`, `app-popover` y `app-toasts`: no se escriben a mano. | `styles/components/_overlays.scss` | ✅ Estable |
 
 ## Layout
 

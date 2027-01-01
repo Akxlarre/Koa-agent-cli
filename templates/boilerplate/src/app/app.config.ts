@@ -18,7 +18,7 @@ import {
   withViewTransitions,
 } from "@angular/router";
 import { providePrimeNG } from "primeng/config";
-import { MessageService, ConfirmationService } from "primeng/api";
+import { ConfirmationService } from "primeng/api";
 import {
   LucideAngularModule,
   // ── Boilerplate (dashboard, kpi-card, sidebar, alert-card) ──
@@ -118,7 +118,6 @@ export const appConfig: ApplicationConfig = {
     // Atrapa excepciones no manejadas y las muestra saneadas en un toast,
     // en vez de dejar la app congelada sin señal para el usuario.
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
-    MessageService,
     ConfirmationService,
     /**
      * Lucide Icons — Set curado SaaS (~48 íconos).

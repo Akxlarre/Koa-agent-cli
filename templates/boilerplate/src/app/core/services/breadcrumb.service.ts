@@ -2,12 +2,19 @@ import { Injectable, inject, computed } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { Router, NavigationEnd } from "@angular/router";
 import { filter, map } from "rxjs";
-import { MenuItem } from "primeng/api";
 import { MenuConfigService } from "@core/services/menu-config.service";
 
+/** Un tramo del camino, o una opción del menú: con `items`, es un grupo. */
+export interface BreadcrumbItem {
+  label?: string;
+  icon?: string;
+  routerLink?: string | string[];
+  items?: BreadcrumbItem[];
+}
+
 export interface BreadcrumbState {
-  home: MenuItem;
-  items: MenuItem[];
+  home: BreadcrumbItem;
+  items: BreadcrumbItem[];
 }
 
 /**
@@ -42,7 +49,7 @@ export class BreadcrumbService {
 
   // ── Helpers puros (sin efectos secundarios) ─────────────────────────────────
 
-  private resolveLink(routerLink: MenuItem["routerLink"]): string | undefined {
+  private resolveLink(routerLink: BreadcrumbItem["routerLink"]): string | undefined {
     if (typeof routerLink === "string") return routerLink;
     if (Array.isArray(routerLink)) return routerLink[0];
     return undefined;
@@ -54,8 +61,8 @@ export class BreadcrumbService {
     );
   }
 
-  private buildFromMenu(url: string, menu: MenuItem[]): BreadcrumbState {
-    const home: MenuItem = {
+  private buildFromMenu(url: string, menu: BreadcrumbItem[]): BreadcrumbState {
+    const home: BreadcrumbItem = {
       icon: "home",
       label: "Inicio",
       routerLink: "/",

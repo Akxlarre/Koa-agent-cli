@@ -11,7 +11,7 @@ Servicios estructurales compartidos que proveen funcionalidades base, autenticac
 | Servicio | Responsabilidad Principal | Ubicación (File Path) | Dependencias | Estado |
 |----------|---------------------------|-----------------------|--------------|--------|
 | `SupabaseService` | Cliente Supabase singleton — NO inyectar en UI, solo en Facades/Services | `core/services/supabase.service.ts` | @supabase/supabase-js | ✅ Estable |
-| `ToastService` | Wrapper sobre PrimeNG `MessageService` con `success()`, `error()`, `warning()`, `info()` y duraciones pre-configuradas. NUNCA inyectar MessageService directamente. | `core/services/toast.service.ts` | MessageService (PrimeNG) | ✅ Estable |
+| `ToastService` | Avisos que se van solos: `success()`, `error()`, `warning()`, `info()`, cada uno con su duración. Los dibuja `app-toasts`, ya puesto en la raíz. NUNCA `MessageService` de PrimeNG: no se vería | `core/services/toast.service.ts` | — | ✅ Estable |
 | `ThemeService` | Modo claro/oscuro/sistema con `[data-mode='dark']` en documentElement; persiste en localStorage. `toggleColorMode()`, `setColorMode()`, `darkMode`, `mode` | `core/services/theme.service.ts` | — | ✅ Estable |
 | `MotionService` | Las animaciones de la app, con las del navegador. Primero las directivas; un método nuevo, cuando no alcanzan | `core/services/motion.service.ts` | — | ✅ Estable |
 | `LayoutService` | Si el menú lateral está abierto (`sidebarOpen`) y cuánto lugar tiene la página (`tier`: `mobile`/`tablet`/`desktop`, medido en `<main>` y no en la ventana) | `core/services/layout.service.ts` | — | ✅ Estable |

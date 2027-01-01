@@ -10,11 +10,9 @@ import {
   inject,
   input,
   output,
-  signal,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Menu } from 'primeng/menu';
 
 import type {
   SectionHeroAction,
@@ -24,8 +22,8 @@ import type {
 import { MotionService } from '@core/services/motion.service';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { MenuComponent } from '@shared/components/menu/menu.component';
 import { SkeletonBlockComponent } from '@shared/components/skeleton-block/skeleton-block.component';
-import { heroMenuModel } from './section-hero.menu';
 import {
   chipVariant,
   getSparklinePoints,
@@ -70,7 +68,7 @@ import {
   imports: [
     NgTemplateOutlet,
     RouterLink,
-    Menu,
+    MenuComponent,
     BadgeComponent,
     IconComponent,
     SkeletonBlockComponent,
@@ -146,7 +144,7 @@ import {
             [disabled]="action.disabled || action.loading"
             [attr.data-llm-action]="action.id"
             aria-haspopup="menu"
-            [attr.aria-expanded]="openMenuId() === action.id"
+            [attr.aria-expanded]="menu.isOpen()"
             (click)="menu.toggle($event)"
           >
             <ng-container
@@ -158,36 +156,15 @@ import {
               [size]="14"
               [ariaHidden]="true"
               class="transition-transform"
-              [class.rotate-180]="openMenuId() === action.id"
+              [class.rotate-180]="menu.isOpen()"
             />
           </button>
-          <p-menu
+          <app-menu
             #menu
-            [model]="menus().get(action.id)"
-            [popup]="true"
             [ariaLabel]="action.label"
-            class="absolute"
-            styleClass="w-64"
-            (onShow)="openMenuId.set(action.id)"
-            (onHide)="onMenuHidden(action.id)"
-          >
-            <ng-template #item let-entry>
-              <a class="p-menu-item-link" [attr.data-llm-action]="entry.actionId">
-                @if (entry.icon) {
-                  <app-icon [name]="entry.icon" [size]="16" [ariaHidden]="true" />
-                }
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate">{{ entry.text }}</span>
-                  @if (entry.hint) {
-                    <span class="block text-xs text-text-muted">{{ entry.hint }}</span>
-                  }
-                </span>
-                @if (entry.disabled) {
-                  <app-icon name="lock" [size]="12" [ariaHidden]="true" />
-                }
-              </a>
-            </ng-template>
-          </p-menu>
+            [options]="action.menu"
+            (selected)="actionClick.emit($event)"
+          />
         } @else if (action.route && !action.disabled) {
           <a
             [routerLink]="action.route"
@@ -458,19 +435,6 @@ export class SectionHeroComponent implements AfterViewInit, OnDestroy {
   readonly backClicked = output<void>();
   readonly kpiClick = output<string>();
 
-  /** La acción que tiene su menú abierto. */
-  protected readonly openMenuId = signal<string | null>(null);
-
-  protected readonly menus = computed(
-    () =>
-      new Map(
-        this.actions().map((action) => [
-          action.id,
-          heroMenuModel(action.menu ?? [], (id) => this.actionClick.emit(id)),
-        ]),
-      ),
-  );
-
   protected readonly backAriaLabel = computed(() =>
     this.backLabel() === 'Volver' ? 'Volver' : `Volver a ${this.backLabel()}`,
   );
@@ -497,11 +461,6 @@ export class SectionHeroComponent implements AfterViewInit, OnDestroy {
         ? 'btn-primary'
         : 'btn-secondary';
     return action.hiddenOnMobile ? `${look} hidden @2xl:inline-flex` : look;
-  }
-
-  protected onMenuHidden(id: string): void {
-    // El de otra acción puede haberse abierto antes de que este termine de cerrarse.
-    this.openMenuId.update((open) => (open === id ? null : open));
   }
 
   // ── Puentes al template ─────────────────────────────────────────────────────

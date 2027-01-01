@@ -101,9 +101,8 @@ describe('SectionHeroComponent', () => {
       await fixture.whenStable();
       expect(button('Exportar')!.getAttribute('aria-expanded')).toBe('true');
 
-      // PrimeNG lo dibuja en <body>, fuera del componente.
-      document.querySelector<HTMLElement>('[data-llm-action="libro"]')!.click();
-      document.querySelector<HTMLElement>('[data-llm-action="pdf"]')!.click();
+      host.querySelector<HTMLElement>('[data-llm-action="libro"]')!.click();
+      host.querySelector<HTMLElement>('[data-llm-action="pdf"]')!.click();
       expect(clicked).toEqual(['pdf']);
     });
   });

@@ -18,6 +18,12 @@ tests para ponerlos en verde, y que agregue cosas que nadie pidió.
 
 ### Lo que más importa si ya tenés un proyecto generado
 
+**Avisos, menús, paneles y avatares ya no usan PrimeNG.** Es la primera de las piezas que salen: ahora son de Koa (`app-toasts`,
+`app-menu`, `app-popover`, `app-avatar`), con las mismas medidas y animaciones, y la app baja 74 kB menos de JavaScript al entrar.
+`ToastService` se usa igual. Cambia a propósito: los íconos de los avisos son los del resto de la app, un menú se separa de su botón lo
+mismo que los demás paneles, las flechas dan la vuelta al llegar al final, y una opción deshabilitada también recibe el foco, para que se
+escuche su motivo. El código no llega con Inject Only: si seguís con los de PrimeNG, funcionan igual. Para cambiarlos, el paso 45.
+
 **GSAP y `@angular/animations` salieron: las animaciones son las mismas, y las hace el navegador.** `GsapAnimationsService` es
 ahora `MotionService`, sobre `element.animate()`. Son 190 kB menos de JavaScript (sin comprimir) que la app bajaba al entrar. Cada animación se
 comparó con la de GSAP cada 20 ms. Cambia a propósito la respuesta de botones y cards: la transición de CSS frenaba a GSAP, así que
@@ -1018,6 +1024,15 @@ trigger: el generador imprime el SQL (`HUE-086`).
       otros). Si usabas alguno, pasalo a `MotionService` como explica su README, o reemplazalo por `animate.enter`.
     - Sacá `provideAnimationsAsync()` de `app.config.ts`. Si no quedó ningún `import` de ellos,
       `npm uninstall gsap @angular/animations`. Con `provideRouter(routes)` a secas, sumale `withViewTransitions()`.
+45. Para sacar PrimeNG de avisos, menús, paneles y avatares. Hacelo después de los pasos 27 a 29, que copian las piezas que los usaban:
+    - Copiá con sus specs `shared/components/{avatar,menu,popover}/`, `layout/toasts.component.ts`, `core/services/toast.service.ts`,
+      `core/directives/{floating-panel,click-outside}.directive.ts`, `core/models/menu.model.ts` y
+      `src/styles/components/_overlays.scss`, con su `@use` en `styles.scss`. Sin ese `@use`, los menús y los avisos salen sin estilo.
+    - En `app.component.ts`, cambiá `<p-toast>` por `<app-toasts />`, y sacá `MessageService` de `app.config.ts`. Antes buscá
+      `MessageService` en tu código: lo que mande por ahí deja de verse, pasalo a `ToastService`.
+    - `section-hero.menu.ts` y su spec se borran, y `SectionHeroMenuItem` es `MenuOption`.
+    - El `_primeng-overrides.scss` nuevo ya no trae los estilos de `p-toast`, `p-menu`, `p-popover` ni `p-avatar`. Si usás alguno en
+      tus pantallas, pasalo a la pieza de Koa o conservá esas reglas.
 
 ---
 

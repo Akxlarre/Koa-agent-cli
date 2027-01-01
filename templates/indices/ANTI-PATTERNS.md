@@ -57,7 +57,7 @@ entrada aquí se convierte en algo que se revisa en cada `/review`.
 
 ## AP-005 — `@angular/animations` (evitar)
 - **NO** uses `@angular/animations`.
-- **Sí** usa GSAP vía `GsapAnimationsService` (y View Transitions para navegación).
+- **Sí** usa `animate.enter`, las directivas o `MotionService` (y View Transitions para navegación).
 
 <a id="ap-006"></a>
 

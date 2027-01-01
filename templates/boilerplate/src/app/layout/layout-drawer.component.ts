@@ -13,7 +13,7 @@ import { GuardsCheckEnd, Router } from '@angular/router';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { PressFeedbackDirective } from '@core/directives/press-feedback.directive';
-import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { MotionService } from '@core/services/motion.service';
 import { LayoutDrawerService } from '@core/services/layout-drawer.service';
 
 const withoutQuery = (url: string) => url.split(/[?#]/)[0];
@@ -26,7 +26,7 @@ const withoutQuery = (url: string) => url.split(/[?#]/)[0];
  * - **Mobile (<768px):** fixed a pantalla completa con backdrop, animado en X.
  *
  * El modo depende del ancho de la ventana, y se vuelve a elegir si cambia con el panel
- * abierto (`GsapAnimationsService.placeLayoutDrawer`).
+ * abierto (`MotionService.placeLayoutDrawer`).
  *
  * Se cierra al ir a otra pantalla. El foco entra al panel y al cerrar vuelve a quien lo abrió.
  *
@@ -39,7 +39,7 @@ const withoutQuery = (url: string) => url.split(/[?#]/)[0];
   imports: [NgComponentOutlet, IconComponent, BadgeComponent, PressFeedbackDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    // Desktop: hermano flex de ancho 0 que GSAP expande (layout-shift).
+    // Desktop: hermano flex de ancho 0 que se expande (layout-shift).
     // Mobile: la animación lo pasa a fixed con estilos inline.
     class: 'shrink-0 overflow-visible relative z-30',
     style: 'width: 0px; display: none; box-sizing: border-box;',
@@ -48,7 +48,7 @@ const withoutQuery = (url: string) => url.split(/[?#]/)[0];
     '(document:keydown.escape)': 'onEscape($event)',
   },
   template: `
-    <!-- Backdrop: solo mobile, lo muestra y oculta GSAP -->
+    <!-- Backdrop: solo mobile, lo muestra y oculta MotionService -->
     <div
       #backdrop
       data-drawer-backdrop
@@ -146,7 +146,7 @@ const withoutQuery = (url: string) => url.split(/[?#]/)[0];
 })
 export class LayoutDrawerComponent implements OnDestroy {
   private readonly drawer = inject(LayoutDrawerService);
-  private readonly gsap = inject(GsapAnimationsService);
+  private readonly motion = inject(MotionService);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly backdrop = viewChild.required<ElementRef<HTMLElement>>('backdrop');
@@ -168,7 +168,7 @@ export class LayoutDrawerComponent implements OnDestroy {
   private opener: HTMLElement | null = null;
 
   constructor() {
-    // Después de pintar: antes, GSAP mediría un panel vacío.
+    // Después de pintar: antes, el panel está vacío.
     afterRenderEffect(() => {
       this.panelId(); // otro panel encima, o «Volver», cambian el ancho y se llevan el foco
       if (this.isOpen()) this.show();
@@ -188,9 +188,7 @@ export class LayoutDrawerComponent implements OnDestroy {
     this.drawer.close();
     this.drawer.clear();
     document.body.classList.remove('layout-drawer-open');
-    for (const el of [this.host, this.backdrop().nativeElement, this.panel().nativeElement]) {
-      this.gsap.killTweensOf(el);
-    }
+    for (const el of [this.host, this.backdrop().nativeElement, this.panel().nativeElement]) this.motion.stop(el);
   }
 
   private show(): void {
@@ -199,7 +197,7 @@ export class LayoutDrawerComponent implements OnDestroy {
       this.opener = active;
     }
     if (this.visible) this.place();
-    else this.gsap.animateLayoutDrawerEnter(this.host, this.backdrop().nativeElement, this.drawer.width());
+    else this.motion.animateLayoutDrawerEnter(this.host, this.backdrop().nativeElement, this.drawer.width());
     this.visible = true;
     // Al panel y no a un campo: eso abriría el teclado del celular.
     const panel = this.panel().nativeElement;
@@ -208,7 +206,7 @@ export class LayoutDrawerComponent implements OnDestroy {
 
   private hide(): void {
     this.visible = false;
-    this.gsap.animateLayoutDrawerLeave(this.host, this.backdrop().nativeElement, () => {
+    this.motion.animateLayoutDrawerLeave(this.host, this.backdrop().nativeElement, () => {
       this.drawer.clear();
       const active = document.activeElement;
       const focusIsFree = !active || active === document.body || this.host.contains(active);
@@ -219,7 +217,7 @@ export class LayoutDrawerComponent implements OnDestroy {
 
   protected place(): void {
     if (!this.visible) return;
-    this.gsap.placeLayoutDrawer(this.host, this.backdrop().nativeElement, this.drawer.width());
+    this.motion.placeLayoutDrawer(this.host, this.backdrop().nativeElement, this.drawer.width());
   }
 
   // La X, el backdrop, Escape y «Volver» los pide el usuario: si lo que hay abierto registró una

@@ -39,12 +39,13 @@ function correr(cwd, args, env = {}) {
 describe('leerArgumentos', () => {
   test('sin nada, con opciones conocidas y con el nombre', () => {
     assert.deepEqual(leerArgumentos([]), { pide: null, nombre: null, error: null });
-    assert.deepEqual(leerArgumentos(['mi-app', '--with-gsap', '--no-gsap', '--preset', 'b2b-app', '--preset=b2b-app']),
+    assert.deepEqual(leerArgumentos(['mi-app', '--with-e2e', '--no-primeng', '--preset', 'b2b-app', '--preset=b2b-app']),
       { pide: null, nombre: 'mi-app', error: null });
   });
 
   test('lo que no entiende es un error que lo nombra', () => {
     assert.match(leerArgumentos(['--sin-supabase']).error, /--sin-supabase/);
+    assert.match(leerArgumentos(['--with-gsap']).error, /ya no usa GSAP.*--with-gsap/);
     assert.match(leerArgumentos(['uno', 'dos']).error, /"uno" y "dos"/);
     assert.match(leerArgumentos(['Mi App']).error, /Mi App/);
     assert.match(leerArgumentos(['--preset']).error, /--preset/);
@@ -105,11 +106,11 @@ describe('un proyecto nuevo sin Supabase o sin PrimeNG no compila: no se crea (H
   });
 
   test('koa-config.json: lo que no se entiende se dice, y no vale como sí', () => {
-    const dir = carpeta({ 'package.json': '{"name":"x"}', 'koa-config.json': '{"stack":{"gsap":"false","supabas":false}}' });
+    const dir = carpeta({ 'package.json': '{"name":"x"}', 'koa-config.json': '{"stack":{"e2e":"false","supabas":false}}' });
     const r = correr(dir, [], { TEST_MODE: 'inject' });
-    assert.match(r.texto, /stack\.gsap tiene que ser true o false/);
+    assert.match(r.texto, /stack\.e2e tiene que ser true o false/);
     assert.match(r.texto, /no conozco stack\.supabas/);
-    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'blueprint.json'), 'utf8')).stack.gsap, false);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'blueprint.json'), 'utf8')).stack.e2e, false);
   });
 });
 

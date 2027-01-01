@@ -103,8 +103,8 @@ está cortado por capa o es demasiado fino: juntalo con el que lo vuelve usable.
 - Tests si tiene `computed()` o lógica derivada
 
 **Animación**
-- `GsapAnimationsService` con `clearProps: 'transform'`; nada de `@angular/animations`
-  ni `@keyframes`
+- Directivas, `animate.enter` o `MotionService`; nada de `@angular/animations`
+  ni `@keyframes` en el componente
 
 ---
 

@@ -15,7 +15,7 @@ import { Popover } from "primeng/popover";
 import type { User } from "@core/models/user.model";
 import { AuthFacade } from "@core/services/auth.facade";
 import { BreadcrumbService } from "@core/services/breadcrumb.service";
-import { GsapAnimationsService } from "@core/services/gsap-animations.service";
+import { MotionService } from "@core/services/motion.service";
 import { LayoutDrawerFacadeService } from "@core/services/layout-drawer.facade.service";
 import { LayoutService } from "@core/services/layout.service";
 import { NotificationsService } from "@core/services/notifications.service";
@@ -176,7 +176,7 @@ export class TopbarComponent {
   protected readonly breadcrumb = inject(BreadcrumbService);
   protected readonly theme = inject(ThemeService);
   private readonly drawer = inject(LayoutDrawerFacadeService);
-  private readonly gsap = inject(GsapAnimationsService);
+  private readonly motion = inject(MotionService);
 
   private readonly bell = viewChild.required<ElementRef<HTMLButtonElement>>("bell");
   private readonly notificationsPanel = viewChild(NotificationsPanelComponent);
@@ -219,7 +219,7 @@ export class TopbarComponent {
 
   protected onNotificationsShown(): void {
     this.notificationsOpen.set(true);
-    this.gsap.animateBell(this.bell().nativeElement);
+    this.motion.animateBell(this.bell().nativeElement);
     this.notificationsPanel()?.focus();
   }
 

@@ -12,7 +12,7 @@ import {
 import { ModalFocusDirective } from '@core/directives/modal-focus.directive';
 import { ModalOverlayDirective } from '@core/directives/modal-overlay.directive';
 import { PressFeedbackDirective } from '@core/directives/press-feedback.directive';
-import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { MotionService } from '@core/services/motion.service';
 import { IconComponent } from '../icon/icon.component';
 
 /**
@@ -102,11 +102,10 @@ export class DrawerComponent {
   // Outputs
   readonly closed = output<void>();
 
-  // ElementRefs for GSAP
   private readonly backdropEl = viewChild<ElementRef<HTMLElement>>('backdrop');
   private readonly panelEl = viewChild<ElementRef<HTMLElement>>('panel');
 
-  private readonly gsap = inject(GsapAnimationsService);
+  private readonly motion = inject(MotionService);
 
   /** Está saliendo. Si la página lo cierra o lo reabre antes de que termine, esa salida ya no cuenta. */
   private leaving = false;
@@ -119,7 +118,7 @@ export class DrawerComponent {
       const backdrop = this.backdropEl()?.nativeElement;
       const panel = this.panelEl()?.nativeElement;
       this.leaving = false;
-      if (backdrop && panel) this.gsap.animateDrawerEnter(backdrop, panel);
+      if (backdrop && panel) this.motion.animateDrawerEnter(backdrop, panel);
     });
     inject(DestroyRef).onDestroy(() => (this.leaving = false));
   }
@@ -129,7 +128,7 @@ export class DrawerComponent {
     const panel = this.panelEl()?.nativeElement;
     if (!backdrop || !panel || this.leaving) return;
     this.leaving = true;
-    this.gsap.animateDrawerLeave(backdrop, panel, () => {
+    this.motion.animateDrawerLeave(backdrop, panel, () => {
       if (this.leaving) this.closed.emit();
     });
   }

@@ -212,7 +212,7 @@ Agregar filas al final; la ficha de detalle va debajo de la tabla.
 | `HUE-085` | **S2** | `L-06` (`NotificationsService`) | La campana mostraba tres avisos de ejemplo a cualquiera que entrara a la app publicada | resuelto · nace vacía, con `setNotifications()` |
 | `HUE-086` | **S2** | `G-08` (`generate feature`) | Si dos personas editan el mismo registro, la segunda pisa a la primera sin que nadie se entere | resuelto · guarda solo si la fila sigue como se abrió; la tabla necesita `updated_at` con su trigger |
 | `HUE-087` | **S2** | `L-06` (`topbar`, campos de `shared/`), `_primeng-overrides.scss` | Al cerrar las notificaciones con Escape se perdía el foco; el nombre de los campos de fecha, correo y teléfono no estaba unido al campo; y otros tres problemas de lectura y contraste | resuelto · lo encontró `test:visual`, que ahora lo cuida |
-| `HUE-088` | **S3** | `L-06` (`GsapAnimationsService`), `.btn-*` | El rebote de «Guardado» y el temblor de «No se pudo guardar» no se ven: la transición de CSS del botón los aplasta | abierto · se arregla al reemplazar GSAP |
+| `HUE-088` | **S3** | `L-06` (`GsapAnimationsService`), `.btn-*` | El rebote de «Guardado» y el temblor de «No se pudo guardar» no se ven: la transición de CSS del botón los aplastaba | resuelto · `MotionService` |
 | `HUE-089` | **S2** | `G-06` (`scaffolder.js`) | La fuente de Koa no carga en los proyectos creados desde el 13 de abril de 2026: cada equipo ve la letra de su sistema | resuelto · va dentro del proyecto |
 
 ---
@@ -4966,8 +4966,12 @@ días no se pueden elegir.
 mueve 0,3. Los `.btn-*` tienen `transition: transform 0.2s`: GSAP escribe una posición por cuadro, y el navegador tarda 0,2 s en
 ir hacia cada una.
 
-**Estado:** abierto. `element.animate()` no pasa por esa transición, así que se arregla al reemplazar GSAP. La referencia de
-`test/visual/` guarda lo que se ve hoy, y ahí cambia.
+Lo mismo frenaba el hover y el apretar de botones y cards: empezaban cuando GSAP dejaba de escribir.
+
+**Qué se hizo:** `MotionService` usa `element.animate()`, que no pasa por esa transición. Las referencias de `test/visual/` guardan
+el movimiento que ahora se ve.
+
+**Estado:** resuelto
 
 ## HUE-089 · La fuente de Koa no carga
 

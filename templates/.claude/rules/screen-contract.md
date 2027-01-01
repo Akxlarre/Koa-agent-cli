@@ -76,7 +76,7 @@ Estas tres cosas **compilan perfecto** y se rompen en el navegador. Verificalas 
 1. **Contraste real.** ARCH-25 mide los pares de tokens declarados, no lo que termina pintando la
    cascada. Un `text-base` que resuelve a un color en vez de un tamaño de fuente dejó los inputs
    del login en 1.15:1 durante meses, con el linter en verde.
-2. **La animación al destruir.** Un componente que muere a mitad de una animación GSAP deja el
-   tween vivo. No hay regla que lo detecte.
+2. **La animación al destruir.** Un contador que no se corta al destruir el componente sigue
+   escribiendo en un nodo que ya no está. No hay regla que lo detecte.
 3. **Los tres estados.** Vacío, error y skeleton sólo se ven cuando el servidor falla — o cuando
    los forzás a propósito.

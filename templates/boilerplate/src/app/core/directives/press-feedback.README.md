@@ -3,7 +3,7 @@
 Feedback interactivo (hover + press) para botones y triggers. Coherente con pills del sidebar.
 
 ## Propósito
-Añadir hover (scale 1.02, y: -1) y press (scale 0.98) a elementos interactivos. Usa `GsapAnimationsService.addInteractiveFeedback()`. Respeta `prefers-reduced-motion`.
+Añadir hover (scale 1.02, y: -1) y press (scale 0.98) a elementos interactivos. Usa `MotionService.addInteractiveFeedback()`. Respeta `prefers-reduced-motion`.
 
 ## Uso
 
@@ -33,5 +33,5 @@ Añadir hover (scale 1.02, y: -1) y press (scale 0.98) a elementos interactivos.
 - Si el componente ya tiene su propio feedback completo
 
 ## Dependencias
-- `GsapAnimationsService` — inyectado en la directiva
+- `MotionService` — inyectado en la directiva
 - `DestroyRef` — cleanup automático cuando el elemento se destruye

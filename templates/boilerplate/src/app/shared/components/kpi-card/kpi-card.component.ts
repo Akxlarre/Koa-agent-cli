@@ -10,8 +10,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import type gsap from 'gsap';
-import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { MotionService } from '@core/services/motion.service';
 import { formatCount } from '@core/utils/number-format.utils';
 import { IconComponent } from '../icon/icon.component';
 import { SkeletonBlockComponent } from '../skeleton-block/skeleton-block.component';
@@ -75,7 +74,7 @@ import { SkeletonBlockComponent } from '../skeleton-block/skeleton-block.compone
       <!-- Etiqueta descriptiva -->
       <span class="micro-label">{{ label() }}</span>
 
-      <!-- Valor principal — animado por GSAP al montar -->
+      <!-- Valor principal — cuenta al montar -->
       <p class="kpi-value flex items-baseline gap-0.5">
         @if (prefix()) {
           <span class="text-2xl font-semibold" style="color: var(--text-secondary)">
@@ -176,21 +175,17 @@ export class KpiCardComponent {
     return `${dir} de ${amount}%${this.trendLabel() ? ' ' + this.trendLabel() : ''}`;
   });
 
-  // ── GSAP counter ──────────────────────────────────────────────────────────
+  // ── Contador ──────────────────────────────────────────────────────────
 
   // viewChild NO required: mientras loading() es true el span no existe en el DOM.
   private readonly valueEl = viewChild<ElementRef<HTMLElement>>('valueEl');
-  private readonly gsap = inject(GsapAnimationsService);
+  private readonly motion = inject(MotionService);
 
   /** El último valor que se mostró: desde ahí cuenta la próxima actualización. */
   private shown = 0;
 
-  /**
-   * El tween del contador. Se guarda para poder matarlo: anima un objeto plano
-   * interno, así que `killTweensOf(el)` no lo alcanza y navegar durante los 1.2s
-   * dejaba el tween escribiendo sobre un nodo ya destruido (AC12, spec 0002).
-   */
-  private counterTween: gsap.core.Tween | null = null;
+  /** Corta el contador. Sin esto, navegar mientras cuenta lo dejaba escribiendo en un nodo que ya no está. */
+  private stopCounter?: () => void;
 
   constructor() {
     // Corre cuando el span aparece (loading→cargado) y cada vez que cambia el valor. Después del
@@ -200,11 +195,11 @@ export class KpiCardComponent {
       const el = this.valueEl();
       if (!el) return;
       const value = this.value();
-      this.counterTween?.kill();
-      this.counterTween = this.gsap.animateCounter(el.nativeElement, value, '', this.shown);
+      this.stopCounter?.();
+      this.stopCounter = this.motion.animateCounter(el.nativeElement, value, '', this.shown);
       this.shown = value;
     });
 
-    inject(DestroyRef).onDestroy(() => this.counterTween?.kill());
+    inject(DestroyRef).onDestroy(() => this.stopCounter?.());
   }
 }

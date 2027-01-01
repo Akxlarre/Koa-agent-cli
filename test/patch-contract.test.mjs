@@ -26,7 +26,7 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATES = path.join(RAIZ, 'templates');
 
 const STACK = {
-    primeng: true, gsap: true, supabase: true,
+    primeng: true, supabase: true,
     ngrxSignals: false, e2e: false, cursor: false, windsurf: false,
 };
 

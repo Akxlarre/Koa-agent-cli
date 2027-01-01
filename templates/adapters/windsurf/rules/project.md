@@ -42,7 +42,7 @@ ALWAYS: `@if`, `@for`, `input()`, `output()`, `[class.name]="expr()"`, `[style.p
 - NEVER hardcode colors: no `text-red-500`, `bg-blue-200`, `#hex` values
 - ALWAYS use semantic tokens: `text-text-primary`, `text-text-muted`, `bg-canvas`, `bg-surface`, `text-brand` (`var(--ds-brand)` only where no text sits on it)
 - NEVER use emojis as icons — ALWAYS use `<app-icon name="kebab-case" [size]="16" />`
-- NEVER use `@angular/animations` — ALWAYS use `GsapAnimationsService` in `ngAfterViewInit`
+- NEVER use `@angular/animations` — use `animate.enter` or `MotionService`
 
 ## Anti-Patterns (stop and fix if seen)
 
@@ -50,4 +50,4 @@ ALWAYS: `@if`, `@for`, `input()`, `output()`, `[class.name]="expr()"`, `[style.p
 - `@Input()/@Output()` → `input()/output()`
 - `inject(SupabaseService)` in UI → use FacadeService
 - Arbitrary Tailwind colors → semantic tokens
-- `@angular/animations` → GsapAnimationsService
+- `@angular/animations` → `animate.enter` or MotionService

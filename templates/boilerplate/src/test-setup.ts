@@ -8,9 +8,9 @@ import { setupTestBed } from '@analogjs/vitest-angular/setup-testbed';
 // empezaría a fallar aunque el código sea correcto.
 setupTestBed({ zoneless: true });
 
-// jsdom no implementa matchMedia. GSAP (ScrollTrigger) y ThemeService lo llaman
+// jsdom no implementa matchMedia. MotionService y ThemeService lo llaman
 // al inicializarse, así que sin este stub cualquier spec que monte un componente
-// con directivas GSAP revienta con "_win.matchMedia is not a function".
+// con directivas de animación revienta con "matchMedia is not a function".
 if (typeof window !== 'undefined' && !window.matchMedia) {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

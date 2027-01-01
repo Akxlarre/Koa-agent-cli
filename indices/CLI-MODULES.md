@@ -36,7 +36,6 @@
 |------|---------|--------|
 | `--no-supabase` | supabase=true | Excluye Supabase del stack. En un proyecto nuevo se rechaza (`HUE-053`) |
 | `--no-primeng` | primeng=true | Excluye PrimeNG del stack. En un proyecto nuevo se rechaza |
-| `--with-gsap` | gsap=false | Incluye GSAP en el stack |
 | `--with-ngrx-signals` | ngrxSignals=false | Incluye NgRx Signal Store |
 | `--with-e2e` | e2e=false | Incluye Playwright E2E |
 | `[nombre]` | — | Nombre del proyecto nuevo, sin preguntarlo |
@@ -78,7 +77,7 @@ payload, que corren en el layout de un proyecto generado (ver `TEMPLATES-REGISTR
 | `test/generador-callado.test.mjs` | El generador de features no escribe sobre archivos existentes |
 | `test/smoke-comprobaciones.test.mjs` | **Cruza la dualidad**: `COMPROBACIONES` (payload) contra los scripts que emite `lib/scaffolder.js` (generador). Único lugar donde los dos contextos se miran (`ACO-010`) |
 | `test/eval-capas.test.mjs` | Sin llamar al modelo: cada brazo de `evals/capas/` quita de verdad su capa en el payload de hoy, y las piezas que busca siguen en el boilerplate |
-| `test/galeria-visual.test.mjs` | Cada pieza y cada directiva que anima están en la galería de `test/visual/`, que no usa PrimeNG ni GSAP por su cuenta, y ninguna referencia quedó suelta |
+| `test/galeria-visual.test.mjs` | Cada pieza y cada directiva que anima están en la galería de `test/visual/`, que no usa PrimeNG por su cuenta, y ninguna referencia quedó suelta |
 | `test/visual/` | `npm run test:visual` — cómo se ve cada pieza, su accesibilidad, el teclado y la curva de sus animaciones, contra `referencias/`. Cómo aprobar un cambio, en su README |
 | `test/integracion/proyecto-nuevo.test.mjs` | `npm run test:integracion` — crea un proyecto con dependencias y comprueba que se puede reinstalar, que la CLI de Supabase acepta su configuración y es la de Koa (`HUE-060`), que los índices nacen poblados y que sus scripts pasan, y fallan con un defecto adentro (`HUE-040`). ~2 min |
 | `test/integracion/ejemplos-docs.mjs` | Lo usa el anterior: compila cada ejemplo de las skills, reglas, índices y README que recibe el agente |

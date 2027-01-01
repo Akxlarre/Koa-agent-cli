@@ -9,13 +9,13 @@ import {
   X,
 } from "lucide-angular";
 import { AlertCardComponent, AlertSeverity } from "./alert-card.component";
-import { GsapAnimationsService } from "@core/services/gsap-animations.service";
+import { MotionService } from "@core/services/motion.service";
 
 describe("AlertCardComponent", () => {
   let fixture: ComponentFixture<AlertCardComponent>;
   let component: AlertCardComponent;
 
-  const gsapMock = { addPressFeedback: vi.fn(() => () => {}) };
+  const motionMock = { addPressFeedback: vi.fn(() => () => {}) };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -24,7 +24,7 @@ describe("AlertCardComponent", () => {
         LucideAngularModule.pick({ AlertCircle, AlertTriangle, Info, CheckCircle, X }),
       ],
       providers: [
-        { provide: GsapAnimationsService, useValue: gsapMock },
+        { provide: MotionService, useValue: motionMock },
       ],
     }).compileComponents();
 

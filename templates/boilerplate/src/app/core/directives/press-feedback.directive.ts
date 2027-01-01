@@ -6,11 +6,11 @@ import {
   input,
   afterNextRender,
 } from '@angular/core';
-import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { MotionService } from '@core/services/motion.service';
 
 /**
- * Feedback interactivo GSAP sobre cualquier elemento.
- * Respeta `prefers-reduced-motion` vía GsapAnimationsService.
+ * Feedback al pasar y apretar sobre cualquier elemento.
+ * Respeta `prefers-reduced-motion` vía MotionService.
  *
  * Modos:
  * - `'full'` (default): hover (scale 1.02, y: -1) + press (scale 0.98)
@@ -26,7 +26,7 @@ import { GsapAnimationsService } from '@core/services/gsap-animations.service';
 })
 export class PressFeedbackDirective {
   private readonly el = inject(ElementRef<HTMLElement>);
-  private readonly gsap = inject(GsapAnimationsService);
+  private readonly motion = inject(MotionService);
   private readonly destroyRef = inject(DestroyRef);
 
   /** 'press' = solo press; cualquier otro valor o vacío = full (hover + press) */
@@ -37,8 +37,8 @@ export class PressFeedbackDirective {
       const mode = this.appPressFeedback() === 'press' ? 'press' : 'full';
       const cleanup =
         mode === 'press'
-          ? this.gsap.addPressFeedback(this.el.nativeElement)
-          : this.gsap.addInteractiveFeedback(this.el.nativeElement);
+          ? this.motion.addPressFeedback(this.el.nativeElement)
+          : this.motion.addInteractiveFeedback(this.el.nativeElement);
 
       // Defensivo: si el servicio está mockeado sin honrar el contrato
       // (los métodos add* devuelven una función de cleanup), destruir la vista

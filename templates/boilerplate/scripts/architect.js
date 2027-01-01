@@ -98,8 +98,8 @@ console.log('');
 // La lista de claves es la misma que declara .claude/hooks/lib/blueprint.js —
 // este archivo vive en otro árbol y no puede importarla, así que un test
 // verifica que las dos no diverjan.
-const STACK_KEYS = ['angular', 'tailwind', 'primeng', 'gsap', 'supabase'];
-const STACK = { angular: true, tailwind: true, primeng: true, gsap: true, supabase: true };
+const STACK_KEYS = ['angular', 'tailwind', 'primeng', 'supabase'];
+const STACK = { angular: true, tailwind: true, primeng: true, supabase: true };
 try {
     const blueprintPath = path.join(process.cwd(), 'blueprint.json');
     if (fs.existsSync(blueprintPath)) {
@@ -332,7 +332,7 @@ const RULES = {
     'ARCH-05': {
         name: 'No @angular/animations',
         doc: 'docs/TECH-STACK-RULES.md#arch-05',
-        fix: 'Usa GsapAnimationsService para todas las animaciones. GSAP es obligatorio.',
+        fix: 'En un @if, animate.enter y animate.leave con una clase de src/styles/_animations.scss. Para lo demás, MotionService.',
     },
     'ARCH-06': {
         name: 'No legacy template directives',
@@ -342,7 +342,7 @@ const RULES = {
     'ARCH-07': {
         name: 'No @keyframes in component styles',
         doc: 'docs/TECH-STACK-RULES.md#arch-07',
-        fix: 'Usa GsapAnimationsService para animaciones de UI. La capa de motion curada del DS vive en src/styles/ y esta regla no la mira.',
+        fix: 'Lleva el @keyframes a src/styles/_animations.scss, o usa una directiva o MotionService. La capa de motion curada del DS vive en src/styles/ y esta regla no la mira.',
     },
     'ARCH-08': {
         name: 'No hardcoded Tailwind colors',
@@ -630,8 +630,8 @@ function analyzeTypeScript(filePath) {
                 );
             }
 
-            // Regla 5: @angular/animations prohibido (skip si stack.gsap === false)
-            if (STACK.gsap && specifier.startsWith('@angular/animations')) {
+            // Regla 5: @angular/animations prohibido
+            if (specifier.startsWith('@angular/animations')) {
                 reportError(
                     'ARCH-05', filePath,
                     'Importación de @angular/animations detectada',
@@ -643,7 +643,8 @@ function analyzeTypeScript(filePath) {
     // ── Regla 2: Sin inject(*Service) en componentes vista ──────────────────
     // Los que solo actúan sobre la pantalla (animar, avisar, preguntar) sí se pueden
     // inyectar: no leen ni guardan datos, así que no se saltan al Facade.
-    const ALLOWED_SERVICES_IN_COMPONENTS = ['GsapAnimationsService', 'ToastService', 'ConfirmModalService'];
+    // `GsapAnimationsService` es el de los proyectos creados hasta la 7.2.
+    const ALLOWED_SERVICES_IN_COMPONENTS = ['MotionService', 'GsapAnimationsService', 'ToastService', 'ConfirmModalService'];
 
     if (isViewComponent) {
         walkAst(sourceFile, node => {
@@ -869,18 +870,18 @@ function analyzeTemplateContent(content, filePath) {
 function analyzeStyles(filePath) {
     const content = fs.readFileSync(filePath, 'utf-8');
 
-    // ── Regla 7: @keyframes prohibido (skip si stack.gsap === false) ─────────
+    // ── Regla 7: @keyframes prohibido ──────────────────────────────────────
     //
     // El alcance es `src/app/**`, porque es donde el scanner entra: `src/styles/`
     // queda fuera A PROPÓSITO. Ahí vive la capa de motion curada del design
-    // system —`_animations.scss`, las view transitions (que GSAP no puede hacer)
+    // system —`_animations.scss`, las view transitions
     // y los overrides de PrimeNG—: siete `@keyframes` que el blueprint reparte
     // y que esta regla no debe tocar.
     //
     // El nombre decía «app styles» y el mensaje «archivo de estilos», que se leen
     // como «todos». El hook `pre-write-guard` siempre dijo «estilos de componente»
     // y siempre acotó a `src/app/`: era esta punta la que prometía de más.
-    if (STACK.gsap && /@keyframes\s/.test(content)) {
+    if (/@keyframes\s/.test(content)) {
         reportError(
             'ARCH-07', filePath,
             '@keyframes detectado en un estilo de componente',

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { LucideAngularModule, X } from 'lucide-angular';
 import { vi } from 'vitest';
-import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { MotionService } from '@core/services/motion.service';
 import { DrawerComponent } from './drawer.component';
 
 @Component({
@@ -30,7 +30,7 @@ describe('DrawerComponent', () => {
       imports: [PageComponent, LucideAngularModule.pick({ X })],
       providers: [
         {
-          provide: GsapAnimationsService,
+          provide: MotionService,
           useValue: {
             addPressFeedback: () => () => undefined,
             addInteractiveFeedback: () => () => undefined,

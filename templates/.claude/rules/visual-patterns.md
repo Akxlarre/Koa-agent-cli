@@ -136,8 +136,8 @@ Shift (CLS).
   layout shift vuelve sin que nadie lo note.
 - **OBLIGATORIO** resolver el skeleton dentro del mismo componente: todo componente que cargue
   datos acepta un input `loading` y renderiza el placeholder con `@if (loading())`.
-- **OBLIGATORIO** usar `<app-skeleton-block>` para los placeholders — usa
-  `GsapAnimationsService.createShimmer()` automáticamente. No usar `@keyframes` CSS para brillos.
+- **OBLIGATORIO** usar `<app-skeleton-block>` para los placeholders — ya trae
+  el brillo. No escribas otro.
 - Marcar el contenedor con `[attr.aria-busy]` mientras carga.
 
 ```html
@@ -197,18 +197,12 @@ Shift (CLS).
 
 ## Animaciones
 
-- **PROHIBIDO** `@angular/animations` (redundante con CSS nativo y GSAP)
-- **SIEMPRE** respetar `prefers-reduced-motion` en cualquier animación
-- La entrada de una pantalla es `appBentoReveal` en su `.bento-grid`, con o sin GSAP
-
-### Sin GSAP (default — `blueprint.gsap: false`)
-- Otras entradas: clases CSS `.animate-fade-in-up`, `.animate-fade-in`, `.animate-stagger` de `src/styles/_animations.scss`
-- Navegación entre rutas: `withViewTransitions()` en `app.config.ts` + estilos en `src/styles/motion/_view-transitions.scss`
-- `@keyframes` permitido en cualquier archivo SCSS
-
-### Con GSAP (`blueprint.gsap: true`, flag `--with-gsap`)
-- **OBLIGATORIO** `GsapAnimationsService` en `ngAfterViewInit`
-- Métodos clave: `animateHero()`, `animateCounter()`, `addCardHover()`
-- Siempre `clearProps: 'transform'` tras animaciones de movimiento
-- **PROHIBIDO** `@keyframes` en estilos de componente (`src/app/`). Solo en design system global (`src/styles/`)
+- La entrada de una pantalla es `appBentoReveal` en su `.bento-grid`
+- Lo que entra o sale de un `@if`: `animate.enter="animate-fade-in-up"` y `animate.leave="animate-fade-out"`, de
+  `src/styles/_animations.scss`
+- El mouse: `appCardHover` y `appPressFeedback`. Lo que eso no cubra, un método de `MotionService`
+- Navegación entre rutas: ya está, con `withViewTransitions()` y `src/styles/motion/_view-transitions.scss`
+- **PROHIBIDO** `@angular/animations` (ARCH-05) y sumar una librería de animación
+- **PROHIBIDO** `@keyframes` en estilos de componente (ARCH-07): van en `src/styles/`
+- **SIEMPRE** respetar `prefers-reduced-motion`. Las directivas, el servicio y esas clases ya lo hacen
 - **PROHIBIDO** inventar `durations` o `eases` arbitrarios. Usa variables CSS (`--duration-*`, `--ease-*`)

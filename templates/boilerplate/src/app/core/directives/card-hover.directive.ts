@@ -1,18 +1,19 @@
 import {
   Directive,
+  DestroyRef,
   ElementRef,
   inject,
   afterNextRender,
 } from '@angular/core';
-import { GsapAnimationsService } from '@core/services/gsap-animations.service';
+import { MotionService } from '@core/services/motion.service';
 
 /**
- * Aplica el efecto hover de card vía GSAP: sombra elevada + y: -2px al hacer hover.
+ * Aplica el efecto hover de card: sombra elevada + y: -2px al hacer hover.
  * Usa tokens del design system (`--card-shadow-hover`, `--border-strong`).
- * Respeta `prefers-reduced-motion` vía GsapAnimationsService.
+ * Respeta `prefers-reduced-motion` vía MotionService.
  *
  * Aplicar sobre cualquier elemento `.card` para consistencia visual automática,
- * sin necesidad de inyectar GsapAnimationsService en cada componente.
+ * sin necesidad de inyectar MotionService en cada componente.
  *
  * @example
  * <div class="card" appCardHover>
@@ -25,11 +26,13 @@ import { GsapAnimationsService } from '@core/services/gsap-animations.service';
 })
 export class CardHoverDirective {
   private readonly el = inject(ElementRef<HTMLElement>);
-  private readonly gsap = inject(GsapAnimationsService);
+  private readonly motion = inject(MotionService);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     afterNextRender(() => {
-      this.gsap.addCardHover(this.el.nativeElement);
+      const cleanup = this.motion.addCardHover(this.el.nativeElement);
+      this.destroyRef.onDestroy(() => cleanup?.());
     });
   }
 }

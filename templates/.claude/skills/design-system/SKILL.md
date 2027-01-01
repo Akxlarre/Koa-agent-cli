@@ -1,7 +1,7 @@
 ---
 name: design-system
 description: >
-  Sistema de diseño del proyecto: tokens, Frosted Cards, Bento Grid, modo claro/oscuro, GSAP.
+  Sistema de diseño del proyecto: tokens, Frosted Cards, Bento Grid, modo claro/oscuro, animaciones.
   Activar SIEMPRE cuando se cree o modifique un componente Angular (.component.ts, .html),
   se trabaje en dashboard, cards, KPIs, layouts, o estilos.
   NUNCA usar text-pink-500, bg-blue-50, ni colores Tailwind arbitrarios.
@@ -28,7 +28,7 @@ Ver guía completa de tokens y componentes en [BRAND_GUIDELINES.md](BRAND_GUIDEL
 - **Angular 21** — standalone components, signals, OnPush
 - **Tailwind v4** — solo para spacing/layout base
 - **SCSS + CSS Variables** — sistema de temas y Frosted Cards
-- **GSAP 3** — todas las animaciones y transiciones de entrada
+- **Animaciones del navegador** — directivas, `animate.enter` y `MotionService`; ninguna librería
 
 ## Reglas absolutas
 
@@ -92,25 +92,27 @@ página de bienvenida o de muestra que se recorre entera.
 
 **Regla**: Solo 1 `.card-accent` por sección bento.
 
-## GSAP — Patrones de animación
+## Animaciones
 
 La entrada de una pantalla ya está resuelta: `appBentoReveal` en el `.bento-grid`. No la llames además
-desde `ngAfterViewInit`. Para lo demás, `GsapAnimationsService`:
+desde `ngAfterViewInit`. Para lo demás:
 
-```typescript
-private readonly gsap = inject(GsapAnimationsService);
+```html
+<div class="card" appCardHover>…</div>
+<button class="btn-primary" appPressFeedback>Guardar</button>
 
-ngAfterViewInit(): void {
-  this.gsap.addCardHover(this.card().nativeElement);
+@if (error()) {
+  <p animate.enter="animate-fade-in-up" animate.leave="animate-fade-out">{{ error() }}</p>
 }
 ```
 
-Reglas GSAP:
-- Siempre `clearProps: 'transform'` tras animaciones de movimiento
-- Registrar plugins (`ScrollTrigger`, `Flip`) solo en browser (`isPlatformBrowser`)
-- **No** usar `@angular/animations` en ningún componente
-- Hover de cards con `addCardHover()`, no con CSS `transition`
-- Contadores KPI con `animateCounter()` al entrar en viewport
+- Un número que cuenta es `app-kpi-card`. Hover de cards: `appCardHover`, no un `transition` de CSS
+- Lo que eso no cubra es un método de `MotionService` (`inject()` como campo). Cómo escribirlo:
+  `src/app/core/services/motion.service.README.md`
+- Anima `transform` y `opacity`. `width` y `height` mueven todo lo de al lado en cada cuadro
+- Loops (`.indicator-live`, `.badge-pulse`): CSS. Un `@keyframes` nuevo va en `src/styles/_animations.scss`
+- **No** usar `@angular/animations`, ni sumar una librería de animación
+- Si el proyecto tiene `GsapAnimationsService` y no `MotionService`, usa ese hasta que se reemplace
 
 ## Iconos — Sistema Lucide
 

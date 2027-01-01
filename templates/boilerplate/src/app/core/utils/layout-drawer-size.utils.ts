@@ -3,7 +3,7 @@
  *
  * Lo usan la animación de entrada y cualquier ajuste posterior, para que los dos
  * calculen lo mismo: antes el 45 % y el piso de 400 px vivían como números sueltos
- * dentro del servicio de GSAP.
+ * dentro del servicio de animaciones.
  */
 
 /** Bajo este ancho de ventana el panel ocupa la pantalla completa. */

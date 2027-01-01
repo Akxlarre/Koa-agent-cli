@@ -11,7 +11,7 @@
 | Layouts | SCSS (`_bento-grid.scss`, `_page-shell.scss`) | Grid components y page patterns |
 | Vendors | SCSS (`_primeng-overrides.scss`) | Mapeo de PrimeNG a design system |
 | Utilidades | Tailwind CSS v4 (`tailwind.css`) | Clases utilitarias mapeadas a tokens |
-| Animaciones | GSAP (`GsapAnimationsService`) | Toda la motion via servicio centralizado |
+| Animaciones | Del navegador: directivas, `animate.enter` y `MotionService` | Sin librería que bajar |
 
 ## Regla #1 — Siempre usar Tokens
 
@@ -34,7 +34,7 @@
 |---|---|
 | Spacing: `p-4`, `mt-2`, `gap-3` | Layouts complejos: bento grid, page shell |
 | Colores semánticos: `text-text-muted`, `bg-surface` | Mixins y loops de SCSS |
-| Flexbox/grid simple: `flex items-center` | Componentes con animación GSAP |
+| Flexbox/grid simple: `flex items-center` | `@keyframes` |
 | Bordes y radios: `rounded-lg`, `border-border-default` | Overrides de PrimeNG |
 | Responsive rápido: `md:flex-row` | — |
 
@@ -56,13 +56,11 @@ Siempre respetar esta jerarquía. Un card (`bg-surface`) no va sobre otro card.
 
 **NUNCA** usar un color de acción como color de texto ni viceversa.
 
-## Regla #5 — Animación solo via GSAP
+## Regla #5 — La animación se reusa
 
-No usar CSS `@keyframes` para animaciones de componentes.
-Inyectar `GsapAnimationsService` y usar sus métodos.
-
-**Excepción**: `_view-transitions.scss` usa `@keyframes` para las
-transiciones de página (View Transitions API), que son del navegador.
+Primero una directiva (`appBentoReveal`, `appCardHover`), después `animate.enter` con una clase de
+`_animations.scss`, y si nada alcanza, un método de `MotionService`. Un `@keyframes` en un componente no
+se puede reusar: van en `src/styles/`.
 
 ## Referencias
 

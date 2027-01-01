@@ -4,6 +4,9 @@
       "Edit(/.claude/hooks/**)",
       "Edit(/.claude/settings.json)",
       "Edit(/.claude/settings.local.json)"
+    ],
+    "deny": [
+      "mcp__*__browser_run_code_unsafe"
     ]
   },
   "hooks": {
@@ -72,6 +75,16 @@
       },
       {
         "matcher": "mcp__.*[Ss]upabase.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/bash-guard.js\"",
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*__browser_.*",
         "hooks": [
           {
             "type": "command",

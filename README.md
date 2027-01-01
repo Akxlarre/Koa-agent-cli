@@ -77,7 +77,7 @@ npx create-koa-agent my-app
 
 The CLI checks your environment first (Node, npm, git), then asks two questions: **Full
 Scaffold** or **Inject Only**, and which AI tools you use (Claude Code, Cursor, Windsurf, Antigravity,
-Copilot).
+Copilot). `/verify`, the skill that looks at your app in a browser, uses the Chrome you have installed.
 
 ## Usage
 
@@ -102,7 +102,8 @@ also gets `supabase/`. Your `src/` is not touched and no package is installed.
 in `scripts/` and `package.json` whatever already had the same name stays yours. So does a
 `CLAUDE.md`, a rule or a doc you had before Koa: Koa's version is left in `tmp/koa-<version>/`, for
 you to pick from. Only the files that connect hooks are merged, `.claude/settings.json` and
-Antigravity's `.agents/hooks.json`: yours stay, and Koa's are added.
+Antigravity's `.agents/hooks.json`: yours stay, and Koa's are added. An `.mcp.json` you already had
+gains one server, `playwright`, the browser `/verify` uses. If you have one by that name, yours stays.
 
 ```bash
 cd my-existing-angular-app
@@ -161,7 +162,7 @@ my-app/
 │
 ├── supabase/              # Migrations + local config
 ├── docs/                  # Stack rules, brand guidelines, harness contracts
-├── .mcp.json              # MCP server manifest (Supabase, etc.)
+├── .mcp.json              # MCP servers: Playwright, Angular, TypeScript, Supabase (read-only)
 ├── AGENTS.md              # Portable rules for Cursor / Copilot / Windsurf
 └── blueprint.json         # Harness version + managed paths (upgrade contract)
 ```
@@ -181,7 +182,7 @@ runs.
 | `pre-write-guard` | Before any write | Three layers: Discovery Gate → Architect Guard → Context Injection |
 | `harness-gate` | Before any write | Guards the harness itself: a "lesson" with no applicability criterion is a recipe, not a rule |
 | `plan-injector` | Before any write | Injects the live spec, plan and open tasks as context |
-| `bash-guard` | Before Bash | Blocks source-file creation via shell (forces Edit/Write so the guards can run), plus the Approval Gate |
+| `bash-guard` | Before Bash, and the Supabase and browser MCP tools | Blocks source-file creation via shell or browser (forces Edit/Write so the guards can run), plus the Approval Gate |
 | `spec-diff-check` | Before `git commit` | Blocks the commit if new components or facades aren't registered in the indexes |
 | `commit-guard` | Before `git commit` | Blocks a commit that changes an existing test's assertions alongside the code that turns it green, or that carries more than 400 lines of product code — too big to review. Asks you when the commit lets through something the previous one did not |
 | `discovery-tracker` | After any file read | Tracks when indexes are read; unlocks the Discovery Gate |

@@ -186,7 +186,7 @@ tenga las rules y skills presentes **sin tener que leerlas manualmente**.
 
 ### 3. Bash Guard (`bash-guard.js`)
 - **Evento**: PreToolUse
-- **Matcher**: `Bash`, y `mcp__.*[Ss]upabase.*` para el Approval Gate
+- **Matcher**: `Bash`, `mcp__.*[Ss]upabase.*` para el Approval Gate y `mcp__.*__browser_.*` para el navegador
 - **Función**: Tres capas:
   - **Creación de archivos fuente** — `.ts/.html/.scss/.sql` via Bash queda bloqueado
     (debe usar Edit/Write). Cubre redirecciones (`>`, `cat`, `tee`), creación directa
@@ -198,6 +198,11 @@ tenga las rules y skills presentes **sin tener que leerlas manualmente**.
   donde corre su comando (`lib/shell.js` sigue los `cd`). `cd src/app && cat > core/x.ts` se bloquea y
   `cd e2e && cat > x.spec.ts` no. Lo que no sabe leer, como `bash -c "…"`, lo busca en el texto: ahí
   solo ve la ruta si está escrita entera.
+
+- **El navegador también escribe**: con `filename`, sus herramientas guardan el resultado en cualquier archivo
+  del proyecto. Crear código o cambiar `settings.json` y los hooks por ahí se bloquea; una captura en `tmp/` pasa.
+
+`browser_run_code_unsafe`, que corre comandos en la máquina, está apagada en `permissions.deny`.
 
 #### Approval Gate (dentro de bash-guard)
 
@@ -645,7 +650,8 @@ No enlaces `.agents/rules` a `.claude/rules`: Antigravity descarta las reglas si
 Lo que **no** pasa por el puente:
 
 - **Las herramientas MCP.** En Antigravity no corre el control que frena al MCP de Supabase cuando va a
-  cambiar la base. Si lo conectas ahí, ponle `--read-only`, como en `.mcp.json`.
+  cambiar la base. Si lo conectas ahí, ponle `--read-only`, como en `.mcp.json`. Tampoco corren los del
+  navegador: el de Playwright puede ejecutar comandos y escribir en cualquier archivo del proyecto.
 - **Lo que un hook dice sin bloquear ni preguntar.** El `additionalContext` (los recordatorios del plan)
   se descarta, y los avisos de Stop van a stderr en vez de volver al agente.
 - **Lo que un hook cambia o aprueba.** Con `updatedInput` o `permissionDecision: "allow"` corre lo que

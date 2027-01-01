@@ -231,14 +231,16 @@ GUARDS, UTILS, PIPES, STYLES, STORES, DATABASE, ROUTES, USAGE-MAP). Dos son manu
 **LAYOUTS.md** (skeletons de arquetipos de página) y **ANTI-PATTERNS.md** (12 anti-patrones:
 AP-001→006 los bloquea el Architect Guard, AP-007→012 solo los ve `code-judge` o una persona).
 
-### `context/` — 5 archivos, la memoria del **negocio** (gitignored)
+### `context/` — 5 archivos, la memoria del **negocio**
+
+`context/.gitignore` deja pasar `learnings.md` y `decisions/`, que revisan `COMMIT-04` y `ARCH-36`. Los otros tres son locales (`HUE-093`).
 
 | Archivo | Contenido | Quién lo consume |
 |---|---|---|
 | `brief.md` | Objetivo de la sesión + `## Out of scope` | `session-start.js`, `prompt-context.js` |
 | `domain.md` | Entidades, reglas de dominio, terminología | `discovery-scout`, `code-judge` |
 | `constraints.md` | Deuda aceptada, límites del cliente, integraciones | lectura bajo demanda |
-| `learnings.md` | Insights validados por el humano | `context-guardian.js` (avisa a los 14 días) |
+| `learnings.md` | Insights validados por el humano | `discovery-scout` (antes de planificar), `compact-recovery.js`; `context-guardian.js` avisa a los 14 días |
 | `decisions/` | ADRs (`TEMPLATE.md` para copiar) | lectura bajo demanda |
 
 ## 2.2 Capa 2 — Las 17 reglas path-scoped
@@ -307,6 +309,7 @@ no corre ninguno, y el agente tiene que avisarlo (`HUE-078`).
   commit-guard.js ········· intercepta `git commit`: ¿cambia aserciones de tests existentes junto
                             con código? (COMMIT-01) ¿más de 400 líneas de producto? (COMMIT-02) → BLOQUEA
                             ¿deja pasar algo que el anterior no dejaba? (COMMIT-03) → PREGUNTA
+                            ¿una nota de context/ trae una clave? (COMMIT-04) → BLOQUEA; ¿un correo? → PREGUNTA
 
 ▼ PostToolUse · Read
   discovery-tracker.js ···· detectó Read("indices/*.md") → escribe el discovery flag
@@ -316,7 +319,7 @@ no corre ninguno, y el agente tiene que avisarlo (`HUE-078`).
   scripts/post-edit.js ···· Prettier automático
 
 ▼ PostToolUseFailure
-  failure-tracker.js ······ registra el fallo en LESSONS_LEARNED.md (dedup, máx 20, rotación)
+  failure-tracker.js ······ registra el fallo en LESSONS_LEARNED.md (dedup, máx 20, rotación); avisa si se repite
 
 ▼ PostCompact
   compact-recovery.js ····· re-inyecta los índices que el agente YA había leído (lee el flag),
@@ -387,8 +390,8 @@ ninguno; 🟡 lógica de componente, facade o servicio corre `code-judge`; 🔴 
 seguridad no lo compensa un `APROBADO` de arquitectura: que las capas estén bien no hace
 segura una policy abierta. Un diff 🔴 corre los dos aunque toque un solo archivo.
 
-**Y a los jueces se los mide.** `.claude/evals/` trae 10 fixtures con la verdad de campo en
-su frontmatter —6 vulnerables, 4 controles limpios— y la skill `/eval-jueces` reporta recall,
+**Y a los jueces se los mide.** `.claude/evals/` trae 12 fixtures con la verdad de campo en
+su frontmatter —7 con un error plantado, 5 limpios; solo 2 son de `code-judge`— y la skill `/eval-jueces` reporta recall,
 falsos positivos y precisión de criterio. Es la mitad de `HUE-023` que sí se puede mecanizar:
 la calidad de un resumen no es verificable, pero **si el juez detecta lo que su rúbrica
 promete** sí lo es. Corre después de tocar el prompt de un juez, antes de confiar en él.
@@ -438,6 +441,7 @@ naming, colisiones, refs colgantes y filas stale — sin escribir nada.
 | `provocar-reglas.mjs` | **Pregunta si cada regla PUEDE fallar**: arma un sandbox que la viola y exige que el linter la nombre. Una regla que no dispara ante su propia violación es decoración | al cerrar sesión |
 | `smoke-scripts.mjs` | Lo mismo para los scripts de `package.json`: mete un defecto a propósito y exige que el script se dé cuenta. Restaura siempre en el `finally` | al cerrar sesión |
 | `verificar-specs.mjs` | Integridad de enlaces entre specs (las dos puntas existen) | `npm run lint:specs` |
+| `zonas-repetidas.mjs` | Qué zonas del código juntan tres fixes o hotfixes cerrados, o más. Informa, no falla | `npm run specs:zonas` · `/fix-close` · `/hotfix-close` |
 | `set-env.js` | Inyecta la URL y la clave pública en `environment.prod.ts` desde el entorno; falla si faltan o si le pasan la clave del servidor | CI/CD |
 | `contracts-doc.js` | Genera `docs/CONTRATOS.md` desde `hooks/lib/contracts.js`. Con `--check` falla si quedó viejo | `npm run contracts:doc` |
 

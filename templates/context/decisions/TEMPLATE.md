@@ -1,7 +1,9 @@
 # ADR-NNN: [Título de la decisión]
 
 > Copia este archivo como `ADR-001-nombre-corto.md`, `ADR-002-...`, etc.
-> Gitignored — privado al proyecto.
+> **Este archivo va a git: lo lee cualquiera con acceso al repo, y lo que entra al historial no sale.**
+> Sin claves, correos, teléfonos ni nombres de personas. Del cliente, «el cliente». `commit-guard` frena lo que
+> reconoce por su forma; un nombre o un dato de negocio no los reconoce nadie más que tú.
 
 **Fecha:** YYYY-MM-DD
 **Estado:** Propuesta | Aceptada | Reemplazada por ADR-NNN | Rechazada

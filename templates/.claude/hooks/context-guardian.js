@@ -50,7 +50,8 @@ if (fs.existsSync(learningsPath)) {
       warnings.push(
         `\u{1F4DA} LEARNINGS: context/learnings.md no ha sido actualizado en ${daysSince} dias.\n` +
         `   Si aprendiste algo esta sesion (quirks de APIs, terminologia del cliente,\n` +
-        `   decisiones con motivo), considera registrarlo en context/learnings.md.`
+        `   decisiones con motivo), considera registrarlo en context/learnings.md.\n` +
+        `   Ese archivo va a git: sin claves, correos ni nombres de personas o del cliente.`
       );
     }
   } catch { /* fail-open */ }

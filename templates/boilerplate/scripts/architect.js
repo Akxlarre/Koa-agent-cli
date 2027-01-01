@@ -36,6 +36,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { createRequire } from 'module';
 import { spawnSync } from 'child_process';
 import { cargarTypescript } from './lib/typescript-guard.mjs';
 import { medirAlcance } from './lib/scan-scope.js';
@@ -1220,6 +1221,11 @@ if (iconsUsed.size > 0) {
             .flatMap((dir) => walkRel(dir, (f) => !isLocalState(f)));
     };
     const credentials = {};
+    // El detector es el de COMMIT-04: el hook mira lo que commitea el agente, y esto lo que commitea una
+    // persona desde su terminal (HUE-093).
+    const detectorPath = abs('.claude/hooks/lib/datos-sensibles.js');
+    const detector = fs.existsSync(detectorPath) ? createRequire(import.meta.url)(detectorPath) : null;
+    const sharedNotes = [];
     for (const file of versionedFiles()) {
         if (!TEXT_EXT.some((ext) => file.endsWith(ext))) continue;
         // scripts/ trae los propios detectores y sus casos de ejemplo.
@@ -1228,12 +1234,21 @@ if (iconsUsed.size > 0) {
         if (text === null) continue;
         const found = findCredentialLiterals(text).length;
         if (found > 0) credentials[file] = found;
+        if (detector?.esNotaCompartida(file)) sharedNotes.push([file, text]);
     }
     if (!UPDATE_QA) {
         for (const r of compareCredentialCounts(credentials, qaBaseline.credentials ?? {}).regressions) {
             reportError('ARCH-36', abs(r.file), r.before === 0
                 ? 'Una línea trae una contraseña o una clave de servidor de Supabase.'
                 : `${r.now} líneas con forma de credencial; la línea base registra ${r.before}.`);
+        }
+    }
+
+    for (const [file, text] of sharedNotes) {
+        for (const h of detector.hallar(text.split('\n'))) {
+            const aviso = `Línea ${h.linea}: ${h.tipo}, en una nota que se comparte por git.`;
+            if (h.credencial) reportError('ARCH-36', abs(file), aviso);
+            else reportWarning('ARCH-36', abs(file), aviso, 'Del historial no sale borrando la línea: si es de una persona, quítalo antes de subir el commit.');
         }
     }
 

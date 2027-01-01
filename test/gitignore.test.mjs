@@ -30,11 +30,13 @@ const GITIGNORE_NG_NEW = [
 ].join('\n');
 
 const LOCAL = [
-    '.env', '.env.local', 'context/domain.md',
+    '.env', '.env.local',
+    'context/domain.md', 'context/brief.md', 'context/constraints.md', 'context/lo-que-sea.md',
     '.claude/temp/session-writes.json', '.claude/logs/hooks.log', '.claude/author.local.json',
     'supabase/.temp/cli-latest', 'supabase/.branches/_current_branch', 'supabase/.env.keys', 'supabase/.env.local',
 ];
 const DEL_REPO = [
+    'context/learnings.md', 'context/decisions/TEMPLATE.md', 'context/decisions/ADR-001-x.md', 'context/.gitignore',
     '.env.example', '.mcp.json', 'indices/COMPONENTS.md', 'specs/ROADMAP.md',
     '.claude/settings.json', '.claude/author.local.json.example', '.vscode/extensions.json',
     'supabase/config.toml', 'supabase/migrations/20240101000000_auth_create_profiles.sql',
@@ -111,11 +113,11 @@ describe('.gitignore del proyecto generado', () => {
         });
     });
 
-    test('Inject Only sobre un repo ajeno: no toca su .gitignore y el harness ignora lo suyo', () => {
+    test('Inject Only sobre un repo ajeno: no toca su .gitignore, y el harness y context/ ignoran lo suyo (HUE-093)', () => {
         const dir = proyecto('dist/\n');
         callado(() => copyTemplates(TEMPLATES, dir, 'demo', STACK));
 
         assert.equal(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), 'dist/\n');
-        exigir(dir, { ignorados: LOCAL.filter((f) => f.startsWith('.claude/')), commiteados: DEL_REPO });
+        exigir(dir, { ignorados: LOCAL.filter((f) => /^(?:\.claude|context)\//.test(f)), commiteados: DEL_REPO });
     });
 });

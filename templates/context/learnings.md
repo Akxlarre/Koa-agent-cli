@@ -3,7 +3,9 @@
 > Insights descubiertos durante el desarrollo y validados por el equipo.
 > Diferente de `.claude/temp/LESSONS_LEARNED.md` (fallos de tools automáticos).
 > Este archivo captura conocimiento de NEGOCIO y ENTORNO que el código no expresa.
-> Gitignored — privado al proyecto.
+> **Este archivo va a git: lo lee cualquiera con acceso al repo, y lo que entra al historial no sale.**
+> Sin claves, correos, teléfonos ni nombres de personas. Del cliente, «el cliente». `commit-guard` frena lo que
+> reconoce por su forma; un nombre o un dato de negocio no los reconoce nadie más que tú.
 
 ## Terminología del dominio
 
